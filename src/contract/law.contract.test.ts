@@ -18,7 +18,8 @@
  *      again, and the order placed before keeps its own figures;
  *   4. a price conversion's plan of the whole menu is kept on the settings row
  *      exactly as written, a price is written as the plan says, and the plan
- *      is cleared: what the kitchen screen does, through its own door.
+ *      gives way to the mark that the prices were converted: what the kitchen
+ *      screen does, through its own door.
  *
  * And THE UPDATE OF A RELEASED 0.3.3 KITCHEN, on the Adminium 0.3.3 asks for:
  *
@@ -48,9 +49,9 @@ import { AdminiumDiner } from "../data/adminiumDiner.ts";
 import type { OrderBody, Row } from "../data/wire.ts";
 import { DEMO_CURRENCY, DEMO_START, DEMO_ZONE } from "../demo/world.ts";
 import { GUARANTEE, NO_WITHDRAWAL } from "../legal/texts.ts";
-import { buildPlan, planText } from "../lib/convert.ts";
+import { buildPlan, doneText, planText } from "../lib/convert.ts";
 import { instantOf, venueDay } from "../lib/venueTime.ts";
-import { lawAsks } from "../lib/vat.ts";
+import { canConvert, lawAsks } from "../lib/vat.ts";
 import { EMAIL_TRANSLATIONS } from "../manifest/emails-i18n.ts";
 import { appBundle, boot, Caller, ENGINES, missing, ok, PORTS_PER_ENGINE, releasedBundle, until, type Engine, type Server } from "./harness.ts";
 import { ADMIN, standUp, tab, type Mail, type Stand } from "./stand.ts";
@@ -132,7 +133,8 @@ describe.skipIf(why !== null)(`the law in force on a kitchen set up on this buil
         const row = await settings();
         expect([row["home_country"], row["eu_on"] ?? null, row["tax_mode"] ?? null, Number(row["vat_in_prices"])]).toEqual(["US", null, null, 0]);
         expect(Number.isNaN(Date.parse(String(row["set_up_at"])))).toBe(false);
-        expect(lawAsks(row)).toEqual({ country: false, vat: null, resume: false });
+        // Set up on 0.3.4: asked once how its prices are typed, wherever it is.
+        expect(lawAsks(row)).toEqual({ country: false, vat: "new", resume: false });
         const served = await diner.settings();
         expect([served["eu_on"] ?? null, Number(served["vat_in_prices"])]).toEqual([null, 0]);
 
@@ -196,9 +198,10 @@ describe.skipIf(why !== null)(`the law in force on a kitchen set up on this buil
         await stand.kitchen.setPrice(first.table, first.id, first.column, first.to);
         const dish = (await stand.rows("menu_items")).find((d) => Number(d.id) === first.id)!;
         expect(cents(dish["price"])).toBe(cents(first.to));
-        await stand.kitchen.saveLaw({ vat_convert: null });
+        const mark = doneText(plan.rate, new Date(DEMO_START).toISOString());
+        await stand.kitchen.saveLaw({ vat_convert: mark });
         const done = await settings();
-        expect([done["vat_convert"] ?? null, lawAsks(done).resume]).toEqual([null, false]);
+        expect([done["vat_convert"], lawAsks(done).resume, canConvert(done, false)]).toEqual([mark, false, false]);
       }, 120_000);
     });
   });

@@ -10,7 +10,12 @@
  *     (`vat_convert`) while the conversion runs.
  *   - Each new price is the old one × (100 + rate) ÷ 100, rounded half away
  *     from nothing to the currency's smallest unit, in whole numbers (no
- *     floating point touches a price).
+ *     floating point touches a price): a dish costs what it cost before with
+ *     its tax on top. An order of several prices may differ by a cent a
+ *     price (the tax was rounded once on the order, now once on each price),
+ *     and a code or an offer for a fixed amount keeps its amount.
+ *   - Once done, the settings row keeps that it was (`{v: 1, done, rate}`), so
+ *     the kitchen screen never offers to convert the prices a second time.
  *   - A conversion stopped half way is finished from the plan: a price already
  *     at its new figure is done, one still at its old figure is written, and
  *     one changed by hand since is left as it is (and said).
@@ -108,6 +113,20 @@ export function readPlan(value: unknown): Plan | null {
     return ok ? (plan as Plan) : null;
   } catch {
     return null;
+  }
+}
+
+/** What the settings row keeps once a conversion is done: when, and at which rate. Never read as a plan. */
+export const doneText = (rate: string, at: string): string => JSON.stringify({ v: 1, done: at, rate });
+
+/** Whether the menu's prices were converted already: the settings row keeps the mark of a finished conversion. */
+export function converted(value: unknown): boolean {
+  if (typeof value !== "string" || value === "") return false;
+  try {
+    const mark = JSON.parse(value) as { v?: unknown; done?: unknown };
+    return mark.v === 1 && typeof mark.done === "string";
+  } catch {
+    return false;
   }
 }
 

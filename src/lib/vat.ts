@@ -8,7 +8,7 @@
  */
 
 import { euOn } from "../legal/texts.ts";
-import { readPlan } from "./convert.ts";
+import { converted, readPlan } from "./convert.ts";
 
 /** Whether the EU parts show, and whether the menu's prices include VAT: the kitchen's settings as Adminium worked them out. */
 export interface Law {
@@ -38,15 +38,27 @@ const empty = (value: unknown) => value === null || value === undefined || Strin
 
 /**
  * What the kitchen's settings ask of a manager on the kitchen screen: the country (none set, and no word on selling in
- * the EU), how the prices are typed (a kitchen from before 0.3.4: "old"; one set up since: "new"), or the finish of a
- * conversion stopped part way.
+ * the EU), how the prices are typed (a kitchen from before 0.3.4, in the EU: "old"; one set up since, anywhere: "new"),
+ * or the finish of a conversion stopped part way.
  */
 export function lawAsks(settings: Readonly<Record<string, unknown>> | null): { country: boolean; vat: "old" | "new" | null; resume: boolean } {
   // A settings row from before 0.3.4 (an install not updated yet) carries none of these: nothing is asked.
   if (settings === null || !("eu_on" in settings)) return { country: false, vat: null, resume: false };
   const resume = readPlan(settings["vat_convert"]) !== null;
   const country = empty(settings["home_country"]) && (settings["sells_eu"] === null || settings["sells_eu"] === undefined);
-  const vat = !resume && Number(settings["eu_on"]) === 1 && empty(settings["tax_mode"]) ? (empty(settings["set_up_at"]) ? "old" : "new") : null;
+  // A kitchen from before 0.3.4 keeps adding tax on top whatever its country, so it is asked only in the EU. One set up
+  // since is asked once wherever it is: unanswered, its prices' reading follows the EU switch, and a change of country
+  // must never turn it unseen.
+  const unanswered = !resume && empty(settings["tax_mode"]);
+  const vat = !unanswered ? null : empty(settings["set_up_at"]) ? (Number(settings["eu_on"]) === 1 ? "old" : null) : "new";
   return { country, vat, resume };
 }
 
+
+/**
+ * Whether the kitchen screen may offer to convert the menu's prices: never for a menu shared with Point of Sale (the
+ * till adds tax on top of the same prices, and would add it twice), and never a second time.
+ */
+export function canConvert(settings: Readonly<Record<string, unknown>> | null, menuShared: boolean): boolean {
+  return settings !== null && !menuShared && !converted(settings["vat_convert"]);
+}

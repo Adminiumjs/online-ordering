@@ -51,7 +51,7 @@ import { Tile } from "./dish.tsx";
 import { useDay } from "./useDay.ts";
 import { TextBox } from "./TextBox.tsx";
 import { textReadable } from "../lib/textPhone.ts";
-import { BeforeOrder, ContractButton } from "./law.tsx";
+import { BeforeOrder, ContractButton, EuLines } from "./law.tsx";
 
 export const NAME_MAX = 80;
 export const EMAIL_MAX = 254;
@@ -528,7 +528,7 @@ function PriceChanged() {
   };
   return (
     <Modal labelledBy={titleId} width={440} z={600} onClose={back}>
-      <div style={{ padding: 24 }}>
+      <div className="jn-scroll" role="region" aria-labelledby={titleId} tabIndex={0} style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: 24 }}>
         <span className="jk-kicker" style={{ display: "flex", alignItems: "center", gap: 9 }}>
           <Icon name="tag" size={14} style={{ color: "var(--warn)" }} />
           {t("price.eyebrow")}
@@ -544,6 +544,10 @@ function PriceChanged() {
             </span>
           </div>
         ))}
+        {/* The press below makes the contract: the EU's lines stand before it here too, the new total last. */}
+        <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBlockStart: 16 }}>
+          <EuLines />
+        </div>
         <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginBlockStart: 14 }}>
           <span style={{ fontSize: 14, fontWeight: 800 }}>{t("price.newTotal")}</span>
           <span className="jk-mono" style={{ marginInlineStart: "auto", fontSize: 22, fontWeight: 600 }}>{fmt.money(changed.total)}</span>

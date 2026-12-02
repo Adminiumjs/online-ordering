@@ -38,13 +38,17 @@ your country.
    - **"My prices already include VAT"**: your prices stay as they are; from now on they are read as including it.
    - **"Convert my prices"**: shows every price on the menu (every dish, on or off, sold online or not, and every
      option with an extra charge), what it is now, your tax rate and what it becomes with the tax inside, rounded to
-     the cent, so diners pay what they paid before. Nothing is written until you press *Convert the prices*. A
+     the cent: a dish costs what it cost before with its tax. An order of several dishes may come out a cent or so
+     apart (the tax used to be rounded once per order), and discount codes and offers for a fixed amount keep their
+     amount: check them in Offers & gift cards. Nothing is written until you press *Convert the prices*. A
      conversion that stops part way is finished from the kitchen screen and never converts a price twice; a price you
-     changed by hand in between is left as it is and named. If Point of Sale shares your menu, the new prices show
-     at the till too: the preview says so.
+     changed by hand in between is left as it is and named. Once done, it is never offered again.
+   - **If Point of Sale shares your menu**, the conversion is not offered: the till adds tax on top of the same
+     prices, and would add it twice. Change the prices yourself, or answer "My prices already include VAT".
 4. **Orders placed before you convert keep their totals.** Only orders placed after it read prices as including VAT.
-5. **A kitchen set up on 0.3.4** in the EU reads its prices as including VAT from the start, and is asked once on the
-   kitchen screen whether that is right ("No, add tax on top" keeps the old way).
+5. **A kitchen set up on 0.3.4** in the EU reads its prices as including VAT from the start (outside the EU, with tax
+   on top), and is asked once on the kitchen screen whether that is right, wherever it is, so a later change of
+   country never changes how its prices are read without you saying so.
 6. **E-mail templates you edited yourself** do not get the new lines: the order confirmations carry the
    no-withdrawal line, the legal guarantee and the VAT inside the total only as the app writes them. Reset an edited
    confirmation template, or copy the new blocks into it.

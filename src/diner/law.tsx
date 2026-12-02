@@ -6,10 +6,10 @@
  *     price). Its words are the locked "Order and pay" / "Zahlungspflichtig
  *     bestellen" (BGB 312j(3)), never the amount, in the app's own face and
  *     out of any skin's reach. They hold whatever the EU switch says.
- *   - `BeforeOrder`: directly above the button, the amount in the app's mono
- *     figure and how it is paid; while the kitchen's EU parts are on, the
- *     locked line that there is no right of withdrawal and the legal-guarantee
- *     box (the box carries the guarantee only).
+ *   - `BeforeOrder`: above the button, while the kitchen's EU parts are on,
+ *     the locked line that there is no right of withdrawal and the
+ *     legal-guarantee box (the box carries the guarantee only); then, directly
+ *     above the button, the amount in the app's mono figure and how it is paid.
  *   - `VatNote` and `useLaw`: "Prices include VAT." once per menu, list or
  *     sheet while the EU parts are on. The server works every figure out; the
  *     page only labels by `eu_on` and `vat_in_prices`.
@@ -133,9 +133,11 @@ export function GuaranteeBox() {
  * guarantee box. `amount` is Adminium's figure (the total, or what a gift card leaves), `null` while it is checked.
  */
 export function BeforeOrder({ label, amount, how, children }: { label: string; amount: string | null; how: string; children?: ReactNode }) {
-  const law = useLaw();
   return (
     <div data-legal="before-order" style={{ display: "flex", flexDirection: "column", gap: 10, marginBlockStart: 16 }}>
+      <EuLines />
+      {children}
+      {/* Last, directly above the button: the amount and how it is paid. */}
       <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
         <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
           <span style={{ fontSize: 14, fontWeight: 800, color: "var(--fg)" }}>{label}</span>
@@ -147,13 +149,18 @@ export function BeforeOrder({ label, amount, how, children }: { label: string; a
         </div>
         <span style={{ fontSize: 12.5, lineHeight: 1.45, color: "var(--fg-muted)" }}>{how}</span>
       </div>
-      {children}
-      {law.eu && (
-        <>
-          <NoWithdrawal />
-          <GuaranteeBox />
-        </>
-      )}
     </div>
+  );
+}
+
+/** In EU mode: the locked line that there is no right of withdrawal, then the legal-guarantee box. Nothing outside it. */
+export function EuLines() {
+  const law = useLaw();
+  if (!law.eu) return null;
+  return (
+    <>
+      <NoWithdrawal />
+      <GuaranteeBox />
+    </>
   );
 }

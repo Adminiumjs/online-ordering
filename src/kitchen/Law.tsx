@@ -10,8 +10,11 @@
  *       figures as they were): "My prices already include VAT", or "Convert my
  *       prices" (a preview of every price at the rate the kitchen already adds,
  *       no rate to pick, then the conversion);
- *       a kitchen set up since reads its prices as including VAT: asked once,
- *       so a change of country never turns it unseen.
+ *       a kitchen set up since is asked once, wherever it is ("Do your prices
+ *       include VAT?" in the EU, "…include tax?" outside it), so a change of
+ *       country never turns its prices' reading unseen;
+ *       a menu shared with Point of Sale (which adds tax on top at the till), or
+ *       converted once already, is never converted here.
  *   - A conversion stopped part way: finish it.
  *
  * An install still on 0.3.3 served this screen has none of these columns, and
@@ -23,7 +26,7 @@ import { Icon } from "../components/Icon.tsx";
 import { Modal } from "../components/Modal.tsx";
 import { useI18n } from "../i18n/index.tsx";
 import type { PlanLine } from "../lib/convert.ts";
-import { lawAsks } from "../lib/vat.ts";
+import { canConvert, lawAsks } from "../lib/vat.ts";
 import { answerVat, closeLawSheet, isManager, openResume, previewConversion, runConversion, saveCountry, useKitchen } from "../state/kitchen.ts";
 import { toast } from "../state/ui.ts";
 import { useKFmt } from "./fmt.ts";
@@ -94,7 +97,7 @@ function CountryCard() {
             {t("klaw.country.save")}
           </button>
         </div>
-        <span id={`${id}-m`} role={bad ? "alert" : undefined} aria-live={bad ? undefined : "polite"} style={{ display: "block", marginBlockStart: 6, fontSize: 12, fontWeight: 600, color: bad ? "var(--danger)" : "var(--fg-subtle)" }}>
+        <span id={`${id}-m`} aria-live="polite" style={{ display: "block", marginBlockStart: 6, fontSize: 12, fontWeight: 600, color: bad ? "var(--danger)" : "var(--fg-subtle)" }}>
           {bad ? t("klaw.country.bad") : known ? name : t("klaw.country.hint")}
         </span>
       </div>
@@ -107,9 +110,14 @@ function VatCard({ kind }: { kind: "old" | "new" }) {
   const { t } = useI18n();
   const fmt = useKFmt();
   const settings = useKitchen((s) => s.settings);
+  const shared = useKitchen((s) => s.menuShared);
   const [busy, setBusy] = useState(false);
   const id = useId();
   const rate = fmt.percent(settings?.["tax_rate"] ?? 0);
+  // A menu shared with Point of Sale, which adds tax on top at the till, is never converted here; nor a menu converted once.
+  const convertible = canConvert(settings, shared);
+  // A kitchen set up since 0.3.4 is asked as its prices are read now: with VAT inside (in the EU), or tax on top.
+  const readInside = Number(settings?.["vat_in_prices"]) === 1;
   const answer = async (mode: "included" | "added") => {
     setBusy(true);
     const ok = await answerVat(mode);
@@ -127,23 +135,26 @@ function VatCard({ kind }: { kind: "old" | "new" }) {
       <Icon name="receipt" size={16} style={{ flex: "none", marginBlockStart: 2, color: "var(--accent-ink)" }} />
       <div style={{ flex: 1, minWidth: 0 }}>
         <h2 id={`${id}-t`} style={titleStyle}>
-          {kind === "old" ? t("klaw.vat.old.title") : t("klaw.vat.new.title")}
+          {kind === "old" ? t("klaw.vat.old.title") : readInside ? t("klaw.vat.new.title") : t("klaw.tax.new.title")}
         </h2>
-        <p style={bodyStyle}>{kind === "old" ? t("klaw.vat.old.body", { rate }) : t("klaw.vat.new.body", { rate })}</p>
+        <p style={bodyStyle}>{kind === "old" ? t("klaw.vat.old.body", { rate }) : readInside ? t("klaw.vat.new.body", { rate }) : t("klaw.tax.new.body", { rate })}</p>
+        {kind === "old" && shared && <p style={{ ...bodyStyle, fontWeight: 700, color: "var(--warn)" }}>{t("klaw.vat.shared")}</p>}
         <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBlockStart: 10 }}>
           {kind === "old" ? (
             <>
-              <button className="jn-btn" onClick={() => void convert()} disabled={busy} style={primary}>
-                {t("klaw.vat.convert")}
-              </button>
-              <button className="jn-gi" onClick={() => void answer("included")} disabled={busy} style={secondary}>
+              {convertible && (
+                <button className="jn-btn" onClick={() => void convert()} disabled={busy} style={primary}>
+                  {t("klaw.vat.convert")}
+                </button>
+              )}
+              <button className="jn-gi" onClick={() => void answer("included")} disabled={busy} style={convertible ? secondary : primary}>
                 {t("klaw.vat.already")}
               </button>
             </>
           ) : (
             <>
               <button className="jn-btn" onClick={() => void answer("included")} disabled={busy} style={primary}>
-                {t("klaw.vat.yes")}
+                {readInside ? t("klaw.vat.yes") : t("klaw.tax.yes")}
               </button>
               <button className="jn-gi" onClick={() => void answer("added")} disabled={busy} style={secondary}>
                 {t("klaw.vat.no")}
@@ -198,7 +209,6 @@ function ConvertSheet() {
   const { t } = useI18n();
   const fmt = useKFmt();
   const sheet = useKitchen((s) => s.lawSheet);
-  const shared = useKitchen((s) => s.menuShared);
   const titleId = useId();
   if (sheet === null) return null;
   const name = (line: PlanLine) => (line.option === undefined ? line.name : t("klaw.convert.option", { dish: line.name, option: line.option }));
@@ -208,17 +218,11 @@ function ConvertSheet() {
   };
   return (
     <Modal labelledBy={titleId} width={640} z={700} tall onClose={closeLawSheet}>
-      <div className="jn-scroll" style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: 22 }}>
+      <div className="jn-scroll" role="region" aria-labelledby={titleId} tabIndex={0} style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: 22 }}>
         <h2 id={titleId} style={{ margin: 0, fontSize: 20, fontWeight: 800, letterSpacing: "-.03em" }}>
-          {sheet.resume ? t("klaw.resume.title") : t("klaw.convert.title")}
+          {sheet.done ? t("klaw.vat.savedIn") : sheet.resume ? t("klaw.resume.title") : t("klaw.convert.title")}
         </h2>
-        <p style={{ margin: "8px 0 0", fontSize: 13.5, lineHeight: 1.55, color: "var(--fg-muted)" }}>{sheet.resume ? t("klaw.resume.body") : t("klaw.convert.body")}</p>
-        {shared && (
-          <p role="note" style={{ display: "flex", alignItems: "flex-start", gap: 8, margin: "12px 0 0", padding: "10px 12px", borderRadius: 10, background: "var(--warn-soft)", color: "var(--warn)", fontSize: 13, fontWeight: 700, lineHeight: 1.5 }}>
-            <Icon name="triangle-alert" size={14} style={{ flex: "none", marginBlockStart: 2 }} />
-            {t("klaw.convert.shared")}
-          </p>
-        )}
+        {!sheet.done && <p style={{ margin: "8px 0 0", fontSize: 13.5, lineHeight: 1.55, color: "var(--fg-muted)" }}>{sheet.resume ? t("klaw.resume.body") : t("klaw.convert.body")}</p>}
         {sheet.failed && (
           <p role="alert" style={{ margin: "12px 0 0", padding: "10px 12px", borderRadius: 10, background: "var(--danger-soft)", color: "var(--danger)", fontSize: 13, fontWeight: 700, lineHeight: 1.5 }}>
             {t("klaw.convert.failed")}
@@ -229,7 +233,7 @@ function ConvertSheet() {
             {t("klaw.convert.kept", { name: k })}
           </p>
         ))}
-        {sheet.plan.lines.length === 0 ? (
+        {sheet.done ? null : sheet.plan.lines.length === 0 ? (
           <p style={{ margin: "16px 0 0", fontSize: 13.5, color: "var(--fg-muted)" }}>{t("klaw.convert.none")}</p>
         ) : (
           <table style={{ width: "100%", marginBlockStart: 14, borderCollapse: "collapse", fontSize: 13 }}>
@@ -266,9 +270,9 @@ function ConvertSheet() {
       </div>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 10, flexWrap: "wrap", padding: "14px 22px 18px", borderBlockStart: "1px solid var(--border)", background: "var(--surface-2)" }}>
         <button className="jn-gi" onClick={closeLawSheet} disabled={sheet.busy} style={secondary}>
-          {t("kpay.cancel")}
+          {sheet.done ? t("shell.close") : t("kpay.cancel")}
         </button>
-        {Number(sheet.plan.rate) === 0 && !sheet.resume ? (
+        {sheet.done ? null : Number(sheet.plan.rate) === 0 && !sheet.resume ? (
           <span style={{ fontSize: 13, fontWeight: 700, color: "var(--fg-muted)" }}>{t("klaw.rateZero")}</span>
         ) : (
           <button className="jn-btn" onClick={() => void go()} disabled={sheet.busy || sheet.plan.lines.length === 0} style={primary}>

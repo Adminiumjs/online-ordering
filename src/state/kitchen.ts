@@ -14,7 +14,7 @@ import type { KitchenPayments, KitchenPerson, Menu, OrderWithLines, PaidBy } fro
 import type { ApiError, CardPayment, Id, KitchenStock, OrderBody, QuoteReply, Row, SlotCount } from "../data/wire.ts";
 import { isApiError } from "../data/wire.ts";
 import { sources } from "../data/sources.ts";
-import { buildPlan, minorDigits, nowOf, planText, readPlan, stepOf, type Plan } from "../lib/convert.ts";
+import { buildPlan, doneText, minorDigits, nowOf, planText, readPlan, stepOf, type Plan } from "../lib/convert.ts";
 import { lineKey, menuModel, type MenuModel } from "../lib/menu.ts";
 import { addDays, instantOf, minutesOf, venueDay, venueMinutes, type Day } from "../lib/venueTime.ts";
 
@@ -126,6 +126,8 @@ export interface LawSheet {
   failed: boolean;
   /** The prices changed by hand since the plan was made: left as they are, by name. */
   kept: string[];
+  /** Done: the sheet stays open only to name the prices left as they were. */
+  done: boolean;
 }
 
 export const useKitchen = create<KitchenState>(() => ({
@@ -662,7 +664,7 @@ export const answerVat = (mode: "included" | "added") => managerWrite(() => port
 export async function previewConversion(): Promise<boolean> {
   try {
     const menu = await port().menu();
-    set({ menuRows: menu, menu: menuModel(menu), lawSheet: { plan: buildPlan(menu, get().settings?.["tax_rate"], get().currency), resume: false, busy: false, failed: false, kept: [] } });
+    set({ menuRows: menu, menu: menuModel(menu), lawSheet: { plan: buildPlan(menu, get().settings?.["tax_rate"], get().currency), resume: false, busy: false, failed: false, kept: [], done: false } });
     return true;
   } catch (error) {
     signedOutBy(error);
@@ -673,7 +675,7 @@ export async function previewConversion(): Promise<boolean> {
 /** Finishing a conversion stopped half way: its plan, as the settings row keeps it. */
 export function openResume(): void {
   const plan = readPlan(get().settings?.["vat_convert"]);
-  if (plan !== null) set({ lawSheet: { plan, resume: true, busy: false, failed: false, kept: [] } });
+  if (plan !== null) set({ lawSheet: { plan, resume: true, busy: false, failed: false, kept: [], done: false } });
 }
 
 /**
@@ -681,12 +683,13 @@ export function openResume(): void {
  * include VAT": from then on every order reads the prices as including VAT, so no diner is ever charged tax on top of
  * a price already converted (a price not yet converted is, for those moments, read as including it: the diner pays
  * less, never more). Then each price still at its old figure; one already at its new figure is done, and one changed
- * by hand since is left as it is and named. Last, the plan is cleared. Stopped part way, the plan stays on the
- * settings row and the kitchen screen offers to finish it: no price is ever converted twice.
+ * by hand since is left as it is and named. Last, the plan gives way to the mark that the prices were converted, so the
+ * kitchen screen never offers it again. Stopped part way, the plan stays on the settings row and the kitchen screen
+ * offers to finish it: no price is ever converted twice.
  */
 export async function runConversion(): Promise<boolean> {
   const sheet = get().lawSheet;
-  if (sheet === null || sheet.busy) return false;
+  if (sheet === null || sheet.busy || sheet.done) return false;
   set({ lawSheet: { ...sheet, busy: true, failed: false } });
   const digits = minorDigits(get().currency);
   const kept: string[] = [];
@@ -701,8 +704,9 @@ export async function runConversion(): Promise<boolean> {
       if (step === "todo") await p.setPrice(line.table, line.id, line.column, line.to);
       else if (step === "changed") kept.push(line.option === undefined ? line.name : `${line.name}: ${line.option}`);
     }
-    await p.saveLaw({ vat_convert: null });
-    set({ lawSheet: null });
+    await p.saveLaw({ vat_convert: doneText(sheet.plan.rate, new Date(now()).toISOString()) });
+    // Every price converted: the sheet closes. Some changed by hand since: it stays, naming them.
+    set({ lawSheet: kept.length === 0 ? null : { ...sheet, busy: false, failed: false, kept, done: true } });
     return true;
   } catch (error) {
     signedOutBy(error);

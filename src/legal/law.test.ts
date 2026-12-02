@@ -140,6 +140,8 @@ describe("the kitchen screen's asks", () => {
   it("asks a kitchen with no country for it, and how its prices are typed: convert or already, or once since 0.3.4", () => {
     expect(lawAsks({ eu_on: 1, home_country: null, sells_eu: null, tax_mode: null, set_up_at: null })).toEqual({ country: true, vat: "old", resume: false });
     expect(lawAsks({ eu_on: 1, home_country: "DE", sells_eu: null, tax_mode: null, set_up_at: "2026-12-02T10:00:00Z" })).toEqual({ country: false, vat: "new", resume: false });
+    // Set up since 0.3.4 outside the EU too: asked once, so a later change of country never turns its prices unseen.
+    expect(lawAsks({ eu_on: null, home_country: "US", sells_eu: null, tax_mode: null, set_up_at: "2026-12-02T10:00:00Z" })).toEqual({ country: false, vat: "new", resume: false });
     expect(lawAsks({ eu_on: 1, home_country: "", sells_eu: true, tax_mode: "added", set_up_at: null })).toEqual({ country: false, vat: null, resume: false });
   });
 
