@@ -106,8 +106,10 @@ export function priceDemoOrder(
   });
   const discount = cents(applied.reduce((sum, one) => sum + Number(one.amount), 0));
   const net = Math.max(0, cents(subtotal - discount));
-  const tax = cents((net * rate) / 100);
-  const total = cents(net + tax);
+  // As the manifest's formulas: with VAT inside, the VAT the total holds; otherwise the rate added on top.
+  const vatIn = Number(order["vat_in_prices"] ?? 0) === 1;
+  const tax = vatIn ? cents((net * rate) / (100 + rate)) : cents((net * rate) / 100);
+  const total = vatIn ? net : cents(net + tax);
   let payment: CardPayment | null = null;
   let card: DemoPriced["card"] = null;
   const typedCard = body.children.payments?.[0]?.values.card_code;

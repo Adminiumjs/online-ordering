@@ -18,6 +18,7 @@ import { useFmt, useVenue, type Venue } from "../app/venue.ts";
 import { OpenPill, toSection } from "./Shell.tsx";
 import { DishTags, SoldOutVeil, Tile, needsBuilding, usePortions, usePriceLabel } from "./dish.tsx";
 import { useDay, type DayFacts } from "./useDay.ts";
+import { VatNote } from "./law.tsx";
 
 const NO_ROWS: readonly Row[] = [];
 
@@ -203,6 +204,7 @@ function Featured({ load }: { load: "busy" | "ok" | "err" }) {
           <div>
             <h2 className="jk-h2">{t("home.featured")}</h2>
             <p style={{ margin: "7px 0 0", fontSize: 14, color: "var(--fg-muted)" }}>{t("home.featured.sub")}</p>
+            <VatNote style={{ marginBlockStart: 4 }} />
           </div>
           <button className="jn-nav jk-link" onClick={() => goDiner("menu")} style={{ marginInlineStart: "auto" }}>
             {t("home.featured.all")}

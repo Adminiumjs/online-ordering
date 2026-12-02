@@ -38,6 +38,8 @@ env:
   ADD_ONS_REF: v1.0.37
   FROM_VERSION: 0.3.0
   FROM_REF: v0.3.20
+  # The release the law's update proof starts from, on the Adminium this version asks for (`ADMINIUM_REF`).
+  LAW_FROM_VERSION: 0.3.3
 
 jobs:
   contract:
@@ -135,8 +137,10 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm turbo run build --filter="@adminium/e2e..."
 
-      - name: Fetch the released package this version updates
-        run: curl -fsSL "https://downloads.adminium.dev/apps/ordering/ordering-${FROM_VERSION}.tgz" -o "$RUNNER_TEMP/ordering-${FROM_VERSION}.tgz"
+      - name: Fetch the released packages this version updates
+        run: |
+          curl -fsSL "https://downloads.adminium.dev/apps/ordering/ordering-${FROM_VERSION}.tgz" -o "$RUNNER_TEMP/ordering-${FROM_VERSION}.tgz"
+          curl -fsSL "https://downloads.adminium.dev/apps/ordering/ordering-${LAW_FROM_VERSION}.tgz" -o "$RUNNER_TEMP/ordering-${LAW_FROM_VERSION}.tgz"
 
       - name: Build the add-ons
         run: |
@@ -158,6 +162,7 @@ jobs:
           ADMINIUM_REQUIRE_VALIDATOR: "true"
           CONTRACT_FROM_ADMINIUM: ${{ runner.temp }}/adminium-from
           CONTRACT_FROM_TARBALL: ${{ runner.temp }}/ordering-${{ env.FROM_VERSION }}.tgz
+          CONTRACT_LAW_FROM_TARBALL: ${{ runner.temp }}/ordering-${{ env.LAW_FROM_VERSION }}.tgz
           # Only this job's database: the others' legs are left out, not skipped quietly.
           CONTRACT_ENGINES: ${{ matrix.engine }}
           TEST_POSTGRES_URL: ${{ matrix.postgres }}

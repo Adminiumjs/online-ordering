@@ -13,6 +13,7 @@ import { ApiError, type CardPayment, type Id, type KitchenStock, type LiveFrame,
 import { venueDay } from "../lib/venueTime.ts";
 import { Engine, type Writer } from "./engine.ts";
 import { MANIFEST_RULES } from "./rules.ts";
+import { lawFigures } from "../lib/vat.ts";
 
 type Limit = { writable: readonly string[]; writableValues?: Record<string, readonly unknown[]> };
 
@@ -314,6 +315,19 @@ export class DemoKitchen implements KitchenPort {
 
   async receipts(): Promise<boolean> {
     return this.addOns.invoices;
+  }
+
+  /** The law's settings, and what Adminium works out of them (the demo's world works no formula out by itself). */
+  async saveLaw(values: { home_country?: string; tax_mode?: "included" | "added"; vat_convert?: string | null }): Promise<Row> {
+    this.manager("settings");
+    const id = this.world.settings().id;
+    const row = this.world.update("settings", id, values);
+    return { ...this.world.update("settings", id, lawFigures(row)) };
+  }
+
+  async setPrice(table: "menu_items" | "modifiers", id: Id, column: "price" | "price_delta", value: string): Promise<Row> {
+    this.manager(table);
+    return { ...this.world.update(table, id, { [column]: Number(value) }) };
   }
 
   /** The sample kitchen's menu is its own. */

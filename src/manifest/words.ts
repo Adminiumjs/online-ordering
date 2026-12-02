@@ -296,4 +296,15 @@ export const WORDS: Record<string, Translation> = {
   "When people pick up": { "de-DE": "Wann abgeholt wird", "fr-FR": "Quand les clients passent", "da-DK": "Hvornår folk henter", "cs-CZ": "Kdy si lidé vyzvedávají", "ar-EG": "متى يستلم الناس", "zh-CN": "大家什么时候取餐", "zh-TW": "大家什麼時候取餐" },
   "Why it was cancelled": { "de-DE": "Warum storniert", "fr-FR": "Motif d’annulation", "da-DK": "Hvorfor den blev annulleret", "cs-CZ": "Proč bylo zrušeno", "ar-EG": "سبب الإلغاء", "zh-CN": "取消原因", "zh-TW": "取消原因" },
   "Why it was skipped": { "de-DE": "Warum übersprungen", "fr-FR": "Motif de l’omission", "da-DK": "Hvorfor den blev sprunget over", "cs-CZ": "Proč bylo přeskočeno", "ar-EG": "سبب التخطي", "zh-CN": "跳过原因", "zh-TW": "略過原因" },
+  // The law in force: the kitchen's country, the EU switch and prices with VAT.
+  "The kitchen's country": { "de-DE": "Land der Küche", "fr-FR": "Pays de la cuisine", "da-DK": "Køkkenets land", "cs-CZ": "Země kuchyně", "ar-EG": "بلد المطبخ", "zh-CN": "厨房所在国家", "zh-TW": "廚房所在國家" },
+  "Sells to consumers in the EU": { "de-DE": "Verkauft an Verbraucher in der EU", "fr-FR": "Vend à des consommateurs de l’UE", "da-DK": "Sælger til forbrugere i EU", "cs-CZ": "Prodává spotřebitelům v EU", "ar-EG": "يبيع للمستهلكين في الاتحاد الأوروبي", "zh-CN": "面向欧盟消费者销售", "zh-TW": "面向歐盟消費者銷售" },
+  "EU consumer parts shown": { "de-DE": "EU-Verbraucherangaben angezeigt", "fr-FR": "Mentions pour consommateurs de l’UE affichées", "da-DK": "EU-forbrugeroplysninger vises", "cs-CZ": "Údaje pro spotřebitele v EU zobrazeny", "ar-EG": "عناصر المستهلكين في الاتحاد الأوروبي معروضة", "zh-CN": "显示欧盟消费者内容", "zh-TW": "顯示歐盟消費者內容" },
+  "Prices and VAT": { "de-DE": "Preise und MwSt.", "fr-FR": "Prix et TVA", "da-DK": "Priser og moms", "cs-CZ": "Ceny a DPH", "ar-EG": "الأسعار وضريبة القيمة المضافة", "zh-CN": "价格与增值税", "zh-TW": "價格與增值稅" },
+  "Prices include VAT": { "de-DE": "Preise inkl. MwSt.", "fr-FR": "Prix TVA comprise", "da-DK": "Priser inkl. moms", "cs-CZ": "Ceny včetně DPH", "ar-EG": "الأسعار شاملة ضريبة القيمة المضافة", "zh-CN": "价格含增值税", "zh-TW": "價格含增值稅" },
+  "Tax added on top": { "de-DE": "Steuer kommt hinzu", "fr-FR": "Taxes en sus", "da-DK": "Skat lægges oveni", "cs-CZ": "Daň se připočítává", "ar-EG": "تُضاف الضريبة", "zh-CN": "另加税费", "zh-TW": "另加稅費" },
+  "Set up": { "de-DE": "Eingerichtet", "fr-FR": "Configuré le", "da-DK": "Oprettet", "cs-CZ": "Nastaveno", "ar-EG": "تاريخ الإعداد", "zh-CN": "设置时间", "zh-TW": "設定時間" },
+  "Price conversion in progress": { "de-DE": "Preisumstellung läuft", "fr-FR": "Conversion des prix en cours", "da-DK": "Prisomregning i gang", "cs-CZ": "Převod cen probíhá", "ar-EG": "تحويل الأسعار جارٍ", "zh-CN": "价格转换进行中", "zh-TW": "價格轉換進行中" },
+  "Before tax": { "de-DE": "Vor Steuern", "fr-FR": "Hors taxes", "da-DK": "Før skat", "cs-CZ": "Před zdaněním", "ar-EG": "قبل الضريبة", "zh-CN": "税前", "zh-TW": "稅前" },
+  "Shown with VAT inside": { "de-DE": "Mit enthaltener MwSt. angezeigt", "fr-FR": "Affiché TVA comprise", "da-DK": "Vist inkl. moms", "cs-CZ": "Zobrazeno s DPH", "ar-EG": "معروض شاملًا ضريبة القيمة المضافة", "zh-CN": "按含增值税显示", "zh-TW": "按含增值稅顯示" },
 };

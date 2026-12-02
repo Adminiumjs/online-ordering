@@ -12,7 +12,8 @@ import { DEMO_SIGN_IN } from "./diner.ts";
 import { openSignInLink, useAccount } from "../state/account.ts";
 import { applyCard, applyCode, type CartLine, lineKey, openSheet, placeOrder, replaceCart, runQuote, setField, setOptIn, setTextsOk, toggleOption, useDiner } from "../state/diner.ts";
 import { UNDO_MS, useRecentMove } from "../kitchen/moves.ts";
-import { freshPhone, addPhoneLine, setPhone, useKitchen, NO_CARD, loadKitchen } from "../state/kitchen.ts";
+import { freshPhone, addPhoneLine, setPhone, useKitchen, NO_CARD, loadKitchen, previewConversion } from "../state/kitchen.ts";
+import { lawFigures } from "../lib/vat.ts";
 import { setLarge, useLarge } from "../state/large.ts";
 import { useReorderAsk } from "../state/reorder.ts";
 import { openTrack, useTrack } from "../state/track.ts";
@@ -108,6 +109,18 @@ function readyWithText(number: string, minutesAgo: number, outcome: { status: st
 
 const sample = { heads: 30, headsText: "30", other: "", notes: "Office party — mostly pizza, a few vegan bowls", name: "Maya Chen", phone: "(555) 010-4471", email: "maya@riverside-studio.example" };
 
+/**
+ * A kitchen in Germany: its EU parts on, 7 % VAT. With `vat` "in", set up since 0.3.4 and its prices
+ * including VAT; "plus", from before 0.3.4 and still adding tax on top (the kitchen screen asks); "country", no country
+ * yet (the EU parts show, and the kitchen screen asks for it).
+ */
+function euKitchen(vat: "in" | "plus" | "country"): void {
+  const w = demo().world;
+  const setUp = vat === "in" ? new Date(demo().now).toISOString() : null;
+  const row = w.update("settings", w.settings().id, { home_country: vat === "country" ? null : "DE", sells_eu: null, tax_rate: 7, tax_mode: vat === "in" ? "included" : null, set_up_at: setUp, vat_convert: null });
+  w.update("settings", w.settings().id, lawFigures(row));
+}
+
 interface Preset {
   /** The clock, on the kitchen's day. */
   time?: string;
@@ -197,6 +210,14 @@ const PRESETS: Record<string, Preset> = {
   stopped: { ui: async () => { kwameCart(); kwame(); await quoted(); goDiner("checkout"); useDiner.setState({ placeError: "stopped" }); } },
   "too-many": { ui: async () => { replaceCart([line(dish("Margherita"), [], 13)]); kwame(); await quoted(); goDiner("checkout"); useDiner.setState({ placeError: "toomany" }); } },
   offline: { ui: async () => { kwameCart(); kwame(); await quoted(); goDiner("checkout"); useDiner.setState({ placeError: "offline" }); } },
+  // The law in force: a German kitchen's order page and its manager's cards.
+  "menu-eu": { world: () => euKitchen("in"), ui: () => goDiner("menu") },
+  "checkout-eu": { world: () => euKitchen("in"), ui: async () => { kwameCart(); kwame(); await quoted(); goDiner("checkout"); } },
+  "checkout-eu-plus": { world: () => euKitchen("plus"), ui: async () => { kwameCart(); kwame(); await quoted(); goDiner("checkout"); } },
+  "price-eu": { world: () => euKitchen("in"), ui: async () => { kwameCart(); kwame(); await quoted(); goDiner("checkout"); useDiner.setState({ priceChanged: { lines: [{ name: "Signature grain bowl", from: 18, to: 18.5 }], total: 22, totalText: "22.00" } }); } },
+  "k-law-country": { kitchen: true, world: () => euKitchen("country") },
+  "k-law-vat": { kitchen: true, world: () => euKitchen("plus") },
+  "k-law-convert": { kitchen: true, world: () => euKitchen("plus"), ui: async () => { await previewConversion(); } },
   // States 4 — Track and Find
   confirm: { ui: kwamePlaces },
   track: { ui: async () => { await kwamePlaces(); useTrack.setState({ first: false }); } },

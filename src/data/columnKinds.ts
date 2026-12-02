@@ -6,6 +6,7 @@
  * boolean. Held to the manifest's column types by `columnKinds.test.ts`.
  */
 export const MOMENTS: Readonly<Record<string, readonly string[]>> = {
+  settings: ["set_up_at"],
   slot_pauses: ["slot_at", "paused_at"],
   customers: ["forgotten_at", "created_at"],
   orders: ["pickup_at", "hold_until", "placed_at", "confirmed_at", "preparing_at", "ready_at", "picked_up_at", "cancelled_at", "not_collected_at", "link_expires"],
@@ -17,7 +18,7 @@ export const MOMENTS: Readonly<Record<string, readonly string[]>> = {
 };
 
 export const YES_NO: Readonly<Record<string, readonly string[]>> = {
-  settings: ["online_on", "ready_email_on", "receipt_email_on", "ready_text_on", "auto_refund"],
+  settings: ["online_on", "ready_email_on", "receipt_email_on", "ready_text_on", "auto_refund", "sells_eu"],
   menu_items: ["available", "featured", "online"],
   modifiers: ["available"],
   hours: ["open"],

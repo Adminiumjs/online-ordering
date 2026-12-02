@@ -15,6 +15,7 @@ import { useFmt } from "../app/venue.ts";
 import { DishTags, Tile, usePortions, usePriceLabel } from "./dish.tsx";
 import { useDay } from "./useDay.ts";
 import { LINE_NOTE_RULE, linkFreeText } from "../lib/plainText.ts";
+import { VatNote } from "./law.tsx";
 
 export const MAX_PER_LINE = 20;
 export const NOTE_MAX = 80;
@@ -89,6 +90,8 @@ function SheetBody() {
           <h2 id={nameId} style={{ margin: 0, fontSize: "clamp(20px,2.6vw,26px)", fontWeight: 800, letterSpacing: "-.032em" }}>{dish.name}</h2>
           <span className="jk-mono" style={{ marginInlineStart: "auto", fontSize: 16, fontWeight: 600, whiteSpace: "nowrap" }}>{price}</span>
         </div>
+        {/* EU mode: the sheet's prices, once, "incl. VAT". */}
+        <VatNote style={{ marginBlockStart: 4, textAlign: "end" }} />
         {dish.description !== "" && <p className="jk-own" style={{ margin: "9px 0 0", fontSize: 14, lineHeight: 1.6, color: "var(--fg-muted)", textWrap: "pretty" }}>{dish.description}</p>}
         {allergens.length > 0 && (
           <span style={{ display: "flex", alignItems: "center", gap: 7, marginBlockStart: 10, fontSize: 12.5, fontWeight: 600, color: "var(--fg-muted)" }}>

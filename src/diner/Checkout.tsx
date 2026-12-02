@@ -51,6 +51,7 @@ import { Tile } from "./dish.tsx";
 import { useDay } from "./useDay.ts";
 import { TextBox } from "./TextBox.tsx";
 import { textReadable } from "../lib/textPhone.ts";
+import { BeforeOrder, ContractButton, EuLines } from "./law.tsx";
 
 export const NAME_MAX = 80;
 export const EMAIL_MAX = 254;
@@ -349,22 +350,20 @@ export function Checkout() {
               </div>
               <PriceMoved />
               <PlaceError />
+              {/* Directly above the order button: what is paid and how, in mono, and the EU's lines. */}
+              <BeforeOrder
+                label={payment === null || cardPaysAll ? t("totals.total") : payNow ? t("pay.leftToPay") : t("offers.toPay")}
+                amount={payment === null || cardPaysAll ? total : due}
+                how={fresh === null ? t("totals.checking") : cardPaysAll ? t("law.pay.card") : payNow ? t("law.pay.now") : t("law.pay.pickup")}
+              />
               {taking ? (
                 <div role="status" style={{ width: "100%", marginBlockStart: 16, display: "flex", alignItems: "center", justifyContent: "center", gap: 10, minHeight: 52, padding: "8px 14px", borderRadius: 13, background: "var(--surface-3)", color: "var(--fg)", fontSize: 14, fontWeight: 700, textAlign: "center" }}>
                   <span aria-hidden="true" style={{ flex: "none", width: 14, height: 14, borderRadius: 999, border: "2px solid currentColor", borderInlineEndColor: "transparent", animation: "jn-spin .75s linear infinite" }} />
                   {t("pay.taking")}
                 </div>
               ) : (
-              <button
-                className="jn-btn"
-                onClick={() => void place()}
-                disabled={block !== null || s.placing}
-                aria-describedby={block !== null && !s.placing ? reasonId : undefined}
-                style={{ width: "100%", marginBlockStart: 16, display: "flex", alignItems: "center", justifyContent: "center", gap: 9, height: 52, borderRadius: 13, border: "none", background: block !== null ? "var(--surface-3)" : "var(--accent)", color: block !== null ? "var(--fg-subtle)" : "var(--accent-fg)", fontSize: 15, fontWeight: 800, cursor: block !== null || s.placing ? "not-allowed" : "pointer" }}
-              >
-                {s.placing ? <span aria-hidden="true" style={{ flex: "none", width: 14, height: 14, borderRadius: 999, border: "2px solid currentColor", borderInlineEndColor: "transparent", animation: "jn-spin .75s linear infinite" }} /> : <Icon name={payNow ? "lock" : "check"} size={17} />}
-                {s.placing ? t("co.placing") : total === null ? t("co.placeNoTotal") : payNow ? t("pay.place", { amount: due ?? "" }) : payment === null ? t("co.place", { total }) : cardPaysAll ? t("co.place.card") : t("co.place.due", { due: due ?? "" })}
-              </button>
+              // "Order and pay", in every way an order is placed: never the amount (that stands just above).
+              <ContractButton onClick={() => void place()} disabled={block !== null} busy={s.placing} payNow={payNow} describedBy={block !== null && !s.placing ? reasonId : undefined} style={{ marginBlockStart: 16 }} />
               )}
               {block !== null && !s.placing && (
                 <span id={reasonId} style={{ display: "flex", alignItems: "center", gap: 7, marginBlockStart: 11, fontSize: 12.5, fontWeight: 600, color: "var(--fg-subtle)" }}>
@@ -519,6 +518,8 @@ function PriceChanged() {
   const { t, locale } = useI18n();
   const fmt = useFmt();
   const changed = useDiner((s) => s.priceChanged);
+  const placing = useDiner((s) => s.placing);
+  const payNow = useDiner(() => paysNow());
   const titleId = useId();
   if (changed === null) return null;
   const back = () => {
@@ -527,7 +528,7 @@ function PriceChanged() {
   };
   return (
     <Modal labelledBy={titleId} width={440} z={600} onClose={back}>
-      <div style={{ padding: 24 }}>
+      <div className="jn-scroll" role="region" aria-labelledby={titleId} tabIndex={0} style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: 24 }}>
         <span className="jk-kicker" style={{ display: "flex", alignItems: "center", gap: 9 }}>
           <Icon name="tag" size={14} style={{ color: "var(--warn)" }} />
           {t("price.eyebrow")}
@@ -543,24 +544,28 @@ function PriceChanged() {
             </span>
           </div>
         ))}
+        {/* The press below makes the contract: the EU's lines stand before it here too, the new total last. */}
+        <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBlockStart: 16 }}>
+          <EuLines />
+        </div>
         <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginBlockStart: 14 }}>
           <span style={{ fontSize: 14, fontWeight: 800 }}>{t("price.newTotal")}</span>
           <span className="jk-mono" style={{ marginInlineStart: "auto", fontSize: 22, fontWeight: 600 }}>{fmt.money(changed.total)}</span>
         </div>
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 10, padding: "16px 24px 22px", borderBlockStart: "1px solid var(--border)", background: "var(--surface-2)" }}>
-        <button
-          className="jn-btn"
+        {/* The press at the new price makes the contract too: the same locked words, the new total in mono just above. */}
+        <ContractButton
           onClick={() =>
             void acceptNewPrice(locale).then((placed) => {
               if (placed !== null) void followPlaced(placed);
             })
           }
-          style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 9, height: 48, borderRadius: 12, border: "none", background: "var(--accent)", color: "var(--accent-fg)", fontSize: 14.5, fontWeight: 800, cursor: "pointer" }}
-        >
-          <Icon name="check" size={16} />
-          <Rich text={t("price.place")} parts={{ total: <span className="jk-mono">{fmt.money(changed.total)}</span> }} />
-        </button>
+          disabled={false}
+          busy={placing}
+          payNow={payNow}
+          style={{ minHeight: 48, borderRadius: 12, fontSize: 14.5 }}
+        />
         <button className="jn-gi" onClick={back} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 9, height: 46, borderRadius: 12, border: "1px solid var(--border-strong)", background: "var(--surface)", color: "var(--fg)", fontSize: 14, fontWeight: 700, cursor: "pointer" }}>
           {t("co.back")}
         </button>

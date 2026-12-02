@@ -43,6 +43,11 @@ Junction Ave serving bowls and pizza, at 11:40 on a Tuesday lunch rush.
 - Checkout with a name, an email and an optional phone. The prices, tax and
   total come from Adminium before the order is placed, and again as it is
   placed: a price that changed in between is shown, never charged blind.
+  The order button reads "Order and pay" ("Zahlungspflichtig bestellen"), never
+  the amount, which stands just above it. In the EU (the kitchen's country, or
+  none set yet) the page says there is no right of withdrawal for food prepared
+  for a set time, shows the legal guarantee, and marks prices "incl. VAT"; the
+  confirmation e-mails carry the same lines.
 - Once a mobile is typed, and while the kitchen offers texts: a box of its
   own, "Text me when my order is ready", unticked and never needed to order.
 - With Offers & gift cards: a code and a gift card at checkout, each priced by
@@ -77,12 +82,16 @@ Junction Ave serving bowls and pizza, at 11:40 on a Tuesday lunch rush.
   step when it is handed over. A manager may refund it from its ticket (two
   steps: the amount and why, then one sentence). A paid order cancelled
   whose money has not gone back yet shows "Refund owed" above the board.
+- For a manager, while the law needs their word: the kitchen's country, and
+  whether the menu's prices include VAT, with a step that converts them (each
+  price at the rate the kitchen already adds, previewed first).
 
 **In the dashboard** (the Online ordering section): the Overview, the orders
 and enquiries, the menu, the hours, closures and paused slots, the customers,
 the emails and texts sent, and the settings — the kitchen's name, words and
-photos, its tax rate, its slot size, whether it takes online orders and
-whether it offers the ready text.
+photos, its country, its tax rate and whether its prices include VAT, its
+slot size, whether it takes online orders and whether it offers the ready
+text.
 
 With Point of Sale installed, the two apps can share one menu.
 

@@ -475,14 +475,14 @@ export function releasedMissing(): string | null {
   return null;
 }
 
-export function releasedBundle(): Bundle & { key: string; version: string; files: Record<string, Buffer>; manifest: Record<string, unknown> } {
-  const buffer = readFileSync(FROM_TARBALL);
+export function releasedBundle(path = FROM_TARBALL): Bundle & { key: string; version: string; files: Record<string, Buffer>; manifest: Record<string, unknown> } {
+  const buffer = readFileSync(path);
   const integrity = `sha512-${createHash("sha512").update(buffer).digest("base64")}`;
   const files = untar(buffer);
   const pkg = JSON.parse(files["package.json"]!.toString("utf8")) as { version: string };
   const recorded = recordedRelease(pkg.version);
   if (recorded === null) throw new Error(`RELEASES.json records no ${pkg.version}`);
-  if (recorded.integrity !== integrity) throw new Error(`${FROM_TARBALL} is not the published ${pkg.version}: ${integrity} ≠ ${recorded.integrity}`);
+  if (recorded.integrity !== integrity) throw new Error(`${path} is not the published ${pkg.version}: ${integrity} ≠ ${recorded.integrity}`);
   const manifest = JSON.parse(files["manifest.json"]!.toString("utf8")) as Record<string, unknown> & { key: string; version: string };
   return { buffer, integrity, key: manifest.key, version: manifest.version, files, manifest };
 }

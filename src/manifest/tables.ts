@@ -33,6 +33,7 @@
  * tile's colour, allergens, and whether a dish is sold online at all.
  */
 import POS_MENU from "./vendored/pos-menu-0.2.2.json" with { type: "json" };
+import { euOnFormula } from "../legal/texts.ts";
 import { l, type Labels } from "./labels.ts";
 
 type Tone = "pos" | "warn" | "danger" | "info" | "neutral" | "accent";
@@ -166,6 +167,21 @@ const stamp = (set: unknown, on: unknown) => ({ stamp: { set, on } });
 const onCreate = "create";
 const onStatus = (...values: string[]) => ({ column: "status", values });
 const setting = (column: string) => ({ table: "settings", column });
+/** Nothing: `div` by zero is empty. */
+const EMPTY = { div: [0, 0] };
+
+// ── prices with VAT inside (product research, not legal advice) ─
+//
+// "Prices include VAT" means the price the kitchen types is the one a diner pays. An order keeps how its prices were
+// read when it was made (`vat_in_prices`): 1, the VAT is inside its total; 0, the tax is added on top, as every order
+// before 0.3.4 was (the update writes 0 into the orders that were there, so not one figure moves).
+
+/** The order's prices include VAT. An empty mark reads as tax on top, as every order before 0.3.4. */
+const VAT_INSIDE = { eq: ["vat_in_prices", 1] };
+/** The order's own tax rate, or none. */
+const RATE = { coalesce: ["tax_rate", 0] };
+/** What the tax is worked out on: the amount after reductions (an order from before reductions has only its subtotal). */
+const TAXED = { coalesce: ["net", "subtotal"] };
 
 // ── the words the tables share ──────────────────────────────────────────────
 
@@ -319,6 +335,35 @@ export const TABLES: Table[] = [
       int("pay_hold_minutes", "Minutes an order waits for its payment", { default: 10, rules: { validation: { min: 3, max: 30 } } }),
       bool("auto_refund", "Refund free cancellations automatically", true),
       int("first_order_number", "First order number", { default: 1001, rules: { validation: { min: 1 } } }),
+      // ── the law in force (product research, not legal advice) ──
+      // The kitchen's country as a two-letter code, and the owner's yes or no to "Sells to consumers in the EU"; left
+      // unsaid, the country decides, and with no country yet the EU parts show (and the kitchen screen asks for it).
+      // `eu_on` is what everything reads: 1 while the order page and the confirmations say there is no right of
+      // withdrawal, show the legal guarantee and mark prices "incl. VAT"; empty while they do not. Worked out by
+      // Adminium, never typed.
+      text("home_country", 2, "The kitchen's country", { ...opt, rules: { personal: false, normalize: "code" } }),
+      { ref: "sells_eu", type: "bool", nullable: true, label: l("Sells to consumers in the EU") },
+      { ref: "eu_on", type: "int", nullable: true, label: l("EU consumer parts shown"), rules: { personal: false, formula: euOnFormula() } },
+      // Whether the prices the kitchen types include VAT: the manager's answer on the kitchen screen ("included", or
+      // "added" on top as before). Left unsaid, a kitchen set up before 0.3.4 keeps adding tax on top (its row has no
+      // `set_up_at`: the update leaves its figures as they were, and the kitchen screen asks), and one set up since
+      // includes VAT while its EU parts show (and is asked once too, so a change of country never flips it unseen).
+      choice("tax_mode", "Prices and VAT", { included: "Prices include VAT", added: "Tax added on top" }, opt),
+      at("set_up_at", "Set up", { ...opt, rules: stamp("now", onCreate) }),
+      // While the kitchen screen converts the menu's prices to prices with VAT: each price, what it was and what it
+      // becomes (JSON), so a conversion stopped half way is finished from here and never converts a price twice. Empty
+      // once done.
+      { ref: "vat_convert", type: "text", nullable: true, label: l("Price conversion in progress"), rules: { personal: false } },
+      {
+        ref: "vat_in_prices",
+        type: "int",
+        nullable: true,
+        label: l("Prices include VAT"),
+        rules: {
+          personal: false,
+          formula: { if: [{ eq: ["tax_mode", "included"] }, 1, { if: [{ eq: ["tax_mode", "added"] }, 0, { if: [{ isNull: "set_up_at" }, 0, { if: [{ isNull: "eu_on" }, 0, 1] }] }] }] },
+        },
+      },
     ],
   },
   posTable("menu_categories"),
@@ -508,12 +553,24 @@ export const TABLES: Table[] = [
       money("subtotal", "Subtotal", { rollup: { from: "order_items", via: "order_id", sum: "line_total" } }),
       // The rate of the day the order was made, kept with it.
       { ref: "tax_rate", type: "decimal", scale: 3, nullable: true, label: l("Tax rate (%)"), rules: { default: { from: setting("tax_rate") } } },
+      // How the order's prices were read when it was made, kept with it: 1, VAT inside; 0, tax added on top. Every order
+      // from before 0.3.4 is 0 (the update writes the literal default into it), so its figures never move.
+      { ref: "vat_in_prices", type: "int", nullable: true, default: 0, label: l("Prices include VAT"), rules: { personal: false, validation: { min: 0, max: 1 }, default: { from: setting("vat_in_prices") } } },
       // What codes and offers took off, decided by Offers & gift cards; empty when it is not in use.
       amount("discount", "Reductions"),
       money("net", "After reductions", { formula: { max: [0, { sub: ["subtotal", { coalesce: ["discount", 0] }] }] } }),
-      // Tax follows the reduction. An order from before these columns has no `net`, and keeps its cents.
-      money("tax", "Tax", { formula: { round: { div: [{ mul: [{ coalesce: ["net", "subtotal"] }, { coalesce: ["tax_rate", 0] }] }, 100] } } }),
-      money("total", "Total", { formula: { add: [{ coalesce: ["net", "subtotal"] }, { coalesce: ["tax", 0] }] } }),
+      // Tax follows the reduction. An order from before these columns has no `net`, and keeps its cents. With VAT inside,
+      // the VAT the total holds (amount × rate ÷ (100 + rate)); otherwise the rate added on top, as every order before 0.3.4.
+      money("tax", "Tax", { formula: { round: { if: [VAT_INSIDE, { div: [{ mul: [TAXED, RATE] }, { add: [100, RATE] }] }, { div: [{ mul: [TAXED, RATE] }, 100] }] } } }),
+      money("total", "Total", { formula: { if: [VAT_INSIDE, TAXED, { add: [TAXED, { coalesce: ["tax", 0] }] }] } }),
+      // What a receipt prints above its tax: the amount before tax, whether the prices include VAT or not, so the tax
+      // and the total under it add up.
+      // (Worked out at every move too: an order from before 0.3.4 has it once it is handed over, when its receipt is drawn.)
+      money("net_subtotal", "Before tax", { formula: atEachMove({ if: [VAT_INSIDE, { sub: ["subtotal", { coalesce: ["tax", 0] }] }, "subtotal"] }) }),
+      // The e-mails' mark: 1 while its prices include VAT, empty while tax is added on top. It reads `eq` only, so an
+      // empty `vat_in_prices` reads as tax on top, as the tax does, and one money table always prints.
+      // Not personal, said out loud: Adminium guesses any column named `vat_…` is a VAT ID, and hides it from e-mails.
+      { ...flag("vat_inside", "Shown with VAT inside", null), rules: { personal: false, formula: atEachMove({ if: [VAT_INSIDE, 1, EMPTY] }) } },
       // What gift cards and online payments have paid and still hold, and what is left to collect at the counter.
       money("paid", "Paid", { rollup: { from: "payments", via: "order_id", sum: "kept", balance: { column: "due", of: "total" }, cap: true } }),
       amount("due", "Left to pay"),

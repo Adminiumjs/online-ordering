@@ -16,6 +16,7 @@ import { useFmt } from "../app/venue.ts";
 import { BuildFlag } from "./Home.tsx";
 import { DishTags, SoldOutVeil, Tile, needsBuilding, usePortions, usePriceLabel } from "./dish.tsx";
 import { useDay } from "./useDay.ts";
+import { VatNote } from "./law.tsx";
 
 export function MenuPage() {
   const { t } = useI18n();
@@ -37,6 +38,8 @@ export function MenuPage() {
       <div style={{ paddingBlock: "clamp(24px,4vw,42px) clamp(34px,5vw,62px)" }}>
         <h1 style={{ margin: 0, fontSize: "clamp(28px,4vw,44px)", fontWeight: 800, letterSpacing: "-.038em" }}>{t("menu.title")}</h1>
         <p style={{ margin: "10px 0 0", maxWidth: "52ch", fontSize: 15, lineHeight: 1.6, color: "var(--fg-muted)", textWrap: "pretty" }}>{t("menu.intro")}</p>
+        {/* EU mode: every price on the menu, once, "incl. VAT". */}
+        <VatNote style={{ marginBlockStart: 8 }} />
         {preorder && forHours !== null && forHours.open && (
           <div style={{ display: "flex", alignItems: "flex-start", gap: 11, marginBlockStart: 18, padding: "14px 16px", borderRadius: 14, background: "var(--accent-soft)", border: "1px solid var(--border)" }}>
             <Icon name="sunrise" size={16} style={{ color: "var(--accent-ink)", marginBlockStart: 1 }} />

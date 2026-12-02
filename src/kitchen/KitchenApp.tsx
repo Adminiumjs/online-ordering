@@ -17,6 +17,7 @@ import { checkSession, dayOf, freshPhone, goLive, kToday, loadKitchen, num, refr
 import { setTheme, toast, useUi } from "../state/ui.ts";
 import { Board, useBoard } from "./Board.tsx";
 import { Hours } from "./Hours.tsx";
+import { LawCards } from "./Law.tsx";
 import { PhoneOrder } from "./Phone.tsx";
 import { CancelSheet, HandOffSheet, Ticket, TomorrowSheet } from "./Sheets.tsx";
 import { Shelf } from "./Shelf.tsx";
@@ -331,6 +332,8 @@ export default function KitchenApp() {
               {t("kitchen.zoneUnset", { zone: k.zone })}
             </div>
           )}
+          {/* A manager's word the law needs: the kitchen's country, how its prices are typed. */}
+          <LawCards />
           {sound.on && !sound.running && (
             <button onClick={armSound} style={{ flex: "none", display: "flex", alignItems: "center", justifyContent: "center", gap: 9, width: "100%", padding: "9px clamp(14px,2.2vw,24px)", border: "none", borderBlockEnd: "1px solid var(--border)", background: "var(--accent-soft)", color: "var(--accent-ink)", fontSize: 13, fontWeight: 800, cursor: "pointer" }}>
               <Icon name="volume-2" size={15} />
