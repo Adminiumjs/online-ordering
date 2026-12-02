@@ -539,6 +539,17 @@ export class AdminiumKitchen implements KitchenPort {
     });
   }
 
+  saveLaw(values: { home_country?: string; tax_mode?: "included" | "added"; vat_convert?: string | null }): Promise<Row> {
+    return this.run(async () => {
+      const id = this.settingsId ?? (await this.settings()).id;
+      return this.change("settings", id, values);
+    });
+  }
+
+  setPrice(table: "menu_items" | "modifiers", id: Id, column: "price" | "price_delta", value: string): Promise<Row> {
+    return this.run(() => this.change(table, id, { [column]: value }));
+  }
+
   /** The menu shared with another app on the same database (Point of Sale's): Adminium says so (0.3.8). */
   async menuShared(): Promise<boolean> {
     return (this.cfg.sharedTables["menu_items"]?.length ?? 0) > 0;

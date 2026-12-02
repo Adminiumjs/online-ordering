@@ -205,6 +205,13 @@ export interface KitchenPort {
   refund(payment: { id: Id; orderId: Id }, amount: string, reason: string, clientKey: string): Promise<Row>;
   /** A manager's: whether a paid order cancelled in time is refunded by itself. */
   setAutoRefund(on: boolean): Promise<Row>;
+  /**
+   * A manager's, the law in force: the kitchen's country, whether its prices include VAT, and the plan of a
+   * price conversion while it runs. Only ever sent to an install whose settings already carry these columns.
+   */
+  saveLaw(values: { home_country?: string; tax_mode?: "included" | "added"; vat_convert?: string | null }): Promise<Row>;
+  /** A manager's: one price on the menu, as a price conversion writes it ("13.53"). */
+  setPrice(table: "menu_items" | "modifiers", id: Id, column: "price" | "price_delta", value: string): Promise<Row>;
 
   /** Whether the menu is another app's too (the till's): switching a dish off hides it there as well. */
   menuShared(): Promise<boolean>;

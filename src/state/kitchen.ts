@@ -14,6 +14,7 @@ import type { KitchenPayments, KitchenPerson, Menu, OrderWithLines, PaidBy } fro
 import type { ApiError, CardPayment, Id, KitchenStock, OrderBody, QuoteReply, Row, SlotCount } from "../data/wire.ts";
 import { isApiError } from "../data/wire.ts";
 import { sources } from "../data/sources.ts";
+import { buildPlan, minorDigits, nowOf, planText, readPlan, stepOf, type Plan } from "../lib/convert.ts";
 import { lineKey, menuModel, type MenuModel } from "../lib/menu.ts";
 import { addDays, instantOf, minutesOf, venueDay, venueMinutes, type Day } from "../lib/venueTime.ts";
 
@@ -112,6 +113,19 @@ interface KitchenState {
   menuOpen: Record<string, boolean>;
   personMenu: boolean;
   closureDraft: { from: string; to: string; reason: string };
+  /** A manager's price conversion to prices with VAT inside: its preview, then its run. */
+  lawSheet: LawSheet | null;
+}
+
+/** The conversion's sheet: the plan previewed (or being finished), whether it runs, and how it ended. */
+export interface LawSheet {
+  plan: Plan;
+  /** Finishing a conversion stopped half way, rather than starting one. */
+  resume: boolean;
+  busy: boolean;
+  failed: boolean;
+  /** The prices changed by hand since the plan was made: left as they are, by name. */
+  kept: string[];
 }
 
 export const useKitchen = create<KitchenState>(() => ({
@@ -152,6 +166,7 @@ export const useKitchen = create<KitchenState>(() => ({
   menuOpen: {},
   personMenu: false,
   closureDraft: { from: "", to: "", reason: "" },
+  lawSheet: null,
 }));
 
 const get = useKitchen.getState;
@@ -635,6 +650,72 @@ export const addClosure = (values: { from_date: string; to_date: string; reason:
 export const setClosure = (id: Id, active: boolean) => managerWrite(() => port().setClosure(id, active), ["closures"]);
 export const setOnline = (on: boolean) => managerWrite(() => port().setOnline(on), ["settings"]);
 export const setAutoRefund = (on: boolean) => managerWrite(() => port().setAutoRefund(on), ["settings"]);
+
+// ── the law in force (a manager's) ─────────────────────────────
+
+/** The kitchen's country, as a two-letter code. */
+export const saveCountry = (code: string) => managerWrite(() => port().saveLaw({ home_country: code.trim().toUpperCase() }), ["settings"]);
+/** Whether the menu's prices include VAT ("included"), or have tax added on top ("added"). */
+export const answerVat = (mode: "included" | "added") => managerWrite(() => port().saveLaw({ tax_mode: mode }), ["settings"]);
+
+/** The conversion's preview: every price on the menu as it reads now, and what it becomes at the kitchen's rate. */
+export async function previewConversion(): Promise<boolean> {
+  try {
+    const menu = await port().menu();
+    set({ menuRows: menu, menu: menuModel(menu), lawSheet: { plan: buildPlan(menu, get().settings?.["tax_rate"], get().currency), resume: false, busy: false, failed: false, kept: [] } });
+    return true;
+  } catch (error) {
+    signedOutBy(error);
+    return false;
+  }
+}
+
+/** Finishing a conversion stopped half way: its plan, as the settings row keeps it. */
+export function openResume(): void {
+  const plan = readPlan(get().settings?.["vat_convert"]);
+  if (plan !== null) set({ lawSheet: { plan, resume: true, busy: false, failed: false, kept: [] } });
+}
+
+/**
+ * Converts the menu's prices, or finishes a conversion stopped half way. First, in one write, the plan and "prices
+ * include VAT": from then on every order reads the prices as including VAT, so no diner is ever charged tax on top of
+ * a price already converted (a price not yet converted is, for those moments, read as including it: the diner pays
+ * less, never more). Then each price still at its old figure; one already at its new figure is done, and one changed
+ * by hand since is left as it is and named. Last, the plan is cleared. Stopped part way, the plan stays on the
+ * settings row and the kitchen screen offers to finish it: no price is ever converted twice.
+ */
+export async function runConversion(): Promise<boolean> {
+  const sheet = get().lawSheet;
+  if (sheet === null || sheet.busy) return false;
+  set({ lawSheet: { ...sheet, busy: true, failed: false } });
+  const digits = minorDigits(get().currency);
+  const kept: string[] = [];
+  try {
+    const p = port();
+    if (!sheet.resume) await p.saveLaw({ vat_convert: planText(sheet.plan), tax_mode: "included" });
+    const menu = await p.menu();
+    for (const line of sheet.plan.lines) {
+      const now = nowOf(menu, line);
+      if (now === undefined) continue;
+      const step = stepOf(line, now, digits);
+      if (step === "todo") await p.setPrice(line.table, line.id, line.column, line.to);
+      else if (step === "changed") kept.push(line.option === undefined ? line.name : `${line.name}: ${line.option}`);
+    }
+    await p.saveLaw({ vat_convert: null });
+    set({ lawSheet: null });
+    return true;
+  } catch (error) {
+    signedOutBy(error);
+    set({ lawSheet: { ...sheet, busy: false, failed: true, kept } });
+    return false;
+  } finally {
+    await refreshNow(["settings", "menu_items", "modifiers"]);
+  }
+}
+
+export const closeLawSheet = () => {
+  if (get().lawSheet?.busy !== true) set({ lawSheet: null });
+};
 
 // ── money paid online ───────────────────────────────────────────────────────
 
