@@ -30,6 +30,7 @@ import {
   type CartLine,
 } from "../state/diner.ts";
 import { goDiner, toast } from "../state/ui.ts";
+import { vatInside } from "./law.tsx";
 import { useFmt, useVenue } from "../app/venue.ts";
 import { Tile } from "./dish.tsx";
 import { MAX_PER_LINE, Stepper } from "./Sheet.tsx";
@@ -314,6 +315,9 @@ export function Totals({ gap, removable = false }: { gap: number; removable?: bo
   const failed = quote?.state === "err";
   const busy = !failed && fresh === null;
   const rate = fresh?.data["tax_rate"] ?? settingsRate ?? 0;
+  // Whether the prices include VAT: the quote's own mark once Adminium answered, the kitchen's before.
+  const settingsVat = useDiner((s) => s.data?.settings["vat_in_prices"]);
+  const vatIn = fresh !== null ? vatInside(fresh.data) : Number(settingsVat) === 1;
   const applied = fresh?.applied ?? [];
   const payment = fresh?.payment ?? null;
   // Paid online now, what the card leaves is left to pay there; else it is for the counter, as always.
@@ -352,10 +356,12 @@ export function Totals({ gap, removable = false }: { gap: number; removable?: bo
           <span className="jk-mono" style={{ marginInlineStart: "auto", fontSize: 13.5, fontWeight: 600, color: "var(--pos)", whiteSpace: "nowrap" }}>−{fmt.money(one.amount)}</span>
         </div>
       ))}
-      <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
-        <span style={light}>{t("totals.tax", { rate: fmt.percent(rate) })}</span>
-        {fresh !== null && <span className="jk-mono" style={{ marginInlineStart: "auto", ...light }}>{fmt.money(fresh.data["tax"])}</span>}
-      </div>
+      {!vatIn && (
+        <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
+          <span style={light}>{t("totals.tax", { rate: fmt.percent(rate) })}</span>
+          {fresh !== null && <span className="jk-mono" style={{ marginInlineStart: "auto", ...light }}>{fmt.money(fresh.data["tax"])}</span>}
+        </div>
+      )}
       <div style={{ display: "flex", alignItems: "center", gap: 10, paddingBlockStart: 10, borderBlockStart: "1px solid var(--border)" }}>
         <span style={{ fontSize: 17, fontWeight: 800, color: "var(--fg)" }}>{t("totals.total")}</span>
         {fresh !== null && <span className="jk-mono" style={{ marginInlineStart: "auto", fontSize: 17, fontWeight: 600 }}>{fmt.money(fresh.data["total"])}</span>}
@@ -372,6 +378,13 @@ export function Totals({ gap, removable = false }: { gap: number; removable?: bo
           </button>
         )}
       </div>
+      {/* Prices with VAT inside: the VAT the total holds, under it, never added on top (Adminium's figure, as the tax was). */}
+      {vatIn && (
+        <div data-legal="vat-inside" style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
+          <span style={light}>{t("law.totals.vat", { rate: fmt.percent(rate) })}</span>
+          {fresh !== null && <span className="jk-mono" style={{ marginInlineStart: "auto", ...light }}>{fmt.money(fresh.data["tax"])}</span>}
+        </div>
+      )}
       {fresh !== null && payment !== null && (
         <>
           <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>

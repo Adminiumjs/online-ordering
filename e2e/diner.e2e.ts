@@ -10,6 +10,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { DEMO_BASE } from "../playwright.config.ts";
 import { MESSAGES, type MessageKey } from "../src/i18n/messages/index.ts";
+import { ORDER_BUTTON } from "../src/legal/texts.ts";
 import { check, newContext, VARIANTS, type Variant } from "./browser.ts";
 
 const PROJECT = "diner";
@@ -93,9 +94,10 @@ for (const variant of VARIANTS) {
     await expect(payChoice.getByRole("radio", { name: new RegExp(`^${t("pay.now")}`) })).toBeChecked();
     await payChoice.getByRole("radio", { name: new RegExp(`^${t("co.pay")}`) }).click();
     await expect(payChoice.getByRole("radio", { name: new RegExp(`^${t("co.pay")}`) })).toBeChecked();
-    // "Place order · $16.78": the words before the total, which no other button starts with.
-    const placeWords = t("co.place").split("{total}")[0]!.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    await page.getByRole("button", { name: new RegExp(`^${placeWords}`) }).click();
+    // "Order and pay": the locked words, never the amount, whichever way it is paid.
+    const order = page.getByRole("button", { name: ORDER_BUTTON[variant === "arabic" ? "ar-EG" : "en-US"], exact: true });
+    await expect(order).not.toContainText("$");
+    await order.click();
     await expect(page.getByRole("button", { name: t("confirm.follow") })).toBeVisible();
     await check(page, PROJECT, "confirmation", variant);
 
@@ -164,8 +166,7 @@ for (const variant of VARIANTS) {
     await page.keyboard.press("ArrowUp");
     await expect(now).toBeChecked();
     await check(page, PROJECT, "checkout-pay", variant);
-    const payWords = t("pay.place").split("{amount}")[0]!.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    await page.getByRole("button", { name: new RegExp(`^${payWords}`) }).click();
+    await page.getByRole("button", { name: ORDER_BUTTON[variant === "arabic" ? "ar-EG" : "en-US"], exact: true }).click();
     // The moment's hand-off to the pay page, then the order's page, paid.
     await expect(page.getByText(t("pay.taking"))).toBeVisible();
     await expect(page.getByText(t("pay.paidOnline"))).toBeVisible({ timeout: 20_000 });

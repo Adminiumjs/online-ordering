@@ -20,6 +20,7 @@ import { EMAIL } from "../lib/format.ts";
 import { addPhoneLine, freshPhoneQuote, kToday, num, phoneDay, placePhone, setPhone, useKitchen, type PhoneDraft } from "../state/kitchen.ts";
 import { toast } from "../state/ui.ts";
 import { useKFmt } from "./fmt.ts";
+import { vatInside } from "../lib/vat.ts";
 
 /** A dish's portions on a day, from its limit and what is ordered. */
 function useLeft(): (dish: Dish, day: string) => { sold: boolean; left: number | null } {
@@ -340,8 +341,10 @@ export function PhoneOrder() {
             { key: "sub", label: t("totals.subtotal"), value: quote.data["subtotal"], size: 13 },
             // What offers took off, as Adminium priced it: without this row the total would not be the sum of the others.
             ...(Number(quote.data["discount"] ?? 0) > 0 ? [{ key: "off", label: t("kitchen.phone.reductions"), value: -Number(quote.data["discount"]), size: 13 }] : []),
-            { key: "tax", label: t("totals.tax", { rate: fmt.percent(quote.data["tax_rate"]) }), value: quote.data["tax"], size: 13 },
+            // Tax added on top before the total; prices with VAT inside, the VAT the total holds after it.
+            ...(vatInside(quote.data) ? [] : [{ key: "tax", label: t("totals.tax", { rate: fmt.percent(quote.data["tax_rate"]) }), value: quote.data["tax"], size: 13 }]),
             { key: "total", label: t("totals.total"), value: quote.data["total"], size: 15 },
+            ...(vatInside(quote.data) ? [{ key: "vat", label: t("law.totals.vat", { rate: fmt.percent(quote.data["tax_rate"]) }), value: quote.data["tax"], size: 13 }] : []),
           ].map((r) => (
             <span key={r.key} style={{ display: "inline-flex", alignItems: "baseline", gap: 6, fontSize: 12.5, fontWeight: 700, color: "var(--fg-muted)" }}>
               {r.label}

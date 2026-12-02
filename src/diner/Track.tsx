@@ -25,6 +25,7 @@ import { venueDay } from "../lib/venueTime.ts";
 import { useDiner } from "../state/diner.ts";
 import { cancelTracked, moving, payAtPickupTracked, payTracked, readTrack, useTrack } from "../state/track.ts";
 import { goDiner, toast } from "../state/ui.ts";
+import { vatInside } from "./law.tsx";
 import { useFmt, useVenue } from "../app/venue.ts";
 import { useReorder } from "./Reorder.tsx";
 import { useDay } from "./useDay.ts";
@@ -445,8 +446,10 @@ function Tracking({ order }: { order: OrderWithLines }) {
                 ...(order.applied ?? []).map((one, i) => ({ key: `off-${String(i)}`, label: one.name, value: `−${fmt.money(one.amount)}`, big: false, off: true })),
                 // …or, where their names are not told, the one figure the order itself keeps.
                 ...((order.applied ?? []).length === 0 && Number(o["discount"] ?? 0) > 0 ? [{ key: "off", label: t("track.reductions"), value: `−${fmt.money(o["discount"])}`, big: false, off: true }] : []),
-                { key: "tax", label: t("totals.tax", { rate: fmt.percent(o["tax_rate"]) }), value: fmt.money(o["tax"]), big: false, off: false },
+                // Tax added on top: above the total. Prices with VAT inside (the order's own mark): the VAT the total holds, under it.
+                ...(vatInside(o) ? [] : [{ key: "tax", label: t("totals.tax", { rate: fmt.percent(o["tax_rate"]) }), value: fmt.money(o["tax"]), big: false, off: false }]),
                 { key: "total", label: t("totals.total"), value: fmt.money(o["total"]), big: true, off: false },
+                ...(vatInside(o) ? [{ key: "vat", label: t("law.totals.vat", { rate: fmt.percent(o["tax_rate"]) }), value: fmt.money(o["tax"]), big: false, off: false }] : []),
                 ...(order.payments ?? []).map((one) => ({
                   key: `card-${String(one.id)}`,
                   // A gift card's by its last four; one made online as paid online.
