@@ -4,12 +4,13 @@
  * A kitchen set up on this build, on a BUILT Adminium, its sample added (an
  * American kitchen: its country is the US):
  *
- *   1. it was stamped as set up, its EU parts off, its tax added on top: an
- *      order's tax is the rate on top of its subtotal, and its confirmation
- *      carries none of the EU's lines;
+ *   1. the sample's settings read as a kitchen from before (no owner set it
+ *      up): its EU parts off, its tax added on top; an order's tax is the rate
+ *      on top of its subtotal, and its confirmation carries no EU line;
  *   2. its country set to Germany (typed "de", kept as "DE"): the EU parts
- *      show, and a kitchen set up since 0.3.4 reads its prices as including
- *      VAT. The order page is told so (`eu_on`, `vat_in_prices`); an order
+ *      show, its prices keep tax on top and the kitchen screen asks; set up
+ *      afresh by its owner there, its prices include VAT. The order page is
+ *      told so (`eu_on`, `vat_in_prices`); an order
  *      placed in German keeps it (`vat_in_prices` 1): its total is its
  *      subtotal, its tax the VAT inside it, its receipt's amount before tax
  *      the two apart; its confirmation says there is no right of withdrawal,
@@ -77,7 +78,7 @@ const money = (order: Record<string, unknown>) => [order["subtotal"], order["tax
 const SAMPLE_RATE = 8.25;
 
 /** A bowl with its three options and two cookies, by this Adminium's ids. */
-async function cart(diner: AdminiumDiner, values: Record<string, unknown>, time = "13:00"): Promise<OrderBody> {
+async function cart(diner: AdminiumDiner, values: Record<string, unknown>, time = "14:00"): Promise<OrderBody> {
   const menu = await diner.menu();
   const bowl = menu.items.find((d) => d["name"] === "Signature grain bowl")!;
   const cookie = menu.items.find((d) => d["name"] === "Brown butter cookie")!;
@@ -94,10 +95,20 @@ async function cart(diner: AdminiumDiner, values: Record<string, unknown>, time 
   };
 }
 
+/** A refusal with what Adminium said beside it, for a failure to show. */
+async function said<T>(run: () => Promise<T>): Promise<T> {
+  try {
+    return await run();
+  } catch (error) {
+    const e = error as { status?: number; code?: string; params?: unknown; details?: unknown };
+    throw new Error(`${String(e.status)} ${String(e.code)} ${JSON.stringify(e.params ?? e.details ?? {})}`);
+  }
+}
+
 /** Priced by Adminium, then placed at that price: the page's two steps. */
 async function place(diner: AdminiumDiner, body: OrderBody, key: string): Promise<Row> {
-  const quote = await diner.quote(body);
-  return (await diner.place({ ...body, expect: { total: String(quote.data["total"]) } }, `${key}-0123456789abcdefgh`.replace(/[^A-Za-z0-9-]/g, "").toLowerCase())).data;
+  const quote = await said(() => diner.quote(body));
+  return (await said(() => diner.place({ ...body, expect: { total: String(quote.data["total"]) } }, `${key}-0123456789abcdefgh`.replace(/[^A-Za-z0-9-]/g, "").toLowerCase()))).data;
 }
 
 describe.skipIf(why !== null)(`the law in force on a kitchen set up on this build${why === null ? "" : ` — skipped: ${why}`}`, () => {
@@ -129,12 +140,11 @@ describe.skipIf(why !== null)(`the law in force on a kitchen set up on this buil
         await stand?.server.stop();
       });
 
-      it("stamps a new kitchen as set up; the American sample's EU parts are off and its tax is added on top, its confirmation carries no EU line", async () => {
+      it("keeps the American sample's settings as a kitchen from before: EU parts off, tax added on top, nothing asked, no EU line in its confirmation", async () => {
         const row = await settings();
-        expect([row["home_country"], row["eu_on"] ?? null, row["tax_mode"] ?? null, Number(row["vat_in_prices"])]).toEqual(["US", null, null, 0]);
-        expect(Number.isNaN(Date.parse(String(row["set_up_at"])))).toBe(false);
-        // Set up on 0.3.4: asked once how its prices are typed, wherever it is.
-        expect(lawAsks(row)).toEqual({ country: false, vat: "new", resume: false });
+        // The sample's row is not a kitchen set up by its owner: no stamp, so its prices keep tax on top until it says.
+        expect([row["home_country"], row["eu_on"] ?? null, row["tax_mode"] ?? null, row["set_up_at"] ?? null, Number(row["vat_in_prices"])]).toEqual(["US", null, null, null, 0]);
+        expect(lawAsks(row)).toEqual({ country: false, vat: null, resume: false });
         const served = await diner.settings();
         expect([served["eu_on"] ?? null, Number(served["vat_in_prices"])]).toEqual([null, 0]);
 
@@ -148,16 +158,24 @@ describe.skipIf(why !== null)(`the law in force on a kitchen set up on this buil
         expect(flat(mail.text)).not.toContain(GUARANTEE["en-US"].title);
       }, 300_000);
 
-      it("in Germany shows the EU parts and reads a new kitchen's prices as including VAT: the order keeps it, its total is its subtotal, its confirmation carries the lines", async () => {
-        const row = await setSettings({ home_country: "de" });
-        expect([row["home_country"], Number(row["eu_on"]), Number(row["vat_in_prices"])]).toEqual(["DE", 1, 1]);
+      it("moved to Germany, asks how its prices are typed and keeps tax on top meanwhile; a kitchen its owner sets up there reads its prices as including VAT, its order and confirmation carry the lines", async () => {
+        const moved = await setSettings({ home_country: "de" });
+        expect([moved["home_country"], Number(moved["eu_on"]), Number(moved["vat_in_prices"])]).toEqual(["DE", 1, 0]);
+        expect(lawAsks(moved)).toEqual({ country: false, vat: "old", resume: false });
+        // The owner sets the kitchen up afresh: the settings row made by a person is stamped, and its prices include VAT.
+        const gone = await stand.staff.send("DELETE", `${stand.data("settings")}/${String(moved.id)}`);
+        expect(gone.status, JSON.stringify(gone.body).slice(0, 800)).toBeLessThan(300);
+        const made = await stand.staff.post(stand.data("settings"), { values: { venue_name: "Juniper Kitchen", address: "Bergmannstraße 12, Berlin", phone: "+49 30 1234567", home_country: "de", tax_rate: SAMPLE_RATE } });
+        expect(made.status, JSON.stringify(made.body).slice(0, 800)).toBe(201);
+        const row = await settings();
+        expect([row["home_country"], Number(row["eu_on"]), Number(row["vat_in_prices"]), Number.isNaN(Date.parse(String(row["set_up_at"])))]).toEqual(["DE", 1, 1, false]);
         // Asked once, so a change of country never turns the prices unseen.
         expect(lawAsks(row)).toEqual({ country: false, vat: "new", resume: false });
         const served = await diner.settings();
         expect([Number(served["eu_on"]), Number(served["vat_in_prices"])]).toEqual([1, 1]);
 
         const before = await stand.mailCount();
-        german = await place(diner, await cart(diner, { name: "Ada", email: address("ada"), language: "de-DE" }, "13:15"), `ada-${engine}`);
+        german = await place(diner, await cart(diner, { name: "Ada", email: address("ada"), language: "de-DE" }, "14:15"), `ada-${engine}`);
         expect(Number(german["vat_in_prices"])).toBe(1);
         expect(cents(german["total"])).toBe(cents(german["subtotal"]));
         expect(cents(german["tax"])).toBe(inside(german["subtotal"], SAMPLE_RATE));
@@ -179,7 +197,7 @@ describe.skipIf(why !== null)(`the law in force on a kitchen set up on this buil
         const row = await setSettings({ tax_mode: "added" });
         expect(Number(row["vat_in_prices"])).toBe(0);
         expect(lawAsks(row).vat).toBe(null);
-        const quote = await diner.quote(await cart(diner, { name: "Bo", email: address("bo"), language: "en-US" }, "13:30"));
+        const quote = await said(async () => diner.quote(await cart(diner, { name: "Bo", email: address("bo"), language: "en-US" }, "14:30")));
         expect(Number(quote.data["vat_in_prices"])).toBe(0);
         expect(cents(quote.data["total"])).toBe(cents(quote.data["subtotal"]) + onTop(quote.data["subtotal"], SAMPLE_RATE));
         expect(money(await stand.order(String(german["number"])))).toEqual(money(german));
@@ -333,14 +351,14 @@ describe.skipIf(updateWhy !== null)(updateTitle, () => {
 
       it("prices the same order the same after the update; once the manager says the prices include VAT the next total is its subtotal, and every order from before is as it was", async () => {
         const body = await cart(diner, { name: "Vera", email: address("vera2"), language: "en-US" });
-        const same = await diner.quote(body);
+        const same = await said(() => diner.quote(body));
         expect(money(same.data)).toEqual(money(early));
         expect(Number(same.data["vat_in_prices"])).toBe(0);
 
         const row = (await rows("settings"))[0]!;
         const reply = await staff.patch(`${data("settings")}/${String(row.id)}`, { values: { tax_mode: "included" } });
         expect(reply.status, JSON.stringify(reply.body).slice(0, 800)).toBe(200);
-        const now = await place(diner, await cart(diner, { name: "Wim", email: address("wim"), language: "en-US" }, "13:15"), `wim-${engine}`);
+        const now = await place(diner, await cart(diner, { name: "Wim", email: address("wim"), language: "en-US" }, "14:15"), `wim-${engine}`);
         expect(Number(now["vat_in_prices"])).toBe(1);
         expect(cents(now["total"])).toBe(cents(now["subtotal"]));
         expect(cents(now["tax"])).toBe(inside(now["subtotal"], SAMPLE_RATE));

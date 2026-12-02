@@ -12,6 +12,7 @@ import { workOut, type Formula } from "../data/sampleRows.ts";
 import { lawAsks, lawFigures } from "../lib/vat.ts";
 import { LOCALES } from "../manifest/labels.ts";
 import { ORDER_SELECT, PUBLIC_ACCESS, SETTINGS_SELECT } from "../manifest/public.ts";
+import { personalColumn } from "../testing/manifest/public-access.ts";
 import { ROLES } from "../manifest/roles.ts";
 import { TABLES } from "../manifest/tables.ts";
 import { EU_COUNTRIES, euOn, GUARANTEE, NO_WITHDRAWAL, ORDER_BUTTON } from "./texts.ts";
@@ -101,6 +102,14 @@ describe("prices with VAT", () => {
     for (const role of ROLES) {
       const orders = (role.limits as unknown as Record<string, { writable?: string[]; creatable?: string[] } | undefined>)["orders"];
       expect([role.key, orders?.writable?.includes("vat_in_prices") ?? false, orders?.creatable?.includes("vat_in_prices") ?? false]).toEqual([role.key, false, false]);
+    }
+  });
+
+  it("keeps every new column out of the personal ones, so the e-mails and the order page may read it (a `vat_…` name is guessed a VAT ID)", () => {
+    const fresh: Record<string, string[]> = { settings: ["home_country", "sells_eu", "eu_on", "tax_mode", "set_up_at", "vat_convert", "vat_in_prices"], orders: ["vat_in_prices", "net_subtotal", "vat_inside"] };
+    for (const [ref, columns] of Object.entries(fresh)) {
+      const table = TABLES.find((t) => t.ref === ref)!;
+      for (const column of columns) expect([ref, column, personalColumn(table as never, column)]).toEqual([ref, column, null]);
     }
   });
 

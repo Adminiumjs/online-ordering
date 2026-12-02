@@ -569,7 +569,8 @@ export const TABLES: Table[] = [
       money("net_subtotal", "Before tax", { formula: atEachMove({ if: [VAT_INSIDE, { sub: ["subtotal", { coalesce: ["tax", 0] }] }, "subtotal"] }) }),
       // The e-mails' mark: 1 while its prices include VAT, empty while tax is added on top. It reads `eq` only, so an
       // empty `vat_in_prices` reads as tax on top, as the tax does, and one money table always prints.
-      flag("vat_inside", "Shown with VAT inside", atEachMove({ if: [VAT_INSIDE, 1, EMPTY] })),
+      // Not personal, said out loud: Adminium guesses any column named `vat_…` is a VAT ID, and hides it from e-mails.
+      { ...flag("vat_inside", "Shown with VAT inside", null), rules: { personal: false, formula: atEachMove({ if: [VAT_INSIDE, 1, EMPTY] }) } },
       // What gift cards and online payments have paid and still hold, and what is left to collect at the counter.
       money("paid", "Paid", { rollup: { from: "payments", via: "order_id", sum: "kept", balance: { column: "due", of: "total" }, cap: true } }),
       amount("due", "Left to pay"),

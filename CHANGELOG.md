@@ -46,9 +46,10 @@ your country.
    - **If Point of Sale shares your menu**, the conversion is not offered: the till adds tax on top of the same
      prices, and would add it twice. Change the prices yourself, or answer "My prices already include VAT".
 4. **Orders placed before you convert keep their totals.** Only orders placed after it read prices as including VAT.
-5. **A kitchen set up on 0.3.4** in the EU reads its prices as including VAT from the start (outside the EU, with tax
-   on top), and is asked once on the kitchen screen whether that is right, wherever it is, so a later change of
-   country never changes how its prices are read without you saying so.
+5. **A kitchen set up on 0.3.4** (its settings saved by you) in the EU reads its prices as including VAT from the
+   start (outside the EU, with tax on top), and is asked once on the kitchen screen whether that is right, wherever it
+   is, so a later change of country never changes how its prices are read without you saying so. The sample's
+   settings (Juniper Kitchen, an American kitchen) keep tax on top, as a kitchen from before does, until you answer.
 6. **E-mail templates you edited yourself** do not get the new lines: the order confirmations carry the
    no-withdrawal line, the legal guarantee and the VAT inside the total only as the app writes them. Reset an edited
    confirmation template, or copy the new blocks into it.

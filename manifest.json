@@ -3768,6 +3768,7 @@
               "zh-TW": "按含增值稅顯示"
             },
             "rules": {
+              "personal": false,
               "formula": {
                 "if": [
                   {
