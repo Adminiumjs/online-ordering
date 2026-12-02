@@ -241,6 +241,9 @@ const SPECS: PageSpec[] = [
       [title("venue_name"), f("phone", { control: "phone" }), wide("address", "text"), f("area"), wide("directions")],
       [f("headline"), wide("intro"), f("about")],
       [f("photo_hero", { control: "image" }), f("photo_street", { control: "image" }), f("photo_closed", { control: "image" }), f("photo_store", { control: "image" })],
+      // Where the kitchen is, whether it sells to consumers in the EU (empty: its country decides), and whether its prices
+      // include VAT (empty: the kitchen screen asks).
+      [f("home_country"), toggle("sells_eu"), f("tax_mode", { control: "select" }), f("vat_in_prices", { control: "number" })],
       [
         f("tax_rate", { control: "number" }),
         f("slot_minutes", { control: "stepper" }),

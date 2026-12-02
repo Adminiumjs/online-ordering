@@ -302,6 +302,8 @@ export class Engine {
     const order: Record<string, unknown> = {
       ...values,
       tax_rate: values["tax_rate"] ?? this.setting("tax_rate"),
+      // How the order's prices are read, as the settings say when it is made (0, tax on top, where they say nothing).
+      vat_in_prices: Number(this.setting("vat_in_prices") ?? 0) === 1 ? 1 : 0,
       item_count: items,
       subtotal: round2(lineRows.reduce((sum, l) => sum + Number(l.line["line_total"]), 0)),
     };

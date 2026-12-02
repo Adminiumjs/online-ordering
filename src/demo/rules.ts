@@ -5,6 +5,12 @@
 // prettier-ignore
 export const MANIFEST_RULES = {
   "stamps": {
+    "settings": {
+      "set_up_at": {
+        "set": "now",
+        "on": "create"
+      }
+    },
     "slot_pauses": {
       "paused_by": {
         "set": "user-name",
@@ -221,7 +227,12 @@ export const MANIFEST_RULES = {
     }
   },
   "enums": {
-    "settings": {},
+    "settings": {
+      "tax_mode": [
+        "included",
+        "added"
+      ]
+    },
     "menu_categories": {},
     "menu_items": {},
     "modifier_groups": {
@@ -408,6 +419,10 @@ export const MANIFEST_RULES = {
       },
       "email": {
         "format": "email"
+      },
+      "vat_in_prices": {
+        "min": 0,
+        "max": 1
       }
     },
     "order_items": {
@@ -939,6 +954,7 @@ export const MANIFEST_RULES = {
         "tax_rate",
         "discount",
         "net",
+        "vat_in_prices",
         "tax",
         "total",
         "paid",
@@ -1220,7 +1236,9 @@ export const MANIFEST_RULES = {
         "max_items",
         "online_on",
         "auto_refund",
-        "ready_text_on"
+        "ready_text_on",
+        "eu_on",
+        "vat_in_prices"
       ],
       "pictures": [
         "photo_hero",
@@ -1248,6 +1266,7 @@ export const MANIFEST_RULES = {
         "tax_rate",
         "discount",
         "net",
+        "vat_in_prices",
         "tax",
         "total",
         "paid",
@@ -1554,6 +1573,7 @@ export const MANIFEST_RULES = {
         "tax_rate",
         "discount",
         "net",
+        "vat_in_prices",
         "tax",
         "total",
         "paid",
@@ -1689,6 +1709,7 @@ export const MANIFEST_RULES = {
         "tax_rate",
         "discount",
         "net",
+        "vat_in_prices",
         "tax",
         "total",
         "paid",

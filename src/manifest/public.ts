@@ -55,6 +55,9 @@ export const ORDER_SELECT = [
   // What codes and offers took off, and what a gift card paid: Adminium's figures, never the page's.
   "discount",
   "net",
+  // 1 when its prices include VAT (the tax is the VAT inside the total), 0 when tax was added on top: the page says
+  // "incl. VAT" or "Tax" by it, and never works it out.
+  "vat_in_prices",
   "tax",
   "total",
   "paid",
@@ -132,6 +135,10 @@ export const SETTINGS_SELECT = [
   "auto_refund",
   // Whether checkout offers the box "Text me when my order is ready".
   "ready_text_on",
+  // Whether the EU parts show (the line that there is no right of withdrawal, the legal guarantee, "incl. VAT"), and
+  // whether the menu's prices include VAT: worked out by Adminium, the page only labels by them.
+  "eu_on",
+  "vat_in_prices",
 ];
 const VENUE_PHOTOS = ["photo_hero", "photo_street", "photo_closed", "photo_store"];
 

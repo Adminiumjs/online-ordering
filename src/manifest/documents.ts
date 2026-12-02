@@ -6,7 +6,10 @@
  * Each line is a dish as the order kept it: its name, how many, the price of
  * one with its options, and the options' names under it. Under the dishes,
  * what a code or an offer took off. (What a gift card paid is said by
- * "Settled with": the receipt has no row for a part of the payment.)
+ * "Settled with": the receipt has no row for a part of the payment.) The tax
+ * is the order's own: added on top, or (from 0.3.4, where the kitchen's
+ * prices include VAT) the VAT inside the total, with the amount before tax
+ * above it.
  */
 import { l } from "./labels.ts";
 
@@ -50,7 +53,8 @@ export const DOCUMENTS = [
           },
         ],
       },
-      subtotal: { column: "subtotal" },
+      // Before tax, whether the order's prices include VAT or not (from 0.3.4): the tax and the total under it add up.
+      subtotal: { column: "net_subtotal" },
       tax: { column: "tax" },
       total: { column: "total" },
       reference: { column: "number" },

@@ -63,8 +63,11 @@ const REFUND_WRITTEN = ["payment_id", "order_id", "client_key", "method", "amoun
 /** What a person types of an order's line, as in 0.2.3: never what was taken off it, nor what Adminium adds up. */
 const LINE_TYPED = ["order_id", "position", "menu_item_id", "qty", "note", "name", "unit_price"];
 
-/** What an add-on's answer fills on an order: nobody's to write, whatever their role. */
-const DECIDED_ON_ORDERS: ReadonlySet<string> = new Set(["discount", "due", "customer_proved"]);
+/**
+ * What an add-on's answer fills on an order, and how its prices were read when it was made (the settings' answer,
+ * kept with it): nobody's to write, whatever their role.
+ */
+const DECIDED_ON_ORDERS: ReadonlySet<string> = new Set(["discount", "due", "customer_proved", "vat_in_prices"]);
 /**
  * What only the diner gives, on their own order: the tick for the kitchen's news, and the box for the ready
  * text. No role writes either on their behalf.

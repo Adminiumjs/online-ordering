@@ -23,6 +23,7 @@
  * brand or digits (the pay page took them, and keeps them); money given back
  * of it "goes back to the card or PayPal account you paid with".
  */
+import { GUARANTEE, NO_WITHDRAWAL } from "../legal/texts.ts";
 import type { Tag } from "./labels.ts";
 import type { Kind } from "./outbox.ts";
 import { EMAIL_TRANSLATIONS } from "./emails-i18n.ts";
@@ -43,6 +44,8 @@ export type EmailWords = Record<Kind, Words> & {
   subtotal: string;
   tax: string;
   total: string;
+  /** "Incl. VAT", beside its rate, under the total of an order whose prices include VAT: the VAT inside it, never added on top. */
+  vatIncluded: string;
   /** "To pay at pickup", beside what is left once reductions and gift cards are taken off. */
   toPay: string;
   /** One gift card's payment, by the last four of its code. */
@@ -67,6 +70,7 @@ export const EMAIL_EN: EmailWords = {
   subtotal: "Subtotal",
   tax: "Tax",
   total: "Total",
+  vatIncluded: "Incl. VAT",
   toPay: "To pay at pickup",
   giftCardRow: "Gift card ending {{row.card_last4}}",
   prepaidBox: "Paid by gift card. Nothing to pay at the counter.",
@@ -278,15 +282,30 @@ const WITH_LINES: ReadonlySet<Kind> = new Set(["order-confirmation", "order-conf
 /** The confirmations of an online order: they carry the order's own link. */
 const WITH_LINK: ReadonlySet<Kind> = new Set(["order-confirmation", "order-confirmation-prepaid", "order-confirmation-paid"]);
 
-function layout(kind: Kind, all: EmailWords) {
-  const w = all[kind];
-  const blocks: Block[] = [];
-  if (w.heading !== undefined) blocks.push({ block: "email.heading", id: "heading", data: { text: w.heading } });
-  blocks.push(para("body", ...w.paras));
-  if (WITH_LINES.has(kind)) {
-    blocks.push(LINES);
-    blocks.push(REDUCTIONS);
-    blocks.push({
+/**
+ * What a confirmation carries under the order while the kitchen's EU parts are on (`practice.eu_on`; product
+ * research, not legal advice): the locked line that a takeaway order has no right of withdrawal, and the
+ * legal-guarantee box, in the e-mail's language (`../legal/texts.ts`, the order page's own words). An owner who edits
+ * these templates keeps them only by keeping these blocks (the CHANGELOG says so).
+ */
+function legalParts(tag: Tag): Block[] {
+  const box = GUARANTEE[tag];
+  const only = (block: Block): Block => ({ ...block, data: { ...block.data, onlyWith: "practice.eu_on" } });
+  return [
+    only(para("no-withdrawal", NO_WITHDRAWAL[tag])),
+    only({ block: "email.heading", id: "guarantee-title", data: { text: box.translation === null ? box.title : `${box.title} (${box.translation})`, level: 2 } }),
+    only(para("guarantee", ...box.paras)),
+  ];
+}
+
+/**
+ * The order's money: its subtotal, the tax at the order's own rate added on top, and the total, as every order before
+ * 0.3.4; or, where its prices include VAT (`order.vat_inside`), its subtotal, the total, and the VAT inside the total
+ * under it, never added on top.
+ */
+function money(all: EmailWords): Block[] {
+  return [
+    {
       block: "email.tax-breakdown",
       id: "totals",
       data: {
@@ -296,8 +315,34 @@ function layout(kind: Kind, all: EmailWords) {
           { label: `${all.tax} {{order.tax_rate.percent}}`, amount: "{{order.tax.money}}" },
           { label: all.total, amount: "{{order.total}}" },
         ],
+        onlyWithout: "order.vat_inside",
       },
-    });
+    },
+    {
+      block: "email.tax-breakdown",
+      id: "totals-vat",
+      data: {
+        lines: [
+          { label: all.subtotal, amount: "{{order.subtotal}}" },
+          { label: all.total, amount: "{{order.total}}" },
+          // "Incl. VAT 7%": the VAT the total holds, at the order's own rate.
+          { label: `${all.vatIncluded} {{order.tax_rate.percent}}`, amount: "{{order.tax.money}}" },
+        ],
+        onlyWith: "order.vat_inside",
+      },
+    },
+  ];
+}
+
+function layout(kind: Kind, all: EmailWords, tag: Tag) {
+  const w = all[kind];
+  const blocks: Block[] = [];
+  if (w.heading !== undefined) blocks.push({ block: "email.heading", id: "heading", data: { text: w.heading } });
+  blocks.push(para("body", ...w.paras));
+  if (WITH_LINES.has(kind)) {
+    blocks.push(LINES);
+    blocks.push(REDUCTIONS);
+    blocks.push(...money(all));
     blocks.push(cardPayments(all));
     if (kind === "order-confirmation-paid") {
       // Paid online: the receipt of that payment, beside what a gift card paid. Nothing is left to pay at the counter.
@@ -310,6 +355,8 @@ function layout(kind: Kind, all: EmailWords) {
     }
     blocks.push({ block: "email.contact", id: "where", data: { name: "{{practice.address}}" } });
     blocks.push(para("directions", "{{practice.directions}}"));
+    // Every confirmation is the durable record of the contract: the EU's lines go with it.
+    blocks.push(...legalParts(tag));
   }
   if (WITH_LINK.has(kind) && w.button !== undefined) {
     blocks.push({ block: "email.button", id: "follow", data: { label: w.button, url: "{{manage_url}}#{{order.link_token}}" } });
@@ -329,7 +376,7 @@ export function emailWords(): Record<Tag, EmailWords> {
 
 /** The variables each template reads, for the template editor's list. */
 function varsOf(kind: Kind): string[] {
-  const text = JSON.stringify(layout(kind, EMAIL_EN));
+  const text = JSON.stringify(layout(kind, EMAIL_EN, "en-US"));
   const found = new Set<string>();
   for (const [, name] of text.matchAll(/\{\{([A-Za-z_.]+)\}\}/g)) found.add(name!);
   return [...found].filter((name) => /^[a-z_]+(\.[a-z_]+)*$/.test(name) && !name.startsWith("row.")).sort();
@@ -343,6 +390,6 @@ export function emailTemplates(kinds: readonly Kind[]): unknown[] {
     name: Object.fromEntries(Object.entries(words).map(([tag, w]) => [tag, w[kind].name])),
     vars: varsOf(kind),
     ...(kind === "order-receipt" ? { attach: { kind: "receipt", link: "order" } } : {}),
-    locales: Object.fromEntries(Object.entries(words).map(([tag, w]) => [tag, layout(kind, w)])),
+    locales: Object.fromEntries(Object.entries(words).map(([tag, w]) => [tag, layout(kind, w, tag as Tag)])),
   }));
 }

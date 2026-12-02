@@ -281,7 +281,7 @@
           ]
         },
         "subtotal": {
-          "column": "subtotal"
+          "column": "net_subtotal"
         },
         "tax": {
           "column": "tax"
@@ -884,6 +884,417 @@
             "rules": {
               "validation": {
                 "min": 1
+              }
+            }
+          },
+          {
+            "ref": "home_country",
+            "type": "text",
+            "maxLength": 2,
+            "label": {
+              "en-US": "The kitchen's country",
+              "de-DE": "Land der Küche",
+              "fr-FR": "Pays de la cuisine",
+              "da-DK": "Køkkenets land",
+              "cs-CZ": "Země kuchyně",
+              "ar-EG": "بلد المطبخ",
+              "zh-CN": "厨房所在国家",
+              "zh-TW": "廚房所在國家"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": false,
+              "normalize": "code"
+            }
+          },
+          {
+            "ref": "sells_eu",
+            "type": "bool",
+            "nullable": true,
+            "label": {
+              "en-US": "Sells to consumers in the EU",
+              "de-DE": "Verkauft an Verbraucher in der EU",
+              "fr-FR": "Vend à des consommateurs de l’UE",
+              "da-DK": "Sælger til forbrugere i EU",
+              "cs-CZ": "Prodává spotřebitelům v EU",
+              "ar-EG": "يبيع للمستهلكين في الاتحاد الأوروبي",
+              "zh-CN": "面向欧盟消费者销售",
+              "zh-TW": "面向歐盟消費者銷售"
+            }
+          },
+          {
+            "ref": "eu_on",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "EU consumer parts shown",
+              "de-DE": "EU-Verbraucherangaben angezeigt",
+              "fr-FR": "Mentions pour consommateurs de l’UE affichées",
+              "da-DK": "EU-forbrugeroplysninger vises",
+              "cs-CZ": "Údaje pro spotřebitele v EU zobrazeny",
+              "ar-EG": "عناصر المستهلكين في الاتحاد الأوروبي معروضة",
+              "zh-CN": "显示欧盟消费者内容",
+              "zh-TW": "顯示歐盟消費者內容"
+            },
+            "rules": {
+              "personal": false,
+              "formula": {
+                "if": [
+                  {
+                    "or": [
+                      {
+                        "eq": [
+                          "sells_eu",
+                          true
+                        ]
+                      },
+                      {
+                        "and": [
+                          {
+                            "isNull": "sells_eu"
+                          },
+                          {
+                            "or": [
+                              {
+                                "isNull": "home_country"
+                              },
+                              {
+                                "or": [
+                                  {
+                                    "or": [
+                                      {
+                                        "eq": [
+                                          "home_country",
+                                          "AT"
+                                        ]
+                                      },
+                                      {
+                                        "eq": [
+                                          "home_country",
+                                          "BE"
+                                        ]
+                                      },
+                                      {
+                                        "eq": [
+                                          "home_country",
+                                          "BG"
+                                        ]
+                                      },
+                                      {
+                                        "eq": [
+                                          "home_country",
+                                          "HR"
+                                        ]
+                                      },
+                                      {
+                                        "eq": [
+                                          "home_country",
+                                          "CY"
+                                        ]
+                                      },
+                                      {
+                                        "eq": [
+                                          "home_country",
+                                          "CZ"
+                                        ]
+                                      },
+                                      {
+                                        "eq": [
+                                          "home_country",
+                                          "DK"
+                                        ]
+                                      },
+                                      {
+                                        "eq": [
+                                          "home_country",
+                                          "EE"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "or": [
+                                      {
+                                        "eq": [
+                                          "home_country",
+                                          "FI"
+                                        ]
+                                      },
+                                      {
+                                        "eq": [
+                                          "home_country",
+                                          "FR"
+                                        ]
+                                      },
+                                      {
+                                        "eq": [
+                                          "home_country",
+                                          "DE"
+                                        ]
+                                      },
+                                      {
+                                        "eq": [
+                                          "home_country",
+                                          "GR"
+                                        ]
+                                      },
+                                      {
+                                        "eq": [
+                                          "home_country",
+                                          "HU"
+                                        ]
+                                      },
+                                      {
+                                        "eq": [
+                                          "home_country",
+                                          "IE"
+                                        ]
+                                      },
+                                      {
+                                        "eq": [
+                                          "home_country",
+                                          "IT"
+                                        ]
+                                      },
+                                      {
+                                        "eq": [
+                                          "home_country",
+                                          "LV"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "or": [
+                                      {
+                                        "eq": [
+                                          "home_country",
+                                          "LT"
+                                        ]
+                                      },
+                                      {
+                                        "eq": [
+                                          "home_country",
+                                          "LU"
+                                        ]
+                                      },
+                                      {
+                                        "eq": [
+                                          "home_country",
+                                          "MT"
+                                        ]
+                                      },
+                                      {
+                                        "eq": [
+                                          "home_country",
+                                          "NL"
+                                        ]
+                                      },
+                                      {
+                                        "eq": [
+                                          "home_country",
+                                          "PL"
+                                        ]
+                                      },
+                                      {
+                                        "eq": [
+                                          "home_country",
+                                          "PT"
+                                        ]
+                                      },
+                                      {
+                                        "eq": [
+                                          "home_country",
+                                          "RO"
+                                        ]
+                                      },
+                                      {
+                                        "eq": [
+                                          "home_country",
+                                          "SK"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "or": [
+                                      {
+                                        "eq": [
+                                          "home_country",
+                                          "SI"
+                                        ]
+                                      },
+                                      {
+                                        "eq": [
+                                          "home_country",
+                                          "ES"
+                                        ]
+                                      },
+                                      {
+                                        "eq": [
+                                          "home_country",
+                                          "SE"
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  1,
+                  {
+                    "div": [
+                      0,
+                      0
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "tax_mode",
+            "type": "enum",
+            "enum": [
+              "included",
+              "added"
+            ],
+            "label": {
+              "en-US": "Prices and VAT",
+              "de-DE": "Preise und MwSt.",
+              "fr-FR": "Prix et TVA",
+              "da-DK": "Priser og moms",
+              "cs-CZ": "Ceny a DPH",
+              "ar-EG": "الأسعار وضريبة القيمة المضافة",
+              "zh-CN": "价格与增值税",
+              "zh-TW": "價格與增值稅"
+            },
+            "nullable": true,
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "included": {
+                    "en-US": "Prices include VAT",
+                    "de-DE": "Preise inkl. MwSt.",
+                    "fr-FR": "Prix TVA comprise",
+                    "da-DK": "Priser inkl. moms",
+                    "cs-CZ": "Ceny včetně DPH",
+                    "ar-EG": "الأسعار شاملة ضريبة القيمة المضافة",
+                    "zh-CN": "价格含增值税",
+                    "zh-TW": "價格含增值稅"
+                  },
+                  "added": {
+                    "en-US": "Tax added on top",
+                    "de-DE": "Steuer kommt hinzu",
+                    "fr-FR": "Taxes en sus",
+                    "da-DK": "Skat lægges oveni",
+                    "cs-CZ": "Daň se připočítává",
+                    "ar-EG": "تُضاف الضريبة",
+                    "zh-CN": "另加税费",
+                    "zh-TW": "另加稅費"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "set_up_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Set up",
+              "de-DE": "Eingerichtet",
+              "fr-FR": "Configuré le",
+              "da-DK": "Oprettet",
+              "cs-CZ": "Nastaveno",
+              "ar-EG": "تاريخ الإعداد",
+              "zh-CN": "设置时间",
+              "zh-TW": "設定時間"
+            },
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": "create"
+              }
+            }
+          },
+          {
+            "ref": "vat_convert",
+            "type": "text",
+            "nullable": true,
+            "label": {
+              "en-US": "Price conversion in progress",
+              "de-DE": "Preisumstellung läuft",
+              "fr-FR": "Conversion des prix en cours",
+              "da-DK": "Prisomregning i gang",
+              "cs-CZ": "Převod cen probíhá",
+              "ar-EG": "تحويل الأسعار جارٍ",
+              "zh-CN": "价格转换进行中",
+              "zh-TW": "價格轉換進行中"
+            },
+            "rules": {
+              "personal": false
+            }
+          },
+          {
+            "ref": "vat_in_prices",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "Prices include VAT",
+              "de-DE": "Preise inkl. MwSt.",
+              "fr-FR": "Prix TVA comprise",
+              "da-DK": "Priser inkl. moms",
+              "cs-CZ": "Ceny včetně DPH",
+              "ar-EG": "الأسعار شاملة ضريبة القيمة المضافة",
+              "zh-CN": "价格含增值税",
+              "zh-TW": "價格含增值稅"
+            },
+            "rules": {
+              "personal": false,
+              "formula": {
+                "if": [
+                  {
+                    "eq": [
+                      "tax_mode",
+                      "included"
+                    ]
+                  },
+                  1,
+                  {
+                    "if": [
+                      {
+                        "eq": [
+                          "tax_mode",
+                          "added"
+                        ]
+                      },
+                      0,
+                      {
+                        "if": [
+                          {
+                            "isNull": "set_up_at"
+                          },
+                          0,
+                          {
+                            "if": [
+                              {
+                                "isNull": "eu_on"
+                              },
+                              0,
+                              1
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
               }
             }
           }
@@ -3063,6 +3474,35 @@
             }
           },
           {
+            "ref": "vat_in_prices",
+            "type": "int",
+            "nullable": true,
+            "default": 0,
+            "label": {
+              "en-US": "Prices include VAT",
+              "de-DE": "Preise inkl. MwSt.",
+              "fr-FR": "Prix TVA comprise",
+              "da-DK": "Priser inkl. moms",
+              "cs-CZ": "Ceny včetně DPH",
+              "ar-EG": "الأسعار شاملة ضريبة القيمة المضافة",
+              "zh-CN": "价格含增值税",
+              "zh-TW": "價格含增值稅"
+            },
+            "rules": {
+              "personal": false,
+              "validation": {
+                "min": 0,
+                "max": 1
+              },
+              "default": {
+                "from": {
+                  "table": "settings",
+                  "column": "vat_in_prices"
+                }
+              }
+            }
+          },
+          {
             "ref": "discount",
             "type": "decimal",
             "scale": "currency",
@@ -3130,24 +3570,65 @@
             "rules": {
               "formula": {
                 "round": {
-                  "div": [
+                  "if": [
                     {
-                      "mul": [
+                      "eq": [
+                        "vat_in_prices",
+                        1
+                      ]
+                    },
+                    {
+                      "div": [
                         {
-                          "coalesce": [
-                            "net",
-                            "subtotal"
+                          "mul": [
+                            {
+                              "coalesce": [
+                                "net",
+                                "subtotal"
+                              ]
+                            },
+                            {
+                              "coalesce": [
+                                "tax_rate",
+                                0
+                              ]
+                            }
                           ]
                         },
                         {
-                          "coalesce": [
-                            "tax_rate",
-                            0
+                          "add": [
+                            100,
+                            {
+                              "coalesce": [
+                                "tax_rate",
+                                0
+                              ]
+                            }
                           ]
                         }
                       ]
                     },
-                    100
+                    {
+                      "div": [
+                        {
+                          "mul": [
+                            {
+                              "coalesce": [
+                                "net",
+                                "subtotal"
+                              ]
+                            },
+                            {
+                              "coalesce": [
+                                "tax_rate",
+                                0
+                              ]
+                            }
+                          ]
+                        },
+                        100
+                      ]
+                    }
                   ]
                 }
               }
@@ -3170,7 +3651,13 @@
             },
             "rules": {
               "formula": {
-                "add": [
+                "if": [
+                  {
+                    "eq": [
+                      "vat_in_prices",
+                      1
+                    ]
+                  },
                   {
                     "coalesce": [
                       "net",
@@ -3178,9 +3665,146 @@
                     ]
                   },
                   {
-                    "coalesce": [
-                      "tax",
-                      0
+                    "add": [
+                      {
+                        "coalesce": [
+                          "net",
+                          "subtotal"
+                        ]
+                      },
+                      {
+                        "coalesce": [
+                          "tax",
+                          0
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "net_subtotal",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "label": {
+              "en-US": "Before tax",
+              "de-DE": "Vor Steuern",
+              "fr-FR": "Hors taxes",
+              "da-DK": "Før skat",
+              "cs-CZ": "Před zdaněním",
+              "ar-EG": "قبل الضريبة",
+              "zh-CN": "税前",
+              "zh-TW": "稅前"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "isNull": "status"
+                  },
+                  {
+                    "if": [
+                      {
+                        "eq": [
+                          "vat_in_prices",
+                          1
+                        ]
+                      },
+                      {
+                        "sub": [
+                          "subtotal",
+                          {
+                            "coalesce": [
+                              "tax",
+                              0
+                            ]
+                          }
+                        ]
+                      },
+                      "subtotal"
+                    ]
+                  },
+                  {
+                    "if": [
+                      {
+                        "eq": [
+                          "vat_in_prices",
+                          1
+                        ]
+                      },
+                      {
+                        "sub": [
+                          "subtotal",
+                          {
+                            "coalesce": [
+                              "tax",
+                              0
+                            ]
+                          }
+                        ]
+                      },
+                      "subtotal"
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "vat_inside",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "Shown with VAT inside",
+              "de-DE": "Mit enthaltener MwSt. angezeigt",
+              "fr-FR": "Affiché TVA comprise",
+              "da-DK": "Vist inkl. moms",
+              "cs-CZ": "Zobrazeno s DPH",
+              "ar-EG": "معروض شاملًا ضريبة القيمة المضافة",
+              "zh-CN": "按含增值税显示",
+              "zh-TW": "按含增值稅顯示"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "isNull": "status"
+                  },
+                  {
+                    "if": [
+                      {
+                        "eq": [
+                          "vat_in_prices",
+                          1
+                        ]
+                      },
+                      1,
+                      {
+                        "div": [
+                          0,
+                          0
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "if": [
+                      {
+                        "eq": [
+                          "vat_in_prices",
+                          1
+                        ]
+                      },
+                      1,
+                      {
+                        "div": [
+                          0,
+                          0
+                        ]
+                      }
                     ]
                   }
                 ]
@@ -9851,6 +10475,26 @@
               "id": "s4",
               "fields": [
                 {
+                  "column": "home_country"
+                },
+                {
+                  "column": "sells_eu",
+                  "control": "toggle-row"
+                },
+                {
+                  "column": "tax_mode",
+                  "control": "select"
+                },
+                {
+                  "column": "vat_in_prices",
+                  "control": "number"
+                }
+              ]
+            },
+            {
+              "id": "s5",
+              "fields": [
+                {
                   "column": "tax_rate",
                   "control": "number"
                 },
@@ -9885,7 +10529,7 @@
               ]
             },
             {
-              "id": "s5",
+              "id": "s6",
               "fields": [
                 {
                   "column": "online_on",
@@ -10545,6 +11189,7 @@
         "tax_rate",
         "discount",
         "net",
+        "vat_in_prices",
         "tax",
         "total",
         "paid",
@@ -10826,7 +11471,9 @@
         "max_items",
         "online_on",
         "auto_refund",
-        "ready_text_on"
+        "ready_text_on",
+        "eu_on",
+        "vat_in_prices"
       ],
       "pictures": [
         "photo_hero",
@@ -10854,6 +11501,7 @@
         "tax_rate",
         "discount",
         "net",
+        "vat_in_prices",
         "tax",
         "total",
         "paid",
@@ -11160,6 +11808,7 @@
         "tax_rate",
         "discount",
         "net",
+        "vat_in_prices",
         "tax",
         "total",
         "paid",
@@ -11295,6 +11944,7 @@
         "tax_rate",
         "discount",
         "net",
+        "vat_in_prices",
         "tax",
         "total",
         "paid",
@@ -12309,7 +12959,29 @@
                     "label": "Total",
                     "amount": "{{order.total}}"
                   }
-                ]
+                ],
+                "onlyWithout": "order.vat_inside"
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "totals-vat",
+              "data": {
+                "lines": [
+                  {
+                    "label": "Subtotal",
+                    "amount": "{{order.subtotal}}"
+                  },
+                  {
+                    "label": "Total",
+                    "amount": "{{order.total}}"
+                  },
+                  {
+                    "label": "Incl. VAT {{order.tax_rate.percent}}",
+                    "amount": "{{order.tax.money}}"
+                  }
+                ],
+                "onlyWith": "order.vat_inside"
               }
             },
             {
@@ -12368,6 +13040,36 @@
                 "paras": [
                   "{{practice.directions}}"
                 ]
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "no-withdrawal",
+              "data": {
+                "paras": [
+                  "No right of withdrawal: food prepared for a set time"
+                ],
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.heading",
+              "id": "guarantee-title",
+              "data": {
+                "text": "Legal guarantee",
+                "level": 2,
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "guarantee",
+              "data": {
+                "paras": [
+                  "If an item is faulty, or isn't what we described, the law gives you at least two years from delivery to have it put right. That is the legal guarantee, and it costs you nothing.",
+                  "You can ask for a repair or a replacement first. If neither works, you can have a price reduction or your money back. Any promise of our own comes on top of this and never replaces it."
+                ],
+                "onlyWith": "practice.eu_on"
               }
             },
             {
@@ -12467,7 +13169,29 @@
                     "label": "Gesamt",
                     "amount": "{{order.total}}"
                   }
-                ]
+                ],
+                "onlyWithout": "order.vat_inside"
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "totals-vat",
+              "data": {
+                "lines": [
+                  {
+                    "label": "Zwischensumme",
+                    "amount": "{{order.subtotal}}"
+                  },
+                  {
+                    "label": "Gesamt",
+                    "amount": "{{order.total}}"
+                  },
+                  {
+                    "label": "Enthaltene MwSt. {{order.tax_rate.percent}}",
+                    "amount": "{{order.tax.money}}"
+                  }
+                ],
+                "onlyWith": "order.vat_inside"
               }
             },
             {
@@ -12526,6 +13250,36 @@
                 "paras": [
                   "{{practice.directions}}"
                 ]
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "no-withdrawal",
+              "data": {
+                "paras": [
+                  "Kein Widerrufsrecht: Speisen, die für einen festen Zeitpunkt zubereitet werden"
+                ],
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.heading",
+              "id": "guarantee-title",
+              "data": {
+                "text": "Gesetzliche Gewährleistung",
+                "level": 2,
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "guarantee",
+              "data": {
+                "paras": [
+                  "Ist ein Artikel mangelhaft oder nicht so, wie wir ihn beschrieben haben, haben Sie nach dem Gesetz mindestens zwei Jahre ab Lieferung das Recht, dass er in Ordnung gebracht wird. Das ist die gesetzliche Gewährleistung, und sie kostet Sie nichts.",
+                  "Sie können zuerst eine Reparatur oder einen Ersatz verlangen. Gelingt beides nicht, können Sie den Preis mindern oder Ihr Geld zurückverlangen. Ein eigenes Versprechen von uns kommt hinzu und ersetzt dies nie."
+                ],
+                "onlyWith": "practice.eu_on"
               }
             },
             {
@@ -12625,7 +13379,29 @@
                     "label": "Total",
                     "amount": "{{order.total}}"
                   }
-                ]
+                ],
+                "onlyWithout": "order.vat_inside"
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "totals-vat",
+              "data": {
+                "lines": [
+                  {
+                    "label": "Sous-total",
+                    "amount": "{{order.subtotal}}"
+                  },
+                  {
+                    "label": "Total",
+                    "amount": "{{order.total}}"
+                  },
+                  {
+                    "label": "Dont TVA {{order.tax_rate.percent}}",
+                    "amount": "{{order.tax.money}}"
+                  }
+                ],
+                "onlyWith": "order.vat_inside"
               }
             },
             {
@@ -12684,6 +13460,36 @@
                 "paras": [
                   "{{practice.directions}}"
                 ]
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "no-withdrawal",
+              "data": {
+                "paras": [
+                  "Pas de droit de rétractation : des plats préparés pour une heure fixée"
+                ],
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.heading",
+              "id": "guarantee-title",
+              "data": {
+                "text": "Garantie légale de conformité",
+                "level": 2,
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "guarantee",
+              "data": {
+                "paras": [
+                  "Si un article est défectueux ou ne correspond pas à notre description, la loi vous donne au moins deux ans à compter de la livraison pour le faire mettre en conformité. C'est la garantie légale, et elle ne vous coûte rien.",
+                  "Vous pouvez d'abord demander une réparation ou un remplacement. Si aucun des deux n'est possible, vous pouvez obtenir une réduction du prix ou être remboursé. Tout engagement de notre part s'y ajoute et ne la remplace jamais."
+                ],
+                "onlyWith": "practice.eu_on"
               }
             },
             {
@@ -12783,7 +13589,29 @@
                     "label": "I alt",
                     "amount": "{{order.total}}"
                   }
-                ]
+                ],
+                "onlyWithout": "order.vat_inside"
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "totals-vat",
+              "data": {
+                "lines": [
+                  {
+                    "label": "Subtotal",
+                    "amount": "{{order.subtotal}}"
+                  },
+                  {
+                    "label": "I alt",
+                    "amount": "{{order.total}}"
+                  },
+                  {
+                    "label": "Heraf moms {{order.tax_rate.percent}}",
+                    "amount": "{{order.tax.money}}"
+                  }
+                ],
+                "onlyWith": "order.vat_inside"
               }
             },
             {
@@ -12842,6 +13670,36 @@
                 "paras": [
                   "{{practice.directions}}"
                 ]
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "no-withdrawal",
+              "data": {
+                "paras": [
+                  "Ingen fortrydelsesret: mad tilberedt til et fast tidspunkt"
+                ],
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.heading",
+              "id": "guarantee-title",
+              "data": {
+                "text": "Lovpligtig reklamationsret",
+                "level": 2,
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "guarantee",
+              "data": {
+                "paras": [
+                  "Hvis en vare er mangelfuld eller ikke er, som vi beskrev den, giver loven dig mindst to år fra levering til at få det udbedret. Det er den lovpligtige reklamationsret, og den koster dig intet.",
+                  "Du kan først bede om reparation eller ombytning. Hvis ingen af delene lykkes, kan du få afslag i prisen eller pengene tilbage. Et løfte fra os selv kommer oven i dette og erstatter det aldrig."
+                ],
+                "onlyWith": "practice.eu_on"
               }
             },
             {
@@ -12941,7 +13799,29 @@
                     "label": "Celkem",
                     "amount": "{{order.total}}"
                   }
-                ]
+                ],
+                "onlyWithout": "order.vat_inside"
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "totals-vat",
+              "data": {
+                "lines": [
+                  {
+                    "label": "Mezisoučet",
+                    "amount": "{{order.subtotal}}"
+                  },
+                  {
+                    "label": "Celkem",
+                    "amount": "{{order.total}}"
+                  },
+                  {
+                    "label": "Z toho DPH {{order.tax_rate.percent}}",
+                    "amount": "{{order.tax.money}}"
+                  }
+                ],
+                "onlyWith": "order.vat_inside"
               }
             },
             {
@@ -13000,6 +13880,36 @@
                 "paras": [
                   "{{practice.directions}}"
                 ]
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "no-withdrawal",
+              "data": {
+                "paras": [
+                  "Od smlouvy nelze odstoupit: jídlo připravené na pevně daný čas"
+                ],
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.heading",
+              "id": "guarantee-title",
+              "data": {
+                "text": "Zákonná záruka",
+                "level": 2,
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "guarantee",
+              "data": {
+                "paras": [
+                  "Pokud je zboží vadné nebo neodpovídá našemu popisu, máte ze zákona nejméně dva roky od dodání na to, aby bylo dáno do pořádku. To je zákonná záruka a nic vás nestojí.",
+                  "Nejprve můžete žádat opravu nebo výměnu. Pokud se nepodaří ani jedno, máte nárok na slevu z ceny nebo vrácení peněz. Jakýkoli náš vlastní slib platí navíc a nikdy ji nenahrazuje."
+                ],
+                "onlyWith": "practice.eu_on"
               }
             },
             {
@@ -13099,7 +14009,29 @@
                     "label": "الإجمالي",
                     "amount": "{{order.total}}"
                   }
-                ]
+                ],
+                "onlyWithout": "order.vat_inside"
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "totals-vat",
+              "data": {
+                "lines": [
+                  {
+                    "label": "المجموع الفرعي",
+                    "amount": "{{order.subtotal}}"
+                  },
+                  {
+                    "label": "الإجمالي",
+                    "amount": "{{order.total}}"
+                  },
+                  {
+                    "label": "منها ضريبة القيمة المضافة {{order.tax_rate.percent}}",
+                    "amount": "{{order.tax.money}}"
+                  }
+                ],
+                "onlyWith": "order.vat_inside"
               }
             },
             {
@@ -13158,6 +14090,36 @@
                 "paras": [
                   "{{practice.directions}}"
                 ]
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "no-withdrawal",
+              "data": {
+                "paras": [
+                  "لا يوجد حق في الانسحاب: طعام يُحضَّر لموعد محدد"
+                ],
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.heading",
+              "id": "guarantee-title",
+              "data": {
+                "text": "الضمان القانوني (ترجمة للاطلاع فقط)",
+                "level": 2,
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "guarantee",
+              "data": {
+                "paras": [
+                  "إذا كانت السلعة معيبة أو لا تطابق ما وصفناه، يمنحك القانون عامين على الأقل من تاريخ التسليم لإصلاح ذلك. هذا هو الضمان القانوني، ولا يكلفك شيئًا.",
+                  "يمكنك أن تطلب الإصلاح أو الاستبدال أولًا. وإذا تعذّر الأمران، يحق لك تخفيض السعر أو استرداد مالك. وأي وعد منا يأتي إضافةً إلى ذلك ولا يحل محله أبدًا."
+                ],
+                "onlyWith": "practice.eu_on"
               }
             },
             {
@@ -13257,7 +14219,29 @@
                     "label": "合计",
                     "amount": "{{order.total}}"
                   }
-                ]
+                ],
+                "onlyWithout": "order.vat_inside"
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "totals-vat",
+              "data": {
+                "lines": [
+                  {
+                    "label": "小计",
+                    "amount": "{{order.subtotal}}"
+                  },
+                  {
+                    "label": "合计",
+                    "amount": "{{order.total}}"
+                  },
+                  {
+                    "label": "其中增值税 {{order.tax_rate.percent}}",
+                    "amount": "{{order.tax.money}}"
+                  }
+                ],
+                "onlyWith": "order.vat_inside"
               }
             },
             {
@@ -13316,6 +14300,36 @@
                 "paras": [
                   "{{practice.directions}}"
                 ]
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "no-withdrawal",
+              "data": {
+                "paras": [
+                  "不享有撤销权：为指定时间制作的餐食"
+                ],
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.heading",
+              "id": "guarantee-title",
+              "data": {
+                "text": "法定保证 (译文，仅供参考)",
+                "level": 2,
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "guarantee",
+              "data": {
+                "paras": [
+                  "如果商品有缺陷，或与我们的描述不符，法律给您自交货起至少两年的时间要求修正。这就是法定保证，您无需为此支付任何费用。",
+                  "您可以先要求维修或更换。如果两者都不可行，您可以要求降价或退款。我们自己的任何承诺都在此之外，绝不取代它。"
+                ],
+                "onlyWith": "practice.eu_on"
               }
             },
             {
@@ -13415,7 +14429,29 @@
                     "label": "合計",
                     "amount": "{{order.total}}"
                   }
-                ]
+                ],
+                "onlyWithout": "order.vat_inside"
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "totals-vat",
+              "data": {
+                "lines": [
+                  {
+                    "label": "小計",
+                    "amount": "{{order.subtotal}}"
+                  },
+                  {
+                    "label": "合計",
+                    "amount": "{{order.total}}"
+                  },
+                  {
+                    "label": "其中增值稅 {{order.tax_rate.percent}}",
+                    "amount": "{{order.tax.money}}"
+                  }
+                ],
+                "onlyWith": "order.vat_inside"
               }
             },
             {
@@ -13474,6 +14510,36 @@
                 "paras": [
                   "{{practice.directions}}"
                 ]
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "no-withdrawal",
+              "data": {
+                "paras": [
+                  "不享有撤銷權：為指定時間製作的餐點"
+                ],
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.heading",
+              "id": "guarantee-title",
+              "data": {
+                "text": "法定保固 (譯文，僅供參考)",
+                "level": 2,
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "guarantee",
+              "data": {
+                "paras": [
+                  "如果商品有瑕疵，或與我們的描述不符，法律給您自交貨起至少兩年的時間要求修正。這就是法定保固，您無須為此支付任何費用。",
+                  "您可以先要求維修或更換。如果兩者都不可行，您可以要求降價或退款。我們自己的任何承諾都在此之外，絕不取代它。"
+                ],
+                "onlyWith": "practice.eu_on"
               }
             },
             {
@@ -13604,7 +14670,29 @@
                     "label": "Total",
                     "amount": "{{order.total}}"
                   }
-                ]
+                ],
+                "onlyWithout": "order.vat_inside"
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "totals-vat",
+              "data": {
+                "lines": [
+                  {
+                    "label": "Subtotal",
+                    "amount": "{{order.subtotal}}"
+                  },
+                  {
+                    "label": "Total",
+                    "amount": "{{order.total}}"
+                  },
+                  {
+                    "label": "Incl. VAT {{order.tax_rate.percent}}",
+                    "amount": "{{order.tax.money}}"
+                  }
+                ],
+                "onlyWith": "order.vat_inside"
               }
             },
             {
@@ -13663,6 +14751,36 @@
                 "paras": [
                   "{{practice.directions}}"
                 ]
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "no-withdrawal",
+              "data": {
+                "paras": [
+                  "No right of withdrawal: food prepared for a set time"
+                ],
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.heading",
+              "id": "guarantee-title",
+              "data": {
+                "text": "Legal guarantee",
+                "level": 2,
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "guarantee",
+              "data": {
+                "paras": [
+                  "If an item is faulty, or isn't what we described, the law gives you at least two years from delivery to have it put right. That is the legal guarantee, and it costs you nothing.",
+                  "You can ask for a repair or a replacement first. If neither works, you can have a price reduction or your money back. Any promise of our own comes on top of this and never replaces it."
+                ],
+                "onlyWith": "practice.eu_on"
               }
             }
           ],
@@ -13755,7 +14873,29 @@
                     "label": "Gesamt",
                     "amount": "{{order.total}}"
                   }
-                ]
+                ],
+                "onlyWithout": "order.vat_inside"
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "totals-vat",
+              "data": {
+                "lines": [
+                  {
+                    "label": "Zwischensumme",
+                    "amount": "{{order.subtotal}}"
+                  },
+                  {
+                    "label": "Gesamt",
+                    "amount": "{{order.total}}"
+                  },
+                  {
+                    "label": "Enthaltene MwSt. {{order.tax_rate.percent}}",
+                    "amount": "{{order.tax.money}}"
+                  }
+                ],
+                "onlyWith": "order.vat_inside"
               }
             },
             {
@@ -13814,6 +14954,36 @@
                 "paras": [
                   "{{practice.directions}}"
                 ]
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "no-withdrawal",
+              "data": {
+                "paras": [
+                  "Kein Widerrufsrecht: Speisen, die für einen festen Zeitpunkt zubereitet werden"
+                ],
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.heading",
+              "id": "guarantee-title",
+              "data": {
+                "text": "Gesetzliche Gewährleistung",
+                "level": 2,
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "guarantee",
+              "data": {
+                "paras": [
+                  "Ist ein Artikel mangelhaft oder nicht so, wie wir ihn beschrieben haben, haben Sie nach dem Gesetz mindestens zwei Jahre ab Lieferung das Recht, dass er in Ordnung gebracht wird. Das ist die gesetzliche Gewährleistung, und sie kostet Sie nichts.",
+                  "Sie können zuerst eine Reparatur oder einen Ersatz verlangen. Gelingt beides nicht, können Sie den Preis mindern oder Ihr Geld zurückverlangen. Ein eigenes Versprechen von uns kommt hinzu und ersetzt dies nie."
+                ],
+                "onlyWith": "practice.eu_on"
               }
             }
           ],
@@ -13906,7 +15076,29 @@
                     "label": "Total",
                     "amount": "{{order.total}}"
                   }
-                ]
+                ],
+                "onlyWithout": "order.vat_inside"
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "totals-vat",
+              "data": {
+                "lines": [
+                  {
+                    "label": "Sous-total",
+                    "amount": "{{order.subtotal}}"
+                  },
+                  {
+                    "label": "Total",
+                    "amount": "{{order.total}}"
+                  },
+                  {
+                    "label": "Dont TVA {{order.tax_rate.percent}}",
+                    "amount": "{{order.tax.money}}"
+                  }
+                ],
+                "onlyWith": "order.vat_inside"
               }
             },
             {
@@ -13965,6 +15157,36 @@
                 "paras": [
                   "{{practice.directions}}"
                 ]
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "no-withdrawal",
+              "data": {
+                "paras": [
+                  "Pas de droit de rétractation : des plats préparés pour une heure fixée"
+                ],
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.heading",
+              "id": "guarantee-title",
+              "data": {
+                "text": "Garantie légale de conformité",
+                "level": 2,
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "guarantee",
+              "data": {
+                "paras": [
+                  "Si un article est défectueux ou ne correspond pas à notre description, la loi vous donne au moins deux ans à compter de la livraison pour le faire mettre en conformité. C'est la garantie légale, et elle ne vous coûte rien.",
+                  "Vous pouvez d'abord demander une réparation ou un remplacement. Si aucun des deux n'est possible, vous pouvez obtenir une réduction du prix ou être remboursé. Tout engagement de notre part s'y ajoute et ne la remplace jamais."
+                ],
+                "onlyWith": "practice.eu_on"
               }
             }
           ],
@@ -14057,7 +15279,29 @@
                     "label": "I alt",
                     "amount": "{{order.total}}"
                   }
-                ]
+                ],
+                "onlyWithout": "order.vat_inside"
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "totals-vat",
+              "data": {
+                "lines": [
+                  {
+                    "label": "Subtotal",
+                    "amount": "{{order.subtotal}}"
+                  },
+                  {
+                    "label": "I alt",
+                    "amount": "{{order.total}}"
+                  },
+                  {
+                    "label": "Heraf moms {{order.tax_rate.percent}}",
+                    "amount": "{{order.tax.money}}"
+                  }
+                ],
+                "onlyWith": "order.vat_inside"
               }
             },
             {
@@ -14116,6 +15360,36 @@
                 "paras": [
                   "{{practice.directions}}"
                 ]
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "no-withdrawal",
+              "data": {
+                "paras": [
+                  "Ingen fortrydelsesret: mad tilberedt til et fast tidspunkt"
+                ],
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.heading",
+              "id": "guarantee-title",
+              "data": {
+                "text": "Lovpligtig reklamationsret",
+                "level": 2,
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "guarantee",
+              "data": {
+                "paras": [
+                  "Hvis en vare er mangelfuld eller ikke er, som vi beskrev den, giver loven dig mindst to år fra levering til at få det udbedret. Det er den lovpligtige reklamationsret, og den koster dig intet.",
+                  "Du kan først bede om reparation eller ombytning. Hvis ingen af delene lykkes, kan du få afslag i prisen eller pengene tilbage. Et løfte fra os selv kommer oven i dette og erstatter det aldrig."
+                ],
+                "onlyWith": "practice.eu_on"
               }
             }
           ],
@@ -14208,7 +15482,29 @@
                     "label": "Celkem",
                     "amount": "{{order.total}}"
                   }
-                ]
+                ],
+                "onlyWithout": "order.vat_inside"
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "totals-vat",
+              "data": {
+                "lines": [
+                  {
+                    "label": "Mezisoučet",
+                    "amount": "{{order.subtotal}}"
+                  },
+                  {
+                    "label": "Celkem",
+                    "amount": "{{order.total}}"
+                  },
+                  {
+                    "label": "Z toho DPH {{order.tax_rate.percent}}",
+                    "amount": "{{order.tax.money}}"
+                  }
+                ],
+                "onlyWith": "order.vat_inside"
               }
             },
             {
@@ -14267,6 +15563,36 @@
                 "paras": [
                   "{{practice.directions}}"
                 ]
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "no-withdrawal",
+              "data": {
+                "paras": [
+                  "Od smlouvy nelze odstoupit: jídlo připravené na pevně daný čas"
+                ],
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.heading",
+              "id": "guarantee-title",
+              "data": {
+                "text": "Zákonná záruka",
+                "level": 2,
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "guarantee",
+              "data": {
+                "paras": [
+                  "Pokud je zboží vadné nebo neodpovídá našemu popisu, máte ze zákona nejméně dva roky od dodání na to, aby bylo dáno do pořádku. To je zákonná záruka a nic vás nestojí.",
+                  "Nejprve můžete žádat opravu nebo výměnu. Pokud se nepodaří ani jedno, máte nárok na slevu z ceny nebo vrácení peněz. Jakýkoli náš vlastní slib platí navíc a nikdy ji nenahrazuje."
+                ],
+                "onlyWith": "practice.eu_on"
               }
             }
           ],
@@ -14359,7 +15685,29 @@
                     "label": "الإجمالي",
                     "amount": "{{order.total}}"
                   }
-                ]
+                ],
+                "onlyWithout": "order.vat_inside"
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "totals-vat",
+              "data": {
+                "lines": [
+                  {
+                    "label": "المجموع الفرعي",
+                    "amount": "{{order.subtotal}}"
+                  },
+                  {
+                    "label": "الإجمالي",
+                    "amount": "{{order.total}}"
+                  },
+                  {
+                    "label": "منها ضريبة القيمة المضافة {{order.tax_rate.percent}}",
+                    "amount": "{{order.tax.money}}"
+                  }
+                ],
+                "onlyWith": "order.vat_inside"
               }
             },
             {
@@ -14418,6 +15766,36 @@
                 "paras": [
                   "{{practice.directions}}"
                 ]
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "no-withdrawal",
+              "data": {
+                "paras": [
+                  "لا يوجد حق في الانسحاب: طعام يُحضَّر لموعد محدد"
+                ],
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.heading",
+              "id": "guarantee-title",
+              "data": {
+                "text": "الضمان القانوني (ترجمة للاطلاع فقط)",
+                "level": 2,
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "guarantee",
+              "data": {
+                "paras": [
+                  "إذا كانت السلعة معيبة أو لا تطابق ما وصفناه، يمنحك القانون عامين على الأقل من تاريخ التسليم لإصلاح ذلك. هذا هو الضمان القانوني، ولا يكلفك شيئًا.",
+                  "يمكنك أن تطلب الإصلاح أو الاستبدال أولًا. وإذا تعذّر الأمران، يحق لك تخفيض السعر أو استرداد مالك. وأي وعد منا يأتي إضافةً إلى ذلك ولا يحل محله أبدًا."
+                ],
+                "onlyWith": "practice.eu_on"
               }
             }
           ],
@@ -14510,7 +15888,29 @@
                     "label": "合计",
                     "amount": "{{order.total}}"
                   }
-                ]
+                ],
+                "onlyWithout": "order.vat_inside"
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "totals-vat",
+              "data": {
+                "lines": [
+                  {
+                    "label": "小计",
+                    "amount": "{{order.subtotal}}"
+                  },
+                  {
+                    "label": "合计",
+                    "amount": "{{order.total}}"
+                  },
+                  {
+                    "label": "其中增值税 {{order.tax_rate.percent}}",
+                    "amount": "{{order.tax.money}}"
+                  }
+                ],
+                "onlyWith": "order.vat_inside"
               }
             },
             {
@@ -14569,6 +15969,36 @@
                 "paras": [
                   "{{practice.directions}}"
                 ]
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "no-withdrawal",
+              "data": {
+                "paras": [
+                  "不享有撤销权：为指定时间制作的餐食"
+                ],
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.heading",
+              "id": "guarantee-title",
+              "data": {
+                "text": "法定保证 (译文，仅供参考)",
+                "level": 2,
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "guarantee",
+              "data": {
+                "paras": [
+                  "如果商品有缺陷，或与我们的描述不符，法律给您自交货起至少两年的时间要求修正。这就是法定保证，您无需为此支付任何费用。",
+                  "您可以先要求维修或更换。如果两者都不可行，您可以要求降价或退款。我们自己的任何承诺都在此之外，绝不取代它。"
+                ],
+                "onlyWith": "practice.eu_on"
               }
             }
           ],
@@ -14661,7 +16091,29 @@
                     "label": "合計",
                     "amount": "{{order.total}}"
                   }
-                ]
+                ],
+                "onlyWithout": "order.vat_inside"
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "totals-vat",
+              "data": {
+                "lines": [
+                  {
+                    "label": "小計",
+                    "amount": "{{order.subtotal}}"
+                  },
+                  {
+                    "label": "合計",
+                    "amount": "{{order.total}}"
+                  },
+                  {
+                    "label": "其中增值稅 {{order.tax_rate.percent}}",
+                    "amount": "{{order.tax.money}}"
+                  }
+                ],
+                "onlyWith": "order.vat_inside"
               }
             },
             {
@@ -14720,6 +16172,36 @@
                 "paras": [
                   "{{practice.directions}}"
                 ]
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "no-withdrawal",
+              "data": {
+                "paras": [
+                  "不享有撤銷權：為指定時間製作的餐點"
+                ],
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.heading",
+              "id": "guarantee-title",
+              "data": {
+                "text": "法定保固 (譯文，僅供參考)",
+                "level": 2,
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "guarantee",
+              "data": {
+                "paras": [
+                  "如果商品有瑕疵，或與我們的描述不符，法律給您自交貨起至少兩年的時間要求修正。這就是法定保固，您無須為此支付任何費用。",
+                  "您可以先要求維修或更換。如果兩者都不可行，您可以要求降價或退款。我們自己的任何承諾都在此之外，絕不取代它。"
+                ],
+                "onlyWith": "practice.eu_on"
               }
             }
           ],
@@ -16704,7 +18186,29 @@
                     "label": "Total",
                     "amount": "{{order.total}}"
                   }
-                ]
+                ],
+                "onlyWithout": "order.vat_inside"
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "totals-vat",
+              "data": {
+                "lines": [
+                  {
+                    "label": "Subtotal",
+                    "amount": "{{order.subtotal}}"
+                  },
+                  {
+                    "label": "Total",
+                    "amount": "{{order.total}}"
+                  },
+                  {
+                    "label": "Incl. VAT {{order.tax_rate.percent}}",
+                    "amount": "{{order.tax.money}}"
+                  }
+                ],
+                "onlyWith": "order.vat_inside"
               }
             },
             {
@@ -16763,6 +18267,36 @@
                 "paras": [
                   "{{practice.directions}}"
                 ]
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "no-withdrawal",
+              "data": {
+                "paras": [
+                  "No right of withdrawal: food prepared for a set time"
+                ],
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.heading",
+              "id": "guarantee-title",
+              "data": {
+                "text": "Legal guarantee",
+                "level": 2,
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "guarantee",
+              "data": {
+                "paras": [
+                  "If an item is faulty, or isn't what we described, the law gives you at least two years from delivery to have it put right. That is the legal guarantee, and it costs you nothing.",
+                  "You can ask for a repair or a replacement first. If neither works, you can have a price reduction or your money back. Any promise of our own comes on top of this and never replaces it."
+                ],
+                "onlyWith": "practice.eu_on"
               }
             },
             {
@@ -16862,7 +18396,29 @@
                     "label": "Gesamt",
                     "amount": "{{order.total}}"
                   }
-                ]
+                ],
+                "onlyWithout": "order.vat_inside"
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "totals-vat",
+              "data": {
+                "lines": [
+                  {
+                    "label": "Zwischensumme",
+                    "amount": "{{order.subtotal}}"
+                  },
+                  {
+                    "label": "Gesamt",
+                    "amount": "{{order.total}}"
+                  },
+                  {
+                    "label": "Enthaltene MwSt. {{order.tax_rate.percent}}",
+                    "amount": "{{order.tax.money}}"
+                  }
+                ],
+                "onlyWith": "order.vat_inside"
               }
             },
             {
@@ -16921,6 +18477,36 @@
                 "paras": [
                   "{{practice.directions}}"
                 ]
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "no-withdrawal",
+              "data": {
+                "paras": [
+                  "Kein Widerrufsrecht: Speisen, die für einen festen Zeitpunkt zubereitet werden"
+                ],
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.heading",
+              "id": "guarantee-title",
+              "data": {
+                "text": "Gesetzliche Gewährleistung",
+                "level": 2,
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "guarantee",
+              "data": {
+                "paras": [
+                  "Ist ein Artikel mangelhaft oder nicht so, wie wir ihn beschrieben haben, haben Sie nach dem Gesetz mindestens zwei Jahre ab Lieferung das Recht, dass er in Ordnung gebracht wird. Das ist die gesetzliche Gewährleistung, und sie kostet Sie nichts.",
+                  "Sie können zuerst eine Reparatur oder einen Ersatz verlangen. Gelingt beides nicht, können Sie den Preis mindern oder Ihr Geld zurückverlangen. Ein eigenes Versprechen von uns kommt hinzu und ersetzt dies nie."
+                ],
+                "onlyWith": "practice.eu_on"
               }
             },
             {
@@ -17020,7 +18606,29 @@
                     "label": "Total",
                     "amount": "{{order.total}}"
                   }
-                ]
+                ],
+                "onlyWithout": "order.vat_inside"
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "totals-vat",
+              "data": {
+                "lines": [
+                  {
+                    "label": "Sous-total",
+                    "amount": "{{order.subtotal}}"
+                  },
+                  {
+                    "label": "Total",
+                    "amount": "{{order.total}}"
+                  },
+                  {
+                    "label": "Dont TVA {{order.tax_rate.percent}}",
+                    "amount": "{{order.tax.money}}"
+                  }
+                ],
+                "onlyWith": "order.vat_inside"
               }
             },
             {
@@ -17079,6 +18687,36 @@
                 "paras": [
                   "{{practice.directions}}"
                 ]
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "no-withdrawal",
+              "data": {
+                "paras": [
+                  "Pas de droit de rétractation : des plats préparés pour une heure fixée"
+                ],
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.heading",
+              "id": "guarantee-title",
+              "data": {
+                "text": "Garantie légale de conformité",
+                "level": 2,
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "guarantee",
+              "data": {
+                "paras": [
+                  "Si un article est défectueux ou ne correspond pas à notre description, la loi vous donne au moins deux ans à compter de la livraison pour le faire mettre en conformité. C'est la garantie légale, et elle ne vous coûte rien.",
+                  "Vous pouvez d'abord demander une réparation ou un remplacement. Si aucun des deux n'est possible, vous pouvez obtenir une réduction du prix ou être remboursé. Tout engagement de notre part s'y ajoute et ne la remplace jamais."
+                ],
+                "onlyWith": "practice.eu_on"
               }
             },
             {
@@ -17178,7 +18816,29 @@
                     "label": "I alt",
                     "amount": "{{order.total}}"
                   }
-                ]
+                ],
+                "onlyWithout": "order.vat_inside"
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "totals-vat",
+              "data": {
+                "lines": [
+                  {
+                    "label": "Subtotal",
+                    "amount": "{{order.subtotal}}"
+                  },
+                  {
+                    "label": "I alt",
+                    "amount": "{{order.total}}"
+                  },
+                  {
+                    "label": "Heraf moms {{order.tax_rate.percent}}",
+                    "amount": "{{order.tax.money}}"
+                  }
+                ],
+                "onlyWith": "order.vat_inside"
               }
             },
             {
@@ -17237,6 +18897,36 @@
                 "paras": [
                   "{{practice.directions}}"
                 ]
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "no-withdrawal",
+              "data": {
+                "paras": [
+                  "Ingen fortrydelsesret: mad tilberedt til et fast tidspunkt"
+                ],
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.heading",
+              "id": "guarantee-title",
+              "data": {
+                "text": "Lovpligtig reklamationsret",
+                "level": 2,
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "guarantee",
+              "data": {
+                "paras": [
+                  "Hvis en vare er mangelfuld eller ikke er, som vi beskrev den, giver loven dig mindst to år fra levering til at få det udbedret. Det er den lovpligtige reklamationsret, og den koster dig intet.",
+                  "Du kan først bede om reparation eller ombytning. Hvis ingen af delene lykkes, kan du få afslag i prisen eller pengene tilbage. Et løfte fra os selv kommer oven i dette og erstatter det aldrig."
+                ],
+                "onlyWith": "practice.eu_on"
               }
             },
             {
@@ -17336,7 +19026,29 @@
                     "label": "Celkem",
                     "amount": "{{order.total}}"
                   }
-                ]
+                ],
+                "onlyWithout": "order.vat_inside"
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "totals-vat",
+              "data": {
+                "lines": [
+                  {
+                    "label": "Mezisoučet",
+                    "amount": "{{order.subtotal}}"
+                  },
+                  {
+                    "label": "Celkem",
+                    "amount": "{{order.total}}"
+                  },
+                  {
+                    "label": "Z toho DPH {{order.tax_rate.percent}}",
+                    "amount": "{{order.tax.money}}"
+                  }
+                ],
+                "onlyWith": "order.vat_inside"
               }
             },
             {
@@ -17395,6 +19107,36 @@
                 "paras": [
                   "{{practice.directions}}"
                 ]
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "no-withdrawal",
+              "data": {
+                "paras": [
+                  "Od smlouvy nelze odstoupit: jídlo připravené na pevně daný čas"
+                ],
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.heading",
+              "id": "guarantee-title",
+              "data": {
+                "text": "Zákonná záruka",
+                "level": 2,
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "guarantee",
+              "data": {
+                "paras": [
+                  "Pokud je zboží vadné nebo neodpovídá našemu popisu, máte ze zákona nejméně dva roky od dodání na to, aby bylo dáno do pořádku. To je zákonná záruka a nic vás nestojí.",
+                  "Nejprve můžete žádat opravu nebo výměnu. Pokud se nepodaří ani jedno, máte nárok na slevu z ceny nebo vrácení peněz. Jakýkoli náš vlastní slib platí navíc a nikdy ji nenahrazuje."
+                ],
+                "onlyWith": "practice.eu_on"
               }
             },
             {
@@ -17494,7 +19236,29 @@
                     "label": "الإجمالي",
                     "amount": "{{order.total}}"
                   }
-                ]
+                ],
+                "onlyWithout": "order.vat_inside"
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "totals-vat",
+              "data": {
+                "lines": [
+                  {
+                    "label": "المجموع الفرعي",
+                    "amount": "{{order.subtotal}}"
+                  },
+                  {
+                    "label": "الإجمالي",
+                    "amount": "{{order.total}}"
+                  },
+                  {
+                    "label": "منها ضريبة القيمة المضافة {{order.tax_rate.percent}}",
+                    "amount": "{{order.tax.money}}"
+                  }
+                ],
+                "onlyWith": "order.vat_inside"
               }
             },
             {
@@ -17553,6 +19317,36 @@
                 "paras": [
                   "{{practice.directions}}"
                 ]
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "no-withdrawal",
+              "data": {
+                "paras": [
+                  "لا يوجد حق في الانسحاب: طعام يُحضَّر لموعد محدد"
+                ],
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.heading",
+              "id": "guarantee-title",
+              "data": {
+                "text": "الضمان القانوني (ترجمة للاطلاع فقط)",
+                "level": 2,
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "guarantee",
+              "data": {
+                "paras": [
+                  "إذا كانت السلعة معيبة أو لا تطابق ما وصفناه، يمنحك القانون عامين على الأقل من تاريخ التسليم لإصلاح ذلك. هذا هو الضمان القانوني، ولا يكلفك شيئًا.",
+                  "يمكنك أن تطلب الإصلاح أو الاستبدال أولًا. وإذا تعذّر الأمران، يحق لك تخفيض السعر أو استرداد مالك. وأي وعد منا يأتي إضافةً إلى ذلك ولا يحل محله أبدًا."
+                ],
+                "onlyWith": "practice.eu_on"
               }
             },
             {
@@ -17652,7 +19446,29 @@
                     "label": "合计",
                     "amount": "{{order.total}}"
                   }
-                ]
+                ],
+                "onlyWithout": "order.vat_inside"
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "totals-vat",
+              "data": {
+                "lines": [
+                  {
+                    "label": "小计",
+                    "amount": "{{order.subtotal}}"
+                  },
+                  {
+                    "label": "合计",
+                    "amount": "{{order.total}}"
+                  },
+                  {
+                    "label": "其中增值税 {{order.tax_rate.percent}}",
+                    "amount": "{{order.tax.money}}"
+                  }
+                ],
+                "onlyWith": "order.vat_inside"
               }
             },
             {
@@ -17711,6 +19527,36 @@
                 "paras": [
                   "{{practice.directions}}"
                 ]
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "no-withdrawal",
+              "data": {
+                "paras": [
+                  "不享有撤销权：为指定时间制作的餐食"
+                ],
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.heading",
+              "id": "guarantee-title",
+              "data": {
+                "text": "法定保证 (译文，仅供参考)",
+                "level": 2,
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "guarantee",
+              "data": {
+                "paras": [
+                  "如果商品有缺陷，或与我们的描述不符，法律给您自交货起至少两年的时间要求修正。这就是法定保证，您无需为此支付任何费用。",
+                  "您可以先要求维修或更换。如果两者都不可行，您可以要求降价或退款。我们自己的任何承诺都在此之外，绝不取代它。"
+                ],
+                "onlyWith": "practice.eu_on"
               }
             },
             {
@@ -17810,7 +19656,29 @@
                     "label": "合計",
                     "amount": "{{order.total}}"
                   }
-                ]
+                ],
+                "onlyWithout": "order.vat_inside"
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "totals-vat",
+              "data": {
+                "lines": [
+                  {
+                    "label": "小計",
+                    "amount": "{{order.subtotal}}"
+                  },
+                  {
+                    "label": "合計",
+                    "amount": "{{order.total}}"
+                  },
+                  {
+                    "label": "其中增值稅 {{order.tax_rate.percent}}",
+                    "amount": "{{order.tax.money}}"
+                  }
+                ],
+                "onlyWith": "order.vat_inside"
               }
             },
             {
@@ -17869,6 +19737,36 @@
                 "paras": [
                   "{{practice.directions}}"
                 ]
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "no-withdrawal",
+              "data": {
+                "paras": [
+                  "不享有撤銷權：為指定時間製作的餐點"
+                ],
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.heading",
+              "id": "guarantee-title",
+              "data": {
+                "text": "法定保固 (譯文，僅供參考)",
+                "level": 2,
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "guarantee",
+              "data": {
+                "paras": [
+                  "如果商品有瑕疵，或與我們的描述不符，法律給您自交貨起至少兩年的時間要求修正。這就是法定保固，您無須為此支付任何費用。",
+                  "您可以先要求維修或更換。如果兩者都不可行，您可以要求降價或退款。我們自己的任何承諾都在此之外，絕不取代它。"
+                ],
+                "onlyWith": "practice.eu_on"
               }
             },
             {
@@ -18527,7 +20425,29 @@
                     "label": "Total",
                     "amount": "{{order.total}}"
                   }
-                ]
+                ],
+                "onlyWithout": "order.vat_inside"
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "totals-vat",
+              "data": {
+                "lines": [
+                  {
+                    "label": "Subtotal",
+                    "amount": "{{order.subtotal}}"
+                  },
+                  {
+                    "label": "Total",
+                    "amount": "{{order.total}}"
+                  },
+                  {
+                    "label": "Incl. VAT {{order.tax_rate.percent}}",
+                    "amount": "{{order.tax.money}}"
+                  }
+                ],
+                "onlyWith": "order.vat_inside"
               }
             },
             {
@@ -18597,6 +20517,36 @@
                 "paras": [
                   "{{practice.directions}}"
                 ]
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "no-withdrawal",
+              "data": {
+                "paras": [
+                  "No right of withdrawal: food prepared for a set time"
+                ],
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.heading",
+              "id": "guarantee-title",
+              "data": {
+                "text": "Legal guarantee",
+                "level": 2,
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "guarantee",
+              "data": {
+                "paras": [
+                  "If an item is faulty, or isn't what we described, the law gives you at least two years from delivery to have it put right. That is the legal guarantee, and it costs you nothing.",
+                  "You can ask for a repair or a replacement first. If neither works, you can have a price reduction or your money back. Any promise of our own comes on top of this and never replaces it."
+                ],
+                "onlyWith": "practice.eu_on"
               }
             },
             {
@@ -18696,7 +20646,29 @@
                     "label": "Gesamt",
                     "amount": "{{order.total}}"
                   }
-                ]
+                ],
+                "onlyWithout": "order.vat_inside"
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "totals-vat",
+              "data": {
+                "lines": [
+                  {
+                    "label": "Zwischensumme",
+                    "amount": "{{order.subtotal}}"
+                  },
+                  {
+                    "label": "Gesamt",
+                    "amount": "{{order.total}}"
+                  },
+                  {
+                    "label": "Enthaltene MwSt. {{order.tax_rate.percent}}",
+                    "amount": "{{order.tax.money}}"
+                  }
+                ],
+                "onlyWith": "order.vat_inside"
               }
             },
             {
@@ -18766,6 +20738,36 @@
                 "paras": [
                   "{{practice.directions}}"
                 ]
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "no-withdrawal",
+              "data": {
+                "paras": [
+                  "Kein Widerrufsrecht: Speisen, die für einen festen Zeitpunkt zubereitet werden"
+                ],
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.heading",
+              "id": "guarantee-title",
+              "data": {
+                "text": "Gesetzliche Gewährleistung",
+                "level": 2,
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "guarantee",
+              "data": {
+                "paras": [
+                  "Ist ein Artikel mangelhaft oder nicht so, wie wir ihn beschrieben haben, haben Sie nach dem Gesetz mindestens zwei Jahre ab Lieferung das Recht, dass er in Ordnung gebracht wird. Das ist die gesetzliche Gewährleistung, und sie kostet Sie nichts.",
+                  "Sie können zuerst eine Reparatur oder einen Ersatz verlangen. Gelingt beides nicht, können Sie den Preis mindern oder Ihr Geld zurückverlangen. Ein eigenes Versprechen von uns kommt hinzu und ersetzt dies nie."
+                ],
+                "onlyWith": "practice.eu_on"
               }
             },
             {
@@ -18865,7 +20867,29 @@
                     "label": "Total",
                     "amount": "{{order.total}}"
                   }
-                ]
+                ],
+                "onlyWithout": "order.vat_inside"
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "totals-vat",
+              "data": {
+                "lines": [
+                  {
+                    "label": "Sous-total",
+                    "amount": "{{order.subtotal}}"
+                  },
+                  {
+                    "label": "Total",
+                    "amount": "{{order.total}}"
+                  },
+                  {
+                    "label": "Dont TVA {{order.tax_rate.percent}}",
+                    "amount": "{{order.tax.money}}"
+                  }
+                ],
+                "onlyWith": "order.vat_inside"
               }
             },
             {
@@ -18935,6 +20959,36 @@
                 "paras": [
                   "{{practice.directions}}"
                 ]
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "no-withdrawal",
+              "data": {
+                "paras": [
+                  "Pas de droit de rétractation : des plats préparés pour une heure fixée"
+                ],
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.heading",
+              "id": "guarantee-title",
+              "data": {
+                "text": "Garantie légale de conformité",
+                "level": 2,
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "guarantee",
+              "data": {
+                "paras": [
+                  "Si un article est défectueux ou ne correspond pas à notre description, la loi vous donne au moins deux ans à compter de la livraison pour le faire mettre en conformité. C'est la garantie légale, et elle ne vous coûte rien.",
+                  "Vous pouvez d'abord demander une réparation ou un remplacement. Si aucun des deux n'est possible, vous pouvez obtenir une réduction du prix ou être remboursé. Tout engagement de notre part s'y ajoute et ne la remplace jamais."
+                ],
+                "onlyWith": "practice.eu_on"
               }
             },
             {
@@ -19034,7 +21088,29 @@
                     "label": "I alt",
                     "amount": "{{order.total}}"
                   }
-                ]
+                ],
+                "onlyWithout": "order.vat_inside"
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "totals-vat",
+              "data": {
+                "lines": [
+                  {
+                    "label": "Subtotal",
+                    "amount": "{{order.subtotal}}"
+                  },
+                  {
+                    "label": "I alt",
+                    "amount": "{{order.total}}"
+                  },
+                  {
+                    "label": "Heraf moms {{order.tax_rate.percent}}",
+                    "amount": "{{order.tax.money}}"
+                  }
+                ],
+                "onlyWith": "order.vat_inside"
               }
             },
             {
@@ -19104,6 +21180,36 @@
                 "paras": [
                   "{{practice.directions}}"
                 ]
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "no-withdrawal",
+              "data": {
+                "paras": [
+                  "Ingen fortrydelsesret: mad tilberedt til et fast tidspunkt"
+                ],
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.heading",
+              "id": "guarantee-title",
+              "data": {
+                "text": "Lovpligtig reklamationsret",
+                "level": 2,
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "guarantee",
+              "data": {
+                "paras": [
+                  "Hvis en vare er mangelfuld eller ikke er, som vi beskrev den, giver loven dig mindst to år fra levering til at få det udbedret. Det er den lovpligtige reklamationsret, og den koster dig intet.",
+                  "Du kan først bede om reparation eller ombytning. Hvis ingen af delene lykkes, kan du få afslag i prisen eller pengene tilbage. Et løfte fra os selv kommer oven i dette og erstatter det aldrig."
+                ],
+                "onlyWith": "practice.eu_on"
               }
             },
             {
@@ -19203,7 +21309,29 @@
                     "label": "Celkem",
                     "amount": "{{order.total}}"
                   }
-                ]
+                ],
+                "onlyWithout": "order.vat_inside"
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "totals-vat",
+              "data": {
+                "lines": [
+                  {
+                    "label": "Mezisoučet",
+                    "amount": "{{order.subtotal}}"
+                  },
+                  {
+                    "label": "Celkem",
+                    "amount": "{{order.total}}"
+                  },
+                  {
+                    "label": "Z toho DPH {{order.tax_rate.percent}}",
+                    "amount": "{{order.tax.money}}"
+                  }
+                ],
+                "onlyWith": "order.vat_inside"
               }
             },
             {
@@ -19273,6 +21401,36 @@
                 "paras": [
                   "{{practice.directions}}"
                 ]
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "no-withdrawal",
+              "data": {
+                "paras": [
+                  "Od smlouvy nelze odstoupit: jídlo připravené na pevně daný čas"
+                ],
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.heading",
+              "id": "guarantee-title",
+              "data": {
+                "text": "Zákonná záruka",
+                "level": 2,
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "guarantee",
+              "data": {
+                "paras": [
+                  "Pokud je zboží vadné nebo neodpovídá našemu popisu, máte ze zákona nejméně dva roky od dodání na to, aby bylo dáno do pořádku. To je zákonná záruka a nic vás nestojí.",
+                  "Nejprve můžete žádat opravu nebo výměnu. Pokud se nepodaří ani jedno, máte nárok na slevu z ceny nebo vrácení peněz. Jakýkoli náš vlastní slib platí navíc a nikdy ji nenahrazuje."
+                ],
+                "onlyWith": "practice.eu_on"
               }
             },
             {
@@ -19372,7 +21530,29 @@
                     "label": "الإجمالي",
                     "amount": "{{order.total}}"
                   }
-                ]
+                ],
+                "onlyWithout": "order.vat_inside"
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "totals-vat",
+              "data": {
+                "lines": [
+                  {
+                    "label": "المجموع الفرعي",
+                    "amount": "{{order.subtotal}}"
+                  },
+                  {
+                    "label": "الإجمالي",
+                    "amount": "{{order.total}}"
+                  },
+                  {
+                    "label": "منها ضريبة القيمة المضافة {{order.tax_rate.percent}}",
+                    "amount": "{{order.tax.money}}"
+                  }
+                ],
+                "onlyWith": "order.vat_inside"
               }
             },
             {
@@ -19442,6 +21622,36 @@
                 "paras": [
                   "{{practice.directions}}"
                 ]
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "no-withdrawal",
+              "data": {
+                "paras": [
+                  "لا يوجد حق في الانسحاب: طعام يُحضَّر لموعد محدد"
+                ],
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.heading",
+              "id": "guarantee-title",
+              "data": {
+                "text": "الضمان القانوني (ترجمة للاطلاع فقط)",
+                "level": 2,
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "guarantee",
+              "data": {
+                "paras": [
+                  "إذا كانت السلعة معيبة أو لا تطابق ما وصفناه، يمنحك القانون عامين على الأقل من تاريخ التسليم لإصلاح ذلك. هذا هو الضمان القانوني، ولا يكلفك شيئًا.",
+                  "يمكنك أن تطلب الإصلاح أو الاستبدال أولًا. وإذا تعذّر الأمران، يحق لك تخفيض السعر أو استرداد مالك. وأي وعد منا يأتي إضافةً إلى ذلك ولا يحل محله أبدًا."
+                ],
+                "onlyWith": "practice.eu_on"
               }
             },
             {
@@ -19541,7 +21751,29 @@
                     "label": "合计",
                     "amount": "{{order.total}}"
                   }
-                ]
+                ],
+                "onlyWithout": "order.vat_inside"
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "totals-vat",
+              "data": {
+                "lines": [
+                  {
+                    "label": "小计",
+                    "amount": "{{order.subtotal}}"
+                  },
+                  {
+                    "label": "合计",
+                    "amount": "{{order.total}}"
+                  },
+                  {
+                    "label": "其中增值税 {{order.tax_rate.percent}}",
+                    "amount": "{{order.tax.money}}"
+                  }
+                ],
+                "onlyWith": "order.vat_inside"
               }
             },
             {
@@ -19611,6 +21843,36 @@
                 "paras": [
                   "{{practice.directions}}"
                 ]
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "no-withdrawal",
+              "data": {
+                "paras": [
+                  "不享有撤销权：为指定时间制作的餐食"
+                ],
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.heading",
+              "id": "guarantee-title",
+              "data": {
+                "text": "法定保证 (译文，仅供参考)",
+                "level": 2,
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "guarantee",
+              "data": {
+                "paras": [
+                  "如果商品有缺陷，或与我们的描述不符，法律给您自交货起至少两年的时间要求修正。这就是法定保证，您无需为此支付任何费用。",
+                  "您可以先要求维修或更换。如果两者都不可行，您可以要求降价或退款。我们自己的任何承诺都在此之外，绝不取代它。"
+                ],
+                "onlyWith": "practice.eu_on"
               }
             },
             {
@@ -19710,7 +21972,29 @@
                     "label": "合計",
                     "amount": "{{order.total}}"
                   }
-                ]
+                ],
+                "onlyWithout": "order.vat_inside"
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "totals-vat",
+              "data": {
+                "lines": [
+                  {
+                    "label": "小計",
+                    "amount": "{{order.subtotal}}"
+                  },
+                  {
+                    "label": "合計",
+                    "amount": "{{order.total}}"
+                  },
+                  {
+                    "label": "其中增值稅 {{order.tax_rate.percent}}",
+                    "amount": "{{order.tax.money}}"
+                  }
+                ],
+                "onlyWith": "order.vat_inside"
               }
             },
             {
@@ -19780,6 +22064,36 @@
                 "paras": [
                   "{{practice.directions}}"
                 ]
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "no-withdrawal",
+              "data": {
+                "paras": [
+                  "不享有撤銷權：為指定時間製作的餐點"
+                ],
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.heading",
+              "id": "guarantee-title",
+              "data": {
+                "text": "法定保固 (譯文，僅供參考)",
+                "level": 2,
+                "onlyWith": "practice.eu_on"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "guarantee",
+              "data": {
+                "paras": [
+                  "如果商品有瑕疵，或與我們的描述不符，法律給您自交貨起至少兩年的時間要求修正。這就是法定保固，您無須為此支付任何費用。",
+                  "您可以先要求維修或更換。如果兩者都不可行，您可以要求降價或退款。我們自己的任何承諾都在此之外，絕不取代它。"
+                ],
+                "onlyWith": "practice.eu_on"
               }
             },
             {

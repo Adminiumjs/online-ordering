@@ -14,6 +14,7 @@ interface Sentences {
   subtotal: string;
   tax: string;
   total: string;
+  vatIncluded: string;
   orderFoot: string;
   enquiryFoot: string;
   thanks: string;
@@ -103,6 +104,7 @@ function wordsOf(s: Sentences): EmailWords {
     payAtPickup: s.payAtPickup,
     subtotal: s.subtotal,
     tax: s.tax,
+    vatIncluded: s.vatIncluded,
     total: s.total,
     toPay: s.toPay,
     giftCardRow: s.giftCardRow,
@@ -138,6 +140,7 @@ const DE: Sentences = {
   payAtPickup: "Bezahlt wird bei der Abholung, bar oder mit Karte.",
   subtotal: "Zwischensumme",
   tax: "Steuer",
+  vatIncluded: "Enthaltene MwSt.",
   total: "Gesamt",
   orderFoot: "{{appName}} · {{practice.address}} · {{practice.phone}}. Du bekommst diese E-Mail, weil du bei uns bestellt hast.",
   enquiryFoot: "{{appName}} · {{practice.address}} · {{practice.phone}}. Du bekommst diese E-Mail, weil du uns eine Anfrage für eine Großbestellung geschickt hast.",
@@ -226,6 +229,7 @@ const FR: Sentences = {
   payAtPickup: "Paiement au retrait, en espèces ou par carte.",
   subtotal: "Sous-total",
   tax: "Taxe",
+  vatIncluded: "Dont TVA",
   total: "Total",
   orderFoot: "{{appName}} · {{practice.address}} · {{practice.phone}}. Vous recevez cet e-mail parce que vous avez commandé chez nous.",
   enquiryFoot: "{{appName}} · {{practice.address}} · {{practice.phone}}. Vous recevez cet e-mail parce que vous nous avez envoyé une demande de grande commande.",
@@ -314,6 +318,7 @@ const DA: Sentences = {
   payAtPickup: "Betal ved afhentning, kontant eller med kort.",
   subtotal: "Subtotal",
   tax: "Moms",
+  vatIncluded: "Heraf moms",
   total: "I alt",
   orderFoot: "{{appName}} · {{practice.address}} · {{practice.phone}}. Du får denne mail, fordi du har bestilt hos os.",
   enquiryFoot: "{{appName}} · {{practice.address}} · {{practice.phone}}. Du får denne mail, fordi du har sendt os en forespørgsel om en stor bestilling.",
@@ -402,6 +407,7 @@ const CS: Sentences = {
   payAtPickup: "Platí se při vyzvednutí, hotově nebo kartou.",
   subtotal: "Mezisoučet",
   tax: "Daň",
+  vatIncluded: "Z toho DPH",
   total: "Celkem",
   orderFoot: "{{appName}} · {{practice.address}} · {{practice.phone}}. Tento e-mail dostáváte, protože jste si u nás objednali.",
   enquiryFoot: "{{appName}} · {{practice.address}} · {{practice.phone}}. Tento e-mail dostáváte, protože jste nám poslali poptávku velké objednávky.",
@@ -490,6 +496,7 @@ const ZH_CN: Sentences = {
   payAtPickup: "取餐时付款，现金或刷卡均可。",
   subtotal: "小计",
   tax: "税费",
+  vatIncluded: "其中增值税",
   total: "合计",
   orderFoot: "{{appName}} · {{practice.address}} · {{practice.phone}}。你收到这封邮件，是因为你在我们这里下了单。",
   enquiryFoot: "{{appName}} · {{practice.address}} · {{practice.phone}}。你收到这封邮件，是因为你向我们发送了团体订餐咨询。",
@@ -578,6 +585,7 @@ const ZH_TW: Sentences = {
   payAtPickup: "取餐時付款，現金或刷卡皆可。",
   subtotal: "小計",
   tax: "稅金",
+  vatIncluded: "其中增值稅",
   total: "合計",
   orderFoot: "{{appName}} · {{practice.address}} · {{practice.phone}}。你收到這封郵件，是因為你在我們這裡下了單。",
   enquiryFoot: "{{appName}} · {{practice.address}} · {{practice.phone}}。你收到這封郵件，是因為你向我們送出了大量訂單詢問。",
@@ -666,6 +674,7 @@ const AR: Sentences = {
   payAtPickup: "الدفع عند الاستلام، نقدًا أو بالبطاقة.",
   subtotal: "المجموع الفرعي",
   tax: "الضريبة",
+  vatIncluded: "منها ضريبة القيمة المضافة",
   total: "الإجمالي",
   orderFoot: "{{appName}} · {{practice.address}} · {{practice.phone}}. تصلك هذه الرسالة لأنك طلبت منا.",
   enquiryFoot: "{{appName}} · {{practice.address}} · {{practice.phone}}. تصلك هذه الرسالة لأنك أرسلت إلينا استفسارًا عن طلب كبير.",

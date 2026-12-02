@@ -37,6 +37,8 @@ export const SETTINGS = {
   area: "Riverside · corner of 3rd",
   directions: "We're the low brick building with the green awning. Pickup shelf is just inside the door, on your left — orders are filed by number.",
   phone: "(555) 018-2244",
+  // Juniper Kitchen is an American kitchen: its sales tax is added on top, and no EU consumer parts show.
+  home_country: "US",
   tax_rate: 8.25,
   slot_minutes: 15,
   slot_capacity: 6,
