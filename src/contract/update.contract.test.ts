@@ -72,13 +72,15 @@ const PREFIX = "ordering_";
  * tick an order was placed with (0.3.1); and what paying online needs (0.3.3) — the kitchen's two payment
  * settings, an order's online money, a payment's online reference and service, a refund's way and state; and the
  * ready text — a diner's mobile, an order's box for texts, the kitchen's switch and how each text ended — with the
- * values four lists gain. The update's plan must be exactly this.
+ * values four lists gain; and the law in force (0.3.4): the kitchen's country, its EU switch and how its prices are
+ * read, and an order's way of reading them with what a receipt and an e-mail print of it. The update's plan must be
+ * exactly this.
  */
 const NEW_TABLES: string[] = [];
 const NEW_COLUMNS: Record<string, string[]> = {
   customers: ["language", "opt_in", "phone"],
-  orders: ["card_paid", "online_paid", "online_refunded", "online_taken", "online_used", "opt_in", "paid_as", "texts_ok"],
-  settings: ["auto_refund", "pay_hold_minutes", "ready_text_on"],
+  orders: ["card_paid", "net_subtotal", "online_paid", "online_refunded", "online_taken", "online_used", "opt_in", "paid_as", "texts_ok", "vat_in_prices", "vat_inside"],
+  settings: ["auto_refund", "eu_on", "home_country", "pay_hold_minutes", "ready_text_on", "sells_eu", "set_up_at", "tax_mode", "vat_convert", "vat_in_prices"],
   messages: ["text_reason"],
   payments: ["method", "paid_at", "payment_ref", "provider", "refunded_elsewhere"],
   payment_refunds: ["automatic", "counted", "method", "provider_ref", "refund_state"],
@@ -89,12 +91,13 @@ const NEW_ENUM_VALUES: Record<string, Record<string, string[]>> = {
 };
 /**
  * The new columns an update fills on the rows already there: a setting's literal default, a payment's and a
- * refund's way (a gift card's: every one before online payments was), and what Adminium works out over them.
- * The rest of the new columns hold nothing on a row that was there (`opt_in` and `texts_ok` a no).
+ * refund's way (a gift card's: every one before online payments was), an order's way of reading its prices (tax
+ * on top, as it was made), and what Adminium works out over them. The rest of the new columns hold nothing on a
+ * row that was there (`opt_in` and `texts_ok` a no; the kitchen's country, its answer on VAT, its set-up stamp).
  */
 const FILLED: Record<string, string[]> = {
-  settings: ["auto_refund", "pay_hold_minutes", "ready_text_on"],
-  orders: ["card_paid", "online_paid", "online_refunded", "online_taken", "online_used", "paid_as"],
+  settings: ["auto_refund", "eu_on", "pay_hold_minutes", "ready_text_on", "vat_in_prices"],
+  orders: ["card_paid", "net_subtotal", "online_paid", "online_refunded", "online_taken", "online_used", "paid_as", "vat_in_prices"],
   payments: ["method"],
   payment_refunds: ["automatic", "counted"],
 };
