@@ -78,6 +78,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import AxeBuilder from "@axe-core/playwright";
+import { contractLabelProblem } from "@adminiumjs/skin-kit";
 import { expect, test, type Page } from "@playwright/test";
 
 import { MESSAGES, type MessageKey } from "../../src/i18n/messages/index.ts";
@@ -159,7 +160,7 @@ async function press(page: Page, key: MessageKey, within = page.locator("body"))
   await within.getByRole("button", { name: await say(page, key), exact: true }).click();
 }
 
-const ORDER = '[data-legal="contract-button"]';
+const ORDER = "[data-kit-contract]";
 const BEFORE = '[data-legal="before-order"]';
 
 /** The order button in the page's language. */
@@ -298,13 +299,13 @@ const STATES: State[] = [
       await p.locator("#jn-co-phone").click();
       await expect(p.locator("#jn-co-email-msg[role=alert]")).toBeVisible();
     },
-    proof: `${ORDER}:disabled`,
+    proof: `${ORDER}[aria-disabled="true"]`,
     at: "#jn-co-name",
   },
   { id: "checkout-eu", preset: "checkout-eu", proof: `${BEFORE} [data-legal="guarantee"]`, at: BEFORE, more: [DARK, PHONE, PHONE_AR, PHONE_DE] },
   { id: "checkout-eu-plus", preset: "checkout-eu-plus", proof: `${BEFORE} [data-legal="no-withdrawal"]`, at: BEFORE },
   { id: "checking", preset: "checking", proof: ORDER, at: BEFORE, busy: true },
-  { id: "placing", preset: "placing", proof: `${ORDER}:disabled`, at: BEFORE, busy: true },
+  { id: "placing", preset: "placing", proof: `${ORDER}[aria-busy="true"]`, at: BEFORE, busy: true },
   { id: "price", preset: "price", proof: `${SHEET} ${ORDER}`, overlay: true, more: [PHONE] },
   { id: "price-eu", preset: "price-eu", proof: `${SHEET} [data-legal="no-withdrawal"]`, overlay: true },
   { id: "slot-filled", preset: "slot-filled", proof: '#main [role="alert"]' },
@@ -476,6 +477,18 @@ for (const state of STATES) {
 
         const whole = state.id === "home" && l.width === 1280;
         await expect(page).toHaveScreenshot(`${name}.png`, { fullPage: whole });
+
+        // Every order button on the screen is the kit's locked one: its class and mark, outside every slot, never the
+        // amount, in the kitchen's own face.
+        const contracts = await page.locator(ORDER).evaluateAll((els) =>
+          els.map((e) => ({ kit: e.classList.contains("kit-contract"), inSlot: e.closest("[data-slot], [data-kit-slot]") !== null, words: (e.textContent ?? "").trim(), face: getComputedStyle(e).fontFamily })),
+        );
+        for (const c of contracts) {
+          expect(c.kit, `${c.words}: the kit's class`).toBe(true);
+          expect(c.inSlot, `${c.words}: inside a slot`).toBe(false);
+          expect(contractLabelProblem(c.words), c.words).toBeNull();
+          expect(c.face, `${c.words}: the kitchen's own face`).toMatch(/^"?Manrope/);
+        }
 
         const result = await new AxeBuilder({ page })
           .withTags(TAGS)

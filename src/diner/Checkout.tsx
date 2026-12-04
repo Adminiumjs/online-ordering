@@ -363,7 +363,7 @@ export function Checkout() {
                 </div>
               ) : (
               // "Order and pay", in every way an order is placed: never the amount (that stands just above).
-              <ContractButton onClick={() => void place()} disabled={block !== null} busy={s.placing} payNow={payNow} describedBy={block !== null && !s.placing ? reasonId : undefined} style={{ marginBlockStart: 16 }} />
+              <ContractButton onClick={() => void place()} disabled={block !== null} busy={s.placing} payNow={payNow} describedBy={block !== null && !s.placing ? reasonId : undefined} size="full" />
               )}
               {block !== null && !s.placing && (
                 <span id={reasonId} style={{ display: "flex", alignItems: "center", gap: 7, marginBlockStart: 11, fontSize: "calc(var(--text-xs) + 0.5px)", fontWeight: "var(--weight-semibold)", color: "var(--fg-subtle)" }}>
@@ -564,7 +564,7 @@ function PriceChanged() {
           disabled={false}
           busy={placing}
           payNow={payNow}
-          style={{ minHeight: 48, borderRadius: "var(--radius-control)", fontSize: "calc(var(--text-md) + 0.5px)" }}
+          size="again"
         />
         <button className="jn-gi" onClick={back} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 9, height: 46, borderRadius: "var(--radius-control)", border: "1px solid var(--border-strong)", background: "var(--surface)", color: "var(--fg)", fontSize: "var(--text-md)", fontWeight: "var(--weight-bold)", cursor: "pointer" }}>
           {t("co.back")}

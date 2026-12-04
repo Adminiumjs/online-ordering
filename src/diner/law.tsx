@@ -18,6 +18,8 @@
  * shows none of the EU parts and keeps its figures as they were. The button's
  * words still change: they cost nothing and send nothing new.
  */
+import { ContractButton as KitContractButton } from "@adminiumjs/skin-kit/react";
+import "@adminiumjs/skin-kit/contract.css";
 import type { CSSProperties, ReactNode } from "react";
 
 import { Icon } from "../components/Icon.tsx";
@@ -51,50 +53,23 @@ export function VatNote({ style }: { style?: CSSProperties }) {
   );
 }
 
-/** The busy ring the button shows while a press is unanswered. */
-const RING = <span aria-hidden="true" style={{ flex: "none", width: 14, height: 14, borderRadius: "var(--radius-pill)", border: "2px solid currentColor", borderInlineEndColor: "transparent", animation: "jn-spin .75s linear infinite" }} />;
-
 /**
- * The order button. Locked words, never the amount; the icon says whether the money goes now (a lock) or later (a
- * tick). Busy, it says the order is on its way; blocked, it is greyed out and points at the reason.
+ * The order button: every press that makes an order makes a duty to pay (paid now, at pickup, by a gift card, and
+ * again at a new price), so it is the skin kit's own locked button (`ContractButton`, class `kit-contract`, mark
+ * `data-kit-contract`): the law's words from `legal/texts.ts` in the page's language, never the amount (it stands in
+ * mono directly above), drawn in the kitchen's own text face and its own colours (`--app-contract-*`, the accent in
+ * force), which no skin, no slot and no translation file reaches. The icon says whether the money goes now (a lock)
+ * or later (a tick). It is never natively disabled: blocked, it stays in the tab order, greyed out, and points at
+ * the reason; busy, it keeps focus, says the order is on its way and swallows another press. Its layout and states
+ * are the page's classes (`juniper.css`, `.jn-order`): `full` under the total, `again` in the prices-changed box.
  */
-export function ContractButton({ onClick, disabled, busy, payNow, describedBy, style }: { onClick: () => void; disabled: boolean; busy: boolean; payNow: boolean; describedBy?: string | undefined; style?: CSSProperties }) {
+export function ContractButton({ onClick, disabled, busy, payNow, describedBy, size }: { onClick: () => void; disabled: boolean; busy: boolean; payNow: boolean; describedBy?: string | undefined; size: "full" | "again" }) {
   const { t } = useI18n();
   const tag = useTag();
-  const off = disabled || busy;
   return (
-    <button
-      className="jn-btn"
-      data-legal="contract-button"
-      onClick={onClick}
-      disabled={off}
-      aria-describedby={describedBy}
-      style={{
-        width: "100%",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 9,
-        minHeight: 52,
-        padding: "8px 14px",
-        borderRadius: "calc(var(--radius-control) + 1px)",
-        border: "none",
-        background: disabled ? "var(--surface-3)" : "var(--accent)",
-        color: disabled ? "var(--fg-subtle)" : "var(--accent-fg)",
-        // The app's own face, always: no skin's letters or capitals reach these words.
-        fontFamily: "var(--app-font-text)",
-        fontSize: "var(--text-base)",
-        fontWeight: "var(--weight-heavy)",
-        letterSpacing: "normal",
-        textTransform: "none",
-        textAlign: "center",
-        cursor: off ? "not-allowed" : "pointer",
-        ...style,
-      }}
-    >
-      {busy ? RING : <Icon name={payNow ? "lock" : "check"} size={17} />}
+    <KitContractButton type="button" className={`jn-btn jn-order jn-order--${size}${disabled ? " is-off" : ""}`} onClick={onClick} unavailable={disabled} busy={busy} {...(describedBy === undefined ? {} : { "aria-describedby": describedBy })} {...(busy ? {} : { icon: <Icon name={payNow ? "lock" : "check"} size={17} /> })}>
       {busy ? t("co.placing") : ORDER_BUTTON[tag]}
-    </button>
+    </KitContractButton>
   );
 }
 

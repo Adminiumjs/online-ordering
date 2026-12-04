@@ -169,6 +169,19 @@ textarea.jk-input { resize: vertical; min-height: 84px; line-height: 1.5; }
 .jk-switch[aria-checked="true"] > span { inset-inline-start: 18px; background: var(--accent-fg); }
 .jk-switch:disabled { opacity: 0.5; cursor: not-allowed; }
 
+/*
+ * The order button: the skin kit's locked ContractButton (its face and colours are the kit's, read from
+ * --app-contract-*); its layout and states here. Never natively disabled: blocked (`is-off`) it greys out, busy it
+ * keeps the accent; both dim as a disabled button did, and busy draws its ring before the words, so they stay one string.
+ */
+.kit-contract.jn-order { width: 100%; display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 52px; padding: 8px 14px; border: none; font-size: var(--text-base); font-weight: var(--weight-heavy); text-align: center; cursor: pointer; }
+.kit-contract.jn-order--full { margin-block-start: 16px; }
+.kit-contract.jn-order--again { --app-contract-radius: var(--radius-control); min-height: 48px; font-size: calc(var(--text-md) + 0.5px); }
+.kit-contract.jn-order.is-off { --app-contract-bg: var(--surface-3); --app-contract-fg: var(--fg-subtle); }
+.kit-contract.jn-order[aria-disabled="true"] { opacity: 0.62; cursor: not-allowed; filter: none; transform: none; }
+.kit-contract.jn-order .kit-contract-icon { display: contents; }
+.kit-contract.jn-order[aria-busy="true"]::before { content: ""; box-sizing: border-box; flex: none; width: 14px; height: 14px; border-radius: var(--radius-pill); border: 2px solid currentColor; border-inline-end-color: transparent; animation: jn-spin 0.75s linear infinite; }
+
 /* An arrow or chevron that points along the reading direction. */
 [dir="rtl"] .jk-flip { transform: scaleX(-1); }
 
