@@ -9,6 +9,12 @@
 #                  install of 0.1.3 refused as an update. It skips without the
 #                  checkout; here `ADMINIUM_REQUIRE_CONTRACT=1` makes a skip a
 #                  failure, so it cannot go quietly green.
+#   the skins      `skins.contract.test.ts`: two kitchens' own skin packages
+#                  on one server, each served only its own files, the hostile
+#                  ones refused, the order page drawn in Chromium with a skin
+#                  on; `multi-install.contract.test.ts`: two installs, one on
+#                  the last release (its published tarball), each offered only
+#                  what its install can take.
 #   the browser    the website's demo build, every screen swept by axe.
 #   the builds     both hosted sides and the website's demo (`demo.json`).
 #
@@ -40,6 +46,8 @@ env:
   FROM_REF: v0.3.20
   # The release the law's update proof starts from, on the Adminium this version asks for (`ADMINIUM_REF`).
   LAW_FROM_VERSION: 0.3.3
+  # The last release, beside this build on one server (the two-install proof).
+  LAST_VERSION: 0.3.4
 
 jobs:
   contract:
@@ -141,12 +149,20 @@ jobs:
         run: |
           curl -fsSL "https://downloads.adminium.dev/apps/ordering/ordering-${FROM_VERSION}.tgz" -o "$RUNNER_TEMP/ordering-${FROM_VERSION}.tgz"
           curl -fsSL "https://downloads.adminium.dev/apps/ordering/ordering-${LAW_FROM_VERSION}.tgz" -o "$RUNNER_TEMP/ordering-${LAW_FROM_VERSION}.tgz"
+          curl -fsSL "https://downloads.adminium.dev/apps/ordering/ordering-${LAST_VERSION}.tgz" -o "$RUNNER_TEMP/ordering-${LAST_VERSION}.tgz"
 
       - name: Build the add-ons
         run: |
           cd .add-ons
           npm ci
           npm run build
+
+      # The skins and two-install contracts pack the built order page (it carries the skin contract and the kit) and
+      # draw it in Chromium.
+      - name: Both hosted sides, and a browser for the contract
+        run: |
+          npm run build:surface
+          npx playwright install --with-deps chromium
 
       - name: Move the checkouts out of the workspace
         run: |
@@ -163,6 +179,7 @@ jobs:
           CONTRACT_FROM_ADMINIUM: ${{ runner.temp }}/adminium-from
           CONTRACT_FROM_TARBALL: ${{ runner.temp }}/ordering-${{ env.FROM_VERSION }}.tgz
           CONTRACT_LAW_FROM_TARBALL: ${{ runner.temp }}/ordering-${{ env.LAW_FROM_VERSION }}.tgz
+          CONTRACT_LAST_TARBALL: ${{ runner.temp }}/ordering-${{ env.LAST_VERSION }}.tgz
           # Only this job's database: the others' legs are left out, not skipped quietly.
           CONTRACT_ENGINES: ${{ matrix.engine }}
           TEST_POSTGRES_URL: ${{ matrix.postgres }}
