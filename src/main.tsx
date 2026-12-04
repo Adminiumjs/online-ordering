@@ -16,8 +16,8 @@ import { setSources } from "./data/sources.ts";
 import { liveSources } from "./data/live.ts";
 import { appName } from "./i18n/ambient.ts";
 import { DEMO, HOSTED, SURFACE_SIDE } from "./surface.ts";
-import { currentView, goView, useUi } from "./state/ui.ts";
-import type { BootLink } from "./app/App.tsx";
+import { currentRest, currentView, goView, useUi } from "./state/ui.ts";
+import { bootLinkOf } from "./lib/bootLink.ts";
 
 const container = document.getElementById("root");
 if (!container) throw new Error("Missing #root — check index.html");
@@ -130,9 +130,7 @@ async function boot(): Promise<void> {
    * The link the page was opened with: an order's own (`/o#<code>`) or an
    * emailed sign-in (`/c#<code>`). Read before anything rewrites the address.
    */
-  const code = preset === null ? window.location.hash.slice(1) : "";
-  const last = window.location.pathname.replace(/\/+$/, "").split("/").pop();
-  const link: BootLink | null = code === "" ? null : last === "o" ? { kind: "track", token: code } : last === "c" ? { kind: "signin", token: code } : null;
+  const link = preset === null ? bootLinkOf(window.location.pathname, window.location.hash) : null;
   if (link?.kind === "track") goView("track");
   if (link?.kind === "signin") {
     goView("orders");
@@ -145,13 +143,15 @@ async function boot(): Promise<void> {
    */
   if (!DEMO) {
     const { attachUrlSync } = await import("./urlSync.ts");
-    const { SURFACE_NAV, APP_KEY } = await import("./surface-nav.ts");
+    const { SURFACE_NAV, SURFACE_PARAMS, APP_KEY } = await import("./surface-nav.ts");
     let bridge: { navigated: (path: string) => void } | null = null;
     const sync = attachUrlSync({
       nav: SURFACE_NAV,
+      params: SURFACE_PARAMS,
       side: SURFACE_SIDE,
       go: goView,
       current: currentView,
+      currentRest,
       onPath: (path) => bridge?.navigated(path),
     });
     if (HOSTED) {

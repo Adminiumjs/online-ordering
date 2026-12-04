@@ -30,19 +30,24 @@
  * owns that (`AppFrame`, the dashboard's half of the host bridge).
  */
 
-import type { SurfaceNavEntry } from './surface-types.ts';
+import type { SurfaceNavEntry, SurfaceParamEntry } from './surface-types.ts';
 
-export type { SurfaceNavEntry };
+export type { SurfaceNavEntry, SurfaceParamEntry };
+
 
 /** Everything the runtime needs to place itself. Filled by `attachUrlSync`. */
 export interface UrlSyncOptions<View extends string> {
   nav: readonly SurfaceNavEntry<View>[];
   /** The build's side — only entries on this side are reachable. */
   side: 'staff' | 'customer' | null;
-  /** Apply a view to the app's store. Returns nothing; failure is impossible. */
-  go: (view: View) => void;
+  /** Apply a view to the app's store, with a parameter entry's value. Returns nothing; failure is impossible. */
+  go: (view: View, rest?: string) => void;
   /** Read the app's current view. */
   current: () => View;
+  /** The screens a path with one parameter reaches (`pages/<address>`). */
+  params?: readonly SurfaceParamEntry<View>[];
+  /** The current screen's parameter, or null when it has none. */
+  currentRest?: () => string | null;
   /** Notified after every reflected change — the bridge's `navigate` hook. */
   onPath?: (path: string) => void;
 }
@@ -117,6 +122,41 @@ export function entryForPath<V extends string>(
   return best;
 }
 
+/**
+ * The parameter entry a path selects, with its value, or null: exactly
+ * `<entry.path>/<one segment>`, the segment decoded and held to the entry's
+ * rule. Anything deeper, empty or undecodable is no match.
+ */
+export function paramForPath<V extends string>(
+  params: readonly SurfaceParamEntry<V>[],
+  path: string,
+): { entry: SurfaceParamEntry<V>; rest: string } | null {
+  for (const entry of params) {
+    if (!path.startsWith(`${entry.path}/`)) continue;
+    const raw = path.slice(entry.path.length + 1);
+    if (raw === '' || raw.includes('/')) continue;
+    let rest: string;
+    try {
+      rest = decodeURIComponent(raw);
+    } catch {
+      continue;
+    }
+    if (entry.rest.test(rest)) return { entry, rest };
+  }
+  return null;
+}
+
+/** The path a parameter entry's screen reflects to, or null when the view has no parameter entry. */
+export function pathForParam<V extends string>(
+  params: readonly SurfaceParamEntry<V>[],
+  view: V,
+  rest: string | null,
+): string | null {
+  if (rest === null) return null;
+  const entry = params.find((p) => p.view === view && p.rest.test(rest));
+  return entry === undefined ? null : `${entry.path}/${encodeURIComponent(rest)}`;
+}
+
 /** The path a view reflects to, or null when the view is not navigable. */
 export function pathForView<V extends string>(
   nav: readonly SurfaceNavEntry<V>[],
@@ -152,6 +192,7 @@ export interface UrlSync {
  */
 export function attachUrlSync<V extends string>(opts: UrlSyncOptions<V>): UrlSync {
   const nav = opts.nav.filter((entry) => opts.side === null || entry.side === opts.side);
+  const params = (opts.params ?? []).filter((entry) => opts.side === null || entry.side === opts.side);
   const base = surfaceBase(window.location.pathname, import.meta.env.BASE_URL);
   let last: string | null = null;
   let live = true;
@@ -187,6 +228,12 @@ export function attachUrlSync<V extends string>(opts: UrlSyncOptions<V>): UrlSyn
    * this move and telling it what it just said is a wasted round trip.
    */
   const applyPath = (path: string): void => {
+    const param = paramForPath(params, path);
+    if (param !== null) {
+      write(`${param.entry.path}/${encodeURIComponent(param.rest)}`);
+      opts.go(param.entry.view, param.rest);
+      return;
+    }
     const entry = entryForPath(nav, path);
     // An unknown path leaves the app where it is — see `entryForPath`.
     if (entry === null) return;
@@ -197,7 +244,8 @@ export function attachUrlSync<V extends string>(opts: UrlSyncOptions<V>): UrlSyn
   /** Reflect a screen change the APP made, and tell the host about it. */
   const reflect = (): void => {
     if (!live) return;
-    const path = pathForView(nav, opts.current());
+    const view = opts.current();
+    const path = pathForParam(params, view, opts.currentRest?.() ?? null) ?? pathForView(nav, view);
     // A view with no nav entry (a detail screen, an overlay) does not clear the
     // URL — it keeps the section's path, which is what a reload should restore.
     if (path === null || path === last) return;

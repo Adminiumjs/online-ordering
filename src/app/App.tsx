@@ -5,14 +5,12 @@
  */
 import { lazy, Suspense, useEffect } from "react";
 
+import type { BootLink } from "../lib/bootLink.ts";
 import { SURFACE_SIDE } from "../surface.ts";
 import { useUi } from "../state/ui.ts";
 
-/** An order's link or a sign-in link the page was opened with: `/o#<code>`, `/c#<code>`. */
-export interface BootLink {
-  kind: "track" | "signin";
-  token: string;
-}
+/** An order's link or a sign-in link the page was opened with: `/o#<code>`, `/c#<code>` (`../lib/bootLink.ts`). */
+export type { BootLink };
 
 /*
  * A surface build carries ONE side. `SURFACE_SIDE` folds to a literal, so the

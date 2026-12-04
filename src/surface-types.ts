@@ -41,3 +41,24 @@ export interface SurfaceNavEntry<View extends string = string> {
    */
   persona?: string;
 }
+
+/**
+ * A screen reached by a path that carries ONE parameter: `pages/<address>`.
+ *
+ * The order page's own addition (as Hotel Reservations'): a nav entry names a
+ * whole path, so a kitchen's page at `pages/our-story` matched nothing, or,
+ * given a `pages` entry, was rewritten to `pages` with its address dropped
+ * from the screen and the URL alike, and a reload lost the page. A parameter entry keeps the rest of
+ * the path as the screen's own value, checked against `rest` (one segment,
+ * never a `/`), and writes it back. It has no sidebar row: it is not in
+ * `SURFACE_NAV`, so `surface.json` never offers it.
+ */
+export interface SurfaceParamEntry<View extends string = string> {
+  id: string;
+  /** The path before the parameter, without slashes: `pages`. */
+  path: string;
+  view: View;
+  side: 'staff' | 'customer';
+  /** What the parameter may be (the whole segment, decoded). */
+  rest: RegExp;
+}

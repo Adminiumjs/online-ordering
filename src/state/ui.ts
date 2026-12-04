@@ -38,6 +38,8 @@ interface UiState {
   toast: Toast | null;
   /** The diner's mobile navigation sheet. */
   mobileMenu: boolean;
+  /** The address of the page asked for at `pages/<address>`; null on every other screen. */
+  page: string | null;
 }
 
 /** This install's own (`mountKey`): two installs on one host keep their own choice. */
@@ -61,6 +63,7 @@ export const useUi = create<UiState>(() => ({
   theme: initialTheme(),
   toast: null,
   mobileMenu: false,
+  page: null,
 }));
 
 let toastTimer: ReturnType<typeof setTimeout> | null = null;
@@ -97,18 +100,22 @@ export function setTheme(theme: Theme): void {
 
 /** Goes to a diner view from the top of the page, every overlay closed. */
 export function goDiner(view: DinerView, extra: Partial<UiState> = {}): void {
-  useUi.setState({ dinerView: view, mobileMenu: false, ...extra });
+  // A page's address belongs to the screen it was asked for: every move forgets it.
+  useUi.setState({ dinerView: view, mobileMenu: false, page: null, ...extra });
   if (typeof window !== "undefined") window.scrollTo({ top: 0 });
 }
 
-/** Goes to a screen by its address's view: the kitchen's, or one of the diner's. */
-export function goView(view: View): void {
+/** Goes to a screen by its address's view: the kitchen's, or one of the diner's (with a page's address, `pages/<address>`). */
+export function goView(view: View, rest?: string): void {
   if (view === "kitchen") useUi.setState({ persona: "kitchen" });
-  else goDiner(view, { persona: "diner" });
+  else goDiner(view, { persona: "diner", page: rest ?? null });
 }
 
 /** The screen the address shows. */
 export const currentView = (): View => (useUi.getState().persona === "kitchen" ? "kitchen" : useUi.getState().dinerView);
+
+/** The address of the page the screen shows (`pages/<address>`), or null. */
+export const currentRest = (): string | null => (useUi.getState().persona === "kitchen" ? null : useUi.getState().page);
 
 export function goKitchen(view: KitchenView): void {
   useUi.setState({ kitchenView: view });

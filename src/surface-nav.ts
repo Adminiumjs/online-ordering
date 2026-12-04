@@ -10,7 +10,7 @@
 
 import type { View } from "./state/views.ts";
 import type { MessageKey } from "./i18n/messages/index.ts";
-import type { SurfaceNavEntry } from "./surface-types.ts";
+import type { SurfaceNavEntry, SurfaceParamEntry } from "./surface-types.ts";
 
 export const APP_KEY = "ordering";
 
@@ -44,6 +44,23 @@ export const SURFACE_NAV = [
   { id: "kitchen", path: "", view: "kitchen", side: "staff", icon: "chef-hat", labelKey: "shell.kitchen" },
 ] as const satisfies readonly Entry[];
 
+/** A page's address after `/pages/`: the Landing pages' slug rule (the skin kit's `PAGE_ADDRESS_RE`). */
+export const PAGE_ADDRESS = /^[a-z0-9](?:[a-z0-9-]{0,78}[a-z0-9])?$/;
+
+/** Where the order page shows pages (a Landing page the owner made, a skin's own): the skin contract names it. */
+export const PAGES_PREFIX = "pages";
+
+/**
+ * The screens a path with ONE parameter reaches, with no sidebar row:
+ * `pages/<address>`. The order page routes by state, so the address is the
+ * screen's own value (`page` in the page's state), kept in the URL and read
+ * back on a reload. Until the order page draws pages it is the not-found
+ * screen, holding the address it was asked for.
+ */
+export const SURFACE_PARAMS = [
+  { id: "page", path: PAGES_PREFIX, view: "notfound", side: "customer", rest: PAGE_ADDRESS },
+] as const satisfies readonly SurfaceParamEntry<View>[];
+
 /**
  * The kitchen's own modules, which the order page's build must not carry: its
  * screens, its state and its door into Adminium (the staff session). The
@@ -72,6 +89,19 @@ export const SURFACE_EXTRAS = {
   staff: ["notfound"],
   customer: ["notfound"],
 } as const satisfies Record<"staff" | "customer", readonly View[]>;
+
+/**
+ * Every screen the order page's router reaches: each path's, each parameter
+ * path's, and the ones no path names. The skin contract's screens are held to
+ * this list (`diner/skin/contract.test.ts`), never to the manifest's routes.
+ */
+export const DINER_VIEWS: readonly View[] = [
+  ...new Set<View>([
+    ...SURFACE_NAV.filter((e) => e.side === "customer").map((e) => e.view),
+    ...SURFACE_PARAMS.filter((e) => e.side === "customer").map((e) => e.view),
+    ...SURFACE_EXTRAS.customer,
+  ]),
+];
 
 export type StaffView =
   | Extract<(typeof SURFACE_NAV)[number], { side: "staff" }>["view"]
