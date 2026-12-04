@@ -6,7 +6,10 @@
  */
 import { create } from "zustand";
 
-const STORAGE = "online-ordering-kitchen-sound";
+import { mountKey } from "../lib/mountKey.ts";
+
+/** This install's own (`mountKey`): a later install's staff side keeps its own switch. */
+const STORAGE = mountKey("online-ordering-kitchen-sound");
 
 interface SoundState {
   /** The cook wants sound on this device. */

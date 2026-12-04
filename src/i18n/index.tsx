@@ -35,8 +35,10 @@ import {
   type LocaleTag,
 } from "./locales.ts";
 import { MESSAGES, type MessageKey } from "./messages/index.ts";
+import { mountKey } from "../lib/mountKey.ts";
 
-const STORAGE_KEY = "online-ordering-locale";
+/** This install's own (`mountKey`): two installs on one host keep their own language. */
+const STORAGE_KEY = mountKey("online-ordering-locale");
 
 /** CLDR cardinal categories, in the order translators write `|` variants. */
 const PLURAL_ORDER: Record<LocaleTag, Intl.LDMLPluralRule[]> = {

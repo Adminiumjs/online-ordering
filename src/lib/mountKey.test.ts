@@ -1,4 +1,6 @@
 import { execFileSync } from "node:child_process";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
@@ -43,6 +45,23 @@ describe("a storage key per install of the order page", () => {
         expect(mountSuffix(mountBase(baked, path)), `${baked} at ${path}`).toBe(mountSuffix(configBase(baked, path)));
       }
     }
+  });
+});
+
+describe("every key the app keeps in the browser", () => {
+  // Theme, language, cart, last order, the order on its way to the pay page, the kitchen's sound: each
+  // install's own. A key written as a bare literal would be shared by every install on the host.
+  it("is made by mountKey, never written bare", () => {
+    const root = fileURLToPath(new URL("..", import.meta.url));
+    const files = readdirSync(root, { recursive: true, encoding: "utf8" }).filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f));
+    const keys: string[] = [];
+    const bare: string[] = [];
+    for (const f of files) {
+      const src = readFileSync(join(root, f), "utf8");
+      for (const m of src.matchAll(/(mountKey\(\s*)?"(online-ordering-[a-z-]+)"/g)) (m[1] === undefined ? bare : keys).push(`${f}: ${m[2]!}`);
+    }
+    expect(bare).toEqual([]);
+    expect(keys.map((k) => k.split(": ")[1]).sort()).toEqual(["online-ordering-cart", "online-ordering-kitchen-sound", "online-ordering-last-order", "online-ordering-locale", "online-ordering-paying", "online-ordering-theme"]);
   });
 });
 

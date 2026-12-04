@@ -5,6 +5,8 @@
  */
 import { create } from "zustand";
 
+import { mountKey } from "../lib/mountKey.ts";
+
 export type Persona = "diner" | "kitchen";
 
 import type { DinerView, KitchenView, View } from "./views.ts";
@@ -38,7 +40,8 @@ interface UiState {
   mobileMenu: boolean;
 }
 
-const STORAGE = "online-ordering-theme";
+/** This install's own (`mountKey`): two installs on one host keep their own choice. */
+const STORAGE = mountKey("online-ordering-theme");
 
 function initialTheme(): Theme {
   try {
