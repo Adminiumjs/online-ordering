@@ -19,7 +19,9 @@
     "sample": "vite-node scripts/write-sample.ts && vite-node scripts/write-sample-columns.ts",
     "demo-rules": "vite-node scripts/write-demo-rules.ts",
     "contract": "CONTRACT=1 vitest run src/contract/",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "visual": "playwright test -c e2e/visual/playwright.config.ts",
+    "visual:update": "playwright test -c e2e/visual/playwright.config.ts --update-snapshots"
   },
   "dependencies": {
     "@adminiumjs/public-client": "^0.3.76",

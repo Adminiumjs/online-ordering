@@ -1,0 +1,505 @@
+/**
+ * ONLINE ORDERING'S ORDER PAGE, DRAWN IN A REAL BROWSER: A SCREENSHOT AND AXE PER STATE.
+ *
+ * Why this exists. `npm run e2e` walks every screen of the demo card with axe,
+ * but keeps no baselines and leaves the two rules jsdom cannot run to chance.
+ * The skin seam that follows maps every inline style literal of the order page
+ * onto tokens, one for one, and moves the screens a skin restyles onto
+ * classes; this run is how that change proves it moved nothing. Every state
+ * below is screenshotted against a Linux baseline and swept by axe with
+ * `color-contrast` and `target-size` ON. A change meant to show updates the
+ * baselines in the same commit and says so in `DECLARED-DIFFS.md`.
+ *
+ * What it drives. The demo build (`npm run build:demo`), served as the website
+ * frames it (`serve.mjs`), with no Adminium anywhere: Juniper Kitchen lives in
+ * the page (`src/demo/`) and mounts the same `DinerApp` a real order page does.
+ * The look is set before the first paint: the theme by the colour scheme and
+ * the app's own remembered choice, the language by the app's own remembered
+ * choice (`online-ordering-theme`, `online-ordering-locale`, written before the
+ * page's scripts run). A state is then reached in one of two ways, never by a
+ * message the card posts (which a page still starting could lose):
+ *
+ *   - the app's own States presets (`#state=<preset>`, `src/demo/presets.ts`):
+ *     read once at boot, the world and the screen set before and after the
+ *     first read, and the page marks `html[data-preset]` only once the preset
+ *     is done, so the run waits for that mark and nothing can overtake it;
+ *   - pressing what a diner presses (the phone menu, the language menu, the
+ *     pay choice, the order button, the account menu, a field left empty…),
+ *     buttons found by role and their name in the page's language
+ *     (`src/i18n/messages`), never by inline `style`.
+ *
+ * One state has neither: "not found" is reached by the card's own `go("404")`
+ * posted to the page itself (the bridge accepts `source === window.parent`,
+ * which is the page at top level), after the page is up, and proved by the
+ * screen it draws.
+ *
+ * Determinism. The demo keeps its own clock (Tue 28 Jul 2026, 11:40 in
+ * Riverside, `src/demo/world.ts`); the browser's `Date` is pinned to the same
+ * moment, so a countdown drawn from `Date.now` (the sign-in code's "send it
+ * again") reads the same each run. Fonts are waited for, motion is reduced,
+ * animations and the caret are off in every screenshot, toasts are waited
+ * out, the pointer is moved off whatever it pressed, and the server answers
+ * nothing but the built files. Each test is a fresh browser context, so a
+ * fresh Juniper Kitchen.
+ *
+ * ─── THE STATE TABLE ───────────────────────────────────────────────────────
+ *
+ * Every diner state at 1280 light in en-US (`BASE`), and about twenty of them
+ * again in a chosen mix of dark, Arabic (ar-EG, right to left) and 390
+ * (`more`), the busiest screens first: the home page, the menu, a dish, the
+ * cart drawer and page, checkout with the order button, the EU parts above it,
+ * the confirmation, following an order, finding one and ordering again, large
+ * orders. The phone menu exists only below 1000 px: it is shot at 390 in
+ * light, dark and Arabic (V24's "Arabic phone menu open"). One German shot is
+ * the order button at 390 with the EU parts on (the locked "Zahlungspflichtig
+ * bestellen", V24).
+ *
+ * The EU parts (prices with VAT, the no-withdrawal line and the guarantee box
+ * above the button) show only for a kitchen in the EU; the demo's kitchen is
+ * in the US, so those states open on the app's own EU presets (a kitchen in
+ * Germany, `euKitchen()`), and the rest are the EU-off look.
+ *
+ * Every screen is shot as the viewport shows it from the top, but for the home
+ * page at 1280, shot whole; a state about a part lower down (`at`) is scrolled
+ * until that part is in the middle of the viewport first. Overlays are shot
+ * where they are.
+ *
+ * The kitchen's screens are staff screens (no skin reaches them) and are not
+ * in this table.
+ *
+ * ─── THE AXE ALLOW-LIST ────────────────────────────────────────────────────
+ *
+ * Online Ordering as it is in 0.3.4 is the baseline. Each violation it already
+ * has is listed in `ALLOWED` with its rule, the element and why, so the run is
+ * green today and red the moment anything adds a new one. Nothing is fixed
+ * here; an entry is deleted when the app is fixed.
+ */
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+
+import { MESSAGES, type MessageKey } from "../../src/i18n/messages/index.ts";
+import { ORDER_BUTTON } from "../../src/legal/texts.ts";
+
+// ── the looks ───────────────────────────────────────────────────────────────
+
+type Theme = "light" | "dark";
+type Lang = "en-US" | "ar-EG" | "de-DE";
+interface Look {
+  theme: Theme;
+  width: 390 | 1280;
+  lang: Lang;
+}
+
+const HEIGHT = { 390: 844, 1280: 900 } as const;
+const look = (theme: Theme, width: 390 | 1280, lang: Lang = "en-US"): Look => ({ theme, width, lang });
+
+/** Every state, once. */
+const BASE = look("light", 1280);
+const DARK = look("dark", 1280);
+const PHONE = look("light", 390);
+const PHONE_AR = look("light", 390, "ar-EG");
+const PHONE_DARK = look("dark", 390);
+const PHONE_DE = look("light", 390, "de-DE");
+
+// ── the demo ────────────────────────────────────────────────────────────────
+
+/** The demo's own "now" (`src/demo/world.ts` `DEMO_START`): Tue 28 Jul 2026, 11:40 in Riverside (Los Angeles). */
+const DEMO_START = Date.parse("2026-07-28T18:40:00Z");
+
+/** A fresh Juniper Kitchen in a look, opened as the website opens it, on a States preset or on the home page. */
+async function open(page: Page, l: Look, preset: string | undefined): Promise<void> {
+  await page.setViewportSize({ width: l.width, height: HEIGHT[l.width] });
+  await page.emulateMedia({ colorScheme: l.theme, reducedMotion: "reduce" });
+  await page.clock.setFixedTime(DEMO_START);
+  // The app's own remembered choices, read at boot (`src/state/ui.ts`, `src/i18n/index.tsx`): set before any script runs.
+  await page.addInitScript(([theme, lang]) => {
+    localStorage.setItem("online-ordering-theme", theme);
+    localStorage.setItem("online-ordering-locale", lang);
+  }, [l.theme, l.lang] as const);
+  await page.goto(preset === undefined ? "./" : `./#state=${preset}`);
+  if (preset !== undefined) await expect(page.locator(`html[data-preset="${preset}"]`)).toHaveCount(1, { timeout: 20_000 });
+  await expect(page.locator("#main")).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", l.theme);
+  await expect(page.locator("html")).toHaveAttribute("lang", l.lang);
+  await expect(page.locator("html")).toHaveAttribute("dir", l.lang === "ar-EG" ? "rtl" : "ltr");
+}
+
+/** Everything drawn and still: no toast passing, nothing loading (unless the state is the loading), fonts in, then placed and two frames painted. */
+async function still(page: Page, place: "top" | "here" | string, busy: boolean): Promise<void> {
+  await page.mouse.move(0, 0);
+  // The toast is the shell's live region after the main (`src/components/Toaster.tsx`).
+  await expect(page.locator('#main ~ [role="status"][aria-live="polite"] > *')).toHaveCount(0, { timeout: 10_000 });
+  if (!busy) await expect(page.locator('[aria-busy="true"]')).toHaveCount(0, { timeout: 10_000 });
+  await page.waitForLoadState("networkidle");
+  await page.evaluate(async (place) => {
+    await document.fonts.ready;
+    if (place === "top") window.scrollTo(0, 0);
+    else if (place !== "here") document.querySelector(place)?.scrollIntoView({ block: "center", inline: "nearest" });
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  }, place);
+}
+
+// ── what a diner does ───────────────────────────────────────────────────────
+
+/** The app's own words for a key in the page's language, as a button is named. */
+async function say(page: Page, key: MessageKey, params: Record<string, string> = {}): Promise<string> {
+  const lang = ((await page.locator("html").getAttribute("lang")) ?? "en-US") as Lang;
+  const raw = MESSAGES[lang][key] ?? MESSAGES["en-US"][key];
+  if (raw === undefined) throw new Error(`no words for "${key}"`);
+  return raw.split("|")[0]!.replace(/\{(\w+)\}/g, (m, name: string) => params[name] ?? m);
+}
+
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** A button pressed by its name, as a diner finds it. */
+async function press(page: Page, key: MessageKey, within = page.locator("body")): Promise<void> {
+  await within.getByRole("button", { name: await say(page, key), exact: true }).click();
+}
+
+const ORDER = '[data-legal="contract-button"]';
+const BEFORE = '[data-legal="before-order"]';
+
+/** The order button in the page's language. */
+async function orderButton(page: Page) {
+  const lang = ((await page.locator("html").getAttribute("lang")) ?? "en-US") as Lang;
+  return page.getByRole("button", { name: ORDER_BUTTON[lang], exact: true });
+}
+
+/** A radio of the pay choice, found by the start of its name. */
+async function payRadio(page: Page, key: "pay.now" | "co.pay") {
+  const group = page.getByRole("radiogroup", { name: await say(page, "pay.head") });
+  return group.getByRole("radio", { name: new RegExp(`^${escape(await say(page, key))}`) });
+}
+
+/** The card's `go`, posted to the page itself (the bridge takes `source === window.parent`, the page at top level). */
+async function cardGo(page: Page, screen: string): Promise<void> {
+  await page.evaluate((s) => window.postMessage({ type: "adminium:demo:go", dv: 1, screen: s }, window.location.origin), screen);
+}
+
+/** Kwame's cart, from the "cart" preset, taken to checkout by its own button. */
+async function cartToCheckout(page: Page): Promise<void> {
+  await press(page, "cart.checkout", page.getByRole("main"));
+  await expect(page.locator("#jn-co-name")).toBeVisible();
+}
+
+// ── the states ──────────────────────────────────────────────────────────────
+
+interface State {
+  id: string;
+  /** The app's States preset the page opens on (`#state=<preset>`); the home page when absent. */
+  preset?: string;
+  /** What a diner does after the page opens. */
+  drive?: (page: Page) => Promise<void>;
+  /** The selector that proves the state was reached. */
+  proof: string;
+  /** The looks beyond `BASE`. */
+  more?: Look[];
+  /** Instead of `[BASE, ...more]`: a state that exists only at some widths. */
+  looks?: Look[];
+  /** A part lower down, scrolled into the middle of the viewport. */
+  at?: string;
+  /** An overlay, shot where it is. */
+  overlay?: boolean;
+  /** A loading state: something on it stays busy. */
+  busy?: boolean;
+}
+
+const SHEET = '[role="dialog"][aria-modal="true"]';
+
+const STATES: State[] = [
+  // ── Home: open, later, closed, paused, loading ──
+  { id: "home", proof: "#jn-hours", more: [DARK, PHONE, PHONE_AR, PHONE_DARK] },
+  {
+    id: "phone-menu",
+    drive: async (p) => {
+      await press(p, "shell.nav.open", p.locator("header"));
+      await expect(p.getByRole("dialog")).toBeVisible();
+    },
+    proof: "nav[role=dialog]",
+    overlay: true,
+    looks: [PHONE, PHONE_AR, PHONE_DARK],
+  },
+  {
+    id: "language-menu",
+    drive: async (p) => {
+      await p.locator("footer").getByRole("button", { name: await say(p, "shell.language") }).click();
+    },
+    proof: 'footer [role="menu"]',
+    at: 'footer [role="menu"]',
+  },
+  { id: "opens-later", preset: "opens-later", proof: "#jn-hours" },
+  { id: "closed-tonight", preset: "closed-tonight", proof: "#jn-hours", more: [PHONE] },
+  { id: "closed-today", preset: "closed-today", proof: "#jn-hours" },
+  { id: "online-off", preset: "online-off", proof: "#jn-hours", more: [PHONE_AR] },
+  { id: "no-slots", preset: "no-slots", proof: "#jn-hours" },
+  { id: "stopped-today", preset: "stopped-today", proof: "#jn-hours" },
+  { id: "loading", preset: "loading", proof: '#main [aria-busy="true"]', busy: true },
+  { id: "load-error", preset: "load-error", proof: '#main [role="alert"]' },
+  {
+    id: "home-eu",
+    preset: "menu-eu",
+    drive: async (p) => {
+      await p.locator("header").getByRole("button", { name: await say(p, "shell.home", { name: "Juniper Kitchen" }) }).click();
+      await expect(p.locator("#jn-hours")).toBeVisible();
+    },
+    proof: '[data-legal="vat-note"]',
+    at: '[data-legal="vat-note"]',
+  },
+
+  // ── The menu, a dish ──
+  { id: "menu", preset: "menu", proof: "#main h1", more: [DARK, PHONE, PHONE_AR] },
+  { id: "menu-eu", preset: "menu-eu", proof: '[data-legal="vat-note"]' },
+  { id: "menu-loading", preset: "menu-loading", proof: '#main [aria-busy="true"]', busy: true },
+  { id: "menu-error", preset: "menu-error", proof: '#main [role="alert"]' },
+  { id: "menu-empty", preset: "menu-empty", proof: "#main h1" },
+  { id: "preorder-menu", preset: "preorder-menu", proof: "#main h1" },
+  { id: "sheet-bowl", preset: "sheet-bowl", proof: SHEET, overlay: true, more: [DARK, PHONE, PHONE_AR] },
+  { id: "sheet-pizza", preset: "sheet-pizza", proof: SHEET, overlay: true },
+  {
+    id: "sheet-eu",
+    preset: "menu-eu",
+    drive: async (p) => {
+      await p.getByRole("button", { name: /^Signature grain bowl/ }).first().click();
+      await expect(p.locator(SHEET)).toBeVisible();
+    },
+    proof: `${SHEET} [data-legal="vat-note"]`,
+    overlay: true,
+  },
+
+  // ── The cart ──
+  { id: "drawer", preset: "drawer", proof: "aside[role=dialog]", overlay: true, more: [PHONE, PHONE_AR] },
+  { id: "cart", preset: "cart", proof: "#main h1", more: [DARK, PHONE] },
+  { id: "offer-cart", preset: "offer-cart", proof: "#main h1" },
+
+  // ── Checkout: the order button, the pay choice, the EU parts above it ──
+  { id: "checkout", preset: "checkout", proof: ORDER, at: BEFORE, more: [DARK, PHONE, PHONE_AR] },
+  { id: "checkout-form", preset: "checkout", proof: "#jn-co-name" },
+  {
+    id: "checkout-pickup",
+    preset: "checkout",
+    drive: async (p) => {
+      const pickup = await payRadio(p, "co.pay");
+      await pickup.click();
+      await expect(pickup).toBeChecked();
+    },
+    proof: ORDER,
+    at: BEFORE,
+  },
+  {
+    id: "checkout-blocked",
+    preset: "cart",
+    drive: async (p) => {
+      await cartToCheckout(p);
+      await p.locator("#jn-co-name").click();
+      await p.locator("#jn-co-email").click();
+      await p.locator("#jn-co-phone").click();
+      await expect(p.locator("#jn-co-email-msg[role=alert]")).toBeVisible();
+    },
+    proof: `${ORDER}:disabled`,
+    at: "#jn-co-name",
+  },
+  { id: "checkout-eu", preset: "checkout-eu", proof: `${BEFORE} [data-legal="guarantee"]`, at: BEFORE, more: [DARK, PHONE, PHONE_AR, PHONE_DE] },
+  { id: "checkout-eu-plus", preset: "checkout-eu-plus", proof: `${BEFORE} [data-legal="no-withdrawal"]`, at: BEFORE },
+  { id: "checking", preset: "checking", proof: ORDER, at: BEFORE, busy: true },
+  { id: "placing", preset: "placing", proof: `${ORDER}:disabled`, at: BEFORE, busy: true },
+  { id: "price", preset: "price", proof: `${SHEET} ${ORDER}`, overlay: true, more: [PHONE] },
+  { id: "price-eu", preset: "price-eu", proof: `${SHEET} [data-legal="no-withdrawal"]`, overlay: true },
+  { id: "slot-filled", preset: "slot-filled", proof: '#main [role="alert"]' },
+  { id: "sold-out", preset: "sold-out", proof: SHEET, overlay: true },
+  { id: "stopped", preset: "stopped", proof: '#main [role="alert"]', at: '#main [role="alert"]' },
+  { id: "too-many", preset: "too-many", proof: '#main [role="alert"]', at: '#main [role="alert"]' },
+  { id: "offline", preset: "offline", proof: '#main [role="alert"]', at: '#main [role="alert"]' },
+
+  // ── Offers: a code and a gift card at checkout, the gift card's balance ──
+  { id: "offer-code", preset: "offer-code", proof: "#main input:focus, #main input", at: BEFORE },
+  { id: "offer-applied", preset: "offer-applied", proof: ORDER, at: BEFORE, more: [PHONE_AR] },
+  { id: "offer-invalid", preset: "offer-invalid", proof: '#main [role="alert"]', at: '#main [role="alert"]' },
+  { id: "offer-signin", preset: "offer-signin", proof: '#main [role="alert"]', at: '#main [role="alert"]' },
+  { id: "offer-min", preset: "offer-min", proof: '#main [role="alert"]', at: '#main [role="alert"]' },
+  { id: "offer-checking", preset: "offer-checking", proof: ORDER, at: BEFORE, busy: true },
+  { id: "offer-changed", preset: "offer-changed", proof: '#main [role="alert"]', at: '#main [role="alert"]' },
+  { id: "gift-open", preset: "gift-open", proof: ORDER, at: BEFORE },
+  { id: "gift-applied", preset: "gift-applied", proof: ORDER, at: BEFORE, more: [DARK] },
+  { id: "gift-invalid", preset: "gift-invalid", proof: '#main [role="alert"]', at: '#main [role="alert"]' },
+  { id: "gift-full", preset: "gift-full", proof: ORDER, at: BEFORE },
+  { id: "gift-balance", preset: "gift-balance", proof: "#jn-view-title", more: [PHONE] },
+  { id: "offer-placed", preset: "offer-placed", proof: "#main h1" },
+
+  // ── The box for texts under the mobile field ──
+  { id: "texts-no-number", preset: "j01-no-number", proof: "#jn-co-phone", at: "#jn-co-phone" },
+  { id: "texts-number", preset: "j02-number", proof: "#jn-co-phone", at: "#jn-co-phone" },
+  { id: "texts-ticked", preset: "j03-ticked", proof: "#jn-co-phone", at: "#jn-co-phone" },
+  { id: "texts-newsletter", preset: "j04-newsletter", proof: "#jn-co-opt-in:checked", at: "#jn-co-phone" },
+  { id: "texts-china", preset: "j05-china", proof: "#jn-co-phone", at: "#jn-co-phone" },
+  { id: "texts-unreadable", preset: "j06-unreadable", proof: "#jn-co-phone", at: "#jn-co-phone" },
+
+  // ── The order placed, followed, cancelled ──
+  { id: "confirm", preset: "confirm", proof: "#main h1", more: [DARK, PHONE, PHONE_AR] },
+  {
+    id: "track-paid",
+    preset: "checkout",
+    drive: async (p) => {
+      await expect(await payRadio(p, "pay.now")).toBeChecked();
+      await (await orderButton(p)).click();
+      await expect(p.getByText(await say(p, "pay.paidOnline"))).toBeVisible({ timeout: 20_000 });
+    },
+    proof: "#jn-view-title",
+    more: [PHONE],
+  },
+  { id: "track", preset: "track", proof: "#jn-view-title", more: [DARK, PHONE, PHONE_AR] },
+  { id: "track-kitchen", preset: "track-kitchen", proof: "#jn-view-title" },
+  { id: "track-cancel", preset: "track-cancel", proof: SHEET, overlay: true, more: [PHONE] },
+  { id: "track-cancelled", preset: "track-cancelled", proof: "#jn-view-title" },
+  { id: "track-noshow", preset: "track-noshow", proof: "#jn-view-title" },
+  { id: "track-expired", preset: "track-expired", proof: "#main h1" },
+
+  // ── Finding an order, ordering again ──
+  { id: "find", preset: "find", proof: "#main input[type=email]", more: [PHONE_AR] },
+  {
+    id: "find-refused",
+    preset: "find",
+    drive: async (p) => {
+      await press(p, "find.send", p.getByRole("main"));
+    },
+    proof: '#main [role="alert"]',
+  },
+  { id: "find-sent", preset: "find-sent", proof: "#main h1", more: [PHONE] },
+  { id: "history-out", preset: "history-out", proof: "#main h1" },
+  { id: "history", preset: "history", proof: "#main h1", more: [DARK, PHONE, PHONE_AR] },
+  {
+    id: "history-menu",
+    preset: "history",
+    drive: async (p) => {
+      await press(p, "orders.account", p.getByRole("main"));
+      await expect(p.getByRole("menu")).toBeVisible();
+    },
+    proof: '[role="menu"]',
+    overlay: true,
+  },
+  { id: "history-replace", preset: "history-replace", proof: SHEET, overlay: true },
+  { id: "history-delete", preset: "history-delete", proof: SHEET, overlay: true },
+  { id: "history-empty", preset: "history-empty", proof: "#main h1" },
+
+  // ── Large orders: a phone enquiry, not an order ──
+  { id: "large", preset: "large", proof: "#main h1", more: [PHONE, PHONE_AR] },
+  {
+    id: "large-refused",
+    preset: "large",
+    drive: async (p) => {
+      // The send button stays off until the enquiry can go; a diner who leaves the fields wrong sees why at each.
+      await p.getByLabel(await say(p, "co.name"), { exact: true }).fill("P");
+      await p.getByLabel(await say(p, "large.phone"), { exact: true }).fill("12");
+      await p.getByLabel(await say(p, "co.email"), { exact: true }).fill("priya@");
+      await p.locator("#main textarea").click();
+      await expect(p.locator('#main [role="alert"]')).toHaveCount(3);
+    },
+    proof: '#main [role="alert"]',
+    at: '#main [role="alert"]',
+  },
+  { id: "large-filled", preset: "large-filled", proof: "#main h1", at: "#main textarea" },
+  { id: "large-error", preset: "large-error", proof: '#main [role="alert"]', at: '#main [role="alert"]' },
+  { id: "large-sent", preset: "large-sent", proof: "#main h1", more: [PHONE] },
+
+  // ── What no page is ──
+  {
+    id: "not-found",
+    drive: async (p) => {
+      await cardGo(p, "404");
+      await expect(p.locator("#jn-hours")).toHaveCount(0);
+    },
+    proof: "#main h1",
+    more: [PHONE_AR],
+  },
+];
+
+// ── axe ─────────────────────────────────────────────────────────────────────
+
+/** The usual tags, with the two rules jsdom cannot run switched ON. */
+const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"];
+
+interface Allowed {
+  rule: string;
+  /** The node's axe target, joined with a space; a pattern matches any part of it. */
+  target: RegExp;
+  /** Only in these states; every state when absent. */
+  states?: string[];
+  /** Only in this theme; both when absent. */
+  theme?: Theme;
+  why: string;
+}
+
+/**
+ * TODAY'S VIOLATIONS, EACH ONE NAMED. Online Ordering 0.3.4 as it is; A0 fixes nothing.
+ * Delete an entry when the app is fixed; never widen one to let a new element through.
+ */
+const ALLOWED: Allowed[] = [
+  // Not a look: the phone menu is a `<nav role="dialog" aria-modal="true">` (Shell.tsx `MobileMenu`), and a nav may not
+  // take the dialog role. It is read as a dialog all the same.
+  { rule: "aria-allowed-role", target: /^nav\[role="dialog"\]$/, states: ["phone-menu"], why: "the phone menu is a <nav> with role=dialog (Shell.tsx MobileMenu); not a look" },
+  // Not a look: the cart drawer is an `<aside role="dialog" aria-modal="true">` (Cart.tsx `CartDrawer`), and an aside may
+  // not take the dialog role.
+  { rule: "aria-allowed-role", target: /^aside$/, states: ["drawer"], why: "the cart drawer is an <aside> with role=dialog (Cart.tsx CartDrawer); not a look" },
+];
+
+/** The two rules this run exists for: each must have looked at something, or the run proves nothing about it. */
+const MUST_RUN = ["color-contrast", "target-size"];
+
+function allowed(rule: string, target: string, state: string, theme: Theme): boolean {
+  return ALLOWED.some((a) => a.rule === rule && a.target.test(target) && (a.states === undefined || a.states.includes(state)) && (a.theme === undefined || a.theme === theme));
+}
+
+/** `VISUAL_AXE_DUMP=<dir>`: every state's violations written there too, to read the list from (never in CI). */
+const DUMP = process.env["VISUAL_AXE_DUMP"];
+
+// ── the run ─────────────────────────────────────────────────────────────────
+
+for (const state of STATES) {
+  test.describe(state.id, () => {
+    for (const l of state.looks ?? [BASE, ...(state.more ?? [])]) {
+      const name = `${state.id}--${l.theme}-${String(l.width)}-${l.lang}`;
+      test(name, async ({ page }, info) => {
+        const outside: string[] = [];
+        const errors: string[] = [];
+        page.on("pageerror", (e) => errors.push(e.message));
+        page.on("request", (r) => {
+          const url = new URL(r.url());
+          if (url.protocol !== "data:" && url.protocol !== "blob:" && url.host !== new URL(info.project.use.baseURL!).host) outside.push(r.url());
+        });
+
+        await open(page, l, state.preset);
+        await state.drive?.(page);
+        await expect(page.locator(state.proof).first(), `never reached ${state.proof}`).toBeVisible({ timeout: 15_000 });
+        await still(page, state.overlay === true ? "here" : (state.at ?? "top"), state.busy === true);
+
+        const whole = state.id === "home" && l.width === 1280;
+        await expect(page).toHaveScreenshot(`${name}.png`, { fullPage: whole });
+
+        const result = await new AxeBuilder({ page })
+          .withTags(TAGS)
+          .options({ rules: { "color-contrast": { enabled: true }, "target-size": { enabled: true } } })
+          .analyze();
+        const nodes = (rules: typeof result.violations) => rules.flatMap((v) => v.nodes.map((n) => ({ rule: v.id, impact: v.impact ?? "?", target: n.target.join(" "), summary: n.failureSummary ?? "" })));
+        const found = nodes(result.violations);
+        if (DUMP !== undefined) {
+          mkdirSync(DUMP, { recursive: true });
+          writeFileSync(join(DUMP, `${name}.json`), JSON.stringify(found, null, 1));
+        }
+        // What axe could not decide (text over a picture, a gradient) is kept for a reader, not failed on.
+        await info.attach("axe.json", { body: JSON.stringify({ violations: found, incomplete: nodes(result.incomplete) }, null, 2), contentType: "application/json" });
+        expect(result.passes.length, "axe examined nothing").toBeGreaterThan(0);
+        const looked = new Set([...result.passes, ...result.violations, ...result.incomplete].map((r) => r.id));
+        for (const rule of MUST_RUN) expect(looked.has(rule), `${rule} never ran`).toBe(true);
+        expect(
+          found.filter((f) => !allowed(f.rule, f.target, state.id, l.theme)).map((f) => `${f.rule} (${f.impact}): ${f.target}`),
+          `${name}: axe found violations not in ALLOWED`,
+        ).toEqual([]);
+
+        expect(outside, "the page reached outside the static server").toEqual([]);
+        expect(errors, "the page threw").toEqual([]);
+      });
+    }
+  });
+}
