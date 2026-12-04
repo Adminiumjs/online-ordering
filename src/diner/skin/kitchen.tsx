@@ -42,9 +42,21 @@ export function useWideHeader(): boolean {
   return wide;
 }
 
-/** The kitchen's mark: its initial on the accent. */
+/** The kitchen's mark: its logo where its settings give one, else its initial on the accent. */
 function BrandMark({ brand }: { brand: Brand }) {
-  return <Mark name={brand.name} />;
+  // The name beside it says whose it is: the picture itself is not read out twice.
+  return brand.logo === null ? <Mark name={brand.name} /> : <img className="jn-brand-logo" src={brand.logo.url} alt="" />;
+}
+
+/** The kitchen's name, and the line under it where its settings give one. */
+function BrandName({ brand, className }: { brand: Brand; className: string }) {
+  if (brand.tagline === null) return <span className={className}>{brand.name}</span>;
+  return (
+    <span className="jn-brand-words">
+      <span className={className}>{brand.name}</span>
+      <span className="jn-brand-tagline">{brand.tagline}</span>
+    </span>
+  );
 }
 
 function Header({ brand }: SlotProps["header"]) {
@@ -57,7 +69,7 @@ function Header({ brand }: SlotProps["header"]) {
           {!wide && <Host id="menu" />}
           <button className="jn-head-brand" onClick={() => follow("home")} aria-label={t("shell.home", { name: brand.name })}>
             <BrandMark brand={brand} />
-            <span className="jn-head-name">{brand.name}</span>
+            <BrandName brand={brand} className="jn-head-name" />
           </button>
           {wide && <Host id="nav" />}
           <div className="jn-head-end" style={{ gap: wide ? 9 : 7 }}>
@@ -82,8 +94,8 @@ function Footer({ brand, about, order, kitchen, line, t }: SlotProps["footer"]) 
         <div className="jn-foot-top">
           <div className="jn-foot-about">
             <span className="jn-foot-brand">
-              <BrandMark brand={{ name: brand.name, logo: null, tagline: brand.tagline }} />
-              <span className="jn-foot-name">{brand.name}</span>
+              <BrandMark brand={brand} />
+              <BrandName brand={brand} className="jn-foot-name" />
             </span>
             {about !== null && <p className="jk-own jn-foot-blurb">{about}</p>}
           </div>

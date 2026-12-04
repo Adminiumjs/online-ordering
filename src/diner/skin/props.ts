@@ -57,7 +57,10 @@ type NoWords = { readonly [k in never]: string };
 export type Brand = {
   /** The kitchen's name (its settings). */
   name: string;
-  /** The kitchen's logo; null while it has none (the kitchen draws its initial on the accent). */
+  /**
+   * The kitchen's logo; null while it has none (the kitchen draws its initial on the accent). Null on every install
+   * today: Adminium serves at most four pictures on the settings row, and the kitchen's four photos take them.
+   */
   logo: Image;
   /** The line under its name; null while it has none. */
   tagline: string | null;
@@ -110,7 +113,7 @@ export type HostId = (typeof HOSTS)[number];
 export type SlotProps = {
   header: { brand: Brand; t: NoWords };
   footer: {
-    brand: { name: string; tagline: string | null };
+    brand: Brand;
     /** The kitchen's own words about itself; null while it has none. */
     about: string | null;
     /** The Order column: the menu, the cart, the diner's orders, following one, the gift card's balance (while gift cards are taken). */

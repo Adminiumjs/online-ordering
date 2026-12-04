@@ -91,6 +91,16 @@ describe.skipIf(why !== null)(`the menu on a built Adminium${why === null ? "" :
         expect((await diner.settings())["photo_store"]).toBeNull();
       }, 120_000);
 
+      it("serves the kitchen's tagline and accent pair to the order page", async () => {
+        const settings = (await stand.rows("settings"))[0]!;
+        // Empty, the page keeps its own: no line, the red.
+        const before = await diner.settings();
+        expect([before["tagline"], before["accent"], before["accent_dark"]]).toEqual([null, null, null]);
+        ok(await stand.staff.patch(`${stand.data("settings")}/${String(settings.id)}`, { values: { tagline: "Bowls by the station", accent: "#0f5132", accent_dark: "#9ee6b8" } }));
+        const served = await diner.settings();
+        expect([served["tagline"], served["accent"], served["accent_dark"]]).toEqual(["Bowls by the station", "#0f5132", "#9ee6b8"]);
+      }, 120_000);
+
       it("serves no column as a picture that the page does not show as one", async () => {
         const dish = (await diner.menu()).items.find((d) => d["name"] === "Wild mushroom")!;
         const url = String(dish["image"]);

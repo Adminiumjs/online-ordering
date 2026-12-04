@@ -56,7 +56,7 @@ sheets, the drawer, the cart, checkout and its prices, offers and gift card
 states, the texts states, large orders, find at 390 in Arabic, cancelling at
 390, the gift card's balance at 390, the menu at 390 in Arabic). The Mac's
 baselines were remade from that run; the Linux ones in the Playwright image
-(section 5).
+(section 6).
 
 ## 4. The free screens on classes, the slots and their hosts: no move
 
@@ -73,3 +73,14 @@ the theme switch, the cart, the language menu and the VAT line are the page's
 own hosts. A zero-tolerance compare against the AA-fix baselines (section 3):
 127 of 127 identical. Each state now also checks that a rules screen's main
 and every dialog carry no slot.
+
+## 5. The kitchen's own look from its settings: no move
+
+The settings row gains the line under the kitchen's name (`tagline`) and its
+accent in each theme (`accent`, `accent_dark`), held to AA by the skin kit's
+hold before they reach the page (`src/app/brand.ts`); the header and footer
+draw the line under the name, and a logo in the initial's place, when they are
+given one. The demo's kitchen sets none of them, so no state moved (the
+browser run at the run's tolerance: 127 of 127). The logo waits for Adminium to
+serve a fifth picture on the settings row (a public entry shows at most four,
+and the four photos take them).

@@ -29,7 +29,8 @@ export const pictureOf = (url: string | null): Image => (url === null ? null : {
 /** The kitchen as its chrome shows it. */
 export function useBrand(): Brand {
   const venue = useVenue();
-  return { name: venue.name, logo: null, tagline: null };
+  // No logo yet: Adminium serves at most four pictures on the settings row, and the kitchen's four photos take them.
+  return { name: venue.name, logo: null, tagline: venue.tagline };
 }
 
 /** The week's hours, a row per run of days with the same hours, today marked (and closed for its reason, when it is). */
@@ -65,7 +66,7 @@ export function useFooter(day: DayFacts): SlotInput<"footer"> {
   const hours = useHoursRows(day);
   const link = (label: string, to: RouteId): Link => ({ label, to });
   return {
-    brand: { name: brand.name, tagline: brand.tagline },
+    brand,
     about: venue.about,
     order: [
       link(t("shell.footer.menu"), "menu"),

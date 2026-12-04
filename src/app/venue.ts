@@ -22,6 +22,14 @@ export interface Venue {
   directions: string | null;
   phone: string | null;
   photos: { hero: string | null; street: string | null; closed: string | null; store: string | null };
+  /**
+   * The kitchen's own look (`brand.ts`), each null where the page keeps its own: the line under its name, its accent
+   * (#rrggbb, or anything typed: the hold ignores what is no colour) in light and dark. An install that serves none of
+   * them (one from before) reads as the page's own.
+   */
+  tagline: string | null;
+  accent: string | null;
+  accentDark: string | null;
   taxRate: number;
   /** A paid order cancelled in time is refunded by itself (the kitchen's switch; on when it is not said). */
   autoRefund: boolean;
@@ -45,6 +53,9 @@ export function venueOf(settings: Record<string, unknown> | null | undefined): V
     directions: text(s["directions"]),
     phone: text(s["phone"]),
     photos: { hero: text(s["photo_hero"]), street: text(s["photo_street"]), closed: text(s["photo_closed"]), store: text(s["photo_store"]) },
+    tagline: text(s["tagline"]),
+    accent: text(s["accent"]),
+    accentDark: text(s["accent_dark"]),
     taxRate: Number(s["tax_rate"] ?? 0),
     autoRefund: s["auto_refund"] !== false && s["auto_refund"] !== 0,
   };

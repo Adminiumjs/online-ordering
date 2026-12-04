@@ -124,6 +124,10 @@ export const SETTINGS_SELECT = [
   "photo_street",
   "photo_closed",
   "photo_store",
+  // The kitchen's own look: the line under its name and its accent pair.
+  "tagline",
+  "accent",
+  "accent_dark",
   "tax_rate",
   "slot_minutes",
   "lead_minutes",

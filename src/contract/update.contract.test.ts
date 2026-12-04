@@ -73,14 +73,14 @@ const PREFIX = "ordering_";
  * settings, an order's online money, a payment's online reference and service, a refund's way and state; and the
  * ready text — a diner's mobile, an order's box for texts, the kitchen's switch and how each text ended — with the
  * values four lists gain; and the law in force (0.3.4): the kitchen's country, its EU switch and how its prices are
- * read, and an order's way of reading them with what a receipt and an e-mail print of it. The update's plan must be
- * exactly this.
+ * read, and an order's way of reading them with what a receipt and an e-mail print of it; and the kitchen's own look
+ * on its order page (0.3.5): its tagline and accent pair. The update's plan must be exactly this.
  */
 const NEW_TABLES: string[] = [];
 const NEW_COLUMNS: Record<string, string[]> = {
   customers: ["language", "opt_in", "phone"],
   orders: ["card_paid", "net_subtotal", "online_paid", "online_refunded", "online_taken", "online_used", "opt_in", "paid_as", "texts_ok", "vat_in_prices", "vat_inside"],
-  settings: ["auto_refund", "eu_on", "home_country", "pay_hold_minutes", "ready_text_on", "sells_eu", "set_up_at", "tax_mode", "vat_convert", "vat_in_prices"],
+  settings: ["accent", "accent_dark", "auto_refund", "eu_on", "home_country", "pay_hold_minutes", "ready_text_on", "sells_eu", "set_up_at", "tagline", "tax_mode", "vat_convert", "vat_in_prices"],
   messages: ["text_reason"],
   payments: ["method", "paid_at", "payment_ref", "provider", "refunded_elsewhere"],
   payment_refunds: ["automatic", "counted", "method", "provider_ref", "refund_state"],

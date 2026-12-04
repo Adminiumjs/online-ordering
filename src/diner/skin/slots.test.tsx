@@ -24,7 +24,7 @@ import { FREE_VIEWS } from "../Shell.tsx";
 import { useDishItem } from "./build.ts";
 import { HOST_DRAWERS } from "./hosts.tsx";
 import { KITCHEN, KITCHEN_LOOK_ID } from "./kitchen.tsx";
-import { HOSTS, RULES_SLOTS, SLOT_HOSTS, type SlotId } from "./props.ts";
+import { HOSTS, RULES_SLOTS, SLOT_HOSTS, type SlotId, type SlotProps } from "./props.ts";
 import { ROUTES, routeOf } from "./routes.ts";
 import { WORDS } from "./slot.tsx";
 
@@ -128,6 +128,32 @@ describe("a slot's links", () => {
     const dish = useDiner.getState().data!.menu.dishes[0]!;
     routeOf(`dish:${String(dish.id)}`)!();
     expect(useDiner.getState().sheet?.dishId).toBe(dish.id);
+  });
+});
+
+describe("the kitchen's brand in the header", () => {
+  const Header = KITCHEN.header;
+  const draw = (brand: SlotProps["header"]["brand"]) => {
+    asServerSees();
+    return renderToString(
+      <I18nProvider>
+        <Header brand={brand} t={{}} />
+      </I18nProvider>,
+    );
+  };
+
+  it("draws the kitchen's initial and its name while its settings give no logo and no line", () => {
+    const html = draw({ name: "Juniper Kitchen", logo: null, tagline: null });
+    expect(html).toContain('class="jn-mark"');
+    expect(html).not.toContain("<img");
+    expect(html).not.toContain("jn-brand-tagline");
+  });
+
+  it("draws the owner's logo in the initial's place (its name beside it) and the line under the name", () => {
+    const html = draw({ name: "Juniper Kitchen", logo: { url: "https://example.test/logo.png", alt: "" }, tagline: "Bowls by the station" });
+    expect(html).toContain('<img class="jn-brand-logo" src="https://example.test/logo.png" alt=""/>');
+    expect(html).not.toContain('class="jn-mark"');
+    expect(html).toMatch(/jn-head-name">Juniper Kitchen<\/span><span class="jn-brand-tagline">Bowls by the station<\/span>/);
   });
 });
 

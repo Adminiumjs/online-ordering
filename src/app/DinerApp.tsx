@@ -23,6 +23,8 @@ import { FindPage, OrdersPage } from "../diner/Account.tsx";
 import { LargePage } from "../diner/Large.tsx";
 import { CardPage } from "../diner/Card.tsx";
 import { ReorderAsk } from "../diner/Reorder.tsx";
+import { applyBrand } from "./brand.ts";
+import { useVenue } from "./venue.ts";
 // The order button's own sheet (the kit's), then the free screens' classes.
 import "@adminiumjs/skin-kit/contract.css";
 import "../diner/diner.css";
@@ -76,6 +78,10 @@ export default function DinerApp({ link }: { link: BootLink | null }) {
     if (view !== "track" || token === null) return;
     if (window.location.hash !== `#${token}`) window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}#${token}`);
   }, [view, token]);
+
+  // The kitchen's own accent, held to AA, on the order page only (the kitchen's staff screens keep the page's own).
+  const venue = useVenue();
+  useEffect(() => applyBrand({ accent: venue.accent, accentDark: venue.accentDark }), [venue.accent, venue.accentDark]);
 
   const Screen = DINER_SCREENS[view] ?? NotFound;
   return (

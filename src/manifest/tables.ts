@@ -317,6 +317,13 @@ export const TABLES: Table[] = [
       text("photo_street", 400, "Street photo", { ...opt, semantic: "image", rules: { personal: false } }),
       text("photo_closed", 400, "Closed photo", { ...opt, semantic: "image", rules: { personal: false } }),
       text("photo_store", 400, "Counter photo", { ...opt, semantic: "image", rules: { personal: false } }),
+      // The kitchen's own look on its order page (`src/app/brand.ts`): the line under its name and its accent in each
+      // theme. Each empty keeps the page's own (no line, the red); an accent is held to AA whatever is typed, and a
+      // value that is no colour is ignored. (Its logo waits for Adminium to serve a fifth picture on this row: a
+      // public entry shows at most four, and the four photos take them.)
+      text("tagline", 60, "Tagline", opt),
+      text("accent", 7, "Accent colour", opt),
+      text("accent_dark", 7, "Accent colour, dark theme", opt),
       { ref: "tax_rate", type: "decimal", scale: 3, default: 0, label: l("Tax rate (%)"), rules: { validation: { min: 0, max: 100 } } },
       int("slot_minutes", "Minutes per pickup slot", { default: 15, rules: { validation: { min: 5, max: 120 } } }),
       int("slot_capacity", "Orders per slot", { default: 6, rules: { validation: { min: 1, max: 200 } } }),

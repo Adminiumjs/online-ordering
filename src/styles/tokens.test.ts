@@ -38,6 +38,8 @@ import { join } from "node:path";
 import { aaFailures, appFaceProblem, rgbToHex, type ResolvedTokens } from "@adminiumjs/skin-kit";
 import { describe, expect, it } from "vitest";
 
+import { KITCHEN_LOOK } from "../app/brand.ts";
+
 const SOURCE = readFileSync(join(process.cwd(), "src/styles/tokens.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 
 function declarationsIn(block: string): Map<string, string> {
@@ -213,6 +215,16 @@ describe("the skin kit's own checks", () => {
     const tokens: ResolvedTokens = { light: asKit("light"), dark: asKit("dark") };
     const failures = aaFailures(tokens).filter((p) => !/-soft$/.test(p.on));
     expect(failures.map((p) => `${p.theme} ${p.fg} on ${p.on} ${p.ratio.toFixed(2)}`)).toEqual([]);
+  });
+
+  it("hold an owner's accent over the kitchen's own colours, as this file sets them", () => {
+    for (const theme of ["light", "dark"] as const) {
+      const tokens = tokensFor(theme);
+      const page = flatten(resolve("var(--bg)", tokens), WHITE);
+      for (const [name, value] of Object.entries(KITCHEN_LOOK.tokens[theme])) expect(value, `${theme} ${name}`).toBe(hexOf(flatten(resolve(`var(${name})`, tokens), page)));
+      // The look's accent is the red as a fill, as the sheet draws it.
+      expect(KITCHEN_LOOK.accent[theme], `${theme} accent`).toBe(hexOf(flatten(resolve("var(--jn-accent)", tokens), page)));
+    }
   });
 
   it("take the kitchen's own faces as literal family lists", () => {
