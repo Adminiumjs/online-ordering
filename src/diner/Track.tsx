@@ -581,18 +581,18 @@ export function NotFound() {
   const { t } = useI18n();
   return (
     <div className="jn-view jk-shell">
-      <div style={{ maxWidth: 520, marginInline: "auto", paddingBlock: "clamp(50px,9vw,110px)", display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: 16 }}>
-        <span className="jk-mono" aria-hidden="true" style={{ fontSize: "clamp(var(--text-4xl), 11vw, var(--jn-404-max))", fontWeight: "var(--weight-semibold)", letterSpacing: "-.05em", color: "var(--accent-ink)" }}>
+      <div className="jn-404">
+        <span className="jk-mono jn-404-num" aria-hidden="true">
           404
         </span>
-        <h1 style={{ margin: 0, fontSize: "clamp(calc(var(--text-2xl) - 1px), 3.4vw, calc(var(--text-3xl) - 6px))", fontWeight: "var(--weight-heavy)", letterSpacing: "-.035em" }}>{t("notFound.title")}</h1>
-        <p style={{ margin: 0, maxWidth: "34ch", fontSize: "var(--text-base)", lineHeight: 1.6, color: "var(--fg-muted)", textWrap: "pretty" }}>{t("notFound.body")}</p>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 11, justifyContent: "center", marginBlockStart: 8 }}>
-          <button className="jn-btn jk-btn-primary" onClick={() => goDiner("menu")} style={{ padding: "14px 23px", fontSize: "calc(var(--text-md) + 0.5px)" }}>
+        <h1 className="jn-404-title">{t("notFound.title")}</h1>
+        <p className="jn-404-text">{t("notFound.body")}</p>
+        <div className="jn-404-presses">
+          <button className="jn-btn jk-btn-primary jn-404-menu" onClick={() => goDiner("menu")}>
             <Icon name="utensils" size={16} />
             {t("home.cta.menu")}
           </button>
-          <button className="jn-gi jk-btn-ghost" onClick={() => goDiner("home")} style={{ padding: "14px 21px", fontSize: "calc(var(--text-md) + 0.5px)" }}>
+          <button className="jn-gi jk-btn-ghost jn-404-home" onClick={() => goDiner("home")}>
             <Icon name="home" size={16} />
             {t("notFound.home")}
           </button>

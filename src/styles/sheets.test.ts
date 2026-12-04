@@ -26,7 +26,7 @@ import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 const ROOT = process.cwd();
-const SHEETS = ["src/styles/juniper.css"];
+const SHEETS = ["src/styles/juniper.css", "src/diner/diner.css"];
 const tsx = (dir: string) => readdirSync(join(ROOT, dir)).filter((f) => f.endsWith(".tsx") && !f.includes(".test.")).map((f) => `${dir}/${f}`);
 const SCREENS = [...tsx("src/diner"), ...tsx("src/components"), "src/app/DinerApp.tsx", ...(exists("src/diner/skin") ? tsx("src/diner/skin") : [])];
 
@@ -235,9 +235,9 @@ describe("the order page's sheet", () => {
 describe("the order page's inline styles", () => {
   it("are scanned", () => {
     const found = SCREENS.flatMap(inline);
-    expect(found.length).toBeGreaterThan(1400);
-    expect(found.filter((d) => d.prop === "font-size").length).toBeGreaterThan(300);
-    expect(found.filter((d) => d.prop === "border-radius").length).toBeGreaterThan(150);
+    expect(found.length).toBeGreaterThan(1000);
+    expect(found.filter((d) => d.prop === "font-size").length).toBeGreaterThan(200);
+    expect(found.filter((d) => d.prop === "border-radius").length).toBeGreaterThan(100);
   });
   for (const file of SCREENS) {
     it(`${file} reads every radius, size, weight, face and colour from a token`, () => {

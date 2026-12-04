@@ -10,11 +10,14 @@ import { Bdi } from "../components/Bdi.tsx";
 import { useI18n, LOCALES, LOCALE_TAGS, type LocaleTag } from "../i18n/index.tsx";
 import { telHref } from "../lib/format.ts";
 import { cartCount, setDrawer, useDiner } from "../state/diner.ts";
-import { lastLink, openTrack, useTrack } from "../state/track.ts";
-import { goDiner, setTheme, useUi, type DinerView } from "../state/ui.ts";
+import { goDiner, useUi, type DinerView } from "../state/ui.ts";
 import { useFmt, useVenue } from "../app/venue.ts";
 import { useDay, type DayFacts } from "./useDay.ts";
 import { Toaster } from "../components/Toaster.tsx";
+import { useBrand, useFooter } from "./skin/build.ts";
+import type { Link } from "./skin/props.ts";
+import { follow, hrefOf, toSection, trackAnOrder } from "./skin/routes.ts";
+import { Slot } from "./skin/slot.tsx";
 
 /** The open pill's words and tone. */
 export function useOpenPill(day: DayFacts): { label: string; tone: "pos" | "warn" | "info" | "neutral" } {
@@ -42,95 +45,13 @@ export function OpenPill({ day }: { day: DayFacts }) {
 /** The kitchen's mark: an accent tile with its initial, its size and corners the kitchen's own (`--jn-mark-*`). */
 export function Mark({ name }: { name: string }) {
   return (
-    <span aria-hidden="true" style={{ flex: "none", width: "var(--jn-mark-size)", height: "var(--jn-mark-size)", borderRadius: "var(--jn-mark-radius)", background: "var(--accent)", color: "var(--accent-fg)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "var(--jn-mark-text)", fontWeight: "var(--weight-heavy)", letterSpacing: "-.02em" }}>
+    <span className="jn-mark" aria-hidden="true">
       {(name.trim()[0] ?? "·").toUpperCase()}
     </span>
   );
 }
 
-/** Scrolls to a section of Home, from any view. */
-export function toSection(id: "jn-hours" | "jn-findus"): void {
-  const go = () => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
-  if (useUi.getState().dinerView !== "home") {
-    goDiner("home");
-    setTimeout(go, 90);
-  } else {
-    useUi.setState({ mobileMenu: false });
-    setTimeout(go, 20);
-  }
-}
-
-/** "Track an order": this device's last order, or Find my order. */
-export function trackAnOrder(): void {
-  const link = lastLink();
-  if (link !== null) {
-    window.location.hash = link;
-    goDiner("track");
-    if (useTrack.getState().token !== link || useTrack.getState().state !== "ok") void openTrack(link);
-  } else goDiner("find");
-}
-
-function Header({ day }: { day: DayFacts }) {
-  const { t } = useI18n();
-  const venue = useVenue();
-  const view = useUi((s) => s.dinerView);
-  const theme = useUi((s) => s.theme);
-  const count = useDiner((s) => cartCount(s.cart));
-  const [wide, setWide] = useState(() => typeof window === "undefined" || window.innerWidth >= 1000);
-  useEffect(() => {
-    const on = () => setWide(window.innerWidth >= 1000);
-    window.addEventListener("resize", on);
-    return () => window.removeEventListener("resize", on);
-  }, []);
-  const links: { id: string; label: string; current: boolean; go: () => void }[] = [
-    { id: "menu", label: t("shell.nav.menu"), current: view === "menu", go: () => goDiner("menu") },
-    { id: "hours", label: t("shell.nav.hours"), current: false, go: () => toSection("jn-hours") },
-    { id: "findus", label: t("shell.nav.findUs"), current: false, go: () => toSection("jn-findus") },
-    { id: "orders", label: t("shell.nav.orders"), current: view === "orders", go: () => goDiner("orders") },
-    { id: "track", label: t("shell.nav.track"), current: view === "track" || view === "find", go: trackAnOrder },
-  ];
-  return (
-    <header style={{ position: "sticky", insetBlockStart: 0, zIndex: 200, background: "var(--surface-header)", backdropFilter: "blur(14px)", borderBlockEnd: "1px solid var(--border)" }}>
-      <div className="jk-shell">
-        <div style={{ display: "flex", alignItems: "center", gap: wide ? 14 : 10, height: 70 }}>
-          {!wide && (
-            <button className="jn-gi jk-iconbtn" onClick={() => useUi.setState({ mobileMenu: true })} aria-label={t("shell.nav.open")} style={{ borderColor: "var(--border-control)", color: "var(--fg)" }}>
-              <Icon name="menu" size={18} />
-            </button>
-          )}
-          <button onClick={() => goDiner("home")} aria-label={t("shell.home", { name: venue.name })} style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0, border: "none", background: "transparent", padding: 0, cursor: "pointer", color: "var(--fg)" }}>
-            <Mark name={venue.name} />
-            <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", fontSize: "calc(var(--text-lg) + 0.5px)", fontWeight: "var(--weight-heavy)", letterSpacing: "-.035em", whiteSpace: "nowrap" }}>{venue.name}</span>
-          </button>
-          {wide && (
-            <nav aria-label={t("shell.nav.label")} style={{ display: "flex", alignItems: "center", gap: 4, marginInlineStart: 12 }}>
-              {links.map((l) => (
-                <button key={l.id} className="jn-nav" onClick={l.go} aria-current={l.current ? "page" : undefined} style={{ display: "inline-flex", alignItems: "center", border: "none", padding: "8px 12px", borderRadius: "calc(var(--radius-control) - 2px)", cursor: "pointer", fontSize: "calc(var(--text-sm) + 0.5px)", fontWeight: "var(--weight-bold)", color: l.current ? "var(--accent-ink)" : "var(--fg-muted)", background: l.current ? "var(--accent-soft)" : "transparent" }}>
-                  {l.label}
-                </button>
-              ))}
-            </nav>
-          )}
-          <div style={{ flex: "none", marginInlineStart: "auto", display: "flex", alignItems: "center", gap: wide ? 9 : 7 }}>
-            {wide && <OpenPill day={day} />}
-            <button className="jn-gi jk-iconbtn" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} aria-label={t("shell.theme")}>
-              <Icon name={theme === "dark" ? "sun" : "moon"} size={16} />
-            </button>
-            <button className="jn-btn" onClick={() => setDrawer(true)} aria-label={t("shell.cart.aria", {}, count)} style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 8, height: 38, paddingInline: 15, borderRadius: "calc(var(--radius-control) - 1px)", border: "none", background: "var(--accent)", color: "var(--accent-fg)", fontSize: "calc(var(--text-sm) + 0.5px)", fontWeight: "var(--weight-heavy)", cursor: "pointer" }}>
-              <Icon name="shopping-bag" size={16} />
-              {t("shell.cart")}
-              {count > 0 && (
-                <span className="jk-mono" style={{ minWidth: 20, height: 20, paddingInline: 5, borderRadius: "var(--radius-pill)", background: "var(--accent-fg)", color: "var(--accent-ink)", fontSize: "var(--text-2xs)", fontWeight: "var(--weight-bold)", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
-                  {count}
-                </span>
-              )}
-            </button>
-          </div>
-        </div>
-      </div>
-    </header>
-  );
-}
+export { toSection, trackAnOrder } from "./skin/routes.ts";
 
 function OffBanner({ day }: { day: DayFacts }) {
   const { t } = useI18n();
@@ -140,14 +61,14 @@ function OffBanner({ day }: { day: DayFacts }) {
   const key = !day.online ? (venue.phone === null ? "shell.off.onlineNoPhone" : "shell.off.online") : venue.phone === null ? "shell.off.todayNoPhone" : "shell.off.today";
   const [before, after] = t(key, { phone: "\u0000" }).split("\u0000");
   return (
-    <div role="status" style={{ background: "var(--warn-soft)", borderBlockEnd: "1px solid var(--border)" }}>
+    <div className="jn-off" role="status">
       <div className="jk-shell">
-        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", paddingBlock: 12, fontSize: "calc(var(--text-sm) + 0.5px)", fontWeight: "var(--weight-bold)", lineHeight: 1.5, color: "var(--warn)" }}>
+        <div className="jn-off-row">
           <Icon name="power-off" size={16} />
           <span>
             {before}
             {venue.phone !== null && after !== undefined && (
-              <a href={telHref(venue.phone)} className="jk-mono" style={{ fontWeight: "var(--weight-bold)", color: "inherit", textDecoration: "underline", textUnderlineOffset: 2 }}>
+              <a href={telHref(venue.phone)} className="jk-mono jn-off-phone">
                 <Bdi>{venue.phone}</Bdi>
               </a>
             )}
@@ -191,35 +112,35 @@ function MobileMenu({ day }: { day: DayFacts }) {
     { id: "track", label: t("shell.nav.track"), icon: "radar", go: trackAnOrder },
   ];
   return (
-    <div onClick={close} style={{ position: "fixed", inset: 0, zIndex: 450, background: "var(--scrim)", backdropFilter: "blur(3px)", animation: "jn-scrim .18s ease" }}>
-      <nav
+    <div className="jn-pmenu-scrim" onClick={close}>
+      <nav className="jn-pmenu"
         ref={panel}
         role="dialog"
         aria-modal="true"
         aria-label={t("shell.nav.dialog")}
         onClick={(e) => e.stopPropagation()}
-        style={{ position: "absolute", insetBlock: 0, insetInlineStart: 0, width: "min(320px,88%)", display: "flex", flexDirection: "column", padding: 18, background: "var(--surface)", borderInlineEnd: "1px solid var(--border)", animation: `${document.documentElement.dir === "rtl" ? "jn-drawer" : "jn-drawer-rtl"} .24s cubic-bezier(.2,.8,.2,1)` }}
+        style={{ animation: `${document.documentElement.dir === "rtl" ? "jn-drawer" : "jn-drawer-rtl"} .24s cubic-bezier(.2,.8,.2,1)` }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 10, marginBlockEnd: 22 }}>
+        <div className="jn-pmenu-top">
           <Mark name={venue.name} />
-          <span style={{ fontSize: "calc(var(--text-base) + 1px)", fontWeight: "var(--weight-heavy)", letterSpacing: "-.035em" }}>{venue.name}</span>
-          <button className="jn-gi jk-iconbtn is-sm" onClick={close} aria-label={t("shell.nav.close")} style={{ marginInlineStart: "auto" }}>
+          <span className="jn-pmenu-name">{venue.name}</span>
+          <button className="jn-gi jk-iconbtn is-sm jn-pmenu-close" onClick={close} aria-label={t("shell.nav.close")}>
             <Icon name="x" size={16} />
           </button>
         </div>
         <OpenPill day={day} />
-        <div style={{ display: "flex", flexDirection: "column", gap: 3, marginBlockStart: 20 }}>
+        <div className="jn-pmenu-links">
           {links.map((l) => {
             const on = view === l.id;
             return (
-              <button key={l.id} className="jn-gi" onClick={l.go} aria-current={on ? "page" : undefined} style={{ display: "flex", alignItems: "center", gap: 11, height: 46, paddingInline: 13, borderRadius: "var(--radius-control)", border: `1px solid ${on ? "var(--border)" : "transparent"}`, background: on ? "var(--accent-soft)" : "transparent", color: on ? "var(--accent-ink)" : "var(--fg)", fontSize: "calc(var(--text-md) + 0.5px)", fontWeight: "var(--weight-bold)", cursor: "pointer", textAlign: "start" }}>
+              <button key={l.id} className="jn-gi jn-pmenu-link" onClick={l.go} aria-current={on ? "page" : undefined} style={{ borderRadius: "var(--radius-control)", border: `1px solid ${on ? "var(--border)" : "transparent"}`, background: on ? "var(--accent-soft)" : "transparent", color: on ? "var(--accent-ink)" : "var(--fg)" }}>
                 <Icon name={l.icon} size={16} />
                 {l.label}
               </button>
             );
           })}
         </div>
-        <button className="jn-btn" onClick={() => { close(); setDrawer(true); }} style={{ marginBlockStart: "auto", display: "flex", alignItems: "center", justifyContent: "center", gap: 9, height: 48, borderRadius: "calc(var(--radius-control) + 1px)", border: "none", background: "var(--accent)", color: "var(--accent-fg)", fontSize: "calc(var(--text-md) + 0.5px)", fontWeight: "var(--weight-heavy)", cursor: "pointer" }}>
+        <button className="jn-btn jn-pmenu-cart" onClick={() => { close(); setDrawer(true); }}>
           <Icon name="shopping-bag" size={17} />
           {count > 0 ? t("shell.cart.mobile", { count }) : t("shell.cart.mobileEmpty")}
         </button>
@@ -249,8 +170,8 @@ export function LanguagePicker({ up = true }: { up?: boolean }) {
     };
   }, [open]);
   return (
-    <div ref={box} style={{ position: "relative" }}>
-      <button className="jn-gi" onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open} aria-label={t("shell.language")} style={{ display: "inline-flex", alignItems: "center", gap: 7, height: 32, paddingInline: 10, borderRadius: "calc(var(--radius-control) - 3px)", border: "1px solid var(--border-control)", background: "var(--surface)", color: "var(--fg-muted)", fontSize: "var(--text-xs)", fontWeight: "var(--weight-bold)", cursor: "pointer" }}>
+    <div className="jn-lang" ref={box}>
+      <button className="jn-gi jn-lang-btn" onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open} aria-label={t("shell.language")}>
         <Icon name="languages" size={14} />
         <span lang={locale}>{LOCALES[locale].native}</span>
         <Icon name={up ? "chevron-up" : "chevron-down"} size={12} />
@@ -260,7 +181,7 @@ export function LanguagePicker({ up = true }: { up?: boolean }) {
           {LOCALE_TAGS.map((tag: LocaleTag) => {
             const on = tag === locale;
             return (
-              <button key={tag} className="jn-gi" role="menuitemradio" aria-checked={on} lang={tag} onClick={() => { setLocale(tag); setOpen(false); }} style={{ width: "100%", height: 30, padding: "0 9px", borderRadius: "calc(var(--radius-control) - 4px)", border: "none", display: "flex", alignItems: "center", gap: 7, fontSize: "calc(var(--text-xs) + 0.5px)", fontWeight: on ? "var(--weight-heavy)" : "var(--weight-semibold)", background: on ? "var(--accent-soft)" : "transparent", color: on ? "var(--accent-ink)" : "var(--fg)", cursor: "pointer", textAlign: "start" }}>
+              <button key={tag} className="jn-gi jn-lang-item" role="menuitemradio" aria-checked={on} lang={tag} onClick={() => { setLocale(tag); setOpen(false); }} style={{ fontWeight: on ? "var(--weight-heavy)" : "var(--weight-semibold)", background: on ? "var(--accent-soft)" : "transparent", color: on ? "var(--accent-ink)" : "var(--fg)" }}>
                 <span>{LOCALES[tag].native}</span>
                 {on && <Icon name="check" size={13} style={{ marginInlineStart: "auto" }} />}
               </button>
@@ -272,60 +193,25 @@ export function LanguagePicker({ up = true }: { up?: boolean }) {
   );
 }
 
-function Footer({ day }: { day: DayFacts }) {
-  const { t } = useI18n();
-  const venue = useVenue();
-  const fmt = useFmt();
-  const offers = useDiner((d) => d.data?.offers === true);
-  const link = (label: string, href: string, go: () => void) => ({ label, href, go });
-  const columns = [
-    {
-      title: t("shell.footer.order"),
-      links: [
-        link(t("shell.footer.menu"), "menu", () => goDiner("menu")),
-        link(t("shell.footer.cart"), "cart", () => goDiner("cart")),
-        link(t("shell.nav.orders"), "orders", () => goDiner("orders")),
-        link(t("shell.nav.track"), "find", trackAnOrder),
-        // Only where gift cards are taken.
-        ...(offers ? [link(t("card.title"), "gift-card", () => goDiner("giftCard"))] : []),
-      ],
-    },
-    { title: venue.name, links: [link(t("shell.nav.hours"), "#hours", () => toSection("jn-hours")), link(t("shell.nav.findUs"), "#find-us", () => toSection("jn-findus")), link(t("shell.nav.large"), "large", () => goDiner("large"))] },
-  ];
+/** The legal pages' links, after the footer and outside every slot: none until the legal wiring, so nothing yet. */
+function LegalBand({ links }: { links: readonly Link[] }) {
+  if (links.length === 0) return null;
   return (
-    <footer style={{ borderBlockStart: "1px solid var(--border)", background: "var(--surface)" }}>
-      <div className="jk-shell">
-        <div style={{ display: "flex", gap: "clamp(18px,4vw,50px)", flexWrap: "wrap", paddingBlock: "clamp(26px,4vw,44px)" }}>
-          <div style={{ flex: 1, minWidth: 240, display: "flex", flexDirection: "column", gap: 12 }}>
-            <span style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <Mark name={venue.name} />
-              <span style={{ fontSize: "calc(var(--text-base) + 1px)", fontWeight: "var(--weight-heavy)", letterSpacing: "-.035em" }}>{venue.name}</span>
-            </span>
-            {venue.about !== null && <p className="jk-own" style={{ margin: 0, maxWidth: "34ch", fontSize: "var(--text-sm)", lineHeight: 1.6, color: "var(--fg-muted)" }}>{venue.about}</p>}
-          </div>
-          <div style={{ display: "flex", gap: "clamp(24px,5vw,60px)", flexWrap: "wrap" }}>
-            {columns.map((c) => (
-              <nav key={c.title} aria-label={c.title} style={{ display: "flex", flexDirection: "column", gap: 10, minWidth: 110 }}>
-                <span style={{ fontSize: "calc(var(--text-2xs) - 0.5px)", fontWeight: "var(--weight-heavy)", letterSpacing: ".09em", textTransform: "uppercase", color: "var(--fg-subtle)" }}>{c.title}</span>
-                {c.links.map((l) => (
-                  <a key={l.label} className="jn-nav" href={l.href} onClick={(e) => { e.preventDefault(); l.go(); }} style={{ alignSelf: "flex-start", color: "var(--fg-muted)", fontSize: "var(--text-sm)", fontWeight: "var(--weight-semibold)" }}>
-                    {l.label}
-                  </a>
-                ))}
-              </nav>
-            ))}
-          </div>
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", paddingBlock: "16px 76px", borderBlockStart: "1px solid var(--border)" }}>
-          <span style={{ fontSize: "calc(var(--text-xs) + 0.5px)", fontWeight: "var(--weight-semibold)", color: "var(--fg-subtle)" }}>{t("shell.footer.copyright", { year: fmt.year(day.now), name: venue.name })}</span>
-          <LanguagePicker />
-          <span style={{ marginInlineStart: "auto", display: "inline-flex", alignItems: "center", gap: 7, fontSize: "var(--text-xs)", color: "var(--fg-subtle)" }}>
-            <Icon name="shopping-bag" size={13} />
-            {t("shell.footer.pickupOnly")}
-          </span>
-        </div>
-      </div>
-    </footer>
+    <nav className="jk-shell jn-legal">
+      {links.map((l) => (
+        <a
+          key={l.to}
+          className="jn-nav"
+          href={hrefOf(l.to)}
+          onClick={(e) => {
+            e.preventDefault();
+            follow(l.to);
+          }}
+        >
+          {l.label}
+        </a>
+      ))}
+    </nav>
   );
 }
 
@@ -336,14 +222,18 @@ export function DinerShell({ children }: { children: ReactNode }) {
   const day = useDay();
   const view = useUi((s) => s.dinerView);
   const sheetUp = useDiner((s) => s.drawer || s.sheet !== null);
+  const brand = useBrand();
+  const footer = useFooter(day);
   return (
-    <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", background: "var(--bg)", color: "var(--fg)" }}>
-      <Header day={day} />
+    <div className="jn-page">
+      <Slot id="header" props={{ brand }} />
       <OffBanner day={day} />
-      <main id="main" className={FREE_VIEWS.has(view) ? undefined : "jk-rules"} style={{ flex: 1 }}>
+      <main id="main" className={FREE_VIEWS.has(view) ? "jn-page-main" : "jk-rules jn-page-main"}>
         {children}
       </main>
-      <Footer day={day} />
+      <Slot id="footer" props={footer} />
+      {/* The legal band: after the footer, outside every slot, so no look can hide it (its links come with the legal wiring). */}
+      <LegalBand links={footer.legal} />
       <MobileMenu day={day} />
       <Toaster raised={sheetUp} />
     </div>

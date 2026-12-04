@@ -1,0 +1,113 @@
+/**
+ * THE SLOTS' PROPS, MADE FROM WHAT THE PAGE ALREADY READS.
+ *
+ * Each hook turns the kitchen's settings, its week, its menu and the page's
+ * state into the props one slot is given (`props.ts`): words already in the
+ * diner's language, figures already formatted, links as route ids. A look sees
+ * these and nothing else.
+ */
+import { useFmt, useVenue } from "../../app/venue.ts";
+import { useI18n } from "../../i18n/index.tsx";
+import { weekRows } from "../../lib/day.ts";
+import type { Dish } from "../../lib/menu.ts";
+import { addDays, WEEKDAY_KEYS, weekdayOf, type Day } from "../../lib/venueTime.ts";
+import type { Row } from "../../data/wire.ts";
+import { useDiner } from "../../state/diner.ts";
+import { needsBuilding, useDishTags, usePortions, usePriceLabel, useSoldOutWords } from "../dish.tsx";
+import type { DayFacts } from "../useDay.ts";
+import type { Brand, DishItem, HoursRow, Image, Link, SlotInput } from "./props.ts";
+import type { RouteId } from "./routes.ts";
+
+const NO_ROWS: readonly Row[] = [];
+
+/** A Monday, to name the weekdays in the reader's language. */
+export const A_MONDAY: Day = "2026-07-27";
+
+/** A photo setting as a picture prop: decorative (the words beside it say what it shows). */
+export const pictureOf = (url: string | null): Image => (url === null ? null : { url, alt: "" });
+
+/** The kitchen as its chrome shows it. */
+export function useBrand(): Brand {
+  const venue = useVenue();
+  return { name: venue.name, logo: null, tagline: null };
+}
+
+/** The week's hours, a row per run of days with the same hours, today marked (and closed for its reason, when it is). */
+export function useHoursRows(day: DayFacts): HoursRow[] {
+  const { t } = useI18n();
+  const fmt = useFmt();
+  const hours = useDiner((s) => s.data?.hours) ?? NO_ROWS;
+  const name = (i: number) => fmt.weekday(addDays(A_MONDAY, i));
+  const todayIndex = WEEKDAY_KEYS.indexOf(weekdayOf(day.today));
+  return weekRows(hours).map((r) => {
+    const today = todayIndex >= r.from && todayIndex <= r.to;
+    const closure = today ? day.hours.closure : null;
+    const days = r.from === r.to ? name(r.from) : t("hours.range", { from: name(r.from), to: name(r.to) });
+    const value =
+      closure !== null
+        ? closure.reason === null
+          ? t("home.closed")
+          : t("hours.closedFor", { reason: closure.reason })
+        : r.open
+          ? t("home.hoursRange", { from: fmt.wall(day.today, r.opens), to: fmt.wall(day.today, r.closes) })
+          : t("home.closed");
+    return { days, hours: value, figure: closure === null, today };
+  });
+}
+
+/** The footer: the kitchen's name and words, its two columns of links, the © line. */
+export function useFooter(day: DayFacts): SlotInput<"footer"> {
+  const { t } = useI18n();
+  const venue = useVenue();
+  const fmt = useFmt();
+  const brand = useBrand();
+  const offers = useDiner((d) => d.data?.offers === true);
+  const hours = useHoursRows(day);
+  const link = (label: string, to: RouteId): Link => ({ label, to });
+  return {
+    brand: { name: brand.name, tagline: brand.tagline },
+    about: venue.about,
+    order: [
+      link(t("shell.footer.menu"), "menu"),
+      link(t("shell.footer.cart"), "cart"),
+      link(t("shell.nav.orders"), "orders"),
+      link(t("shell.nav.track"), "track"),
+      // Only where gift cards are taken.
+      ...(offers ? [link(t("card.title"), "gift-card")] : []),
+    ],
+    kitchen: [link(t("shell.nav.hours"), "hours"), link(t("shell.nav.findUs"), "find-us"), link(t("shell.nav.large"), "large")],
+    hours,
+    line: t("shell.footer.copyright", { year: fmt.year(day.now), name: venue.name }),
+    legal: [],
+  };
+}
+
+/** A dish as its card shows it, on the day the diner is ordering for. */
+export function useDishItem(day: Day, today: Day): (dish: Dish) => DishItem {
+  const { t } = useI18n();
+  const portions = usePortions(day);
+  const price = usePriceLabel();
+  const tagsOf = useDishTags();
+  const soldWords = useSoldOutWords();
+  return (dish) => {
+    const p = portions(dish);
+    const label = price(dish);
+    const row = tagsOf(dish, p.soldOut ? null : p.left, day, today);
+    return {
+      name: dish.name,
+      to: `dish:${String(dish.id)}`,
+      price: label,
+      desc: dish.description,
+      hue: dish.hue,
+      icon: dish.icon,
+      photo: pictureOf(dish.image),
+      tags: row.tags,
+      left: row.left,
+      soldOut: p.soldOut ? soldWords(day, today) : null,
+      build: needsBuilding(dish),
+      // No dish is marked popular yet: the kitchen has no such mark in its menu (a look's "Popular" sticker draws only on one).
+      popular: false,
+      aria: p.soldOut ? t("dish.ariaSoldOut", { name: dish.name }) : t("dish.aria", { name: dish.name, price: label }),
+    };
+  };
+}

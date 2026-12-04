@@ -57,40 +57,47 @@ export function usePortions(day: Day): (dish: Dish) => { soldOut: boolean; left:
 
 const TAG_TONES: Record<string, [string, string]> = { V: ["var(--pos-soft)", "var(--pos)"], Spicy: ["var(--danger-soft)", "var(--danger)"] };
 
-export function DishTags({ dish, left, day, today }: { dish: Dish; left: number | null; day: Day; today: Day }) {
+/** The words on a dish's tags and its "2 left today", as its card and its sheet draw them. */
+export function useDishTags(): (dish: Dish, left: number | null, day: Day, today: Day) => { tags: { key: string; label: string; tip: string }[]; left: string | null } {
   const { t } = useI18n();
   const fmt = useFmt();
-  const tags = dish.tags.filter((tag) => tag === "V" || tag === "Spicy");
-  const low = left !== null && left > 0 && left < 5;
-  if (tags.length === 0 && !low) return null;
+  return (dish, left, day, today) => ({
+    tags: dish.tags.filter((tag) => tag === "V" || tag === "Spicy").map((tag) => ({ key: tag, label: t(tag === "V" ? "tags.V" : "tags.Spicy"), tip: t(tag === "V" ? "tags.V.tip" : "tags.Spicy.tip") })),
+    left: left !== null && left > 0 && left < 5 ? (day === today ? t("dish.leftToday", {}, left) : t("dish.leftFor", { day: fmt.weekday(day) }, left)) : null,
+  });
+}
+
+/** A dish's tags, each in its tone, and "2 left today"; nothing when it has neither. */
+export function TagRow({ tags, left }: { tags: { key: string; label: string; tip: string }[]; left: string | null }) {
+  if (tags.length === 0 && left === null) return null;
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 6, marginBlockStart: "auto", paddingBlockStart: 6, flexWrap: "wrap" }}>
+    <div className="jn-tags">
       {tags.map((tag) => {
-        const [bg, fg] = TAG_TONES[tag] ?? ["var(--surface-3)", "var(--fg-muted)"];
+        const [bg, fg] = TAG_TONES[tag.key] ?? ["var(--surface-3)", "var(--fg-muted)"];
         return (
-          <span key={tag} className="jk-tag" title={t(tag === "V" ? "tags.V.tip" : "tags.Spicy.tip")} style={{ background: bg, color: fg }}>
-            {t(tag === "V" ? "tags.V" : "tags.Spicy")}
+          <span key={tag.key} className="jk-tag" title={tag.tip} style={{ background: bg, color: fg }}>
+            {tag.label}
           </span>
         );
       })}
-      {low && (
-        <span className="jk-tag" style={{ background: "var(--accent-soft)", color: "var(--accent-ink)" }}>
+      {left !== null && (
+        <span className="jk-tag jn-tag-left">
           <Icon name="clock" size={11} />
-          {day === today ? t("dish.leftToday", {}, left) : t("dish.leftFor", { day: fmt.weekday(day) }, left)}
+          {left}
         </span>
       )}
     </div>
   );
 }
 
-export function SoldOutVeil({ day, today }: { day: Day; today: Day }) {
+export function DishTags({ dish, left, day, today }: { dish: Dish; left: number | null; day: Day; today: Day }) {
+  const row = useDishTags()(dish, left, day, today);
+  return <TagRow tags={row.tags} left={row.left} />;
+}
+
+/** "Sold out today" or "Sold out for Wednesday": the words on a dish sold out for the day. */
+export function useSoldOutWords(): (day: Day, today: Day) => string {
   const { t } = useI18n();
   const fmt = useFmt();
-  return (
-    <span style={{ position: "absolute", inset: 0, zIndex: 2, display: "flex", alignItems: "center", justifyContent: "center", background: "var(--scrim-soft)", backdropFilter: "saturate(.25) blur(1px)" }}>
-      <span style={{ padding: "7px 14px", borderRadius: "var(--radius-pill)", background: "var(--surface)", border: "1px solid var(--border-strong)", fontSize: "calc(var(--text-2xs) + 0.5px)", fontWeight: "var(--weight-heavy)", letterSpacing: ".06em", textTransform: "uppercase", color: "var(--fg-muted)" }}>
-        {day === today ? t("dish.soldOutToday") : t("dish.soldOutFor", { day: fmt.weekday(day) })}
-      </span>
-    </span>
-  );
+  return (day, today) => (day === today ? t("dish.soldOutToday") : t("dish.soldOutFor", { day: fmt.weekday(day) }));
 }

@@ -439,7 +439,7 @@ interface Allowed {
 const ALLOWED: Allowed[] = [
   // Not a look: the phone menu is a `<nav role="dialog" aria-modal="true">` (Shell.tsx `MobileMenu`), and a nav may not
   // take the dialog role. It is read as a dialog all the same.
-  { rule: "aria-allowed-role", target: /^nav\[role="dialog"\]$/, states: ["phone-menu"], why: "the phone menu is a <nav> with role=dialog (Shell.tsx MobileMenu); not a look" },
+  { rule: "aria-allowed-role", target: /^(nav\[role="dialog"\]|\.jn-pmenu)$/, states: ["phone-menu"], why: "the phone menu is a <nav> with role=dialog (Shell.tsx MobileMenu); not a look" },
   // Not a look: the cart drawer is an `<aside role="dialog" aria-modal="true">` (Cart.tsx `CartDrawer`), and an aside may
   // not take the dialog role.
   { rule: "aria-allowed-role", target: /^aside$/, states: ["drawer"], why: "the cart drawer is an <aside> with role=dialog (Cart.tsx CartDrawer); not a look" },
@@ -477,6 +477,9 @@ for (const state of STATES) {
 
         const whole = state.id === "home" && l.width === 1280;
         await expect(page).toHaveScreenshot(`${name}.png`, { fullPage: whole });
+
+        // A rules screen (its main marked `jk-rules`) and every dialog carry no slot: only the header and the footer are a look's there.
+        expect(await page.locator("main.jk-rules [data-slot], [role=dialog] [data-slot]").count(), "a slot inside a rules screen").toBe(0);
 
         // Every order button on the screen is the kit's locked one: its class and mark, outside every slot, never the
         // amount, in the kitchen's own face.

@@ -57,3 +57,19 @@ states, the texts states, large orders, find at 390 in Arabic, cancelling at
 390, the gift card's balance at 390, the menu at 390 in Arabic). The Mac's
 baselines were remade from that run; the Linux ones in the Playwright image
 (section 5).
+
+## 4. The free screens on classes, the slots and their hosts: no move
+
+The header, the phone menu, the banner when orders are off, the footer and its
+language menu, the home page, the menu page and its dish cards, a dish's tags
+and its sold-out veil, and the 404 moved their inline styles onto classes
+(`src/diner/diner.css`: each element's static declarations, as they were, on
+the same tokens; what changes with the page's state stays inline). The header,
+the footer, the home page's hero, its strip of three cards, the featured
+dishes, the sections, the hours, finding the kitchen and a dish's card are
+slots (`src/diner/skin/`), each drawn by the kitchen's own look from its
+props, element for element; the nav, the phone menu's button, the open pill,
+the theme switch, the cart, the language menu and the VAT line are the page's
+own hosts. A zero-tolerance compare against the AA-fix baselines (section 3):
+127 of 127 identical. Each state now also checks that a rules screen's main
+and every dialog carry no slot.
