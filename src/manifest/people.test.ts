@@ -55,8 +55,8 @@ describe("the kitchen's diners", () => {
         ],
       },
     ]);
-    // 0.3.38 first read the diners; the floor has since moved on (0.3.76, their mobile and the ready text).
-    expect(manifest.compatibility["minAdminiumVersion"]).toBe("0.3.76");
+    // 0.3.38 first read the diners; the floor has since moved on (0.3.89, the order page's skin contract).
+    expect(manifest.compatibility["minAdminiumVersion"]).toBe("0.3.89");
   });
 
   it("have one address: the outbox's, the one they sign in with, and the one the checkout finds them by", () => {

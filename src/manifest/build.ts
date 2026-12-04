@@ -45,10 +45,14 @@ export const VERSION = "0.3.4";
  * pickup instead refused while a payment is on its way, and the pay-now
  * door open only while the kitchen takes payments; and (0.3.76) the ready
  * text: a text template, a kind sent as a text that may go at any hour, the
- * diner's mobile, the checkout's box for texts, and who reads the replies.
+ * diner's mobile, the checkout's box for texts, and who reads the replies;
+ * and (0.3.89) the order page's skin contract (`frontends[].skin`, read from
+ * 0.3.82; a kitchen's own skin package served beside it, a second one
+ * attaching while the first is worn from 0.3.83), the skin and legal kits this
+ * build bundles at their 0.3.89, and the stricter skin fallback of 0.3.86.
  * Written from the version that first reads each word, never guessed.
  */
-export const MIN_ADMINIUM = "0.3.76";
+export const MIN_ADMINIUM = "0.3.89";
 
 const ENV = {
   VITE_ADMINIUM_API_BASE_URL: { required: false, example: "https://admin.example.com" },
