@@ -189,7 +189,9 @@ const PRESETS: Record<string, Preset> = {
   "offer-placed": { ui: async () => { workedCart(); kwame(); await quoted(); goDiner("checkout"); await applyCode("LUNCH5"); await applyCard(DEMO_CARD.code); const placed = await placeOrder("en-US"); if (placed !== null) await followPlaced(placed); } },
   "offer-cart": { ui: async () => { workedCart(); await quoted(); goDiner("cart"); } },
   drawer: { ui: async () => { kwameCart(); await quoted(); useDiner.setState({ drawer: true }); } },
-  checking: { ui: async () => { kwameCart(); kwame(); goDiner("checkout"); await quoted(); useDiner.setState({ quote: { key: "checking", state: "busy", reply: null } }); } },
+  // The cart's own quote (asked 250 ms after the cart is set) is waited for, not asked again beside it: a second quote in
+  // flight would land after the frame is drawn and take its "checking" away.
+  checking: { ui: async () => { kwameCart(); kwame(); goDiner("checkout"); await until(() => useDiner.getState().quote?.state === "ok"); useDiner.setState({ quote: { key: "checking", state: "busy", reply: null } }); } },
   checkout: { ui: async () => { kwameCart(); kwame(); await quoted(); goDiner("checkout"); } },
   placing: { ui: async () => { kwameCart(); kwame(); await quoted(); goDiner("checkout"); useDiner.setState({ placing: true }); } },
   price: { ui: async () => { kwameCart(); kwame(); await quoted(); goDiner("checkout"); useDiner.setState({ priceChanged: { lines: [{ name: "Signature grain bowl", from: 18, to: 18.5 }], total: 23.82, totalText: "23.82" } }); } },
