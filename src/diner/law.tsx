@@ -19,7 +19,6 @@
  * words still change: they cost nothing and send nothing new.
  */
 import { ContractButton as KitContractButton } from "@adminiumjs/skin-kit/react";
-import "@adminiumjs/skin-kit/contract.css";
 import type { CSSProperties, ReactNode } from "react";
 
 import { Icon } from "../components/Icon.tsx";

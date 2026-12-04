@@ -23,6 +23,8 @@ import { FindPage, OrdersPage } from "../diner/Account.tsx";
 import { LargePage } from "../diner/Large.tsx";
 import { CardPage } from "../diner/Card.tsx";
 import { ReorderAsk } from "../diner/Reorder.tsx";
+// The order button's own sheet (the kit's), then the free screens' classes.
+import "@adminiumjs/skin-kit/contract.css";
 import "../diner/diner.css";
 
 const DINER_SCREENS: Record<DinerView, ComponentType> = {
