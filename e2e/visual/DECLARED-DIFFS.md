@@ -84,3 +84,10 @@ given one. The demo's kitchen sets none of them, so no state moved (the
 browser run at the run's tolerance: 127 of 127). The logo waits for Adminium to
 serve a fifth picture on the settings row (a public entry shows at most four,
 and the four photos take them).
+
+## 6. The Linux baselines, remade once for the AA fixes
+
+All 127 Linux baselines remade in the Playwright image on the PC
+(`--update-snapshots=all`, 127 passed), for section 3's control edges only:
+sections 1, 2, 4 and 5 moved nothing. Two compare runs against them: 127
+passed and 127 passed.
