@@ -16,10 +16,10 @@ export function ConfirmDialog({ title, body, buttons, onClose, children }: { tit
   return (
     <Modal labelledBy={titleId} width={440} z={600} onClose={onClose}>
       <div style={{ padding: "24px 24px 8px" }}>
-        <h2 id={titleId} style={{ margin: 0, fontSize: 20, fontWeight: 800, letterSpacing: "-.03em", textWrap: "pretty" }}>
+        <h2 id={titleId} style={{ margin: 0, fontSize: "var(--text-xl)", fontWeight: "var(--weight-heavy)", letterSpacing: "-.03em", textWrap: "pretty" }}>
           {title}
         </h2>
-        {body !== undefined && <p style={{ margin: "9px 0 0", fontSize: 14, lineHeight: 1.6, color: "var(--fg-muted)", textWrap: "pretty" }}>{body}</p>}
+        {body !== undefined && <p style={{ margin: "9px 0 0", fontSize: "var(--text-md)", lineHeight: 1.6, color: "var(--fg-muted)", textWrap: "pretty" }}>{body}</p>}
         {children}
       </div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 9, padding: "16px 24px 22px" }}>
@@ -29,9 +29,9 @@ export function ConfirmDialog({ title, body, buttons, onClose, children }: { tit
             className={b.kind === "ghost" ? "jn-gi" : "jn-btn"}
             onClick={b.onClick}
             disabled={b.busy}
-            style={{ display: "inline-flex", alignItems: "center", gap: 8, height: 44, paddingInline: 17, borderRadius: 12, border: b.kind === "ghost" ? "1px solid var(--border-strong)" : "none", background: b.kind === "danger" ? "var(--danger)" : b.kind === "ghost" ? "var(--surface)" : "var(--accent)", color: b.kind === "danger" ? "var(--on-danger)" : b.kind === "ghost" ? "var(--fg)" : "var(--accent-fg)", fontSize: 14, fontWeight: 800, cursor: "pointer" }}
+            style={{ display: "inline-flex", alignItems: "center", gap: 8, height: 44, paddingInline: 17, borderRadius: "var(--radius-control)", border: b.kind === "ghost" ? "1px solid var(--border-strong)" : "none", background: b.kind === "danger" ? "var(--danger)" : b.kind === "ghost" ? "var(--surface)" : "var(--accent)", color: b.kind === "danger" ? "var(--on-danger)" : b.kind === "ghost" ? "var(--fg)" : "var(--accent-fg)", fontSize: "var(--text-md)", fontWeight: "var(--weight-heavy)", cursor: "pointer" }}
           >
-            {b.busy === true && <span aria-hidden="true" style={{ flex: "none", width: 14, height: 14, borderRadius: 999, border: "2px solid currentColor", borderInlineEndColor: "transparent", animation: "jn-spin .75s linear infinite" }} />}
+            {b.busy === true && <span aria-hidden="true" style={{ flex: "none", width: 14, height: 14, borderRadius: "var(--radius-pill)", border: "2px solid currentColor", borderInlineEndColor: "transparent", animation: "jn-spin .75s linear infinite" }} />}
             {b.label}
           </button>
         ))}

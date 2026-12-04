@@ -24,7 +24,7 @@ export function Toaster({ raised = false }: { raised?: boolean }) {
           onMouseLeave={() => holdToast(false, undoable)}
           onFocus={() => holdToast(true, undoable)}
           onBlur={() => holdToast(false, undoable)}
-          style={{ display: "flex", alignItems: "center", gap: 10, maxWidth: "calc(100% - 32px)", padding: undoable ? "8px 8px 8px 18px" : "12px 20px", paddingInlineStart: undoable ? 18 : 20, borderRadius: 999, background: "var(--fg)", color: "var(--bg)", fontSize: 13, fontWeight: 700, boxShadow: "0 14px 36px rgba(10,10,20,.34)", pointerEvents: undoable ? "auto" : "none", animation: "jn-fade .24s cubic-bezier(.2,.8,.2,1)" }}
+          style={{ display: "flex", alignItems: "center", gap: 10, maxWidth: "calc(100% - 32px)", padding: undoable ? "8px 8px 8px 18px" : "12px 20px", paddingInlineStart: undoable ? 18 : 20, borderRadius: "var(--radius-pill)", background: "var(--fg)", color: "var(--bg)", fontSize: "var(--text-sm)", fontWeight: "var(--weight-bold)", boxShadow: "var(--jn-shadow-toast)", pointerEvents: undoable ? "auto" : "none", animation: "jn-fade .24s cubic-bezier(.2,.8,.2,1)" }}
         >
           <Icon name={toast.kind === "warn" ? "alert-circle" : toast.kind === "bell" ? "bell-ring" : "check-circle-2"} size={15} />
           <span>{toast.message}</span>
@@ -35,7 +35,7 @@ export function Toaster({ raised = false }: { raised?: boolean }) {
                 toast.undo?.();
                 dismissToast();
               }}
-              style={{ marginInlineStart: 4, height: 28, paddingInline: 11, borderRadius: 999, border: "1px solid color-mix(in srgb, var(--bg) 40%, transparent)", background: "transparent", color: "var(--bg)", fontSize: 12.5, fontWeight: 800, cursor: "pointer" }}
+              style={{ marginInlineStart: 4, height: 28, paddingInline: 11, borderRadius: "var(--radius-pill)", border: "1px solid color-mix(in srgb, var(--bg) 40%, transparent)", background: "transparent", color: "var(--bg)", fontSize: "calc(var(--text-xs) + 0.5px)", fontWeight: "var(--weight-heavy)", cursor: "pointer" }}
             >
               {toast.actionLabel ?? t("shell.toast.undo")}
             </button>

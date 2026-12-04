@@ -49,12 +49,12 @@ export function CardPage() {
   return (
     <div className="jn-view jk-shell">
       <div style={{ maxWidth: 520, paddingBlock: "clamp(24px,4vw,42px) clamp(34px,5vw,62px)" }}>
-        <h1 id="jn-view-title" tabIndex={-1} style={{ margin: "0 0 10px", fontSize: "clamp(28px,4vw,44px)", fontWeight: 800, letterSpacing: "-.038em", outline: "none" }}>
+        <h1 id="jn-view-title" tabIndex={-1} style={{ margin: "0 0 10px", fontSize: "clamp(calc(var(--text-2xl) + 4px), 4vw, calc(var(--text-3xl) + 6px))", fontWeight: "var(--weight-heavy)", letterSpacing: "-.038em", outline: "none" }}>
           {t("card.title")}
         </h1>
-        <p style={{ margin: "0 0 22px", fontSize: 15, lineHeight: 1.55, color: "var(--fg-muted)" }}>{t("card.intro")}</p>
-        <div style={{ padding: 20, borderRadius: 18, background: "var(--surface)", border: "1px solid var(--border)" }}>
-          <label htmlFor={id} style={{ display: "block", fontSize: 12.5, fontWeight: 700, marginBlockEnd: 7 }}>
+        <p style={{ margin: "0 0 22px", fontSize: "var(--text-base)", lineHeight: 1.55, color: "var(--fg-muted)" }}>{t("card.intro")}</p>
+        <div style={{ padding: 20, borderRadius: "calc(var(--radius-card) - 2px)", background: "var(--surface)", border: "1px solid var(--border)" }}>
+          <label htmlFor={id} style={{ display: "block", fontSize: "calc(var(--text-xs) + 0.5px)", fontWeight: "var(--weight-bold)", marginBlockEnd: 7 }}>
             {t("card.label")}
           </label>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -77,23 +77,23 @@ export function CardPage() {
               onKeyDown={(e) => {
                 if (e.key === "Enter") void ask();
               }}
-              style={{ flex: "1 1 220px", minWidth: 0, height: 48, paddingInline: 14, borderRadius: 12, border: `1px solid ${bad ? "var(--danger)" : "var(--border-strong)"}`, background: "var(--surface-2)", color: "var(--fg)", fontSize: 15, letterSpacing: ".04em", textTransform: "uppercase" }}
+              style={{ flex: "1 1 220px", minWidth: 0, height: 48, paddingInline: 14, borderRadius: "var(--radius-control)", border: `1px solid ${bad ? "var(--danger)" : "var(--border-strong)"}`, background: "var(--surface-2)", color: "var(--fg)", fontSize: "var(--text-base)", letterSpacing: ".04em", textTransform: "uppercase" }}
             />
-            <button className="jn-btn" onClick={() => void ask()} disabled={answer.kind === "busy" || code.trim() === ""} aria-busy={answer.kind === "busy"} style={{ flex: "none", height: 48, paddingInline: 18, borderRadius: 12, border: "none", background: "var(--accent)", color: "var(--accent-fg)", fontSize: 14, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>
+            <button className="jn-btn" onClick={() => void ask()} disabled={answer.kind === "busy" || code.trim() === ""} aria-busy={answer.kind === "busy"} style={{ flex: "none", height: 48, paddingInline: 18, borderRadius: "var(--radius-control)", border: "none", background: "var(--accent)", color: "var(--accent-fg)", fontSize: "var(--text-md)", fontWeight: "var(--weight-heavy)", cursor: "pointer", fontFamily: "inherit" }}>
               {answer.kind === "busy" ? t("card.checking") : t("card.check")}
             </button>
           </div>
           {bad && (
-            <span id={`${id}-msg`} role="alert" style={{ display: "flex", alignItems: "center", gap: 6, marginBlockStart: 9, fontSize: 12.5, fontWeight: 600, color: "var(--danger)" }}>
+            <span id={`${id}-msg`} role="alert" style={{ display: "flex", alignItems: "center", gap: 6, marginBlockStart: 9, fontSize: "calc(var(--text-xs) + 0.5px)", fontWeight: "var(--weight-semibold)", color: "var(--danger)" }}>
               <Icon name="alert-circle" size={13} />
               {answer.kind === "wait" ? t("co.err.busy") : answer.kind === "failed" ? t("card.failed") : t("card.invalid")}
             </span>
           )}
           {answer.kind === "card" && (
-            <div role="status" style={{ display: "flex", flexDirection: "column", gap: 4, marginBlockStart: 16, padding: "16px 18px", borderRadius: 14, background: "var(--pos-soft)", border: "1px solid var(--border)" }}>
+            <div role="status" style={{ display: "flex", flexDirection: "column", gap: 4, marginBlockStart: 16, padding: "16px 18px", borderRadius: "calc(var(--radius-control) + 2px)", background: "var(--pos-soft)", border: "1px solid var(--border)" }}>
               <span className="jk-kicker" style={{ color: "var(--pos)" }}>{t("card.balance")}</span>
-              <span className="jk-mono" style={{ fontSize: 32, fontWeight: 600, letterSpacing: "-.02em", color: "var(--fg)" }}>{fmt.money(answer.balance)}</span>
-              <span style={{ fontSize: 13, color: "var(--fg-muted)" }}>{answer.expiresOn === null ? t("card.noExpiry") : t("card.useBy", { date: fmt.dayLong(answer.expiresOn) })}</span>
+              <span className="jk-mono" style={{ fontSize: "calc(var(--text-3xl) - 6px)", fontWeight: "var(--weight-semibold)", letterSpacing: "-.02em", color: "var(--fg)" }}>{fmt.money(answer.balance)}</span>
+              <span style={{ fontSize: "var(--text-sm)", color: "var(--fg-muted)" }}>{answer.expiresOn === null ? t("card.noExpiry") : t("card.useBy", { date: fmt.dayLong(answer.expiresOn) })}</span>
             </div>
           )}
         </div>

@@ -16,8 +16,8 @@ import { CartLineRow, EmptyCart, PickupPicker, Totals, useCheckoutBlock, useLine
 export function PickupCard({ compact }: { compact: boolean }) {
   const { t } = useI18n();
   return (
-    <div style={compact ? { marginBlockStart: 16, padding: 15, borderRadius: 15, background: "var(--surface-2)", border: "1px solid var(--border)" } : { padding: 20, borderRadius: 18, background: "var(--surface)", border: "1px solid var(--border)" }}>
-      <span className="jk-cardlabel" style={compact ? { fontSize: 10.5, gap: 8 } : { gap: 8 }}>
+    <div style={compact ? { marginBlockStart: 16, padding: 15, borderRadius: "calc(var(--radius-control) + 3px)", background: "var(--surface-2)", border: "1px solid var(--border)" } : { padding: 20, borderRadius: "calc(var(--radius-card) - 2px)", background: "var(--surface)", border: "1px solid var(--border)" }}>
+      <span className="jk-cardlabel" style={compact ? { fontSize: "calc(var(--text-2xs) - 0.5px)", gap: 8 } : { gap: 8 }}>
         <Icon name="timer" size={compact ? 13 : 14} style={{ color: "var(--accent-ink)" }} />
         {t("pick.title")}
       </span>
@@ -32,12 +32,12 @@ function CheckoutButton({ height, onGo }: { height: number; onGo: () => void }) 
   const reasonId = useId();
   return (
     <>
-      <button className="jn-btn" onClick={onGo} disabled={block !== null} aria-describedby={block !== null ? reasonId : undefined} style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 9, height, borderRadius: 13, border: "none", background: "var(--accent)", color: "var(--accent-fg)", fontSize: 15, fontWeight: 800, cursor: "pointer" }}>
+      <button className="jn-btn" onClick={onGo} disabled={block !== null} aria-describedby={block !== null ? reasonId : undefined} style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 9, height, borderRadius: "calc(var(--radius-control) + 1px)", border: "none", background: "var(--accent)", color: "var(--accent-fg)", fontSize: "var(--text-base)", fontWeight: "var(--weight-heavy)", cursor: "pointer" }}>
         <Icon name="arrow-right" size={17} className="jk-flip" />
         {t("cart.checkout")}
       </button>
       {block !== null && (
-        <span id={reasonId} style={{ display: "flex", alignItems: "center", gap: 7, marginBlockStart: 10, fontSize: 12.5, fontWeight: 600, color: "var(--fg-subtle)" }}>
+        <span id={reasonId} style={{ display: "flex", alignItems: "center", gap: 7, marginBlockStart: 10, fontSize: "calc(var(--text-xs) + 0.5px)", fontWeight: "var(--weight-semibold)", color: "var(--fg-subtle)" }}>
           <Icon name="info" size={13} />
           {block}
         </span>
@@ -63,15 +63,15 @@ function DrawerBody() {
   useDialogFocus(panel, close);
   const count = cartCount(cart);
   const panelStyle: React.CSSProperties = phone
-    ? { position: "absolute", insetInline: 0, insetBlockEnd: 0, maxHeight: "92%", display: "flex", flexDirection: "column", background: "var(--surface)", borderStartStartRadius: 22, borderStartEndRadius: 22, borderBlockStart: "1px solid var(--border)", animation: "jn-bottom .26s cubic-bezier(.2,.8,.2,1)" }
+    ? { position: "absolute", insetInline: 0, insetBlockEnd: 0, maxHeight: "92%", display: "flex", flexDirection: "column", background: "var(--surface)", borderStartStartRadius: "calc(var(--radius-card) + 2px)", borderStartEndRadius: "calc(var(--radius-card) + 2px)", borderBlockStart: "1px solid var(--border)", animation: "jn-bottom .26s cubic-bezier(.2,.8,.2,1)" }
     : { position: "absolute", insetBlock: 0, insetInlineEnd: 0, width: "min(420px,94%)", display: "flex", flexDirection: "column", background: "var(--surface)", borderInlineStart: "1px solid var(--border)", animation: `${dir === "rtl" ? "jn-drawer-rtl" : "jn-drawer"} .26s cubic-bezier(.2,.8,.2,1)` };
   return (
     <div onClick={close} style={{ position: "fixed", inset: 0, zIndex: 480, background: "var(--scrim)", backdropFilter: "blur(3px)", animation: "jn-scrim .18s ease" }}>
-      <aside ref={panel} role="dialog" aria-modal="true" aria-label={t("cart.title")} onClick={(e) => e.stopPropagation()} style={panelStyle}>
+      <aside ref={panel} className="jk-rules" role="dialog" aria-modal="true" aria-label={t("cart.title")} onClick={(e) => e.stopPropagation()} style={panelStyle}>
         <div style={{ flex: "none", display: "flex", alignItems: "center", gap: 11, padding: "18px 20px", borderBlockEnd: "1px solid var(--border)" }}>
-          <span style={{ fontSize: 16.5, fontWeight: 800, letterSpacing: "-.03em" }}>{t("cart.title")}</span>
+          <span style={{ fontSize: "calc(var(--text-lg) - 0.5px)", fontWeight: "var(--weight-heavy)", letterSpacing: "-.03em" }}>{t("cart.title")}</span>
           {count > 0 && (
-            <span className="jk-mono" style={{ minWidth: 22, height: 22, paddingInline: 7, borderRadius: 7, background: "var(--accent-soft)", color: "var(--accent-ink)", fontSize: 12, fontWeight: 600, display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <span className="jk-mono" style={{ minWidth: 22, height: 22, paddingInline: 7, borderRadius: "calc(var(--radius-control) - 5px)", background: "var(--accent-soft)", color: "var(--accent-ink)", fontSize: "var(--text-xs)", fontWeight: "var(--weight-semibold)", display: "flex", alignItems: "center", justifyContent: "center" }}>
               {fmt.number(count)}
             </span>
           )}
@@ -108,7 +108,7 @@ function DrawerBody() {
                   close();
                   goDiner("cart");
                 }}
-                style={{ width: "100%", marginBlockStart: 10, border: "none", background: "transparent", padding: 0, color: "var(--fg-muted)", fontSize: 12.5, fontWeight: 700, cursor: "pointer" }}
+                style={{ width: "100%", marginBlockStart: 10, border: "none", background: "transparent", padding: 0, color: "var(--fg-muted)", fontSize: "calc(var(--text-xs) + 0.5px)", fontWeight: "var(--weight-bold)", cursor: "pointer" }}
               >
                 {t("cart.fullPage")}
               </button>
@@ -128,7 +128,7 @@ export function CartPage() {
   return (
     <div className="jn-view jk-shell">
       <div style={{ paddingBlock: "clamp(24px,4vw,42px) clamp(34px,5vw,62px)" }}>
-        <h1 style={{ margin: "0 0 22px", fontSize: "clamp(28px,4vw,44px)", fontWeight: 800, letterSpacing: "-.038em" }}>{t("cart.title")}</h1>
+        <h1 style={{ margin: "0 0 22px", fontSize: "clamp(calc(var(--text-2xl) + 4px), 4vw, calc(var(--text-3xl) + 6px))", fontWeight: "var(--weight-heavy)", letterSpacing: "-.038em" }}>{t("cart.title")}</h1>
         {cart.length === 0 ? (
           <EmptyCart large />
         ) : (
@@ -137,14 +137,14 @@ export function CartPage() {
               {cart.map((line, i) => (
                 <CartLineRow key={line.key} line={line} index={i} state={states.get(line.key)!} size="lg" />
               ))}
-              <button className="jn-gi jk-btn-ghost" onClick={() => goDiner("menu")} style={{ alignSelf: "flex-start", padding: "12px 18px", borderRadius: 12, fontSize: 13.5 }}>
+              <button className="jn-gi jk-btn-ghost" onClick={() => goDiner("menu")} style={{ alignSelf: "flex-start", padding: "12px 18px", borderRadius: "var(--radius-control)", fontSize: "calc(var(--text-sm) + 0.5px)" }}>
                 <Icon name="plus" size={15} />
                 {t("cart.addMore")}
               </button>
             </div>
             <aside style={{ display: "flex", flexDirection: "column", gap: 16, minWidth: 0 }}>
               <PickupCard compact={false} />
-              <div style={{ padding: 20, borderRadius: 18, background: "var(--surface)", border: "1px solid var(--border)" }}>
+              <div style={{ padding: 20, borderRadius: "calc(var(--radius-card) - 2px)", background: "var(--surface)", border: "1px solid var(--border)" }}>
                 <Totals gap={10} />
                 <div style={{ marginBlockStart: 18 }}>
                   <CheckoutButton height={50} onGo={() => goDiner("checkout")} />

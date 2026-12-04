@@ -45,14 +45,14 @@ export function VatNote({ style }: { style?: CSSProperties }) {
   const law = useLaw();
   if (!law.eu) return null;
   return (
-    <p data-legal="vat-note" style={{ margin: 0, fontSize: 12.5, fontWeight: 600, color: "var(--fg-muted)", ...style }}>
+    <p data-legal="vat-note" style={{ margin: 0, fontSize: "calc(var(--text-xs) + 0.5px)", fontWeight: "var(--weight-semibold)", color: "var(--fg-muted)", ...style }}>
       {law.vatIn ? t("law.vat.in") : t("law.vat.plus")}
     </p>
   );
 }
 
 /** The busy ring the button shows while a press is unanswered. */
-const RING = <span aria-hidden="true" style={{ flex: "none", width: 14, height: 14, borderRadius: 999, border: "2px solid currentColor", borderInlineEndColor: "transparent", animation: "jn-spin .75s linear infinite" }} />;
+const RING = <span aria-hidden="true" style={{ flex: "none", width: 14, height: 14, borderRadius: "var(--radius-pill)", border: "2px solid currentColor", borderInlineEndColor: "transparent", animation: "jn-spin .75s linear infinite" }} />;
 
 /**
  * The order button. Locked words, never the amount; the icon says whether the money goes now (a lock) or later (a
@@ -77,14 +77,14 @@ export function ContractButton({ onClick, disabled, busy, payNow, describedBy, s
         gap: 9,
         minHeight: 52,
         padding: "8px 14px",
-        borderRadius: 13,
+        borderRadius: "calc(var(--radius-control) + 1px)",
         border: "none",
         background: disabled ? "var(--surface-3)" : "var(--accent)",
         color: disabled ? "var(--fg-subtle)" : "var(--accent-fg)",
         // The app's own face, always: no skin's letters or capitals reach these words.
-        fontFamily: "var(--sans)",
-        fontSize: 15,
-        fontWeight: 800,
+        fontFamily: "var(--app-font-text)",
+        fontSize: "var(--text-base)",
+        fontWeight: "var(--weight-heavy)",
         letterSpacing: "normal",
         textTransform: "none",
         textAlign: "center",
@@ -102,7 +102,7 @@ export function ContractButton({ onClick, disabled, busy, payNow, describedBy, s
 export function NoWithdrawal() {
   const tag = useTag();
   return (
-    <p data-legal="no-withdrawal" style={{ display: "flex", alignItems: "flex-start", gap: 8, margin: 0, fontSize: 12.5, fontWeight: 700, lineHeight: 1.5, color: "var(--fg)" }}>
+    <p data-legal="no-withdrawal" style={{ display: "flex", alignItems: "flex-start", gap: 8, margin: 0, fontSize: "calc(var(--text-xs) + 0.5px)", fontWeight: "var(--weight-bold)", lineHeight: 1.5, color: "var(--fg)" }}>
       <Icon name="info" size={14} style={{ flex: "none", marginBlockStart: 2, color: "var(--accent-ink)" }} />
       <span>{NO_WITHDRAWAL[tag]}</span>
     </p>
@@ -114,10 +114,10 @@ export function GuaranteeBox() {
   const tag = useTag();
   const box = GUARANTEE[tag];
   return (
-    <div data-legal="guarantee" role="note" style={{ display: "flex", flexDirection: "column", gap: 6, padding: "12px 14px", borderRadius: 12, background: "var(--surface-2)", border: "1px solid var(--border-strong)", fontSize: 12, lineHeight: 1.5, color: "var(--fg-muted)" }}>
-      <strong style={{ fontSize: 12.5, fontWeight: 800, color: "var(--fg)" }}>
+    <div data-legal="guarantee" role="note" style={{ display: "flex", flexDirection: "column", gap: 6, padding: "12px 14px", borderRadius: "var(--radius-control)", background: "var(--surface-2)", border: "1px solid var(--border-strong)", fontSize: "var(--text-xs)", lineHeight: 1.5, color: "var(--fg-muted)" }}>
+      <strong style={{ fontSize: "calc(var(--text-xs) + 0.5px)", fontWeight: "var(--weight-heavy)", color: "var(--fg)" }}>
         {box.title}
-        {box.translation !== null && <span style={{ fontWeight: 600, color: "var(--fg-muted)" }}> · {box.translation}</span>}
+        {box.translation !== null && <span style={{ fontWeight: "var(--weight-semibold)", color: "var(--fg-muted)" }}> · {box.translation}</span>}
       </strong>
       {box.paras.map((p) => (
         <p key={p} style={{ margin: 0 }}>
@@ -140,14 +140,14 @@ export function BeforeOrder({ label, amount, how, children }: { label: string; a
       {/* Last, directly above the button: the amount and how it is paid. */}
       <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
         <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
-          <span style={{ fontSize: 14, fontWeight: 800, color: "var(--fg)" }}>{label}</span>
+          <span style={{ fontSize: "var(--text-md)", fontWeight: "var(--weight-heavy)", color: "var(--fg)" }}>{label}</span>
           {amount !== null && (
-            <span className="jk-mono" data-legal="before-order-amount" style={{ marginInlineStart: "auto", fontSize: 20, fontWeight: 600, color: "var(--fg)", whiteSpace: "nowrap" }}>
+            <span className="jk-mono" data-legal="before-order-amount" style={{ marginInlineStart: "auto", fontSize: "var(--text-xl)", fontWeight: "var(--weight-semibold)", color: "var(--fg)", whiteSpace: "nowrap" }}>
               {amount}
             </span>
           )}
         </div>
-        <span style={{ fontSize: 12.5, lineHeight: 1.45, color: "var(--fg-muted)" }}>{how}</span>
+        <span style={{ fontSize: "calc(var(--text-xs) + 0.5px)", lineHeight: 1.45, color: "var(--fg-muted)" }}>{how}</span>
       </div>
     </div>
   );

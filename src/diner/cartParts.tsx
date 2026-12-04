@@ -122,22 +122,22 @@ export function CartLineRow({ line, index, state, size }: { line: CartLine; inde
     } else openSheet(line.dishId, line.key);
   };
   const chip = (tone: "warn" | "danger", icon: "alert-circle" | "circle-slash", text: string) => (
-    <span role="alert" style={{ alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: lg ? 6 : 5, padding: lg ? "5px 10px" : "4px 9px", borderRadius: lg ? 8 : 7, background: `var(--${tone}-soft)`, color: `var(--${tone})`, fontSize: lg ? 12 : 11.5, fontWeight: 700 }}>
+    <span role="alert" style={{ alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: lg ? 6 : 5, padding: lg ? "5px 10px" : "4px 9px", borderRadius: lg ? "calc(var(--radius-control) - 4px)" : "calc(var(--radius-control) - 5px)", background: `var(--${tone}-soft)`, color: `var(--${tone})`, fontSize: lg ? "var(--text-xs)" : "calc(var(--text-2xs) + 0.5px)", fontWeight: "var(--weight-bold)" }}>
       <Icon name={icon} size={lg ? 12 : 11} />
       {text}
     </span>
   );
   return (
-    <div style={{ display: "flex", gap: lg ? 14 : 12, padding: lg ? 16 : 13, borderRadius: lg ? 17 : 15, background: lg ? "var(--surface)" : "var(--surface-2)", border: "1px solid var(--border)" }}>
-      <Tile hue={dish?.hue ?? 20} icon={dish?.icon ?? "utensils"} photo={dish?.image ?? null} radius={lg ? 13 : 11} iconSize={lg ? 26 : 21} style={{ width: lg ? 64 : 48, height: lg ? 64 : 48 }} />
+    <div style={{ display: "flex", gap: lg ? 14 : 12, padding: lg ? 16 : 13, borderRadius: lg ? "calc(var(--radius-card) - 3px)" : "calc(var(--radius-control) + 3px)", background: lg ? "var(--surface)" : "var(--surface-2)", border: "1px solid var(--border)" }}>
+      <Tile hue={dish?.hue ?? 20} icon={dish?.icon ?? "utensils"} photo={dish?.image ?? null} radius={lg ? "calc(var(--radius-control) + 1px)" : "calc(var(--radius-control) - 1px)"} iconSize={lg ? 26 : 21} style={{ width: lg ? 64 : 48, height: lg ? 64 : 48 }} />
       <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: lg ? 6 : 5 }}>
         <div style={{ display: "flex", alignItems: "baseline", gap: lg ? 10 : 9 }}>
-          <span style={{ fontSize: lg ? 15 : 14, fontWeight: 800, letterSpacing: "-.02em" }}>{name}</span>
-          <span className="jk-mono" style={{ marginInlineStart: "auto", fontSize: lg ? 14 : 13, fontWeight: 600, whiteSpace: "nowrap" }}>{fmt.money(amount)}</span>
+          <span style={{ fontSize: lg ? "var(--text-base)" : "var(--text-md)", fontWeight: "var(--weight-heavy)", letterSpacing: "-.02em" }}>{name}</span>
+          <span className="jk-mono" style={{ marginInlineStart: "auto", fontSize: lg ? "var(--text-md)" : "var(--text-sm)", fontWeight: "var(--weight-semibold)", whiteSpace: "nowrap" }}>{fmt.money(amount)}</span>
         </div>
-        {mods !== "" && <span style={{ fontSize: lg ? 12.5 : 12, lineHeight: 1.45, color: "var(--fg-muted)", textWrap: "pretty" }}>{mods}</span>}
+        {mods !== "" && <span style={{ fontSize: lg ? "calc(var(--text-xs) + 0.5px)" : "var(--text-xs)", lineHeight: 1.45, color: "var(--fg-muted)", textWrap: "pretty" }}>{mods}</span>}
         {line.note !== "" && (
-          <span style={{ alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 5, padding: lg ? "5px 10px" : "4px 9px", borderRadius: lg ? 8 : 7, background: "var(--warn-soft)", color: "var(--warn)", fontSize: lg ? 12 : 11.5, fontWeight: lg ? 600 : 700 }}>
+          <span style={{ alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 5, padding: lg ? "5px 10px" : "4px 9px", borderRadius: lg ? "calc(var(--radius-control) - 4px)" : "calc(var(--radius-control) - 5px)", background: "var(--warn-soft)", color: "var(--warn)", fontSize: lg ? "var(--text-xs)" : "calc(var(--text-2xs) + 0.5px)", fontWeight: lg ? "var(--weight-semibold)" : "var(--weight-bold)" }}>
             <Icon name="message-square" size={lg ? 12 : 11} />
             {line.note}
           </span>
@@ -149,16 +149,16 @@ export function CartLineRow({ line, index, state, size }: { line: CartLine; inde
         {state.options && chip("warn", "alert-circle", t("cart.optionsAgain"))}
         {state.note && chip("warn", "alert-circle", t("co.name.plain"))}
         {state.gone !== null && (
-          <div role="alert" style={{ alignSelf: "stretch", display: "flex", flexDirection: "column", gap: 8, padding: "10px 12px", borderRadius: 10, background: "var(--danger-soft)", color: "var(--danger)", fontSize: 12.5, fontWeight: 700, lineHeight: 1.45 }}>
+          <div role="alert" style={{ alignSelf: "stretch", display: "flex", flexDirection: "column", gap: 8, padding: "10px 12px", borderRadius: "calc(var(--radius-control) - 2px)", background: "var(--danger-soft)", color: "var(--danger)", fontSize: "calc(var(--text-xs) + 0.5px)", fontWeight: "var(--weight-bold)", lineHeight: 1.45 }}>
             <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
               <Icon name="circle-slash" size={13} />
               {state.gone.name === "" ? t("cart.goneAny") : t("cart.gone", { name: state.gone.name })}
             </span>
             <span style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
-              <button className="jn-nav" onClick={fix} style={{ border: "none", background: "transparent", padding: 0, color: "inherit", fontSize: 12.5, fontWeight: 800, textDecoration: "underline", textUnderlineOffset: 2, cursor: "pointer" }}>
+              <button className="jn-nav" onClick={fix} style={{ border: "none", background: "transparent", padding: 0, color: "inherit", fontSize: "calc(var(--text-xs) + 0.5px)", fontWeight: "var(--weight-heavy)", textDecoration: "underline", textUnderlineOffset: 2, cursor: "pointer" }}>
                 {t("cart.pickElse")}
               </button>
-              <button className="jn-nav" onClick={remove} style={{ border: "none", background: "transparent", padding: 0, color: "inherit", fontSize: 12.5, fontWeight: 800, textDecoration: "underline", textUnderlineOffset: 2, cursor: "pointer" }}>
+              <button className="jn-nav" onClick={remove} style={{ border: "none", background: "transparent", padding: 0, color: "inherit", fontSize: "calc(var(--text-xs) + 0.5px)", fontWeight: "var(--weight-heavy)", textDecoration: "underline", textUnderlineOffset: 2, cursor: "pointer" }}>
                 {t("cart.takeOff")}
               </button>
             </span>
@@ -167,12 +167,12 @@ export function CartLineRow({ line, index, state, size }: { line: CartLine; inde
         <div style={{ display: "flex", alignItems: "center", gap: lg ? 10 : 9, flexWrap: "wrap", marginBlockStart: lg ? 4 : 3 }}>
           <Stepper qty={line.qty} name={name} size={lg ? "md" : "sm"} onLess={() => bumpQty(line.key, -1)} onMore={() => bumpQty(line.key, 1)} lessOff={line.qty <= 1} moreOff={line.qty >= cap} />
           {dish !== undefined && state.gone === null && (
-            <button className="jn-nav" onClick={() => openSheet(line.dishId, line.key)} style={{ display: "inline-flex", alignItems: "center", gap: 6, border: "none", background: "transparent", padding: 0, color: "var(--accent-ink)", fontSize: lg ? 12.5 : 12, fontWeight: 800, cursor: "pointer" }}>
+            <button className="jn-nav" onClick={() => openSheet(line.dishId, line.key)} style={{ display: "inline-flex", alignItems: "center", gap: 6, border: "none", background: "transparent", padding: 0, color: "var(--accent-ink)", fontSize: lg ? "calc(var(--text-xs) + 0.5px)" : "var(--text-xs)", fontWeight: "var(--weight-heavy)", cursor: "pointer" }}>
               {lg && <Icon name="pencil" size={13} />}
               {t("cart.edit")}
             </button>
           )}
-          <button className="jn-nav" onClick={remove} style={{ marginInlineStart: lg ? undefined : "auto", display: "inline-flex", alignItems: "center", gap: 6, border: "none", background: "transparent", padding: 0, color: "var(--fg-subtle)", fontSize: lg ? 12.5 : 12, fontWeight: 700, cursor: "pointer" }}>
+          <button className="jn-nav" onClick={remove} style={{ marginInlineStart: lg ? undefined : "auto", display: "inline-flex", alignItems: "center", gap: 6, border: "none", background: "transparent", padding: 0, color: "var(--fg-subtle)", fontSize: lg ? "calc(var(--text-xs) + 0.5px)" : "var(--text-xs)", fontWeight: "var(--weight-bold)", cursor: "pointer" }}>
             {lg && <Icon name="trash-2" size={13} />}
             {t("cart.remove")}
           </button>
@@ -216,7 +216,7 @@ export function PickupPicker({ compact }: { compact: boolean }) {
     { id: "today", label: t("pick.today"), off: !todayAny, on: forDay === day.today && todayAny },
     { id: "tomorrow", label: tomorrowOk ? t("pick.tomorrow") : t("pick.closedTomorrow"), off: !tomorrowOk, on: forDay === day.tomorrow },
   ];
-  const size = compact ? { h: 34, p: 11, f: 12.5 } : { h: 38, p: 14, f: 13 };
+  const size = compact ? { h: 34, p: 11, fontSize: "calc(var(--text-xs) + 0.5px)" } : { h: 38, p: 14, fontSize: "var(--text-sm)" };
   const hint = valid === null ? t("pick.hint", { minutes: fmt.number(rules.slot) }) : t("pick.hintPicked", { minutes: fmt.number(rules.slot), prep: fmt.number(rules.prep), time: fmt.wall(valid.day, valid.time) });
   const noteId = compact ? "jn-pick-note-drawer" : "jn-pick-note";
   const open = groups.flatMap((g) => g.slots).filter((x) => !x.off);
@@ -237,25 +237,25 @@ export function PickupPicker({ compact }: { compact: boolean }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 12, marginBlockStart: compact ? 12 : 14 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-        <div role="group" aria-label={t("pick.day")} style={{ display: "flex", gap: 3, background: compact ? "var(--surface)" : "var(--surface-2)", border: "1px solid var(--border)", borderRadius: 10, padding: 3 }}>
+        <div role="group" aria-label={t("pick.day")} style={{ display: "flex", gap: 3, background: compact ? "var(--surface)" : "var(--surface-2)", border: "1px solid var(--border)", borderRadius: "calc(var(--radius-control) - 2px)", padding: 3 }}>
           {days.map((d) => (
             <button key={d.id} className="jn-chip jk-segbtn" onClick={() => choosePickDay(d.id)} disabled={d.off} aria-pressed={d.on} aria-describedby={d.off && dayNote !== null ? noteId : undefined}>
               {d.label}
             </button>
           ))}
         </div>
-        <span className="jk-mono" style={{ fontSize: 13, fontWeight: 700, color: "var(--fg)" }}>
+        <span className="jk-mono" style={{ fontSize: "var(--text-sm)", fontWeight: "var(--weight-bold)", color: "var(--fg)" }}>
           {valid === null ? t("pick.none.summary") : t("pick.summary", { day: word(valid.day), time: fmt.wall(valid.day, valid.time) })}
         </span>
       </div>
       {lapsed !== null && (
-        <div role="alert" style={{ display: "flex", alignItems: "flex-start", gap: 9, padding: compact ? "10px 12px" : "11px 13px", borderRadius: 11, background: "var(--warn-soft)", color: "var(--warn)", fontSize: compact ? 12.5 : 13, fontWeight: 700, lineHeight: 1.5 }}>
+        <div role="alert" style={{ display: "flex", alignItems: "flex-start", gap: 9, padding: compact ? "10px 12px" : "11px 13px", borderRadius: "calc(var(--radius-control) - 1px)", background: "var(--warn-soft)", color: "var(--warn)", fontSize: compact ? "calc(var(--text-xs) + 0.5px)" : "var(--text-sm)", fontWeight: "var(--weight-bold)", lineHeight: 1.5 }}>
           <Icon name="timer-off" size={14} style={{ marginBlockStart: 2 }} />
           <span>{t(lapsedKey(slotNotice?.reason), { time: fmt.wall(lapsed.day, lapsed.time) })}</span>
         </div>
       )}
       {dayNote !== null && (
-        <div id={noteId} style={{ display: "flex", alignItems: "flex-start", gap: 9, padding: compact ? "10px 12px" : "11px 13px", borderRadius: 11, background: "var(--info-soft)", color: "var(--info)", fontSize: compact ? 12.5 : 13, fontWeight: 700, lineHeight: 1.5 }}>
+        <div id={noteId} style={{ display: "flex", alignItems: "flex-start", gap: 9, padding: compact ? "10px 12px" : "11px 13px", borderRadius: "calc(var(--radius-control) - 1px)", background: "var(--info-soft)", color: "var(--info)", fontSize: compact ? "calc(var(--text-xs) + 0.5px)" : "var(--text-sm)", fontWeight: "var(--weight-bold)", lineHeight: 1.5 }}>
           <Icon name="sunrise" size={14} style={{ marginBlockStart: 2 }} />
           <span>{dayNote}</span>
         </div>
@@ -279,10 +279,10 @@ export function PickupPicker({ compact }: { compact: boolean }) {
                     tabIndex={s.time === focusTime ? 0 : -1}
                     data-time={s.time}
                     aria-label={s.off ? t(s.paused ? "pick.unavailableAria" : "pick.fullAria", { day: word(s.day), time: label }) : `${word(s.day)} ${label}`}
-                    style={{ display: "inline-flex", alignItems: "center", gap: 6, flex: "none", height: size.h, paddingInline: size.p, borderRadius: 10, cursor: s.off ? "not-allowed" : "pointer", fontSize: size.f, fontWeight: 600, border: `1px solid ${on ? "transparent" : s.off ? "var(--border)" : "var(--border-strong)"}`, background: on ? "var(--accent)" : s.off ? "var(--surface-3)" : "var(--surface)", color: on ? "var(--accent-fg)" : s.off ? "var(--fg-subtle)" : "var(--fg-muted)", opacity: s.off ? 0.7 : 1 }}
+                    style={{ display: "inline-flex", alignItems: "center", gap: 6, flex: "none", height: size.h, paddingInline: size.p, borderRadius: "calc(var(--radius-control) - 2px)", cursor: s.off ? "not-allowed" : "pointer", fontSize: size.fontSize, fontWeight: "var(--weight-semibold)", border: `1px solid ${on ? "transparent" : s.off ? "var(--border)" : "var(--border-strong)"}`, background: on ? "var(--accent)" : s.off ? "var(--surface-3)" : "var(--surface)", color: on ? "var(--accent-fg)" : s.off ? "var(--fg-subtle)" : "var(--fg-muted)", opacity: s.off ? 0.7 : 1 }}
                   >
                     {label}
-                    {s.off && <span style={{ fontFamily: "var(--sans)", fontSize: 10, fontWeight: 800, letterSpacing: ".05em", textTransform: "uppercase" }}>{/* A paused time is not a busy one: "Full" told diners the kitchen was busier than it is. */ t(s.paused ? "pick.unavailable" : "pick.full")}</span>}
+                    {s.off && <span style={{ fontFamily: "var(--app-font-text)", fontSize: "calc(var(--text-2xs) - 1px)", fontWeight: "var(--weight-heavy)", letterSpacing: ".05em", textTransform: "uppercase" }}>{/* A paused time is not a busy one: "Full" told diners the kitchen was busier than it is. */ t(s.paused ? "pick.unavailable" : "pick.full")}</span>}
                   </button>
                 );
               })}
@@ -290,7 +290,7 @@ export function PickupPicker({ compact }: { compact: boolean }) {
           </div>
         ))}
       </div>
-      <p style={{ margin: 0, fontSize: compact ? 12 : 12.5, lineHeight: 1.55, color: "var(--fg-subtle)", textWrap: "pretty" }}>
+      <p style={{ margin: 0, fontSize: compact ? "var(--text-xs)" : "calc(var(--text-xs) + 0.5px)", lineHeight: 1.55, color: "var(--fg-subtle)", textWrap: "pretty" }}>
         {hint}
         {fmt.otherZone && ` ${t("hours.zone", { zone: fmt.zoneName })}`}
       </p>
@@ -328,14 +328,14 @@ export function Totals({ gap, removable = false }: { gap: number; removable?: bo
     else removeCard();
     requestAnimationFrame(() => document.getElementById(what === "code" ? "jn-offer-code-open" : "jn-offer-card-open")?.focus());
   };
-  const light = { fontSize: 13.5, fontWeight: 600, color: "var(--fg-muted)" } as const;
+  const light = { fontSize: "calc(var(--text-sm) + 0.5px)", fontWeight: "var(--weight-semibold)", color: "var(--fg-muted)" } as const;
   const removeLink = (what: "code" | "card", name: string) => (
     <button
       className="jn-nav"
       onClick={() => remove(what)}
       aria-label={what === "code" ? t("offers.remove.code", { name }) : t("offers.remove.card")}
       // A text link, with room around it for a finger.
-      style={{ border: "none", background: "transparent", paddingBlock: 6, paddingInline: 6, marginBlock: -6, color: "var(--fg-subtle)", fontSize: 12, fontWeight: 600, textDecoration: "underline", cursor: "pointer", fontFamily: "inherit" }}
+      style={{ border: "none", background: "transparent", paddingBlock: 6, paddingInline: 6, marginBlock: -6, color: "var(--fg-subtle)", fontSize: "var(--text-xs)", fontWeight: "var(--weight-semibold)", textDecoration: "underline", cursor: "pointer", fontFamily: "inherit" }}
     >
       {t("offers.remove")}
     </button>
@@ -349,11 +349,11 @@ export function Totals({ gap, removable = false }: { gap: number; removable?: bo
       </div>
       {applied.map((one, i) => (
         <div key={`${one.name}-${String(i)}`} style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
-          <span style={{ fontSize: 13.5, fontWeight: 600, color: "var(--pos)", minWidth: 0 }}>
+          <span style={{ fontSize: "calc(var(--text-sm) + 0.5px)", fontWeight: "var(--weight-semibold)", color: "var(--pos)", minWidth: 0 }}>
             <bdi>{one.name}</bdi>
           </span>
           {removable && one.typed && removeLink("code", one.name)}
-          <span className="jk-mono" style={{ marginInlineStart: "auto", fontSize: 13.5, fontWeight: 600, color: "var(--pos)", whiteSpace: "nowrap" }}>−{fmt.money(one.amount)}</span>
+          <span className="jk-mono" style={{ marginInlineStart: "auto", fontSize: "calc(var(--text-sm) + 0.5px)", fontWeight: "var(--weight-semibold)", color: "var(--pos)", whiteSpace: "nowrap" }}>−{fmt.money(one.amount)}</span>
         </div>
       ))}
       {!vatIn && (
@@ -363,16 +363,16 @@ export function Totals({ gap, removable = false }: { gap: number; removable?: bo
         </div>
       )}
       <div style={{ display: "flex", alignItems: "center", gap: 10, paddingBlockStart: 10, borderBlockStart: "1px solid var(--border)" }}>
-        <span style={{ fontSize: 17, fontWeight: 800, color: "var(--fg)" }}>{t("totals.total")}</span>
-        {fresh !== null && <span className="jk-mono" style={{ marginInlineStart: "auto", fontSize: 17, fontWeight: 600 }}>{fmt.money(fresh.data["total"])}</span>}
+        <span style={{ fontSize: "var(--text-lg)", fontWeight: "var(--weight-heavy)", color: "var(--fg)" }}>{t("totals.total")}</span>
+        {fresh !== null && <span className="jk-mono" style={{ marginInlineStart: "auto", fontSize: "var(--text-lg)", fontWeight: "var(--weight-semibold)" }}>{fmt.money(fresh.data["total"])}</span>}
         {busy && (
-          <span role="status" style={{ marginInlineStart: "auto", display: "inline-flex", alignItems: "center", gap: 8, fontSize: 13, fontWeight: 700, color: "var(--fg-muted)" }}>
-            <span aria-hidden="true" style={{ flex: "none", width: 14, height: 14, borderRadius: 999, border: "2px solid currentColor", borderInlineEndColor: "transparent", animation: "jn-spin .75s linear infinite" }} />
+          <span role="status" style={{ marginInlineStart: "auto", display: "inline-flex", alignItems: "center", gap: 8, fontSize: "var(--text-sm)", fontWeight: "var(--weight-bold)", color: "var(--fg-muted)" }}>
+            <span aria-hidden="true" style={{ flex: "none", width: 14, height: 14, borderRadius: "var(--radius-pill)", border: "2px solid currentColor", borderInlineEndColor: "transparent", animation: "jn-spin .75s linear infinite" }} />
             {t("totals.checking")}
           </span>
         )}
         {failed && (
-          <button className="jn-nav" onClick={() => void runQuote()} style={{ marginInlineStart: "auto", display: "inline-flex", alignItems: "center", gap: 6, border: "none", background: "transparent", padding: 0, color: "var(--accent-ink)", fontSize: 13, fontWeight: 800, cursor: "pointer" }}>
+          <button className="jn-nav" onClick={() => void runQuote()} style={{ marginInlineStart: "auto", display: "inline-flex", alignItems: "center", gap: 6, border: "none", background: "transparent", padding: 0, color: "var(--accent-ink)", fontSize: "var(--text-sm)", fontWeight: "var(--weight-heavy)", cursor: "pointer" }}>
             <Icon name="rotate-cw" size={13} />
             {t("totals.retry")}
           </button>
@@ -388,13 +388,13 @@ export function Totals({ gap, removable = false }: { gap: number; removable?: bo
       {fresh !== null && payment !== null && (
         <>
           <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
-            <span style={{ fontSize: 13.5, fontWeight: 600, color: "var(--pos)" }}>{t("offers.card.link")}</span>
+            <span style={{ fontSize: "calc(var(--text-sm) + 0.5px)", fontWeight: "var(--weight-semibold)", color: "var(--pos)" }}>{t("offers.card.link")}</span>
             {removable && removeLink("card", "")}
-            <span className="jk-mono" style={{ marginInlineStart: "auto", fontSize: 13.5, fontWeight: 600, color: "var(--pos)", whiteSpace: "nowrap" }}>−{fmt.money(payment.amount)}</span>
+            <span className="jk-mono" style={{ marginInlineStart: "auto", fontSize: "calc(var(--text-sm) + 0.5px)", fontWeight: "var(--weight-semibold)", color: "var(--pos)", whiteSpace: "nowrap" }}>−{fmt.money(payment.amount)}</span>
           </div>
           <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
-            <span style={{ fontSize: 15, fontWeight: 800, color: "var(--fg)" }}>{payNow ? t("pay.leftToPay") : t("offers.toPay")}</span>
-            <span className="jk-mono" style={{ marginInlineStart: "auto", fontSize: 15, fontWeight: 600 }}>{fmt.money(payment.due)}</span>
+            <span style={{ fontSize: "var(--text-base)", fontWeight: "var(--weight-heavy)", color: "var(--fg)" }}>{payNow ? t("pay.leftToPay") : t("offers.toPay")}</span>
+            <span className="jk-mono" style={{ marginInlineStart: "auto", fontSize: "var(--text-base)", fontWeight: "var(--weight-semibold)" }}>{fmt.money(payment.due)}</span>
           </div>
         </>
       )}
@@ -417,19 +417,19 @@ export function useCheckoutBlock(): string | null {
 export function EmptyCart({ large }: { large: boolean }) {
   const { t } = useI18n();
   return (
-    <div style={large ? { display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: 12, padding: "clamp(46px,8vw,86px) 28px", border: "1px dashed var(--border-strong)", borderRadius: 20, background: "var(--surface)" } : { flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", gap: 12, padding: 30 }}>
-      <span style={{ width: large ? 66 : 62, height: large ? 66 : 62, borderRadius: large ? 19 : 18, background: "var(--surface-2)", border: "1px solid var(--border)", color: "var(--fg-subtle)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+    <div style={large ? { display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: 12, padding: "clamp(46px,8vw,86px) 28px", border: "1px dashed var(--border-strong)", borderRadius: "var(--radius-card)", background: "var(--surface)" } : { flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", gap: 12, padding: 30 }}>
+      <span style={{ width: large ? 66 : 62, height: large ? 66 : 62, borderRadius: large ? "calc(var(--radius-card) - 1px)" : "calc(var(--radius-card) - 2px)", background: "var(--surface-2)", border: "1px solid var(--border)", color: "var(--fg-subtle)", display: "flex", alignItems: "center", justifyContent: "center" }}>
         <Icon name="shopping-bag" size={large ? 26 : 24} />
       </span>
-      <span style={{ fontSize: large ? 19 : 17, fontWeight: 800, letterSpacing: "-.025em" }}>{t("cart.empty")}</span>
-      <p style={{ margin: 0, maxWidth: large ? "34ch" : "26ch", fontSize: large ? 14 : 13.5, lineHeight: 1.6, color: "var(--fg-muted)" }}>{large ? t("cart.emptyPage") : t("cart.emptyDrawer")}</p>
+      <span style={{ fontSize: large ? "calc(var(--text-xl) - 1px)" : "var(--text-lg)", fontWeight: "var(--weight-heavy)", letterSpacing: "-.025em" }}>{t("cart.empty")}</span>
+      <p style={{ margin: 0, maxWidth: large ? "34ch" : "26ch", fontSize: large ? "var(--text-md)" : "calc(var(--text-sm) + 0.5px)", lineHeight: 1.6, color: "var(--fg-muted)" }}>{large ? t("cart.emptyPage") : t("cart.emptyDrawer")}</p>
       <button
         className="jn-btn"
         onClick={() => {
           setDrawer(false);
           goDiner("menu");
         }}
-        style={{ marginBlockStart: large ? 6 : 0, display: "inline-flex", alignItems: "center", gap: 8, padding: large ? "13px 22px" : "12px 20px", borderRadius: 12, border: "none", background: "var(--accent)", color: "var(--accent-fg)", fontSize: large ? 14 : 13.5, fontWeight: 800, cursor: "pointer" }}
+        style={{ marginBlockStart: large ? 6 : 0, display: "inline-flex", alignItems: "center", gap: 8, padding: large ? "13px 22px" : "12px 20px", borderRadius: "var(--radius-control)", border: "none", background: "var(--accent)", color: "var(--accent-fg)", fontSize: large ? "var(--text-md)" : "calc(var(--text-sm) + 0.5px)", fontWeight: "var(--weight-heavy)", cursor: "pointer" }}
       >
         <Icon name="utensils" size={large ? 16 : 15} />
         {t("cart.browse")}

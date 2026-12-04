@@ -44,13 +44,13 @@ export function Home() {
 
 function HeroBadge({ label, value, icon, quiet, phone }: { label: string; value: React.ReactNode; icon: "timer" | "moon"; quiet?: boolean; phone: boolean }) {
   return (
-    <div style={{ position: "absolute", zIndex: 2, insetBlockStart: phone ? 22 : 46, insetInlineStart: phone ? 10 : -14, display: "flex", alignItems: "center", gap: 10, padding: "11px 15px", borderRadius: 15, background: "var(--surface)", border: "1px solid var(--border-strong)", boxShadow: "0 18px 40px -20px rgba(10,10,25,.4)" }}>
-      <span style={{ width: 30, height: 30, borderRadius: 9, background: quiet ? "var(--surface-3)" : "var(--accent-soft)", color: quiet ? "var(--fg-muted)" : "var(--accent-ink)", display: "flex", alignItems: "center", justifyContent: "center", flex: "none" }}>
+    <div style={{ position: "absolute", zIndex: 2, insetBlockStart: phone ? 22 : 46, insetInlineStart: phone ? 10 : -14, display: "flex", alignItems: "center", gap: 10, padding: "11px 15px", borderRadius: "calc(var(--radius-control) + 3px)", background: "var(--surface)", border: "1px solid var(--border-strong)", boxShadow: "var(--jn-shadow-float)" }}>
+      <span style={{ width: 30, height: 30, borderRadius: "calc(var(--radius-control) - 3px)", background: quiet ? "var(--surface-3)" : "var(--accent-soft)", color: quiet ? "var(--fg-muted)" : "var(--accent-ink)", display: "flex", alignItems: "center", justifyContent: "center", flex: "none" }}>
         <Icon name={icon} size={15} />
       </span>
       <span style={{ display: "flex", flexDirection: "column", lineHeight: 1.25 }}>
         <span className="jk-kicker">{label}</span>
-        <span className="jk-mono" style={{ fontSize: 14, fontWeight: 700 }}>{value}</span>
+        <span className="jk-mono" style={{ fontSize: "var(--text-md)", fontWeight: "var(--weight-bold)" }}>{value}</span>
       </span>
     </div>
   );
@@ -95,7 +95,7 @@ function OpenHome({ day }: { day: DayFacts }) {
             </div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 18, paddingBlockStart: 6 }}>
               {facts.map((f) => (
-                <span key={f.icon} style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 12.5, fontWeight: 600, color: "var(--fg-subtle)" }}>
+                <span key={f.icon} style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: "calc(var(--text-xs) + 0.5px)", fontWeight: "var(--weight-semibold)", color: "var(--fg-subtle)" }}>
                   <Icon name={f.icon} size={14} style={{ color: "var(--accent-ink)" }} />
                   {f.label}
                 </span>
@@ -103,7 +103,7 @@ function OpenHome({ day }: { day: DayFacts }) {
             </div>
           </div>
           <div style={{ position: "relative", paddingBlock: "clamp(10px,3vw,34px)" }}>
-            <Tile hue={26} icon={null} photo={venue.photos.hero} radius={26} ratio={phone ? "4/3" : "5/4"} iconSize={0} style={{ width: "100%" }} />
+            <Tile hue={26} icon={null} photo={venue.photos.hero} radius="calc(var(--radius-card) + 6px)" ratio={phone ? "4/3" : "5/4"} iconSize={0} style={{ width: "100%" }} />
             {day.online ? (
               <HeroBadge label={t("home.badge.next")} value={next} icon="timer" phone={phone} />
             ) : (
@@ -123,15 +123,15 @@ function OpenHome({ day }: { day: DayFacts }) {
             </span>
             <ol style={{ display: "flex", flexDirection: "column", gap: 9, margin: 0, padding: 0, listStyle: "none" }}>
               {(["home.how.1", "home.how.2", "home.how.3"] as const).map((key, i) => (
-                <li key={key} style={{ display: "flex", alignItems: "flex-start", gap: 10, fontSize: 13.5, lineHeight: 1.5, color: "var(--fg-muted)" }}>
-                  <span className="jk-mono" aria-hidden="true" style={{ flex: "none", width: 20, height: 20, borderRadius: 6, background: "var(--surface-3)", color: "var(--fg)", fontSize: 11, fontWeight: 600, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                <li key={key} style={{ display: "flex", alignItems: "flex-start", gap: 10, fontSize: "calc(var(--text-sm) + 0.5px)", lineHeight: 1.5, color: "var(--fg-muted)" }}>
+                  <span className="jk-mono" aria-hidden="true" style={{ flex: "none", width: 20, height: 20, borderRadius: "calc(var(--radius-control) - 6px)", background: "var(--surface-3)", color: "var(--fg)", fontSize: "var(--text-2xs)", fontWeight: "var(--weight-semibold)", display: "flex", alignItems: "center", justifyContent: "center" }}>
                     {fmt.number(i + 1)}
                   </span>
                   {t(key)}
                 </li>
               ))}
             </ol>
-            <button className="jn-nav jk-link" onClick={() => goDiner("menu")} style={{ alignSelf: "flex-start", fontSize: 13 }}>
+            <button className="jn-nav jk-link" onClick={() => goDiner("menu")} style={{ alignSelf: "flex-start", fontSize: "var(--text-sm)" }}>
               {t("home.how.start")}
               <Icon name="arrow-right" size={14} className="jk-flip" />
             </button>
@@ -141,12 +141,12 @@ function OpenHome({ day }: { day: DayFacts }) {
               <Icon name="map-pin" size={14} style={{ color: "var(--accent-ink)" }} />
               {t("home.findUs")}
             </span>
-            <Tile hue={196} icon={null} photo={venue.photos.street} radius={14} ratio="16/7" iconSize={0} style={{ width: "100%" }} />
+            <Tile hue={196} icon={null} photo={venue.photos.street} radius="calc(var(--radius-control) + 2px)" ratio="16/7" iconSize={0} style={{ width: "100%" }} />
             <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
-              <span style={{ fontSize: 14.5, fontWeight: 800, letterSpacing: "-.02em" }}>
+              <span style={{ fontSize: "calc(var(--text-md) + 0.5px)", fontWeight: "var(--weight-heavy)", letterSpacing: "-.02em" }}>
                 <bdi>{venue.street}</bdi>
               </span>
-              {venue.area !== null && <span className="jk-own" style={{ fontSize: 13, color: "var(--fg-muted)" }}>{venue.area}</span>}
+              {venue.area !== null && <span className="jk-own" style={{ fontSize: "var(--text-sm)", color: "var(--fg-muted)" }}>{venue.area}</span>}
             </div>
           </div>
         </div>
@@ -168,15 +168,15 @@ function TodayCard({ day, venue }: { day: DayFacts; venue: Venue }) {
         <Icon name="clock" size={14} style={{ color: "var(--accent-ink)" }} />
         {t("home.today", { date: fmt.dayLong(day.today) })}
       </span>
-      <span className="jk-mono" style={{ fontSize: 22, fontWeight: 600, letterSpacing: "-.02em" }}>
+      <span className="jk-mono" style={{ fontSize: "calc(var(--text-xl) + 2px)", fontWeight: "var(--weight-semibold)", letterSpacing: "-.02em" }}>
         {hours.open ? t("home.hoursRange", { from: fmt.wall(day.today, hours.opens), to: fmt.wall(day.today, hours.closes) }) : t("home.closed")}
       </span>
-      <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.6, color: "var(--fg-muted)" }}>
+      <p style={{ margin: 0, fontSize: "calc(var(--text-sm) + 0.5px)", lineHeight: 1.6, color: "var(--fg-muted)" }}>
         {t("home.pickupEvery", { minutes: fmt.number(day.slotMinutes), time: fmt.wall(day.today, day.lastPickupToday) })}
         {fmt.otherZone && t("home.zoneSuffix", { zone: fmt.zoneName })}
       </p>
       {!day.online && venue.phone !== null && (
-        <a href={telHref(venue.phone)} style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 13.5, fontWeight: 700, color: "var(--fg)" }}>
+        <a href={telHref(venue.phone)} style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: "calc(var(--text-sm) + 0.5px)", fontWeight: "var(--weight-bold)", color: "var(--fg)" }}>
           <Icon name="phone" size={14} style={{ color: "var(--accent-ink)" }} />
           <span className="jk-mono">
             <Bdi>{venue.phone}</Bdi>
@@ -203,7 +203,7 @@ function Featured({ load }: { load: "busy" | "ok" | "err" }) {
         <div style={{ display: "flex", alignItems: "flex-end", gap: 14, flexWrap: "wrap", marginBlockEnd: 18 }}>
           <div>
             <h2 className="jk-h2">{t("home.featured")}</h2>
-            <p style={{ margin: "7px 0 0", fontSize: 14, color: "var(--fg-muted)" }}>{t("home.featured.sub")}</p>
+            <p style={{ margin: "7px 0 0", fontSize: "var(--text-md)", color: "var(--fg-muted)" }}>{t("home.featured.sub")}</p>
             <VatNote style={{ marginBlockStart: 4 }} />
           </div>
           <button className="jn-nav jk-link" onClick={() => goDiner("menu")} style={{ marginInlineStart: "auto" }}>
@@ -221,11 +221,11 @@ function Featured({ load }: { load: "busy" | "ok" | "err" }) {
         {load === "busy" && (
           <div role="status" aria-busy="true" aria-label={t("home.loading")} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(260px,1fr))", gap: 16 }}>
             {[1, 2, 3].map((n) => (
-              <div key={n} style={{ border: "1px solid var(--border)", borderRadius: 18, background: "var(--surface)", overflow: "hidden" }}>
+              <div key={n} style={{ border: "1px solid var(--border)", borderRadius: "calc(var(--radius-card) - 2px)", background: "var(--surface)", overflow: "hidden" }}>
                 <div className="jn-skel" style={{ aspectRatio: "16/10" }} />
                 <div style={{ display: "flex", flexDirection: "column", gap: 9, padding: "18px 20px 22px" }}>
-                  <div className="jn-skel" style={{ height: 15, width: "62%", borderRadius: 6 }} />
-                  <div className="jn-skel" style={{ height: 11, width: "88%", borderRadius: 6 }} />
+                  <div className="jn-skel" style={{ height: 15, width: "62%", borderRadius: "calc(var(--radius-control) - 6px)" }} />
+                  <div className="jn-skel" style={{ height: 11, width: "88%", borderRadius: "calc(var(--radius-control) - 6px)" }} />
                 </div>
               </div>
             ))}
@@ -240,9 +240,9 @@ function Featured({ load }: { load: "busy" | "ok" | "err" }) {
 export function LoadFailed() {
   const { t } = useI18n();
   return (
-    <div role="alert" style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", padding: "20px 22px", borderRadius: 18, border: "1px dashed var(--border-strong)", background: "var(--surface)" }}>
+    <div role="alert" style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", padding: "20px 22px", borderRadius: "calc(var(--radius-card) - 2px)", border: "1px dashed var(--border-strong)", background: "var(--surface)" }}>
       <Icon name="wifi-off" size={18} style={{ color: "var(--fg-subtle)" }} />
-      <span style={{ fontSize: 14, fontWeight: 700 }}>{t("home.loadError")}</span>
+      <span style={{ fontSize: "var(--text-md)", fontWeight: "var(--weight-bold)" }}>{t("home.loadError")}</span>
       <button className="jn-gi jk-btn-sm" onClick={() => void loadDiner()} style={{ marginInlineStart: "auto" }}>
         <Icon name="rotate-cw" size={14} />
         {t("shell.retry")}
@@ -259,19 +259,19 @@ function FeaturedCard({ dish, portions, price, today }: { dish: Dish; portions: 
       onClick={() => openSheet(dish.id)}
       disabled={portions.soldOut}
       aria-label={portions.soldOut ? t("dish.ariaSoldOut", { name: dish.name }) : t("dish.aria", { name: dish.name, price })}
-      style={{ display: "flex", flexDirection: "column", gap: 0, padding: 0, borderRadius: 18, background: "var(--surface)", border: "1px solid var(--border)", overflow: "hidden", textAlign: "start", cursor: portions.soldOut ? "not-allowed" : "pointer", color: "var(--fg)", opacity: portions.soldOut ? 0.72 : 1 }}
+      style={{ display: "flex", flexDirection: "column", gap: 0, padding: 0, borderRadius: "calc(var(--radius-card) - 2px)", background: "var(--surface)", border: "1px solid var(--border)", overflow: "hidden", textAlign: "start", cursor: portions.soldOut ? "not-allowed" : "pointer", color: "var(--fg)", opacity: portions.soldOut ? 0.72 : 1 }}
     >
       <div style={{ position: "relative", width: "100%" }}>
-        <Tile hue={dish.hue} icon={dish.icon} photo={dish.image} radius={0} ratio="16/10" iconSize={76} style={{ width: "100%", borderInline: "none", borderBlockStart: "none", borderStartStartRadius: 17, borderStartEndRadius: 17 }} />
+        <Tile hue={dish.hue} icon={dish.icon} photo={dish.image} radius={0} ratio="16/10" iconSize={76} style={{ width: "100%", borderInline: "none", borderBlockStart: "none", borderStartStartRadius: "calc(var(--radius-card) - 3px)", borderStartEndRadius: "calc(var(--radius-card) - 3px)" }} />
         {portions.soldOut && <SoldOutVeil day={today} today={today} />}
         {!portions.soldOut && needsBuilding(dish) && <BuildFlag />}
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 7, padding: "18px 20px 20px", flex: 1 }}>
         <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
-          <span style={{ fontSize: 16.5, fontWeight: 800, letterSpacing: "-.025em" }}>{dish.name}</span>
-          <span className="jk-mono" style={{ marginInlineStart: "auto", fontSize: 14.5, fontWeight: 600, whiteSpace: "nowrap" }}>{price}</span>
+          <span style={{ fontSize: "calc(var(--text-lg) - 0.5px)", fontWeight: "var(--weight-heavy)", letterSpacing: "-.025em" }}>{dish.name}</span>
+          <span className="jk-mono" style={{ marginInlineStart: "auto", fontSize: "calc(var(--text-md) + 0.5px)", fontWeight: "var(--weight-semibold)", whiteSpace: "nowrap" }}>{price}</span>
         </div>
-        <p className="jk-own" style={{ margin: 0, fontSize: 13.5, lineHeight: 1.55, color: "var(--fg-muted)", textWrap: "pretty" }}>{dish.description}</p>
+        <p className="jk-own" style={{ margin: 0, fontSize: "calc(var(--text-sm) + 0.5px)", lineHeight: 1.55, color: "var(--fg-muted)", textWrap: "pretty" }}>{dish.description}</p>
         <DishTags dish={dish} left={portions.soldOut ? null : portions.left} day={today} today={today} />
       </div>
     </button>
@@ -281,7 +281,7 @@ function FeaturedCard({ dish, portions, price, today }: { dish: Dish; portions: 
 export function BuildFlag() {
   const { t } = useI18n();
   return (
-    <span style={{ position: "absolute", zIndex: 2, insetBlockStart: 11, insetInlineStart: 11, display: "inline-flex", alignItems: "center", gap: 5, padding: "5px 10px", borderRadius: 999, background: "var(--accent)", color: "var(--accent-fg)", fontSize: 10.5, fontWeight: 800, letterSpacing: ".05em", textTransform: "uppercase" }}>
+    <span style={{ position: "absolute", zIndex: 2, insetBlockStart: 11, insetInlineStart: 11, display: "inline-flex", alignItems: "center", gap: 5, padding: "5px 10px", borderRadius: "var(--radius-pill)", background: "var(--accent)", color: "var(--accent-fg)", fontSize: "calc(var(--text-2xs) - 0.5px)", fontWeight: "var(--weight-heavy)", letterSpacing: ".05em", textTransform: "uppercase" }}>
       <Icon name="sliders-horizontal" size={11} />
       {t("dish.buildIt")}
     </span>
@@ -300,19 +300,19 @@ function Sections() {
   return (
     <section className="jk-shell">
       <div style={{ paddingBlock: "clamp(10px,2vw,24px)" }}>
-        <h2 style={{ margin: "0 0 16px", fontSize: "clamp(18px,2.2vw,22px)", fontWeight: 800, letterSpacing: "-.028em" }}>{t("home.sections")}</h2>
+        <h2 style={{ margin: "0 0 16px", fontSize: "clamp(calc(var(--text-lg) + 1px), 2.2vw, calc(var(--text-xl) + 2px))", fontWeight: "var(--weight-heavy)", letterSpacing: "-.028em" }}>{t("home.sections")}</h2>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(160px,1fr))", gap: 12 }}>
           {cards.map(({ category, count }) => (
             <button
               key={category.id}
               className="jn-card"
               onClick={() => goDiner("menu", { category: category.id })}
-              style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 16px", borderRadius: 15, background: "var(--surface)", border: "1px solid var(--border)", cursor: "pointer", color: "var(--fg)", textAlign: "start" }}
+              style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 16px", borderRadius: "calc(var(--radius-control) + 3px)", background: "var(--surface)", border: "1px solid var(--border)", cursor: "pointer", color: "var(--fg)", textAlign: "start" }}
             >
-              <Tile hue={category.hue} icon={category.icon} photo={null} radius={12} iconSize={22} style={{ width: 44, height: 44 }} />
+              <Tile hue={category.hue} icon={category.icon} photo={null} radius="var(--radius-control)" iconSize={22} style={{ width: 44, height: 44 }} />
               <span style={{ display: "flex", flexDirection: "column", lineHeight: 1.3 }}>
-                <span style={{ fontSize: 14.5, fontWeight: 800, letterSpacing: "-.02em" }}>{category.name}</span>
-                <span className="jk-mono" style={{ fontSize: 11, color: "var(--fg-subtle)" }}>{t("home.sectionCount", { count: fmt.number(count) }, count)}</span>
+                <span style={{ fontSize: "calc(var(--text-md) + 0.5px)", fontWeight: "var(--weight-heavy)", letterSpacing: "-.02em" }}>{category.name}</span>
+                <span className="jk-mono" style={{ fontSize: "var(--text-2xs)", color: "var(--fg-subtle)" }}>{t("home.sectionCount", { count: fmt.number(count) }, count)}</span>
               </span>
               <Icon name="chevron-right" size={16} className="jk-flip" style={{ marginInlineStart: "auto", color: "var(--fg-subtle)" }} />
             </button>
@@ -375,8 +375,8 @@ function ClosedHero({ day }: { day: DayFacts }) {
               <Icon name="door-closed" size={13} />
               {badge}
             </span>
-            <h1 className="jk-h1" style={{ fontSize: "clamp(30px,4.6vw,52px)", lineHeight: 1.04, textWrap: "pretty" }}>{title}</h1>
-            <p className="jk-lead" style={{ maxWidth: "44ch", fontSize: "clamp(15px,1.6vw,17.5px)" }}>{body}</p>
+            <h1 className="jk-h1" style={{ fontSize: "clamp(calc(var(--text-2xl) + 6px), 4.6vw, calc(var(--text-4xl) - 4px))", lineHeight: 1.04, textWrap: "pretty" }}>{title}</h1>
+            <p className="jk-lead" style={{ maxWidth: "44ch", fontSize: "clamp(var(--text-base), 1.6vw, calc(var(--text-lg) + 0.5px))" }}>{body}</p>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 11 }}>
               {preorder && (
                 <button
@@ -396,20 +396,20 @@ function ClosedHero({ day }: { day: DayFacts }) {
               </button>
             </div>
             {next !== null && nextHours !== null && (
-              <div style={{ display: "flex", flexDirection: "column", gap: 10, padding: "18px 20px", borderRadius: 16, background: "var(--surface)", border: "1px solid var(--border)" }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: 10, padding: "18px 20px", borderRadius: "calc(var(--radius-control) + 4px)", background: "var(--surface)", border: "1px solid var(--border)" }}>
                 <span className="jk-cardlabel">
                   <Icon name="sunrise" size={14} style={{ color: "var(--accent-ink)" }} />
                   {tomorrow ? t("home.closed.tomorrow") : fmt.weekday(next)}
                 </span>
-                <span className="jk-mono" style={{ fontSize: 22, fontWeight: 600, letterSpacing: "-.02em" }}>
+                <span className="jk-mono" style={{ fontSize: "calc(var(--text-xl) + 2px)", fontWeight: "var(--weight-semibold)", letterSpacing: "-.02em" }}>
                   {t("home.hoursRange", { from: opens, to: fmt.wall(next, nextHours.closes) })}
                 </span>
-                <span style={{ fontSize: 13.5, color: "var(--fg-muted)" }}>{t("home.closed.firstPickup", { date: fmt.dayLong(next), time: fmt.wall(next, day.nextFirst ?? nextHours.opens) })}</span>
+                <span style={{ fontSize: "calc(var(--text-sm) + 0.5px)", color: "var(--fg-muted)" }}>{t("home.closed.firstPickup", { date: fmt.dayLong(next), time: fmt.wall(next, day.nextFirst ?? nextHours.opens) })}</span>
               </div>
             )}
           </div>
           <div style={{ position: "relative" }}>
-            <Tile hue={26} icon={null} photo={venue.photos.closed} radius={26} ratio={phone ? "4/3" : "5/4"} iconSize={0} style={{ width: "100%" }} />
+            <Tile hue={26} icon={null} photo={venue.photos.closed} radius="calc(var(--radius-card) + 6px)" ratio={phone ? "4/3" : "5/4"} iconSize={0} style={{ width: "100%" }} />
             {opens !== "" && <HeroBadge label={t("home.badge.opens")} value={opens} icon="moon" quiet phone={phone} />}
           </div>
         </div>
@@ -433,19 +433,19 @@ function Hours({ day }: { day: DayFacts }) {
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(280px,1fr))", gap: "clamp(18px,3vw,40px)", alignItems: "start" }}>
           <div>
             <h2 className="jk-h2">{t("hours.title")}</h2>
-            <p style={{ margin: "9px 0 0", maxWidth: "40ch", fontSize: 14.5, lineHeight: 1.6, color: "var(--fg-muted)", textWrap: "pretty" }}>
+            <p style={{ margin: "9px 0 0", maxWidth: "40ch", fontSize: "calc(var(--text-md) + 0.5px)", lineHeight: 1.6, color: "var(--fg-muted)", textWrap: "pretty" }}>
               {intro !== "" && <span>{intro} </span>}
               <span>{t("hours.rule", { minutes: fmt.number(day.slotMinutes) })}</span>
             </p>
             {venue.phone !== null && (
-              <a href={telHref(venue.phone)} className="jn-gi jk-mono" style={{ display: "inline-flex", alignItems: "center", gap: 8, marginBlockStart: 16, padding: "9px 13px", borderRadius: 11, border: "1px solid transparent", background: "var(--surface-3)", fontSize: 12, fontWeight: 500, color: "var(--fg-muted)" }}>
+              <a href={telHref(venue.phone)} className="jn-gi jk-mono" style={{ display: "inline-flex", alignItems: "center", gap: 8, marginBlockStart: 16, padding: "9px 13px", borderRadius: "calc(var(--radius-control) - 1px)", border: "1px solid transparent", background: "var(--surface-3)", fontSize: "var(--text-xs)", fontWeight: "var(--weight-medium)", color: "var(--fg-muted)" }}>
                 <Icon name="phone" size={13} />
                 <Bdi>{venue.phone}</Bdi>
               </a>
             )}
-            {fmt.otherZone && <span style={{ display: "block", marginBlockStart: 7, fontSize: 12, lineHeight: 1.45, color: "var(--fg-subtle)" }}>{t("hours.zone", { zone: fmt.zoneName })}</span>}
+            {fmt.otherZone && <span style={{ display: "block", marginBlockStart: 7, fontSize: "var(--text-xs)", lineHeight: 1.45, color: "var(--fg-subtle)" }}>{t("hours.zone", { zone: fmt.zoneName })}</span>}
           </div>
-          <div style={{ border: "1px solid var(--border)", borderRadius: 18, background: "var(--surface)", overflow: "hidden" }}>
+          <div style={{ border: "1px solid var(--border)", borderRadius: "calc(var(--radius-card) - 2px)", background: "var(--surface)", overflow: "hidden" }}>
             {rows.map((r, k) => {
               const isToday = todayIndex >= r.from && todayIndex <= r.to;
               const closure = isToday ? day.hours.closure : null;
@@ -460,9 +460,9 @@ function Hours({ day }: { day: DayFacts }) {
                     : t("home.closed");
               return (
                 <div key={r.from} style={{ display: "flex", alignItems: "center", gap: 10, padding: "13px 18px", borderBlockEnd: k === rows.length - 1 ? "none" : "1px solid var(--border)", background: isToday ? "var(--surface-2)" : "transparent" }}>
-                  <span style={{ fontSize: 13.5, fontWeight: isToday ? 800 : 600 }}>{label}</span>
-                  {isToday && <span style={{ padding: "3px 8px", borderRadius: 999, background: "var(--pos-soft)", color: "var(--pos)", fontSize: 10.5, fontWeight: 800, letterSpacing: ".05em", textTransform: "uppercase" }}>{t("hours.today")}</span>}
-                  <span className={closure === null ? "jk-mono" : undefined} style={{ marginInlineStart: "auto", fontSize: 13, color: "var(--fg-muted)", whiteSpace: closure === null ? "nowrap" : undefined }}>{value}</span>
+                  <span style={{ fontSize: "calc(var(--text-sm) + 0.5px)", fontWeight: isToday ? "var(--weight-heavy)" : "var(--weight-semibold)" }}>{label}</span>
+                  {isToday && <span style={{ padding: "3px 8px", borderRadius: "var(--radius-pill)", background: "var(--pos-soft)", color: "var(--pos)", fontSize: "calc(var(--text-2xs) - 0.5px)", fontWeight: "var(--weight-heavy)", letterSpacing: ".05em", textTransform: "uppercase" }}>{t("hours.today")}</span>}
+                  <span className={closure === null ? "jk-mono" : undefined} style={{ marginInlineStart: "auto", fontSize: "var(--text-sm)", color: "var(--fg-muted)", whiteSpace: closure === null ? "nowrap" : undefined }}>{value}</span>
                 </div>
               );
             })}
@@ -502,22 +502,22 @@ function FindUs({ day }: { day: DayFacts }) {
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(280px,1fr))", gap: "clamp(18px,3vw,40px)", alignItems: "center" }}>
           <div>
             <h2 className="jk-h2">{t("findUs.title")}</h2>
-            {venue.directions !== null && <p className="jk-own" style={{ margin: "9px 0 0", maxWidth: "38ch", fontSize: 14.5, lineHeight: 1.6, color: "var(--fg-muted)", textWrap: "pretty" }}>{venue.directions}</p>}
+            {venue.directions !== null && <p className="jk-own" style={{ margin: "9px 0 0", maxWidth: "38ch", fontSize: "calc(var(--text-md) + 0.5px)", lineHeight: 1.6, color: "var(--fg-muted)", textWrap: "pretty" }}>{venue.directions}</p>}
             <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBlockStart: 18 }}>
               {venue.address !== "" && (
-                <span style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 14, color: "var(--fg-muted)" }}>
+                <span style={{ display: "flex", alignItems: "center", gap: 10, fontSize: "var(--text-md)", color: "var(--fg-muted)" }}>
                   <Icon name="map-pin" size={15} style={{ color: "var(--accent-ink)" }} />
                   <bdi>{venue.address}</bdi>
                 </span>
               )}
               {openLine !== null && (
-                <span style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 14, color: "var(--fg-muted)" }}>
+                <span style={{ display: "flex", alignItems: "center", gap: 10, fontSize: "var(--text-md)", color: "var(--fg-muted)" }}>
                   <Icon name="clock" size={15} style={{ color: "var(--accent-ink)" }} />
                   {openLine}
                 </span>
               )}
               {venue.phone !== null && (
-                <a href={telHref(venue.phone)} style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 14, color: "var(--fg-muted)" }}>
+                <a href={telHref(venue.phone)} style={{ display: "flex", alignItems: "center", gap: 10, fontSize: "var(--text-md)", color: "var(--fg-muted)" }}>
                   <Icon name="phone" size={15} style={{ color: "var(--accent-ink)" }} />
                   <span className="jk-mono">
                     <Bdi>{venue.phone}</Bdi>
@@ -526,7 +526,7 @@ function FindUs({ day }: { day: DayFacts }) {
               )}
             </div>
           </div>
-          <Tile hue={150} icon={null} photo={venue.photos.store} radius={22} ratio={phone ? "4/3" : "16/11"} iconSize={0} style={{ width: "100%" }} />
+          <Tile hue={150} icon={null} photo={venue.photos.store} radius="calc(var(--radius-card) + 2px)" ratio={phone ? "4/3" : "16/11"} iconSize={0} style={{ width: "100%" }} />
         </div>
       </div>
     </section>

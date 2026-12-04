@@ -87,14 +87,14 @@ function SheetBody() {
 
       <div className="jn-scroll" style={{ flex: 1, minHeight: 0, overflowY: "auto", overflowX: "hidden", padding: "20px clamp(18px,3vw,26px)" }}>
         <div style={{ display: "flex", alignItems: "baseline", gap: 12 }}>
-          <h2 id={nameId} style={{ margin: 0, fontSize: "clamp(20px,2.6vw,26px)", fontWeight: 800, letterSpacing: "-.032em" }}>{dish.name}</h2>
-          <span className="jk-mono" style={{ marginInlineStart: "auto", fontSize: 16, fontWeight: 600, whiteSpace: "nowrap" }}>{price}</span>
+          <h2 id={nameId} style={{ margin: 0, fontSize: "clamp(var(--text-xl), 2.6vw, calc(var(--text-2xl) + 2px))", fontWeight: "var(--weight-heavy)", letterSpacing: "-.032em" }}>{dish.name}</h2>
+          <span className="jk-mono" style={{ marginInlineStart: "auto", fontSize: "calc(var(--text-base) + 1px)", fontWeight: "var(--weight-semibold)", whiteSpace: "nowrap" }}>{price}</span>
         </div>
         {/* EU mode: the sheet's prices, once, "incl. VAT". */}
         <VatNote style={{ marginBlockStart: 4, textAlign: "end" }} />
-        {dish.description !== "" && <p className="jk-own" style={{ margin: "9px 0 0", fontSize: 14, lineHeight: 1.6, color: "var(--fg-muted)", textWrap: "pretty" }}>{dish.description}</p>}
+        {dish.description !== "" && <p className="jk-own" style={{ margin: "9px 0 0", fontSize: "var(--text-md)", lineHeight: 1.6, color: "var(--fg-muted)", textWrap: "pretty" }}>{dish.description}</p>}
         {allergens.length > 0 && (
-          <span style={{ display: "flex", alignItems: "center", gap: 7, marginBlockStart: 10, fontSize: 12.5, fontWeight: 600, color: "var(--fg-muted)" }}>
+          <span style={{ display: "flex", alignItems: "center", gap: 7, marginBlockStart: 10, fontSize: "calc(var(--text-xs) + 0.5px)", fontWeight: "var(--weight-semibold)", color: "var(--fg-muted)" }}>
             <Icon name="info" size={13} />
             {t("sheet.contains", { list: allergens.join(", ") })}
             {optionsAddAllergens(dish) && ` ${t("sheet.optionsAdd")}`}
@@ -116,10 +116,10 @@ function SheetBody() {
           ))}
           <div>
             <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
-              <label htmlFor={noteId} style={{ fontSize: 15, fontWeight: 800, letterSpacing: "-.022em" }}>
+              <label htmlFor={noteId} style={{ fontSize: "var(--text-base)", fontWeight: "var(--weight-heavy)", letterSpacing: "-.022em" }}>
                 {t("sheet.note")}
               </label>
-              <span className="jk-mono" style={{ marginInlineStart: "auto", fontSize: 11.5, fontWeight: 500, color: sheet.note.length >= NOTE_MAX ? "var(--accent-ink)" : "var(--fg-subtle)" }}>
+              <span className="jk-mono" style={{ marginInlineStart: "auto", fontSize: "calc(var(--text-2xs) + 0.5px)", fontWeight: "var(--weight-medium)", color: sheet.note.length >= NOTE_MAX ? "var(--accent-ink)" : "var(--fg-subtle)" }}>
                 {t("sheet.count", { n: fmt.number(sheet.note.length), max: fmt.number(NOTE_MAX) })}
               </span>
             </div>
@@ -132,9 +132,9 @@ function SheetBody() {
               maxLength={NOTE_MAX}
               rows={2}
               placeholder={t("sheet.notePlaceholder")}
-              style={{ width: "100%", marginBlockStart: 12, padding: "12px 14px", borderRadius: 12, border: "1px solid var(--border-strong)", background: "var(--surface-2)", color: "var(--fg)", fontSize: 14, lineHeight: 1.5, resize: "none" }}
+              style={{ width: "100%", marginBlockStart: 12, padding: "12px 14px", borderRadius: "var(--radius-control)", border: "1px solid var(--border-strong)", background: "var(--surface-2)", color: "var(--fg)", fontSize: "var(--text-md)", lineHeight: 1.5, resize: "none" }}
             />
-            <span id={noteHintId} style={{ display: "flex", alignItems: "center", gap: 6, marginBlockStart: 8, fontSize: 12.5, color: "var(--fg-subtle)" }}>
+            <span id={noteHintId} style={{ display: "flex", alignItems: "center", gap: 6, marginBlockStart: 8, fontSize: "calc(var(--text-xs) + 0.5px)", color: "var(--fg-subtle)" }}>
               <Icon name="shield-alert" size={13} />
               {t("sheet.noteHint")}
             </span>
@@ -144,7 +144,7 @@ function SheetBody() {
 
       <div style={{ flex: "none", padding: "16px clamp(18px,3vw,26px) 20px", borderBlockStart: "1px solid var(--border)", background: "var(--surface-2)" }}>
         {reason !== null && (
-          <span id={reasonId} style={{ display: "flex", alignItems: "center", gap: 7, marginBlockEnd: 12, fontSize: 13, fontWeight: 700, color: "var(--warn)" }}>
+          <span id={reasonId} style={{ display: "flex", alignItems: "center", gap: 7, marginBlockEnd: 12, fontSize: "var(--text-sm)", fontWeight: "var(--weight-bold)", color: "var(--warn)" }}>
             <Icon name="alert-circle" size={14} />
             {reason}
           </span>
@@ -164,10 +164,10 @@ function SheetBody() {
             onClick={add}
             disabled={reason !== null}
             aria-describedby={reason !== null ? reasonId : undefined}
-            style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 10, paddingInline: 22, height: 46, borderRadius: 12, border: "none", background: reason !== null ? "var(--surface-3)" : "var(--accent)", color: reason !== null ? "var(--fg-subtle)" : "var(--accent-fg)", fontSize: 14.5, fontWeight: 800, cursor: reason !== null ? "not-allowed" : "pointer", flex: narrow ? 1 : undefined }}
+            style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 10, paddingInline: 22, height: 46, borderRadius: "var(--radius-control)", border: "none", background: reason !== null ? "var(--surface-3)" : "var(--accent)", color: reason !== null ? "var(--fg-subtle)" : "var(--accent-fg)", fontSize: "calc(var(--text-md) + 0.5px)", fontWeight: "var(--weight-heavy)", cursor: reason !== null ? "not-allowed" : "pointer", flex: narrow ? 1 : undefined }}
           >
             <span>{sheet.editKey === null ? t("sheet.add") : t("sheet.update")}</span>
-            <span className="jk-mono" style={{ fontSize: 14, fontWeight: 600 }}>{fmt.money(total)}</span>
+            <span className="jk-mono" style={{ fontSize: "var(--text-md)", fontWeight: "var(--weight-semibold)" }}>{fmt.money(total)}</span>
           </button>
         </div>
       </div>
@@ -185,11 +185,11 @@ function OptionGroup({ group, chosen }: { group: Group; chosen: readonly number[
   return (
     <div role={group.one ? "radiogroup" : "group"} aria-labelledby={headId}>
       <div style={{ display: "flex", alignItems: "center", gap: 9, flexWrap: "wrap" }}>
-        <span id={headId} style={{ fontSize: 15, fontWeight: 800, letterSpacing: "-.022em" }}>
+        <span id={headId} style={{ fontSize: "var(--text-base)", fontWeight: "var(--weight-heavy)", letterSpacing: "-.022em" }}>
           {group.name}
         </span>
-        {group.min >= 1 && <span style={{ padding: "3px 9px", borderRadius: 999, background: "var(--accent-soft)", color: "var(--accent-ink)", fontSize: 10.5, fontWeight: 800, letterSpacing: ".05em", textTransform: "uppercase" }}>{t("sheet.required")}</span>}
-        <span className="jk-mono" style={{ marginInlineStart: "auto", fontSize: 11.5, fontWeight: 500, color: capped ? "var(--accent-ink)" : "var(--fg-subtle)" }}>{hint}</span>
+        {group.min >= 1 && <span style={{ padding: "3px 9px", borderRadius: "var(--radius-pill)", background: "var(--accent-soft)", color: "var(--accent-ink)", fontSize: "calc(var(--text-2xs) - 0.5px)", fontWeight: "var(--weight-heavy)", letterSpacing: ".05em", textTransform: "uppercase" }}>{t("sheet.required")}</span>}
+        <span className="jk-mono" style={{ marginInlineStart: "auto", fontSize: "calc(var(--text-2xs) + 0.5px)", fontWeight: "var(--weight-medium)", color: capped ? "var(--accent-ink)" : "var(--fg-subtle)" }}>{hint}</span>
       </div>
       <div style={{ display: "grid", gap: 8, marginBlockStart: 12 }}>
         {group.options.map((o) => {
@@ -202,21 +202,21 @@ function OptionGroup({ group, chosen }: { group: Group; chosen: readonly number[
               onClick={() => toggleOption(group.id, o.id)}
               disabled={off}
               {...(group.one ? { role: "radio", "aria-checked": on } : { "aria-pressed": on })}
-              style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", padding: "12px 14px", borderRadius: 13, border: `1px solid ${on ? "var(--accent)" : "var(--border-strong)"}`, background: on ? "var(--accent-soft)" : "var(--surface)", color: "var(--fg)", cursor: off ? "not-allowed" : "pointer", textAlign: "start" }}
+              style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", padding: "12px 14px", borderRadius: "calc(var(--radius-control) + 1px)", border: `1px solid ${on ? "var(--accent)" : "var(--border-strong)"}`, background: on ? "var(--accent-soft)" : "var(--surface)", color: "var(--fg)", cursor: off ? "not-allowed" : "pointer", textAlign: "start" }}
             >
-              <span aria-hidden="true" style={{ flex: "none", width: 22, height: 22, borderRadius: group.one ? 999 : 7, display: "flex", alignItems: "center", justifyContent: "center", background: on ? "var(--accent)" : "var(--surface-2)", border: `1px solid ${on ? "var(--accent)" : "var(--border-strong)"}`, color: "var(--accent-fg)" }}>
+              <span aria-hidden="true" style={{ flex: "none", width: 22, height: 22, borderRadius: group.one ? "var(--radius-pill)" : "calc(var(--radius-control) - 5px)", display: "flex", alignItems: "center", justifyContent: "center", background: on ? "var(--accent)" : "var(--surface-2)", border: `1px solid ${on ? "var(--accent)" : "var(--border-strong)"}`, color: "var(--accent-fg)" }}>
                 <Icon name="check" size={13} style={{ opacity: on ? 1 : 0 }} />
               </span>
-              <span style={{ flex: 1, minWidth: 0, textAlign: "start", fontSize: 14, fontWeight: 600 }}>
+              <span style={{ flex: 1, minWidth: 0, textAlign: "start", fontSize: "var(--text-md)", fontWeight: "var(--weight-semibold)" }}>
                 {o.name}
                 {o.allergens !== null && o.allergens !== "" && (
                   <>
-                    <span aria-hidden="true" style={{ marginInline: 6, fontSize: 12, fontWeight: 500, color: "var(--fg-subtle)" }}>·</span>
-                    <span style={{ fontSize: 12, fontWeight: 500, color: "var(--fg-subtle)" }}>{o.allergens}</span>
+                    <span aria-hidden="true" style={{ marginInline: 6, fontSize: "var(--text-xs)", fontWeight: "var(--weight-medium)", color: "var(--fg-subtle)" }}>·</span>
+                    <span style={{ fontSize: "var(--text-xs)", fontWeight: "var(--weight-medium)", color: "var(--fg-subtle)" }}>{o.allergens}</span>
                   </>
                 )}
               </span>
-              <span className="jk-mono" style={{ fontSize: 12.5, fontWeight: 500, color: "var(--fg-muted)", whiteSpace: "nowrap" }}>{o.delta > 0 ? t("sheet.delta", { price: fmt.money(o.delta) }) : t("sheet.included")}</span>
+              <span className="jk-mono" style={{ fontSize: "calc(var(--text-xs) + 0.5px)", fontWeight: "var(--weight-medium)", color: "var(--fg-muted)", whiteSpace: "nowrap" }}>{o.delta > 0 ? t("sheet.delta", { price: fmt.money(o.delta) }) : t("sheet.included")}</span>
             </button>
           );
         })}
@@ -229,14 +229,14 @@ function OptionGroup({ group, chosen }: { group: Group; chosen: readonly number[
 export function Stepper({ qty, name, size, onLess, onMore, lessOff, moreOff }: { qty: number; name: string; size: "sm" | "md" | "lg"; onLess: () => void; onMore: () => void; lessOff?: boolean; moreOff?: boolean }) {
   const { t } = useI18n();
   const fmt = useFmt();
-  const d = size === "lg" ? { w: 42, h: 44, i: 16, n: 38, f: 15, r: 12 } : size === "md" ? { w: 34, h: 34, i: 14, n: 34, f: 13.5, r: 10 } : { w: 30, h: 30, i: 13, n: 28, f: 13, r: 9 };
+  const d = size === "lg" ? { w: 42, h: 44, i: 16, n: 38, fontSize: "var(--text-base)", borderRadius: "var(--radius-control)" } : size === "md" ? { w: 34, h: 34, i: 14, n: 34, fontSize: "calc(var(--text-sm) + 0.5px)", borderRadius: "calc(var(--radius-control) - 2px)" } : { w: 30, h: 30, i: 13, n: 28, fontSize: "var(--text-sm)", borderRadius: "calc(var(--radius-control) - 3px)" };
   const btn = { width: d.w, height: d.h, border: "none", background: "transparent", color: "var(--fg-muted)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" } as const;
   return (
-    <div style={{ display: "flex", alignItems: "center", border: "1px solid var(--border-strong)", borderRadius: d.r, overflow: "hidden", background: "var(--surface)" }}>
+    <div style={{ display: "flex", alignItems: "center", border: "1px solid var(--border-strong)", borderRadius: d.borderRadius, overflow: "hidden", background: "var(--surface)" }}>
       <button className="jn-gi" onClick={onLess} disabled={lessOff} aria-label={t("stepper.less", { name })} style={{ ...btn, opacity: lessOff ? 0.45 : 1 }}>
         <Icon name="minus" size={d.i} />
       </button>
-      <span className="jk-mono" aria-live="polite" style={{ minWidth: d.n, textAlign: "center", fontSize: d.f, fontWeight: 600 }}>
+      <span className="jk-mono" aria-live="polite" style={{ minWidth: d.n, textAlign: "center", fontSize: d.fontSize, fontWeight: "var(--weight-semibold)" }}>
         {fmt.number(qty)}
       </span>
       <button className="jn-gi" onClick={onMore} disabled={moreOff} aria-label={t("stepper.more", { name })} style={{ ...btn, opacity: moreOff ? 0.45 : 1 }}>

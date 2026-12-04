@@ -29,7 +29,7 @@ export const NOTES_DIGITS = 4;
 /** Whether a note holds more digits than the door takes. */
 export const tooManyDigits = (notes: string): boolean => (notes.match(/\p{Nd}/gu) ?? []).length > NOTES_DIGITS;
 
-const fieldStyle = (bad: boolean): React.CSSProperties => ({ width: "100%", padding: "13px 15px", borderRadius: 12, border: `1px solid ${bad ? "var(--danger)" : "var(--border-strong)"}`, background: "var(--surface-2)", color: "var(--fg)", fontSize: 14.5, fontWeight: 600 });
+const fieldStyle = (bad: boolean): React.CSSProperties => ({ width: "100%", padding: "13px 15px", borderRadius: "var(--radius-control)", border: `1px solid ${bad ? "var(--danger)" : "var(--border-strong)"}`, background: "var(--surface-2)", color: "var(--fg)", fontSize: "calc(var(--text-md) + 0.5px)", fontWeight: "var(--weight-semibold)" });
 
 export function LargePage() {
   const sent = useLarge((s) => s.sent);
@@ -64,8 +64,8 @@ function LargeForm() {
   return (
     <div className="jn-view jk-shell">
       <div style={{ maxWidth: 680, paddingBlock: "clamp(24px,4vw,42px) clamp(34px,5vw,62px)" }}>
-        <h1 style={{ margin: 0, fontSize: "clamp(28px,4vw,44px)", fontWeight: 800, letterSpacing: "-.038em" }}>{t("large.title")}</h1>
-        <p style={{ margin: "10px 0 0", maxWidth: "52ch", fontSize: 15, lineHeight: 1.6, color: "var(--fg-muted)", textWrap: "pretty" }}>{t("large.intro")}</p>
+        <h1 style={{ margin: 0, fontSize: "clamp(calc(var(--text-2xl) + 4px), 4vw, calc(var(--text-3xl) + 6px))", fontWeight: "var(--weight-heavy)", letterSpacing: "-.038em" }}>{t("large.title")}</h1>
+        <p style={{ margin: "10px 0 0", maxWidth: "52ch", fontSize: "var(--text-base)", lineHeight: 1.6, color: "var(--fg-muted)", textWrap: "pretty" }}>{t("large.intro")}</p>
         <fieldset disabled={sending} style={{ border: 0, padding: 0, margin: "26px 0 0", minWidth: 0, display: "flex", flexDirection: "column", gap: 16 }}>
           <legend className="jn-sr">{t("large.legend")}</legend>
           <div className="jk-card" style={{ gap: 0 }}>
@@ -74,16 +74,16 @@ function LargeForm() {
               {t("large.heads")}
             </label>
             <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap", marginBlockStart: 16 }}>
-              <div style={{ flex: "none", display: "flex", alignItems: "center", border: "1px solid var(--border-strong)", borderRadius: 12, overflow: "hidden", background: "var(--surface-2)" }}>
+              <div style={{ flex: "none", display: "flex", alignItems: "center", border: "1px solid var(--border-strong)", borderRadius: "var(--radius-control)", overflow: "hidden", background: "var(--surface-2)" }}>
                 <button className="jn-gi" onClick={() => stepHeads(-1)} disabled={f.heads <= HEADS_MIN} aria-label={t("large.heads.less")} style={{ width: 46, height: 50, border: "none", background: "transparent", color: "var(--fg-muted)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
                   <Icon name="minus" size={16} />
                 </button>
-                <input id={ids.heads} dir="ltr" value={f.headsText} onChange={(e) => typeHeads(asciiDigits(e.target.value))} onBlur={settleHeads} inputMode="numeric" aria-describedby={`${ids.heads}-hint`} style={{ width: 64, height: 50, border: "none", background: "transparent", textAlign: "center", color: "var(--fg)", fontFamily: "var(--mono)", fontSize: 20, fontWeight: 600 }} />
+                <input id={ids.heads} dir="ltr" value={f.headsText} onChange={(e) => typeHeads(asciiDigits(e.target.value))} onBlur={settleHeads} inputMode="numeric" aria-describedby={`${ids.heads}-hint`} style={{ width: 64, height: 50, border: "none", background: "transparent", textAlign: "center", color: "var(--fg)", fontFamily: "var(--app-font-mono)", fontSize: "var(--text-xl)", fontWeight: "var(--weight-semibold)" }} />
                 <button className="jn-gi" onClick={() => stepHeads(1)} disabled={f.heads >= HEADS_MAX} aria-label={t("large.heads.more")} style={{ width: 46, height: 50, border: "none", background: "transparent", color: "var(--fg-muted)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
                   <Icon name="plus" size={16} />
                 </button>
               </div>
-              <span id={`${ids.heads}-hint`} style={{ flex: 1, minWidth: 180, fontSize: 13, lineHeight: 1.5, color: "var(--fg-muted)" }}>
+              <span id={`${ids.heads}-hint`} style={{ flex: 1, minWidth: 180, fontSize: "var(--text-sm)", lineHeight: 1.5, color: "var(--fg-muted)" }}>
                 {t("large.heads.hint")}
               </span>
             </div>
@@ -105,12 +105,12 @@ function LargeForm() {
             </div>
             {f.date === "other" && (
               <div style={{ marginBlockStart: 14, maxWidth: 240 }}>
-                <label htmlFor={ids.date} style={{ display: "block", fontSize: 12.5, fontWeight: 700, marginBlockEnd: 7 }}>
+                <label htmlFor={ids.date} style={{ display: "block", fontSize: "calc(var(--text-xs) + 0.5px)", fontWeight: "var(--weight-bold)", marginBlockEnd: 7 }}>
                   {t("large.pickDate")}
                 </label>
-                <input id={ids.date} type="date" className="jn-fld" min={day.tomorrow} value={f.other} onChange={(e) => setLarge({ other: e.target.value })} aria-invalid={otherClosed} aria-describedby={otherClosed ? `${ids.date}-msg` : undefined} style={{ width: "100%", padding: "12px 14px", borderRadius: 12, border: `1px solid ${otherClosed ? "var(--danger)" : "var(--border-strong)"}`, background: "var(--surface-2)", color: "var(--fg)", fontFamily: "var(--mono)", fontSize: 14 }} />
+                <input id={ids.date} type="date" className="jn-fld" min={day.tomorrow} value={f.other} onChange={(e) => setLarge({ other: e.target.value })} aria-invalid={otherClosed} aria-describedby={otherClosed ? `${ids.date}-msg` : undefined} style={{ width: "100%", padding: "12px 14px", borderRadius: "var(--radius-control)", border: `1px solid ${otherClosed ? "var(--danger)" : "var(--border-strong)"}`, background: "var(--surface-2)", color: "var(--fg)", fontFamily: "var(--app-font-mono)", fontSize: "var(--text-md)" }} />
                 {otherClosed && (
-                  <span id={`${ids.date}-msg`} role="alert" className="jk-error" style={{ marginBlockStart: 7, fontSize: 12, fontWeight: 600 }}>
+                  <span id={`${ids.date}-msg`} role="alert" className="jk-error" style={{ marginBlockStart: 7, fontSize: "var(--text-xs)", fontWeight: "var(--weight-semibold)" }}>
                     <Icon name="alert-circle" size={13} />
                     {t("large.closedDay")}
                   </span>
@@ -124,11 +124,11 @@ function LargeForm() {
                 <Icon name="message-square" size={14} style={{ color: "var(--accent-ink)" }} />
                 {t("large.notes")}
               </label>
-              <span className="jk-mono" style={{ marginInlineStart: "auto", fontSize: 11.5, fontWeight: 500, color: "var(--fg-subtle)" }}>
+              <span className="jk-mono" style={{ marginInlineStart: "auto", fontSize: "calc(var(--text-2xs) + 0.5px)", fontWeight: "var(--weight-medium)", color: "var(--fg-subtle)" }}>
                 {t("sheet.count", { n: fmt.number(f.notes.length), max: fmt.number(NOTES_MAX) })}
               </span>
             </div>
-            <textarea id={ids.notes} className="jn-fld" value={f.notes} onChange={(e) => setLarge({ notes: e.target.value.slice(0, NOTES_MAX) })} maxLength={NOTES_MAX} rows={3} placeholder={t("large.notes.placeholder")} style={{ width: "100%", marginBlockStart: 14, padding: "13px 15px", borderRadius: 12, border: "1px solid var(--border-strong)", background: "var(--surface-2)", color: "var(--fg)", fontSize: 14.5, lineHeight: 1.55, resize: "none" }} />
+            <textarea id={ids.notes} className="jn-fld" value={f.notes} onChange={(e) => setLarge({ notes: e.target.value.slice(0, NOTES_MAX) })} maxLength={NOTES_MAX} rows={3} placeholder={t("large.notes.placeholder")} style={{ width: "100%", marginBlockStart: 14, padding: "13px 15px", borderRadius: "var(--radius-control)", border: "1px solid var(--border-strong)", background: "var(--surface-2)", color: "var(--fg)", fontSize: "calc(var(--text-md) + 0.5px)", lineHeight: 1.55, resize: "none" }} />
           </div>
           <div className="jk-card" style={{ gap: 0 }}>
             <span className="jk-cardlabel" style={{ gap: 8 }}>
@@ -151,25 +151,25 @@ function LargeForm() {
           </div>
         </fieldset>
         {failed !== false && (
-          <div role="alert" className="jk-notice" style={{ marginBlockStart: 16, background: "var(--danger-soft)", color: "var(--danger)", fontSize: 13.5, borderRadius: 12 }}>
+          <div role="alert" className="jk-notice" style={{ marginBlockStart: 16, background: "var(--danger-soft)", color: "var(--danger)", fontSize: "calc(var(--text-sm) + 0.5px)", borderRadius: "var(--radius-control)" }}>
             <Icon name="wifi-off" size={15} style={{ marginBlockStart: 2 }} />
             <span>{failed === "limit" ? (venue.phone === null ? t("large.limitNoPhone") : t("large.limit", { phone: `\u2066${venue.phone}\u2069` })) : failed === "notes" ? t("large.notes.digits") : t("large.failed")}</span>
           </div>
         )}
         <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBlockStart: 18 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
-            <button className="jn-btn" onClick={send} disabled={blocked} aria-describedby={reason !== null ? ids.reason : undefined} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 9, height: 50, paddingInline: 26, borderRadius: 13, border: "none", background: reason !== null ? "var(--surface-3)" : "var(--accent)", color: reason !== null ? "var(--fg-subtle)" : "var(--accent-fg)", fontSize: 15, fontWeight: 800, cursor: blocked ? "not-allowed" : "pointer" }}>
-              {sending ? <span aria-hidden="true" style={{ flex: "none", width: 14, height: 14, borderRadius: 999, border: "2px solid currentColor", borderInlineEndColor: "transparent", animation: "jn-spin .75s linear infinite" }} /> : <Icon name="send" size={16} />}
+            <button className="jn-btn" onClick={send} disabled={blocked} aria-describedby={reason !== null ? ids.reason : undefined} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 9, height: 50, paddingInline: 26, borderRadius: "calc(var(--radius-control) + 1px)", border: "none", background: reason !== null ? "var(--surface-3)" : "var(--accent)", color: reason !== null ? "var(--fg-subtle)" : "var(--accent-fg)", fontSize: "var(--text-base)", fontWeight: "var(--weight-heavy)", cursor: blocked ? "not-allowed" : "pointer" }}>
+              {sending ? <span aria-hidden="true" style={{ flex: "none", width: 14, height: 14, borderRadius: "var(--radius-pill)", border: "2px solid currentColor", borderInlineEndColor: "transparent", animation: "jn-spin .75s linear infinite" }} /> : <Icon name="send" size={16} />}
               {sending ? t("large.sending") : t("large.send")}
             </button>
             {reason !== null && (
-              <span id={ids.reason} style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 12.5, fontWeight: 600, color: "var(--fg-subtle)" }}>
+              <span id={ids.reason} style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: "calc(var(--text-xs) + 0.5px)", fontWeight: "var(--weight-semibold)", color: "var(--fg-subtle)" }}>
                 <Icon name="info" size={13} />
                 {reason}
               </span>
             )}
           </div>
-          <span style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 13, color: "var(--fg-muted)" }}>
+          <span style={{ display: "flex", alignItems: "center", gap: 7, fontSize: "var(--text-sm)", color: "var(--fg-muted)" }}>
             <Icon name="phone-call" size={14} style={{ color: "var(--accent-ink)" }} />
             {t("large.promise")}
           </span>
@@ -182,12 +182,12 @@ function LargeForm() {
 function LargeField({ id, label, hint, error, children }: { id: string; label: string; hint: string; error: string | null; children: React.ReactNode }) {
   return (
     <div>
-      <label htmlFor={id} style={{ display: "block", fontSize: 12.5, fontWeight: 700, marginBlockEnd: 7 }}>
+      <label htmlFor={id} style={{ display: "block", fontSize: "calc(var(--text-xs) + 0.5px)", fontWeight: "var(--weight-bold)", marginBlockEnd: 7 }}>
         {label}
       </label>
       {children}
       {error !== null ? (
-        <span id={`${id}-msg`} role="alert" className="jk-error" style={{ marginBlockStart: 7, fontSize: 12, fontWeight: 600 }}>
+        <span id={`${id}-msg`} role="alert" className="jk-error" style={{ marginBlockStart: 7, fontSize: "var(--text-xs)", fontWeight: "var(--weight-semibold)" }}>
           <Icon name="alert-circle" size={13} />
           {error}
         </span>
@@ -211,35 +211,35 @@ function LargeSent() {
     <div className="jn-view jk-shell">
       <div style={{ maxWidth: 680, paddingBlock: "clamp(24px,4vw,42px) clamp(34px,5vw,62px)" }}>
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: 15, paddingBlock: "clamp(26px,5vw,60px)" }}>
-          <span style={{ width: 82, height: 82, borderRadius: 24, background: "var(--pos-soft)", color: "var(--pos)", display: "flex", alignItems: "center", justifyContent: "center", animation: "jn-check .4s cubic-bezier(.2,.9,.3,1)" }}>
+          <span style={{ width: 82, height: 82, borderRadius: "calc(var(--radius-card) + 4px)", background: "var(--pos-soft)", color: "var(--pos)", display: "flex", alignItems: "center", justifyContent: "center", animation: "jn-check .4s cubic-bezier(.2,.9,.3,1)" }}>
             <Icon name="check" size={40} />
           </span>
-          <h1 style={{ margin: 0, fontSize: "clamp(25px,3.8vw,38px)", fontWeight: 800, letterSpacing: "-.038em" }}>{t("large.sent.title")}</h1>
-          <p style={{ margin: 0, maxWidth: "40ch", fontSize: 15, lineHeight: 1.6, color: "var(--fg-muted)", textWrap: "pretty" }}>
+          <h1 style={{ margin: 0, fontSize: "clamp(calc(var(--text-2xl) + 1px), 3.8vw, var(--text-3xl))", fontWeight: "var(--weight-heavy)", letterSpacing: "-.038em" }}>{t("large.sent.title")}</h1>
+          <p style={{ margin: 0, maxWidth: "40ch", fontSize: "var(--text-base)", lineHeight: 1.6, color: "var(--fg-muted)", textWrap: "pretty" }}>
             {t("large.sent.body", { phone: `\u2066${phone}\u2069` })}
           </p>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(160px,1fr))", gap: 12, width: "100%", maxWidth: 460, marginBlockStart: 8 }}>
-            <div style={{ display: "flex", flexDirection: "column", gap: 5, padding: "17px 18px", borderRadius: 16, background: "var(--surface)", border: "1px solid var(--border)", textAlign: "start" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 5, padding: "17px 18px", borderRadius: "calc(var(--radius-control) + 4px)", background: "var(--surface)", border: "1px solid var(--border)", textAlign: "start" }}>
               <span className="jk-kicker">{t("large.sent.ref")}</span>
-              <span className="jk-mono" style={{ fontSize: 19, fontWeight: 600 }}>
+              <span className="jk-mono" style={{ fontSize: "calc(var(--text-xl) - 1px)", fontWeight: "var(--weight-semibold)" }}>
                 <Bdi>{String(sent["ref"] ?? "")}</Bdi>
               </span>
             </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 5, padding: "17px 18px", borderRadius: 16, background: "var(--surface)", border: "1px solid var(--border)", textAlign: "start" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 5, padding: "17px 18px", borderRadius: "calc(var(--radius-control) + 4px)", background: "var(--surface)", border: "1px solid var(--border)", textAlign: "start" }}>
               <span className="jk-kicker">{t("large.sent.enquiry")}</span>
-              <span style={{ fontSize: 14, fontWeight: 700, letterSpacing: "-.015em" }}>{t("large.sent.summary", { heads: fmt.number(heads), day: wanted === "" ? "" : fmt.dayShort(wanted) }, heads)}</span>
+              <span style={{ fontSize: "var(--text-md)", fontWeight: "var(--weight-bold)", letterSpacing: "-.015em" }}>{t("large.sent.summary", { heads: fmt.number(heads), day: wanted === "" ? "" : fmt.dayShort(wanted) }, heads)}</span>
             </div>
           </div>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 13, fontWeight: 600, color: "var(--fg-muted)" }}>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: "var(--text-sm)", fontWeight: "var(--weight-semibold)", color: "var(--fg-muted)" }}>
             <Icon name="mail" size={14} />
             {t("large.sent.emailed")}
           </span>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 11, justifyContent: "center", marginBlockStart: 10 }}>
-            <button className="jn-btn jk-btn-primary" onClick={() => goDiner("menu")} style={{ padding: "14px 23px", fontSize: 14.5 }}>
+            <button className="jn-btn jk-btn-primary" onClick={() => goDiner("menu")} style={{ padding: "14px 23px", fontSize: "calc(var(--text-md) + 0.5px)" }}>
               <Icon name="utensils" size={16} />
               {t("home.cta.menu")}
             </button>
-            <button className="jn-gi jk-btn-ghost" onClick={sendAnother} style={{ padding: "14px 21px", fontSize: 14.5 }}>
+            <button className="jn-gi jk-btn-ghost" onClick={sendAnother} style={{ padding: "14px 21px", fontSize: "calc(var(--text-md) + 0.5px)" }}>
               <Icon name="rotate-ccw" size={16} />
               {t("large.sent.another")}
             </button>

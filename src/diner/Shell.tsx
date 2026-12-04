@@ -11,7 +11,7 @@ import { useI18n, LOCALES, LOCALE_TAGS, type LocaleTag } from "../i18n/index.tsx
 import { telHref } from "../lib/format.ts";
 import { cartCount, setDrawer, useDiner } from "../state/diner.ts";
 import { lastLink, openTrack, useTrack } from "../state/track.ts";
-import { goDiner, setTheme, useUi } from "../state/ui.ts";
+import { goDiner, setTheme, useUi, type DinerView } from "../state/ui.ts";
 import { useFmt, useVenue } from "../app/venue.ts";
 import { useDay, type DayFacts } from "./useDay.ts";
 import { Toaster } from "../components/Toaster.tsx";
@@ -39,10 +39,10 @@ export function OpenPill({ day }: { day: DayFacts }) {
   );
 }
 
-/** The kitchen's mark: an accent tile with its initial. */
-export function Mark({ size = 32, name }: { size?: number; name: string }) {
+/** The kitchen's mark: an accent tile with its initial, its size and corners the kitchen's own (`--jn-mark-*`). */
+export function Mark({ name }: { name: string }) {
   return (
-    <span aria-hidden="true" style={{ flex: "none", width: size, height: size, borderRadius: size * 0.31, background: "var(--accent)", color: "var(--accent-fg)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: size * 0.47, fontWeight: 800, letterSpacing: "-.02em" }}>
+    <span aria-hidden="true" style={{ flex: "none", width: "var(--jn-mark-size)", height: "var(--jn-mark-size)", borderRadius: "var(--jn-mark-radius)", background: "var(--accent)", color: "var(--accent-fg)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "var(--jn-mark-text)", fontWeight: "var(--weight-heavy)", letterSpacing: "-.02em" }}>
       {(name.trim()[0] ?? "·").toUpperCase()}
     </span>
   );
@@ -100,12 +100,12 @@ function Header({ day }: { day: DayFacts }) {
           )}
           <button onClick={() => goDiner("home")} aria-label={t("shell.home", { name: venue.name })} style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0, border: "none", background: "transparent", padding: 0, cursor: "pointer", color: "var(--fg)" }}>
             <Mark name={venue.name} />
-            <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", fontSize: 17.5, fontWeight: 800, letterSpacing: "-.035em", whiteSpace: "nowrap" }}>{venue.name}</span>
+            <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", fontSize: "calc(var(--text-lg) + 0.5px)", fontWeight: "var(--weight-heavy)", letterSpacing: "-.035em", whiteSpace: "nowrap" }}>{venue.name}</span>
           </button>
           {wide && (
             <nav aria-label={t("shell.nav.label")} style={{ display: "flex", alignItems: "center", gap: 4, marginInlineStart: 12 }}>
               {links.map((l) => (
-                <button key={l.id} className="jn-nav" onClick={l.go} aria-current={l.current ? "page" : undefined} style={{ display: "inline-flex", alignItems: "center", border: "none", padding: "8px 12px", borderRadius: 10, cursor: "pointer", fontSize: 13.5, fontWeight: 700, color: l.current ? "var(--accent-ink)" : "var(--fg-muted)", background: l.current ? "var(--accent-soft)" : "transparent" }}>
+                <button key={l.id} className="jn-nav" onClick={l.go} aria-current={l.current ? "page" : undefined} style={{ display: "inline-flex", alignItems: "center", border: "none", padding: "8px 12px", borderRadius: "calc(var(--radius-control) - 2px)", cursor: "pointer", fontSize: "calc(var(--text-sm) + 0.5px)", fontWeight: "var(--weight-bold)", color: l.current ? "var(--accent-ink)" : "var(--fg-muted)", background: l.current ? "var(--accent-soft)" : "transparent" }}>
                   {l.label}
                 </button>
               ))}
@@ -116,11 +116,11 @@ function Header({ day }: { day: DayFacts }) {
             <button className="jn-gi jk-iconbtn" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} aria-label={t("shell.theme")}>
               <Icon name={theme === "dark" ? "sun" : "moon"} size={16} />
             </button>
-            <button className="jn-btn" onClick={() => setDrawer(true)} aria-label={t("shell.cart.aria", {}, count)} style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 8, height: 38, paddingInline: 15, borderRadius: 11, border: "none", background: "var(--accent)", color: "var(--accent-fg)", fontSize: 13.5, fontWeight: 800, cursor: "pointer" }}>
+            <button className="jn-btn" onClick={() => setDrawer(true)} aria-label={t("shell.cart.aria", {}, count)} style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 8, height: 38, paddingInline: 15, borderRadius: "calc(var(--radius-control) - 1px)", border: "none", background: "var(--accent)", color: "var(--accent-fg)", fontSize: "calc(var(--text-sm) + 0.5px)", fontWeight: "var(--weight-heavy)", cursor: "pointer" }}>
               <Icon name="shopping-bag" size={16} />
               {t("shell.cart")}
               {count > 0 && (
-                <span className="jk-mono" style={{ minWidth: 20, height: 20, paddingInline: 5, borderRadius: 999, background: "var(--accent-fg)", color: "var(--accent-ink)", fontSize: 11, fontWeight: 700, display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+                <span className="jk-mono" style={{ minWidth: 20, height: 20, paddingInline: 5, borderRadius: "var(--radius-pill)", background: "var(--accent-fg)", color: "var(--accent-ink)", fontSize: "var(--text-2xs)", fontWeight: "var(--weight-bold)", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
                   {count}
                 </span>
               )}
@@ -142,12 +142,12 @@ function OffBanner({ day }: { day: DayFacts }) {
   return (
     <div role="status" style={{ background: "var(--warn-soft)", borderBlockEnd: "1px solid var(--border)" }}>
       <div className="jk-shell">
-        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", paddingBlock: 12, fontSize: 13.5, fontWeight: 700, lineHeight: 1.5, color: "var(--warn)" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", paddingBlock: 12, fontSize: "calc(var(--text-sm) + 0.5px)", fontWeight: "var(--weight-bold)", lineHeight: 1.5, color: "var(--warn)" }}>
           <Icon name="power-off" size={16} />
           <span>
             {before}
             {venue.phone !== null && after !== undefined && (
-              <a href={telHref(venue.phone)} className="jk-mono" style={{ fontWeight: 700, color: "inherit", textDecoration: "underline", textUnderlineOffset: 2 }}>
+              <a href={telHref(venue.phone)} className="jk-mono" style={{ fontWeight: "var(--weight-bold)", color: "inherit", textDecoration: "underline", textUnderlineOffset: 2 }}>
                 <Bdi>{venue.phone}</Bdi>
               </a>
             )}
@@ -202,7 +202,7 @@ function MobileMenu({ day }: { day: DayFacts }) {
       >
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginBlockEnd: 22 }}>
           <Mark name={venue.name} />
-          <span style={{ fontSize: 16, fontWeight: 800, letterSpacing: "-.035em" }}>{venue.name}</span>
+          <span style={{ fontSize: "calc(var(--text-base) + 1px)", fontWeight: "var(--weight-heavy)", letterSpacing: "-.035em" }}>{venue.name}</span>
           <button className="jn-gi jk-iconbtn is-sm" onClick={close} aria-label={t("shell.nav.close")} style={{ marginInlineStart: "auto" }}>
             <Icon name="x" size={16} />
           </button>
@@ -212,14 +212,14 @@ function MobileMenu({ day }: { day: DayFacts }) {
           {links.map((l) => {
             const on = view === l.id;
             return (
-              <button key={l.id} className="jn-gi" onClick={l.go} aria-current={on ? "page" : undefined} style={{ display: "flex", alignItems: "center", gap: 11, height: 46, paddingInline: 13, borderRadius: 12, border: `1px solid ${on ? "var(--border)" : "transparent"}`, background: on ? "var(--accent-soft)" : "transparent", color: on ? "var(--accent-ink)" : "var(--fg)", fontSize: 14.5, fontWeight: 700, cursor: "pointer", textAlign: "start" }}>
+              <button key={l.id} className="jn-gi" onClick={l.go} aria-current={on ? "page" : undefined} style={{ display: "flex", alignItems: "center", gap: 11, height: 46, paddingInline: 13, borderRadius: "var(--radius-control)", border: `1px solid ${on ? "var(--border)" : "transparent"}`, background: on ? "var(--accent-soft)" : "transparent", color: on ? "var(--accent-ink)" : "var(--fg)", fontSize: "calc(var(--text-md) + 0.5px)", fontWeight: "var(--weight-bold)", cursor: "pointer", textAlign: "start" }}>
                 <Icon name={l.icon} size={16} />
                 {l.label}
               </button>
             );
           })}
         </div>
-        <button className="jn-btn" onClick={() => { close(); setDrawer(true); }} style={{ marginBlockStart: "auto", display: "flex", alignItems: "center", justifyContent: "center", gap: 9, height: 48, borderRadius: 13, border: "none", background: "var(--accent)", color: "var(--accent-fg)", fontSize: 14.5, fontWeight: 800, cursor: "pointer" }}>
+        <button className="jn-btn" onClick={() => { close(); setDrawer(true); }} style={{ marginBlockStart: "auto", display: "flex", alignItems: "center", justifyContent: "center", gap: 9, height: 48, borderRadius: "calc(var(--radius-control) + 1px)", border: "none", background: "var(--accent)", color: "var(--accent-fg)", fontSize: "calc(var(--text-md) + 0.5px)", fontWeight: "var(--weight-heavy)", cursor: "pointer" }}>
           <Icon name="shopping-bag" size={17} />
           {count > 0 ? t("shell.cart.mobile", { count }) : t("shell.cart.mobileEmpty")}
         </button>
@@ -250,17 +250,17 @@ export function LanguagePicker({ up = true }: { up?: boolean }) {
   }, [open]);
   return (
     <div ref={box} style={{ position: "relative" }}>
-      <button className="jn-gi" onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open} aria-label={t("shell.language")} style={{ display: "inline-flex", alignItems: "center", gap: 7, height: 32, paddingInline: 10, borderRadius: 9, border: "1px solid var(--border)", background: "var(--surface)", color: "var(--fg-muted)", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>
+      <button className="jn-gi" onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open} aria-label={t("shell.language")} style={{ display: "inline-flex", alignItems: "center", gap: 7, height: 32, paddingInline: 10, borderRadius: "calc(var(--radius-control) - 3px)", border: "1px solid var(--border)", background: "var(--surface)", color: "var(--fg-muted)", fontSize: "var(--text-xs)", fontWeight: "var(--weight-bold)", cursor: "pointer" }}>
         <Icon name="languages" size={14} />
         <span lang={locale}>{LOCALES[locale].native}</span>
         <Icon name={up ? "chevron-up" : "chevron-down"} size={12} />
       </button>
       {open && (
-        <div role="menu" aria-label={t("shell.language")} style={{ position: "absolute", insetInlineStart: 0, ...(up ? { insetBlockEnd: 40 } : { insetBlockStart: 40 }), zIndex: 20, width: 190, padding: 5, borderRadius: 12, background: "var(--surface)", border: "1px solid var(--border)", boxShadow: "0 14px 34px rgba(20,20,35,.2)", display: "flex", flexDirection: "column", gap: 2 }}>
+        <div role="menu" aria-label={t("shell.language")} style={{ position: "absolute", insetInlineStart: 0, ...(up ? { insetBlockEnd: 40 } : { insetBlockStart: 40 }), zIndex: 20, width: 190, padding: 5, borderRadius: "var(--radius-control)", background: "var(--surface)", border: "1px solid var(--border)", boxShadow: "var(--jn-shadow-menu)", display: "flex", flexDirection: "column", gap: 2 }}>
           {LOCALE_TAGS.map((tag: LocaleTag) => {
             const on = tag === locale;
             return (
-              <button key={tag} className="jn-gi" role="menuitemradio" aria-checked={on} lang={tag} onClick={() => { setLocale(tag); setOpen(false); }} style={{ width: "100%", height: 30, padding: "0 9px", borderRadius: 8, border: "none", display: "flex", alignItems: "center", gap: 7, fontSize: 12.5, fontWeight: on ? 800 : 600, background: on ? "var(--accent-soft)" : "transparent", color: on ? "var(--accent-ink)" : "var(--fg)", cursor: "pointer", textAlign: "start" }}>
+              <button key={tag} className="jn-gi" role="menuitemradio" aria-checked={on} lang={tag} onClick={() => { setLocale(tag); setOpen(false); }} style={{ width: "100%", height: 30, padding: "0 9px", borderRadius: "calc(var(--radius-control) - 4px)", border: "none", display: "flex", alignItems: "center", gap: 7, fontSize: "calc(var(--text-xs) + 0.5px)", fontWeight: on ? "var(--weight-heavy)" : "var(--weight-semibold)", background: on ? "var(--accent-soft)" : "transparent", color: on ? "var(--accent-ink)" : "var(--fg)", cursor: "pointer", textAlign: "start" }}>
                 <span>{LOCALES[tag].native}</span>
                 {on && <Icon name="check" size={13} style={{ marginInlineStart: "auto" }} />}
               </button>
@@ -299,16 +299,16 @@ function Footer({ day }: { day: DayFacts }) {
           <div style={{ flex: 1, minWidth: 240, display: "flex", flexDirection: "column", gap: 12 }}>
             <span style={{ display: "flex", alignItems: "center", gap: 10 }}>
               <Mark name={venue.name} />
-              <span style={{ fontSize: 16, fontWeight: 800, letterSpacing: "-.035em" }}>{venue.name}</span>
+              <span style={{ fontSize: "calc(var(--text-base) + 1px)", fontWeight: "var(--weight-heavy)", letterSpacing: "-.035em" }}>{venue.name}</span>
             </span>
-            {venue.about !== null && <p className="jk-own" style={{ margin: 0, maxWidth: "34ch", fontSize: 13, lineHeight: 1.6, color: "var(--fg-muted)" }}>{venue.about}</p>}
+            {venue.about !== null && <p className="jk-own" style={{ margin: 0, maxWidth: "34ch", fontSize: "var(--text-sm)", lineHeight: 1.6, color: "var(--fg-muted)" }}>{venue.about}</p>}
           </div>
           <div style={{ display: "flex", gap: "clamp(24px,5vw,60px)", flexWrap: "wrap" }}>
             {columns.map((c) => (
               <nav key={c.title} aria-label={c.title} style={{ display: "flex", flexDirection: "column", gap: 10, minWidth: 110 }}>
-                <span style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: ".09em", textTransform: "uppercase", color: "var(--fg-subtle)" }}>{c.title}</span>
+                <span style={{ fontSize: "calc(var(--text-2xs) - 0.5px)", fontWeight: "var(--weight-heavy)", letterSpacing: ".09em", textTransform: "uppercase", color: "var(--fg-subtle)" }}>{c.title}</span>
                 {c.links.map((l) => (
-                  <a key={l.label} className="jn-nav" href={l.href} onClick={(e) => { e.preventDefault(); l.go(); }} style={{ alignSelf: "flex-start", color: "var(--fg-muted)", fontSize: 13, fontWeight: 600 }}>
+                  <a key={l.label} className="jn-nav" href={l.href} onClick={(e) => { e.preventDefault(); l.go(); }} style={{ alignSelf: "flex-start", color: "var(--fg-muted)", fontSize: "var(--text-sm)", fontWeight: "var(--weight-semibold)" }}>
                     {l.label}
                   </a>
                 ))}
@@ -317,9 +317,9 @@ function Footer({ day }: { day: DayFacts }) {
           </div>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", paddingBlock: "16px 76px", borderBlockStart: "1px solid var(--border)" }}>
-          <span style={{ fontSize: 12.5, fontWeight: 600, color: "var(--fg-subtle)" }}>{t("shell.footer.copyright", { year: fmt.year(day.now), name: venue.name })}</span>
+          <span style={{ fontSize: "calc(var(--text-xs) + 0.5px)", fontWeight: "var(--weight-semibold)", color: "var(--fg-subtle)" }}>{t("shell.footer.copyright", { year: fmt.year(day.now), name: venue.name })}</span>
           <LanguagePicker />
-          <span style={{ marginInlineStart: "auto", display: "inline-flex", alignItems: "center", gap: 7, fontSize: 12, color: "var(--fg-subtle)" }}>
+          <span style={{ marginInlineStart: "auto", display: "inline-flex", alignItems: "center", gap: 7, fontSize: "var(--text-xs)", color: "var(--fg-subtle)" }}>
             <Icon name="shopping-bag" size={13} />
             {t("shell.footer.pickupOnly")}
           </span>
@@ -329,14 +329,20 @@ function Footer({ day }: { day: DayFacts }) {
   );
 }
 
+/** The order page's free screens: what a look may restyle. Every other screen is a rules screen (prices, the order, the diner's own). */
+export const FREE_VIEWS: ReadonlySet<DinerView> = new Set<DinerView>(["home", "menu", "notfound"]);
+
 export function DinerShell({ children }: { children: ReactNode }) {
   const day = useDay();
+  const view = useUi((s) => s.dinerView);
   const sheetUp = useDiner((s) => s.drawer || s.sheet !== null);
   return (
     <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", background: "var(--bg)", color: "var(--fg)" }}>
       <Header day={day} />
       <OffBanner day={day} />
-      <main id="main" style={{ flex: 1 }}>{children}</main>
+      <main id="main" className={FREE_VIEWS.has(view) ? undefined : "jk-rules"} style={{ flex: 1 }}>
+        {children}
+      </main>
       <Footer day={day} />
       <MobileMenu day={day} />
       <Toaster raised={sheetUp} />

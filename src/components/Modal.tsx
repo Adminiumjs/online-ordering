@@ -58,11 +58,11 @@ export function Modal({ label, labelledBy, width, z, tall, onClose, first, child
   const panel = useRef<HTMLDivElement>(null);
   useDialogFocus(panel, onClose, first);
   const shape: CSSProperties = narrow
-    ? { width: "100%", maxHeight: "94%", height: tall ? "94%" : "auto", borderStartStartRadius: 22, borderStartEndRadius: 22, animation: "jn-bottom .26s cubic-bezier(.2,.8,.2,1)" }
-    : { width: `min(${String(width)}px,100%)`, maxHeight: "calc(100% - 40px)", height: tall ? "min(780px, calc(100% - 40px))" : "auto", border: "1px solid var(--border-strong)", borderRadius: 22, boxShadow: "0 40px 90px -30px rgba(10,10,25,.5)", animation: "jn-sheet .22s cubic-bezier(.2,.8,.2,1)" };
+    ? { width: "100%", maxHeight: "94%", height: tall ? "94%" : "auto", borderStartStartRadius: "calc(var(--radius-card) + 2px)", borderStartEndRadius: "calc(var(--radius-card) + 2px)", animation: "jn-bottom .26s cubic-bezier(.2,.8,.2,1)" }
+    : { width: `min(${String(width)}px,100%)`, maxHeight: "calc(100% - 40px)", height: tall ? "min(780px, calc(100% - 40px))" : "auto", border: "1px solid var(--border-strong)", borderRadius: "calc(var(--radius-card) + 2px)", boxShadow: "var(--jn-shadow-modal)", animation: "jn-sheet .22s cubic-bezier(.2,.8,.2,1)" };
   return (
     <div onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: z, background: "var(--scrim)", backdropFilter: "blur(3px)", display: "flex", alignItems: narrow ? "flex-end" : "center", justifyContent: "center", padding: narrow ? 0 : 20, animation: "jn-scrim .18s ease" }}>
-      <div ref={panel} role="dialog" aria-modal="true" aria-label={label} aria-labelledby={labelledBy} onClick={(e) => e.stopPropagation()} style={{ display: "flex", flexDirection: "column", background: "var(--surface)", overflow: "hidden", ...shape, ...style }}>
+      <div ref={panel} className="jk-rules" role="dialog" aria-modal="true" aria-label={label} aria-labelledby={labelledBy} onClick={(e) => e.stopPropagation()} style={{ display: "flex", flexDirection: "column", background: "var(--surface)", overflow: "hidden", ...shape, ...style }}>
         {children}
       </div>
     </div>
