@@ -12,12 +12,14 @@
  * footer; the VAT line under the featured dishes' title. The phone menu itself
  * stays the page's (`../Shell.tsx`), out of every slot.
  */
+import { HOST_OFF } from "@adminiumjs/skin-kit/react";
 import type { ReactNode } from "react";
 
 import { Icon } from "../../components/Icon.tsx";
 import { useI18n } from "../../i18n/index.tsx";
 import { cartCount, setDrawer, useDiner } from "../../state/diner.ts";
 import { goDiner, setTheme, useUi } from "../../state/ui.ts";
+import { lawOf } from "../../lib/vat.ts";
 import { VatNote } from "../law.tsx";
 import { LanguagePicker, OpenPill } from "../Shell.tsx";
 import { useDay } from "../useDay.ts";
@@ -81,19 +83,20 @@ function CartHost() {
   );
 }
 
-/** What each host draws: the page's own control (C3 hands these to the kit's runtime). */
-export const HOST_DRAWERS: { readonly [K in HostId]: () => ReactNode } = {
+/** What each host draws: the page's own control (`kit.tsx` hands these to the kit's runtime), or `HOST_OFF` where the page draws it as off. */
+export const HOST_DRAWERS: { readonly [K in HostId]: () => ReactNode | typeof HOST_OFF } = {
   nav: () => <NavHost />,
   menu: () => <MenuHost />,
   open: () => <OpenHost />,
   theme: () => <ThemeHost />,
   cart: () => <CartHost />,
   language: () => <LanguagePicker />,
-  // EU mode: every price on the home page's list, once, "incl. VAT" (nothing outside it).
-  vat: () => <VatNote style={{ marginBlockStart: 4 }} />,
+  // EU mode: every price on the home page's list, once, "incl. VAT"; off outside it, where it still stands for its group.
+  vat: () => (lawOf(useDiner.getState().data?.settings).eu ? <VatNote style={{ marginBlockStart: 4 }} /> : HOST_OFF),
 };
 
-/** A host placed by the kitchen's own drawing. */
+/** A host placed by the kitchen's own drawing (one drawn as off draws nothing). */
 export function Host({ id }: { id: HostId }): ReactNode {
-  return HOST_DRAWERS[id]();
+  const drawn = HOST_DRAWERS[id]();
+  return drawn === HOST_OFF ? null : drawn;
 }

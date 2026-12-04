@@ -9,8 +9,8 @@
  * Each slot is given exactly the props below and nothing else, so a skin sees
  * what the page chooses to show and never the kitchen's rows behind it. The
  * kitchen's own look (`kitchen.tsx`) is the built-in drawing of each, from the
- * same props. The contract as data says the same once it is written; until
- * then these types are the list.
+ * same props. The contract as data (`public/skin-contract.json`) says the
+ * same, and `contract.test.ts` holds the two together.
  *
  * What is never a slot, whatever the look:
  *   - the order button ("Order and pay"), the amount and the lines above it
@@ -28,18 +28,28 @@
  *
  * Not yet a slot: the announcement (the kitchen has none to show today; it
  * comes with the owner's setting for it) and a text page (no text pages until
- * the legal wiring).
+ * the legal wiring), each a minor of the contract when it comes.
  *
  * Prop kinds, as the kit names them (`@adminiumjs/skin-kit`'s `Image`,
- * `Figure`, `Link`):
+ * `Figure`, `Link`), and as the contract writes them:
  *   text    plain words, the page's or the kitchen's
  *   figure  words drawn in the app's mono face: a price, a time, a count
+ *   bool    a yes or a no a look may ask with `when` (a dish marked popular)
+ *   enum    one of a few words (where a dish's card is)
  *   image   `{ url, alt } | null`, only ever drawn through `src`
  *   route   a route id of the page's (`routes.ts`: `menu`, `dish:<id>`)
- *   icon    one of the page's own icons (`../../components/Icon.tsx`)
- *   hue     a dish's or a section's own hue (0–359), the kitchen's data: the
- *           kitchen paints its tile from it
- * A slot's own words come as `t`, each already in the diner's language.
+ *   icon    one of the page's own icons (`../../components/Icon.tsx`), never
+ *           another name
+ * A slot's own words come as `t`, each already in the diner's language. The
+ * kit has no kind for a bare number: how many dishes a section holds is a
+ * figure ("6").
+ *
+ * KITCHEN ONLY (`KITCHEN_ONLY`): a dish's or a section's own hue (0–359, the
+ * kitchen's data) is given to the kitchen's own drawing, which paints its
+ * tile from it, and is in no contract: the kit has no kind that holds a
+ * colour or a number, and a skin draws its own pictures (a dish's `photo`).
+ * Where a dish's card stands (`where`: the featured dishes or the menu's list)
+ * is the kitchen's too: a reusable slot is given its item alone.
  */
 import type { Figure, Image, Link as KitLink } from "@adminiumjs/skin-kit";
 
@@ -87,8 +97,9 @@ export type DishItem = {
   price: Figure;
   /** The kitchen's words about it. */
   desc: string;
-  /** Its own hue (0–359), the kitchen's data, and its icon: the kitchen paints its tile from them. */
+  /** Its own hue (0–359), the kitchen's data: the kitchen paints its tile from it (kitchen only). */
   hue: number;
+  /** Its icon (the page's own): the kitchen draws it on its tile. */
   icon: IconName | null;
   /** Its photo; null while it has none. */
   photo: Image;
@@ -166,7 +177,8 @@ export type SlotProps = {
     t: Words<"title" | "sub">;
   };
   "home.categories": {
-    items: { name: string; to: RouteId; count: number; countLine: Figure; hue: number; icon: IconName | null }[];
+    /** Each section: its name, its place in the menu, how many dishes it holds (digits, and in words), its icon, and its own hue (kitchen only). */
+    items: { name: string; to: RouteId; count: Figure; countLine: Figure; hue: number; icon: IconName | null }[];
     t: Words<"title">;
   };
   "home.hours": {
@@ -197,6 +209,25 @@ export type SlotProps = {
 
 export type SlotId = keyof SlotProps;
 
+type PropName<K extends SlotId> = Exclude<keyof SlotProps[K], "t">;
+
+/** Each slot's props by name, as the contract lists them (`contract.test.ts` holds the two together). */
+export const SLOT_PROPS = {
+  header: ["brand"],
+  footer: ["brand", "about", "order", "kitchen", "hours", "line", "legal"],
+  "home.hero": ["open", "eyebrow", "title", "text", "own", "first", "second", "badge", "facts", "next", "picture"],
+  "home.strip": ["today", "place", "steps", "start"],
+  "home.featured": ["items", "all"],
+  "home.categories": ["items"],
+  "home.hours": ["rows", "intro", "rule", "phone", "zone"],
+  "home.findus": ["directions", "address", "openLine", "phone", "picture"],
+  "dish.card": ["item", "where"],
+} as const satisfies { readonly [K in SlotId]: readonly PropName<K>[] };
+
+// Every prop of each slot is in its list: a prop added to a type and not to the list fails to build.
+type Unlisted = { [K in SlotId]: Exclude<PropName<K>, (typeof SLOT_PROPS)[K][number]> }[SlotId];
+export const SLOT_PROPS_COMPLETE: [Unlisted] extends [never] ? true : never = true;
+
 /** What the page hands a slot: its props, without its words (the slot adds them). */
 export type SlotInput<K extends SlotId> = Omit<SlotProps[K], "t">;
 
@@ -213,5 +244,37 @@ export const SLOT_HOSTS: { readonly [K in SlotId]: readonly HostId[] } = {
   "dish.card": [],
 };
 
+/**
+ * The hosts a slot must place, each group by one of its hosts: the header the
+ * nav or the phone menu's button (the way to the menu, the hours, finding the
+ * kitchen and the diner's orders), the theme switch and the cart (the only way
+ * to the cart's drawer); the footer the language menu, which is nowhere else;
+ * the featured dishes the VAT line (EU mode: their prices include VAT, V13),
+ * drawn as off where the EU parts don't show.
+ */
+export const REQUIRED_HOSTS: { readonly [K in SlotId]?: readonly (readonly HostId[])[] } = {
+  header: [["nav", "menu"], ["theme"], ["cart"]],
+  footer: [["language"]],
+  "home.featured": [["vat"]],
+};
+
+/** The hosts the page may draw as off: the VAT line outside EU mode. An off host still stands for its group. */
+export const OFF_HOSTS: readonly HostId[] = ["vat"];
+
+/** What only the kitchen's own drawing is given, by slot and by the path of the prop: in no contract. */
+export const KITCHEN_ONLY: readonly string[] = ["home.featured.items[].hue", "home.categories.items[].hue", "dish.card.item.hue", "dish.card.where"];
+
+/** The reusable slot: a dish's card, which the featured dishes may draw for each dish. */
+export const REUSABLE: readonly SlotId[] = ["dish.card"];
+
 /** The only slots a rules screen draws: its header and its footer. */
 export const RULES_SLOTS: readonly SlotId[] = ["header", "footer"];
+
+/** The free diner screens, where every slot may draw; every other diner screen is a rules screen (the header and footer only). */
+export const FREE_DINER_VIEWS = ["home", "menu", "notfound"] as const;
+
+/**
+ * A view's name as the contract writes screens: kebab-case (`giftCard` →
+ * `gift-card`), and the not-found screen (`notfound`) as `not-found`.
+ */
+export const screenName = (view: string): string => (view === "notfound" ? "not-found" : view.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`));

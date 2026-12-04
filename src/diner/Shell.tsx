@@ -15,7 +15,7 @@ import { useFmt, useVenue } from "../app/venue.ts";
 import { useDay, type DayFacts } from "./useDay.ts";
 import { Toaster } from "../components/Toaster.tsx";
 import { useBrand, useFooter } from "./skin/build.ts";
-import type { Link } from "./skin/props.ts";
+import { FREE_DINER_VIEWS, type Link } from "./skin/props.ts";
 import { follow, hrefOf, toSection, trackAnOrder } from "./skin/routes.ts";
 import { Slot } from "./skin/slot.tsx";
 
@@ -216,7 +216,7 @@ function LegalBand({ links }: { links: readonly Link[] }) {
 }
 
 /** The order page's free screens: what a look may restyle. Every other screen is a rules screen (prices, the order, the diner's own). */
-export const FREE_VIEWS: ReadonlySet<DinerView> = new Set<DinerView>(["home", "menu", "notfound"]);
+export const FREE_VIEWS: ReadonlySet<DinerView> = new Set<DinerView>(FREE_DINER_VIEWS);
 
 export function DinerShell({ children }: { children: ReactNode }) {
   const day = useDay();

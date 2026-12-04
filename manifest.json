@@ -79,6 +79,9 @@
         "orders": "/orders",
         "large": "/large",
         "giftCard": "/gift-card"
+      },
+      "skin": {
+        "contract": "1.0"
       }
     }
   ],

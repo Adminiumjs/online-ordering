@@ -121,7 +121,8 @@
 .jn-closed-hours { font-size: calc(var(--text-xl) + 2px); font-weight: var(--weight-semibold); letter-spacing: -.02em; }
 .jn-closed-first { font-size: calc(var(--text-sm) + 0.5px); color: var(--fg-muted); }
 .jn-closed-pic { position: relative; }
-.jn-hours-section { scroll-margin-top: 84px; }
+/* The page's own anchors round the hours and finding the kitchen (`Home.tsx`): the nav scrolls to them under the header. */
+.jn-anchor { scroll-margin-top: 84px; }
 .jn-hours-in { padding-block: clamp(24px,4vw,48px); }
 .jn-hours-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(280px,1fr)); gap: clamp(18px,3vw,40px); align-items: start; }
 .jn-hours-intro { margin: 9px 0 0; max-width: 40ch; font-size: calc(var(--text-md) + 0.5px); line-height: 1.6; color: var(--fg-muted); text-wrap: pretty; }
@@ -132,7 +133,6 @@
 .jn-hours-days { font-size: calc(var(--text-sm) + 0.5px); }
 .jn-hours-today { padding: 3px 8px; border-radius: var(--radius-pill); background: var(--pos-soft); color: var(--pos); font-size: calc(var(--text-2xs) - 0.5px); font-weight: var(--weight-heavy); letter-spacing: .05em; text-transform: uppercase; }
 .jn-hours-value { margin-inline-start: auto; font-size: var(--text-sm); color: var(--fg-muted); }
-.jn-find-section { scroll-margin-top: 84px; }
 .jn-find-in { padding-block: clamp(10px,2vw,30px) clamp(30px,5vw,64px); }
 .jn-find-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(280px,1fr)); gap: clamp(18px,3vw,40px); align-items: center; }
 .jn-find-directions { margin: 9px 0 0; max-width: 38ch; font-size: calc(var(--text-md) + 0.5px); line-height: 1.6; color: var(--fg-muted); text-wrap: pretty; }

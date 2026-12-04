@@ -382,7 +382,7 @@ function Categories({ items, t }: SlotProps["home.categories"]) {
 
 function Hours({ rows, intro, rule, phone, zone, t }: SlotProps["home.hours"]) {
   return (
-    <section id="jn-hours" className="jk-shell jn-hours-section">
+    <section className="jk-shell jn-hours-section">
       <div className="jn-hours-in">
         <div className="jn-hours-grid">
           <div>
@@ -417,7 +417,7 @@ function Hours({ rows, intro, rule, phone, zone, t }: SlotProps["home.hours"]) {
 function FindUs({ directions, address, openLine, phone, picture, t }: SlotProps["home.findus"]) {
   const { phone: small } = useWide();
   return (
-    <section id="jn-findus" className="jk-shell jn-find-section">
+    <section className="jk-shell jn-find-section">
       <div className="jn-find-in">
         <div className="jn-find-grid">
           <div>

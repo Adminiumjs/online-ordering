@@ -16,6 +16,7 @@ import { A_MONDAY, pictureOf, useDishItem, useHoursRows } from "./skin/build.ts"
 import { FeaturedHead } from "./skin/kitchen.tsx";
 import type { SlotInput } from "./skin/props.ts";
 import { Slot } from "./skin/slot.tsx";
+import { useLaw } from "./law.tsx";
 import { useDay, type DayFacts } from "./useDay.ts";
 
 const NO_ROWS: readonly Row[] = [];
@@ -26,8 +27,13 @@ export function Home() {
   return (
     <div className="jn-view">
       {openHero ? <OpenHome day={day} /> : <ClosedHero day={day} />}
-      <Hours day={day} />
-      <FindUs day={day} />
+      {/* The anchors the nav and the footer scroll to are the page's, round the slot: a look's drawing never has to carry them. */}
+      <div id="jn-hours" className="jn-anchor">
+        <Hours day={day} />
+      </div>
+      <div id="jn-findus" className="jn-anchor">
+        <FindUs day={day} />
+      </div>
     </div>
   );
 }
@@ -89,7 +95,9 @@ function Featured({ load }: { load: "busy" | "ok" | "err" }) {
   const itemOf = useDishItem(day.today, day.today);
   const featured = menu?.dishes.filter((d) => d.featured && d.online) ?? [];
   const all = { label: t("home.featured.all"), to: "menu" } as const;
-  if (load === "ok") return featured.length === 0 ? null : <Slot id="home.featured" props={{ items: featured.map(itemOf), all }} />;
+  // The VAT line is a host drawn as off outside EU mode: the slot is drawn again when the EU parts come or go.
+  const eu = useLaw().eu;
+  if (load === "ok") return featured.length === 0 ? null : <Slot key={eu ? "eu" : "plain"} id="home.featured" props={{ items: featured.map(itemOf), all }} />;
   // Loading, or the menu could not be read: the page's own, under the same heading.
   return (
     <section className="jk-shell">
@@ -136,7 +144,7 @@ function Sections() {
   const items: SlotInput<"home.categories">["items"] = menu.categories
     .map((c) => ({ category: c, count: menu.dishes.filter((d) => d.categoryId === c.id && d.online && d.available).length }))
     .filter((c) => c.count > 0)
-    .map(({ category, count }) => ({ name: category.name, to: `menu:${String(category.id)}`, count, countLine: t("home.sectionCount", { count: fmt.number(count) }, count), hue: category.hue, icon: category.icon }));
+    .map(({ category, count }) => ({ name: category.name, to: `menu:${String(category.id)}`, count: fmt.number(count), countLine: t("home.sectionCount", { count: fmt.number(count) }, count), hue: category.hue, icon: category.icon }));
   if (items.length === 0) return null;
   return <Slot id="home.categories" props={{ items }} />;
 }

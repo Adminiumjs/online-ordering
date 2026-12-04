@@ -71,9 +71,9 @@ describe("the slots", () => {
     // Every featured dish is a card slot inside the featured slot.
     const featured = html.slice(html.indexOf('data-slot="home.featured"'), html.indexOf('data-slot="home.categories"'));
     expect(slotsIn(featured).filter((s) => s === "dish.card").length).toBeGreaterThan(1);
-    // The home page's anchors stay on the kitchen's own sections.
-    expect(html).toContain('id="jn-hours"');
-    expect(html).toContain('id="jn-findus"');
+    // The home page's anchors are the page's, round the hours' and finding the kitchen's slots: a look never carries them.
+    expect(html).toMatch(/<div id="jn-hours" class="jn-anchor"><div class="jn-slot" data-slot="home.hours">/);
+    expect(html).toMatch(/<div id="jn-findus" class="jn-anchor"><div class="jn-slot" data-slot="home.findus">/);
   });
 
   it("draw each dish of the menu as a card, and nothing else of the menu page", () => {
