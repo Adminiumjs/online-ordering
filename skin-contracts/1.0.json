@@ -12,7 +12,7 @@
     "--accent-soft": [
       "--accent",
       "--surface",
-      20
+      10
     ]
   },
   "aaPairs": [

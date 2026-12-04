@@ -171,10 +171,11 @@ describe("the order page's skin contract", () => {
     const tokens = readFileSync(join(root, "src", "styles", "tokens.css"), "utf8");
     const named = [...tokens.matchAll(/--app-font-(?:text|mono):\s*([^;]+);/g)].flatMap((m) => [...m[1]!.matchAll(/"([^"]+)"/g)].map((f) => f[1]!));
     expect([...new Set(named)].sort()).toEqual([...contract.reservedFaces].sort());
-    // The tint is 10% of the accent in light and 20% in dark: one share holds both, so the contract names the darker.
+    // The kitchen's own tint is 10% of its accent in light and 20% in dark; under a skin the kit derives it from the
+    // skin's accent at the family's one share (10%, as Print Shop, Bookings and Hotel), the share it checks.
     expect(tokens).toMatch(/--accent-soft: color-mix\(in srgb, var\(--jn-tint\) 10%, transparent\)/);
     expect(tokens).toMatch(/--accent-soft: color-mix\(in srgb, var\(--jn-tint\) 20%, transparent\)/);
-    expect(contract.derived).toEqual({ "--accent-soft": ["--accent", "--surface", 20] });
+    expect(contract.derived).toEqual({ "--accent-soft": ["--accent", "--surface", 10] });
     expect(contract.aaPairs).toEqual([{ fg: "--accent", on: "--accent-soft", need: 4.5 }]);
   });
 
