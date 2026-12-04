@@ -1116,7 +1116,8 @@ export const MANIFEST_RULES = {
         "tags",
         "position",
         "hue",
-        "allergens"
+        "allergens",
+        "popular"
       ],
       "filters": [
         {

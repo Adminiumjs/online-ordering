@@ -1738,6 +1738,21 @@
               "zh-CN": "在线销售",
               "zh-TW": "線上販售"
             }
+          },
+          {
+            "ref": "popular",
+            "type": "bool",
+            "default": false,
+            "label": {
+              "en-US": "Popular",
+              "de-DE": "Beliebt",
+              "fr-FR": "Populaire",
+              "da-DK": "Populær",
+              "cs-CZ": "Oblíbené",
+              "ar-EG": "الأكثر طلبًا",
+              "zh-CN": "人气",
+              "zh-TW": "人氣"
+            }
           }
         ],
         "label": {
@@ -9924,6 +9939,10 @@
                   "control": "toggle-row"
                 },
                 {
+                  "column": "popular",
+                  "control": "toggle-row"
+                },
+                {
                   "column": "stock_today",
                   "control": "stepper"
                 },
@@ -11414,7 +11433,8 @@
         "tags",
         "position",
         "hue",
-        "allergens"
+        "allergens",
+        "popular"
       ],
       "filters": [
         {

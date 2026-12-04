@@ -90,16 +90,18 @@ export interface Dish {
   hue: number;
   tags: string[];
   featured: boolean;
+  /** Marked popular by the kitchen: a look's "Popular" sticker draws only on one. */
+  popular?: boolean;
   allergens: string;
 }
 
 export const DISHES: Dish[] = [
-  { slug: "bowl-grain", name: "Signature grain bowl", category: "bowls", price: 12.5, description: "Charred broccoli, herb tahini, quick-pickled onion.", hue: 128, tags: [], featured: true, allergens: "sesame, tree nuts" },
+  { slug: "bowl-grain", name: "Signature grain bowl", category: "bowls", price: 12.5, description: "Charred broccoli, herb tahini, quick-pickled onion.", hue: 128, tags: [], featured: true, popular: true, allergens: "sesame, tree nuts" },
   { slug: "bowl-squash", name: "Harvest squash bowl", category: "bowls", price: 13.0, description: "Roasted squash, farro, sage brown butter.", hue: 36, tags: ["V"], featured: false, allergens: "gluten, dairy" },
   { slug: "bowl-chili", name: "Smoky chili bowl", category: "bowls", price: 11.75, description: "Three beans, chipotle, lime crema.", hue: 18, tags: ["V", "Spicy"], featured: false, allergens: "dairy" },
   { slug: "bowl-chicken", name: "Lemon chicken bowl", category: "bowls", price: 14.25, description: "Grilled chicken, jasmine rice, charred lemon.", hue: 62, tags: [], featured: false, allergens: "" },
   { slug: "bowl-tofu", name: "Sesame tofu bowl", category: "bowls", price: 12.75, description: "Crisp tofu, cabbage slaw, ginger sesame.", hue: 148, tags: ["V"], featured: false, allergens: "soy, sesame" },
-  { slug: "pizza-byo", name: "Build your own pizza", category: "pizza", price: 14.0, description: "Start with our 48-hour dough and go from there.", hue: 26, tags: [], featured: true, allergens: "gluten, dairy" },
+  { slug: "pizza-byo", name: "Build your own pizza", category: "pizza", price: 14.0, description: "Start with our 48-hour dough and go from there.", hue: 26, tags: [], featured: true, popular: true, allergens: "gluten, dairy" },
   { slug: "pizza-marg", name: "Margherita", category: "pizza", price: 13.5, description: "San Marzano, fior di latte, torn basil.", hue: 8, tags: ["V"], featured: false, allergens: "gluten, dairy" },
   { slug: "pizza-pep", name: "Pepperoni & honey", category: "pizza", price: 16.0, description: "Cup pepperoni, chili honey, oregano.", hue: 350, tags: ["Spicy"], featured: false, allergens: "gluten, dairy" },
   { slug: "pizza-funghi", name: "Wild mushroom", category: "pizza", price: 16.5, description: "Taleggio, thyme, roasted garlic cream.", hue: 30, tags: ["V"], featured: true, allergens: "gluten, dairy" },
@@ -583,6 +585,7 @@ export function sampleBundle(): SampleBundle {
           price: dish.price,
           available: true,
           featured: dish.featured,
+          popular: dish.popular === true,
           tags: dish.tags.length === 0 ? null : dish.tags.join(", "),
           position: i + 1,
           hue: String(dish.hue),

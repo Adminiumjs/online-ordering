@@ -106,8 +106,8 @@ export function useDishItem(day: Day, today: Day): (dish: Dish) => DishItem {
       left: row.left,
       soldOut: p.soldOut ? soldWords(day, today) : null,
       build: needsBuilding(dish),
-      // No dish is marked popular yet: the kitchen has no such mark in its menu (a look's "Popular" sticker draws only on one).
-      popular: false,
+      // The kitchen's own mark (a look's "Popular" sticker draws only on one); false where the door does not serve it.
+      popular: dish.popular,
       aria: p.soldOut ? t("dish.ariaSoldOut", { name: dish.name }) : t("dish.aria", { name: dish.name, price: label }),
     };
   };

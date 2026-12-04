@@ -95,7 +95,7 @@ export const OPTION_SELECT = ["id", "order_item_id", "modifier_id", "name", "pri
 /** The menu as a diner reads it: never the portions (only "N left", from availability). */
 const MENU_SELECT: Record<string, string[]> = {
   menu_categories: ["id", "slug", "name", "position", "icon", "tint"],
-  menu_items: ["id", "category_id", "slug", "name", "description", "price", "image", "featured", "tags", "position", "hue", "allergens"],
+  menu_items: ["id", "category_id", "slug", "name", "description", "price", "image", "featured", "tags", "position", "hue", "allergens", "popular"],
   modifier_groups: ["id", "item_id", "slug", "name", "kind", "min", "max", "hint", "position"],
   modifiers: ["id", "group_id", "slug", "name", "price_delta", "position", "allergens"],
 };

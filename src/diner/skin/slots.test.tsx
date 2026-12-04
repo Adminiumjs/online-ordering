@@ -21,6 +21,7 @@ import { I18nProvider, setHostLocale } from "../../i18n/index.tsx";
 import { loadDiner, useDiner } from "../../state/diner.ts";
 import { goDiner, useUi, type DinerView } from "../../state/ui.ts";
 import { FREE_VIEWS } from "../Shell.tsx";
+import { menuModel } from "../../lib/menu.ts";
 import { useDishItem } from "./build.ts";
 import { HOST_DRAWERS } from "./hosts.tsx";
 import { KITCHEN, KITCHEN_LOOK_ID } from "./kitchen.tsx";
@@ -177,8 +178,15 @@ describe("a dish's card", () => {
       expect(item.to).toMatch(/^dish:\d+$/);
       expect(item.price).toMatch(/\$\d/);
       expect(item.hue).toBeGreaterThanOrEqual(0);
-      expect(item.popular).toBe(false);
       expect(item.aria).toContain(item.name);
     }
+    // Popular is the kitchen's own mark, from its data: the sample marks two, every other dish is a no.
+    expect(items.filter((item) => item.popular).map((item) => item.name).sort()).toEqual(["Build your own pizza", "Signature grain bowl"]);
+  });
+
+  it("reads a dish as not popular where the install's door does not serve the mark (one from before)", () => {
+    const menu = menuModel({ categories: [], items: [{ id: 1, name: "Soup", price: 5, featured: true }], groups: [], options: [] });
+    expect(menu.dishes[0]!.popular).toBe(false);
+    expect(menuModel({ categories: [], items: [{ id: 1, name: "Soup", price: 5, popular: true }], groups: [], options: [] }).dishes[0]!.popular).toBe(true);
   });
 });

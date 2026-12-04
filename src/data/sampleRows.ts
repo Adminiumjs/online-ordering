@@ -150,7 +150,7 @@ export interface Rules {
 export const COLUMNS: Record<string, Record<string, Fill>> = {
   settings: { venue_name: REQUIRED, headline: null, intro: null, about: null, address: REQUIRED, area: null, directions: null, phone: null, photo_hero: null, photo_street: null, photo_closed: null, photo_store: null, tagline: null, accent: null, accent_dark: null, tax_rate: 0, slot_minutes: 15, slot_capacity: 6, lead_minutes: 20, preorder_days: 1, prep_minutes: 15, max_items: 12, online_on: true, ready_email_on: true, receipt_email_on: true, ready_text_on: true, pay_hold_minutes: 10, auto_refund: true, first_order_number: 1001, home_country: null, sells_eu: null, eu_on: null, tax_mode: null, set_up_at: null, vat_convert: null, vat_in_prices: null },
   menu_categories: { slug: null, name: REQUIRED, position: 0, icon: null, tint: null },
-  menu_items: { category_id: null, slug: null, name: REQUIRED, short_name: null, description: null, price: 0, image: null, available: true, featured: false, tags: null, position: 0, barcode: null, stock_today: null, stock_on: null, hue: null, allergens: null, online: true },
+  menu_items: { category_id: null, slug: null, name: REQUIRED, short_name: null, description: null, price: 0, image: null, available: true, featured: false, tags: null, position: 0, barcode: null, stock_today: null, stock_on: null, hue: null, allergens: null, online: true, popular: false },
   modifier_groups: { item_id: REQUIRED, slug: null, name: REQUIRED, kind: "radio", min: 0, max: 1, hint: null, position: 0 },
   modifiers: { group_id: REQUIRED, slug: null, name: REQUIRED, price_delta: 0, available: true, position: 0, allergens: null },
   hours: { weekday: REQUIRED, open: true, opens: "11:00", closes: "21:00" },

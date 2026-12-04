@@ -258,6 +258,8 @@ const DISH_EXTRAS: Column[] = [
   text("allergens", 160, "Allergens", opt),
   // Sold online. On a menu shared with the till, a dish may stay on the till only.
   bool("online", "Sold online", true),
+  // The kitchen marks a dish popular: a look's "Popular" sticker draws only on one (the kitchen's own look draws none).
+  bool("popular", "Popular", false),
 ];
 
 /** The outbox's kinds, as the Emails page names them. */

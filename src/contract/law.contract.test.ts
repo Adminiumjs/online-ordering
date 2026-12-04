@@ -327,6 +327,7 @@ describe.skipIf(updateWhy !== null)(updateTitle, () => {
         expect(added).toEqual({
           settings: ["accent", "accent_dark", "eu_on", "home_country", "sells_eu", "set_up_at", "tagline", "tax_mode", "vat_convert", "vat_in_prices"],
           orders: ["net_subtotal", "vat_in_prices", "vat_inside"],
+          menu_items: ["popular"],
         });
         for (const t of plan.tables) expect([t.ref, t.action, t.blocked, t.edits.filter((e) => e.kind !== "add-column")]).toEqual([t.ref, "reuse", [], []]);
         const reply = await staff.post<{ from: string; to: string }>("/api/v1/apps/ordering/update", { planChecksum: plan.checksum, publicAccess: true, publicWider: true, roleGrants: true });

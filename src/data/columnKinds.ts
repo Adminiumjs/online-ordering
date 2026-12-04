@@ -19,7 +19,7 @@ export const MOMENTS: Readonly<Record<string, readonly string[]>> = {
 
 export const YES_NO: Readonly<Record<string, readonly string[]>> = {
   settings: ["online_on", "ready_email_on", "receipt_email_on", "ready_text_on", "auto_refund", "sells_eu"],
-  menu_items: ["available", "featured", "online"],
+  menu_items: ["available", "featured", "online", "popular"],
   modifiers: ["available"],
   hours: ["open"],
   closures: ["active"],

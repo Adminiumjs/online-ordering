@@ -74,7 +74,8 @@ const PREFIX = "ordering_";
  * ready text — a diner's mobile, an order's box for texts, the kitchen's switch and how each text ended — with the
  * values four lists gain; and the law in force (0.3.4): the kitchen's country, its EU switch and how its prices are
  * read, and an order's way of reading them with what a receipt and an e-mail print of it; and the kitchen's own look
- * on its order page (0.3.5): its tagline and accent pair. The update's plan must be exactly this.
+ * on its order page (0.3.5): its tagline and accent pair, and a dish's popular mark. The update's plan must be exactly
+ * this.
  */
 const NEW_TABLES: string[] = [];
 const NEW_COLUMNS: Record<string, string[]> = {
@@ -82,6 +83,7 @@ const NEW_COLUMNS: Record<string, string[]> = {
   orders: ["card_paid", "net_subtotal", "online_paid", "online_refunded", "online_taken", "online_used", "opt_in", "paid_as", "texts_ok", "vat_in_prices", "vat_inside"],
   settings: ["accent", "accent_dark", "auto_refund", "eu_on", "home_country", "pay_hold_minutes", "ready_text_on", "sells_eu", "set_up_at", "tagline", "tax_mode", "vat_convert", "vat_in_prices"],
   messages: ["text_reason"],
+  menu_items: ["popular"],
   payments: ["method", "paid_at", "payment_ref", "provider", "refunded_elsewhere"],
   payment_refunds: ["automatic", "counted", "method", "provider_ref", "refund_state"],
 };
@@ -93,7 +95,8 @@ const NEW_ENUM_VALUES: Record<string, Record<string, string[]>> = {
  * The new columns an update fills on the rows already there: a setting's literal default, a payment's and a
  * refund's way (a gift card's: every one before online payments was), an order's way of reading its prices (tax
  * on top, as it was made), and what Adminium works out over them. The rest of the new columns hold nothing on a
- * row that was there (`opt_in` and `texts_ok` a no; the kitchen's country, its answer on VAT, its set-up stamp).
+ * row that was there (`opt_in`, `texts_ok` and a dish's `popular` a no; the kitchen's country, its answer on VAT, its
+ * set-up stamp).
  */
 const FILLED: Record<string, string[]> = {
   settings: ["auto_refund", "eu_on", "pay_hold_minutes", "ready_text_on", "vat_in_prices"],
@@ -389,10 +392,10 @@ describe.skipIf(why !== null)(`the update of a live ${FROM} kitchen to ${TO}${wh
             expect([name, now!.rows.length]).toEqual([name, was.rows.length]);
             const kept = now!.rows.map((found) => Object.fromEntries(Object.keys(was.columns).map((c) => [c, found[c]])));
             expect(kept, `the rows of ${name}`).toEqual(was.rows);
-            // A column the update adds holds, on a row that was there: no to the news (its default), and no language; nothing else.
+            // A column the update adds holds, on a row that was there: no to the news (its default), no dish popular, and no language; nothing else.
             for (const column of added[name]!.filter((c) => !(FILLED[name.slice(PREFIX.length)] ?? []).includes(c))) {
               const values = [...new Set(now!.rows.map((found) => found[column] ?? null))];
-              if (column === "opt_in" || column === "texts_ok") expect([name, column, values.filter((v) => !NO.includes(String(v)))]).toEqual([name, column, []]);
+              if (column === "opt_in" || column === "texts_ok" || column === "popular") expect([name, column, values.filter((v) => !NO.includes(String(v)))]).toEqual([name, column, []]);
               else expect([name, column, values]).toEqual([name, column, now!.rows.length === 0 ? [] : [null]]);
             }
           }

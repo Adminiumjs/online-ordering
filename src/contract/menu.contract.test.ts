@@ -91,6 +91,21 @@ describe.skipIf(why !== null)(`the menu on a built Adminium${why === null ? "" :
         expect((await diner.settings())["photo_store"]).toBeNull();
       }, 120_000);
 
+      it("serves the dishes the kitchen marks popular, and a yes the kitchen takes back", async () => {
+        const popular = (items: Record<string, unknown>[]) => items.filter((d) => d["popular"] === true || d["popular"] === 1).map((d) => d["name"]).sort();
+        // The sample marks two (the comp's flags); every other dish is served as a no, never left out.
+        const menu = await diner.menu();
+        expect(popular(menu.items)).toEqual(["Build your own pizza", "Signature grain bowl"]);
+        expect(menu.items.every((d) => "popular" in d)).toBe(true);
+        const margherita = (await stand.rows("menu_items")).find((d) => d["name"] === "Margherita")!;
+        const bowl = (await stand.rows("menu_items")).find((d) => d["name"] === "Signature grain bowl")!;
+        ok(await stand.staff.patch(`${stand.data("menu_items")}/${String(margherita.id)}`, { values: { popular: true } }));
+        ok(await stand.staff.patch(`${stand.data("menu_items")}/${String(bowl.id)}`, { values: { popular: false } }));
+        expect(popular((await diner.menu()).items)).toEqual(["Build your own pizza", "Margherita"]);
+        ok(await stand.staff.patch(`${stand.data("menu_items")}/${String(margherita.id)}`, { values: { popular: false } }));
+        ok(await stand.staff.patch(`${stand.data("menu_items")}/${String(bowl.id)}`, { values: { popular: true } }));
+      }, 120_000);
+
       it("serves the kitchen's tagline and accent pair to the order page", async () => {
         const settings = (await stand.rows("settings"))[0]!;
         // Empty, the page keeps its own: no line, the red.

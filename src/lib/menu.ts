@@ -43,6 +43,8 @@ export interface Dish {
   icon: IconName;
   tags: string[];
   featured: boolean;
+  /** Marked popular by the kitchen; false where the install's door does not serve the mark (one from before 0.3.5). */
+  popular: boolean;
   allergens: string | null;
   available: boolean;
   online: boolean;
@@ -114,6 +116,7 @@ export function menuModel(menu: Menu): MenuModel {
           .map((t) => t.trim())
           .filter((t) => t !== ""),
         featured: d["featured"] === true,
+        popular: d["popular"] === true,
         allergens: (d["allergens"] as string | null) ?? null,
         available: d["available"] !== false,
         online: d["online"] !== false,

@@ -121,7 +121,7 @@ const SPECS: PageSpec[] = [
     config: form(
       [title("name"), f("category_id", { control: "reference" }), f("price", { control: "currency" }), wide("description")],
       [f("tags"), f("allergens"), f("image", { control: "image" }), f("hue")],
-      [toggle("available"), toggle("online"), toggle("featured"), f("stock_today", { control: "stepper" }), f("stock_on", { control: "date" }), f("position", { control: "stepper" })],
+      [toggle("available"), toggle("online"), toggle("featured"), toggle("popular"), f("stock_today", { control: "stepper" }), f("stock_on", { control: "date" }), f("position", { control: "stepper" })],
     ),
   },
   {

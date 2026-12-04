@@ -262,6 +262,7 @@ export const WORDS: Record<string, Translation> = {
   "Skipped": { "de-DE": "Übersprungen", "fr-FR": "Ignoré", "da-DK": "Sprunget over", "cs-CZ": "Přeskočeno", "ar-EG": "تم التخطي", "zh-CN": "已跳过", "zh-TW": "已略過" },
   "Skipped by hand": { "de-DE": "Von Hand übersprungen", "fr-FR": "Ignoré manuellement", "da-DK": "Sprunget over manuelt", "cs-CZ": "Přeskočeno ručně", "ar-EG": "تُخطّي يدويًا", "zh-CN": "手动跳过", "zh-TW": "手動略過" },
   "Slot": { "de-DE": "Abholzeit", "fr-FR": "Créneau", "da-DK": "Tidspunkt", "cs-CZ": "Čas", "ar-EG": "الموعد", "zh-CN": "时段", "zh-TW": "時段" },
+  "Popular": { "de-DE": "Beliebt", "fr-FR": "Populaire", "da-DK": "Populær", "cs-CZ": "Oblíbené", "ar-EG": "الأكثر طلبًا", "zh-CN": "人气", "zh-TW": "人氣" },
   "Sold online": { "de-DE": "Online verkauft", "fr-FR": "Vendu en ligne", "da-DK": "Sælges online", "cs-CZ": "Prodává se online", "ar-EG": "يُباع عبر الإنترنت", "zh-CN": "在线销售", "zh-TW": "線上販售" },
   "Sold out and running low": { "de-DE": "Ausverkauft und fast weg", "fr-FR": "Épuisés et presque épuisés", "da-DK": "Udsolgt og næsten udsolgt", "cs-CZ": "Vyprodáno a dochází", "ar-EG": "نفد أو يوشك على النفاد", "zh-CN": "已售罄和快售罄", "zh-TW": "已售罄和快售罄" },
   "Something ran out": { "de-DE": "Etwas ist ausgegangen", "fr-FR": "Un produit a manqué", "da-DK": "Noget slap op", "cs-CZ": "Něco došlo", "ar-EG": "نفد شيء", "zh-CN": "有菜品售罄", "zh-TW": "有餐點售罄" },
