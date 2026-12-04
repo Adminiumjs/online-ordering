@@ -56,6 +56,13 @@ export interface SurfaceConfig {
    * address: their writes carry it. Absent for everyone else.
    */
   csrfToken?: string;
+  /**
+   * This install's own skin package, as the config's `skin` entry hands it
+   * (Adminium 0.3.82+, only to an install whose build speaks a skin
+   * contract): the skin kit checks it before anything is drawn. Absent when
+   * the install wears none.
+   */
+  skin?: unknown;
 }
 
 /** Test seams only — production call sites pass nothing. */
@@ -123,12 +130,14 @@ export async function resolveSurfaceConfig(
     const publicKeys = tablesOf((doc as { publicKeys?: unknown }).publicKeys);
     const rehearsal = (doc as { rehearsal?: { csrfToken?: unknown } | null }).rehearsal;
     const csrfToken = typeof rehearsal?.csrfToken === "string" && rehearsal.csrfToken !== "" ? rehearsal.csrfToken : null;
+    const skin = (doc as { skin?: unknown }).skin;
     return {
       baseUrl,
       publishableKey: key,
       ...(tables === null ? {} : { tables }),
       ...(publicKeys === null ? {} : { publicKeys }),
       ...(csrfToken === null ? {} : { csrfToken }),
+      ...(skin === undefined || skin === null ? {} : { skin }),
     };
   } catch {
     // Network failure, or the SPA fallback answered with HTML (an instance

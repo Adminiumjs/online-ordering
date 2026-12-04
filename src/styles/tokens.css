@@ -116,6 +116,26 @@
 }
 
 /*
+ * UNDER A WORN SKIN (`data-kit-skin` on `<html>`, set by the skin kit): the kitchen's own names that were drawn from
+ * its red and its grounds follow the skin's instead. The accent as words is the skin's accent (the kit holds it to
+ * 4.5:1 on every ground; the kitchen's darker ink is its own red's), its tint is mixed from it (the kit derives
+ * `--accent-soft` at the contract's share), and the header's glass and the soft scrim are the skin's grounds. The
+ * danger and done buttons' words stay fixed. Each line names a token, never a value: nothing here moves the
+ * kitchen's own look.
+ */
+:root[data-kit-skin] {
+  --accent-ink: var(--accent);
+  --jn-tint: var(--accent);
+  --surface-header: color-mix(in srgb, var(--surface) 84%, transparent);
+  --scrim-soft: color-mix(in srgb, var(--bg) 72%, transparent);
+}
+:root[data-kit-skin][data-theme="dark"] {
+  --jn-tint: var(--accent);
+  --surface-header: color-mix(in srgb, var(--surface) 82%, transparent);
+  --scrim-soft: color-mix(in srgb, var(--bg) 62%, transparent);
+}
+
+/*
  * A dish tile's picture, from the hue the tile carries (`--jn-hue`, `--jn-hue-2`, `--jn-hue-3`: the dish's own data)
  * and the tones above. Declared on the tile itself, so the hues it reads are the tile's.
  */

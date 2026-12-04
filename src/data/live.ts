@@ -101,6 +101,12 @@ export async function liveSources(): Promise<Sources | Error> {
   const diner = new AdminiumDiner({ ...served, ...(linkKey === undefined || linkKey === "" ? {} : { publicKeys: { ...served.publicKeys, link: linkKey } }) });
   try {
     const config = await diner.config();
+    // The install's own skin, when it has one: loaded within the kit's budget or not at all, before the first paint.
+    // An open tab asks the config again when it is shown: a skin taken away drops at once.
+    if (SURFACE_SIDE !== "staff" && served.skin !== undefined) {
+      const { bootSkin } = await import("../diner/skin/kit.tsx");
+      await bootSkin(served.skin, async () => (await resolveSurfaceConfig())?.skin ?? null);
+    }
     return {
       diner,
       kitchen: absent<KitchenPort>("kitchen"),

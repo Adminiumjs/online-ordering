@@ -228,7 +228,8 @@ export function DinerShell({ children }: { children: ReactNode }) {
     <div className="jn-page">
       <Slot id="header" props={{ brand }} />
       <OffBanner day={day} />
-      <main id="main" className={FREE_VIEWS.has(view) ? "jn-page-main" : "jk-rules jn-page-main"}>
+      {/* A rules screen's main is the kit's too (`data-kit-rules-main`): no slot inside it, and under a skin the page's own faces. */}
+      <main id="main" className={FREE_VIEWS.has(view) ? "jn-page-main" : "jk-rules jn-page-main"} {...(FREE_VIEWS.has(view) ? {} : { "data-kit-rules-main": "" })}>
         {children}
       </main>
       <Slot id="footer" props={footer} />

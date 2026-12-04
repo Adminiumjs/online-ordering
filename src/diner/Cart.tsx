@@ -67,7 +67,8 @@ function DrawerBody() {
     : { position: "absolute", insetBlock: 0, insetInlineEnd: 0, width: "min(420px,94%)", display: "flex", flexDirection: "column", background: "var(--surface)", borderInlineStart: "1px solid var(--border)", animation: `${dir === "rtl" ? "jn-drawer-rtl" : "jn-drawer"} .26s cubic-bezier(.2,.8,.2,1)` };
   return (
     <div onClick={close} style={{ position: "fixed", inset: 0, zIndex: 480, background: "var(--scrim)", backdropFilter: "blur(3px)", animation: "jn-scrim .18s ease" }}>
-      <aside ref={panel} className="jk-rules" role="dialog" aria-modal="true" aria-label={t("cart.title")} onClick={(e) => e.stopPropagation()} style={panelStyle}>
+      {/* The cart's drawer holds its total and the way to checkout: under a skin it keeps the page's faces. */}
+      <aside ref={panel} className="jk-rules" data-kit-rules-main="" role="dialog" aria-modal="true" aria-label={t("cart.title")} onClick={(e) => e.stopPropagation()} style={panelStyle}>
         <div style={{ flex: "none", display: "flex", alignItems: "center", gap: 11, padding: "18px 20px", borderBlockEnd: "1px solid var(--border)" }}>
           <span style={{ fontSize: "calc(var(--text-lg) - 0.5px)", fontWeight: "var(--weight-heavy)", letterSpacing: "-.03em" }}>{t("cart.title")}</span>
           {count > 0 && (

@@ -179,3 +179,8 @@
 .jn-404-presses { display: flex; flex-wrap: wrap; gap: 11px; justify-content: center; margin-block-start: 8px; }
 .jn-404-menu { padding: 14px 23px; font-size: calc(var(--text-md) + 0.5px); }
 .jn-404-home { padding: 14px 21px; font-size: calc(var(--text-md) + 0.5px); }
+
+/* A skin's icon: the page's own, as a box of its own; in a layer under a skin's sheet, so its classes win. */
+@layer jn-skin-base {
+  .jn-skin-icon { display: inline-flex; }
+}

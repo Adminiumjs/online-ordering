@@ -48,6 +48,16 @@ describe("resolveSurfaceConfig", () => {
     });
   });
 
+  it("carries the install's own skin entry as Adminium hands it, and none when it hands none", async () => {
+    const skin = { key: "local-fernlight-skin", base: "/apps/ordering/customer/_skin/x/", data: { path: "skin.json", integrity: "sha256-AAAA" } };
+    const config = (body: unknown) =>
+      resolveSurfaceConfig({ baked: {}, hostedCustomer: true, base: "/apps/ordering/customer/", origin: "https://order.example.com", fetchImpl: vi.fn().mockResolvedValue(jsonRes(200, body)) as unknown as typeof fetch });
+    // The kit checks the entry before anything is drawn: here it is only carried.
+    expect((await config({ ...CONFIG, skin }))?.skin).toEqual(skin);
+    expect(await config({ ...CONFIG, skin: null })).not.toHaveProperty("skin");
+    expect(await config(CONFIG)).not.toHaveProperty("skin");
+  });
+
   it("carries the tables' real names when Adminium sends them, and nothing that is not a name", async () => {
     const fetchImpl = vi
       .fn()

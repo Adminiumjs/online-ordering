@@ -277,4 +277,20 @@ describe("the shared names", () => {
       expect(dark.has(n), n).toBe(true);
     }
   });
+
+  it("under a worn skin, draws the accent's words, its tint, the header's glass and the soft scrim from the skin's own names", () => {
+    const worn = new Map<string, string>();
+    for (const b of blocks(/:root\[data-kit-skin\]/)) for (const [k, v] of b) worn.set(k, v);
+    expect(Object.fromEntries(worn)).toEqual({
+      "--accent-ink": "var(--accent)",
+      "--jn-tint": "var(--accent)",
+      "--surface-header": "color-mix(in srgb, var(--surface) 84%, transparent)",
+      "--scrim-soft": "color-mix(in srgb, var(--bg) 72%, transparent)",
+    });
+    const wornDark = new Map<string, string>();
+    for (const b of blocks(/:root\[data-kit-skin\]\[data-theme="dark"\]/)) for (const [k, v] of b) wornDark.set(k, v);
+    expect([...wornDark.keys()].sort()).toEqual(["--jn-tint", "--scrim-soft", "--surface-header"]);
+    // A name, never a colour: the skin's own values come through, and the kitchen's own look is untouched.
+    for (const v of [...worn.values(), ...wornDark.values()]) expect(v).not.toMatch(/#|\brgba?\(|\bhsla?\(/);
+  });
 });
