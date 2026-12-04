@@ -20,7 +20,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { contractProblems, PAGE_ADDRESS_RE, parseContract, screenKindOf, type PropSpec, type SkinContract } from "@adminiumjs/skin-kit";
-import { assertAdditive, contractConformance } from "@adminiumjs/skin-kit/testing";
+import { assertAdditive, checkSkin, contractConformance } from "@adminiumjs/skin-kit/testing";
 import { renderToString } from "react-dom/server";
 import { beforeEach, describe, expect, it } from "vitest";
 
@@ -185,6 +185,38 @@ describe("the order page's skin contract", () => {
     // The prefix is no screen's path: a page's address never shadows one.
     expect(SURFACE_NAV.map((e) => e.path)).not.toContain(PAGES_PREFIX);
     expect(DINER_VIEWS.map(screenName)).not.toContain(PAGES_PREFIX);
+  });
+
+  it("fits a kitchen's own skin package (Fernlight, `skins/fernlight/`), and refuses one that reaches past it", () => {
+    const fern = read("skins/fernlight/skin.json") as Record<string, unknown>;
+    const manifest = read("skins/fernlight/manifest.json") as { key: string; addOn: { attaches: { app: string }[]; skin: { of: unknown; data: string; assets: string[] } } };
+    expect(manifest.key).toMatch(/^local-/);
+    expect(manifest.addOn.attaches).toEqual([{ app: "ordering" }]);
+    expect(manifest.addOn.skin.of).toEqual({ app: "ordering", contract: contract.contract });
+    const files = manifest.addOn.skin.assets;
+    expect(checkSkin(contract, fern, files)).toEqual({ ok: true, problems: [] });
+    for (const file of files) expect(readdirSync(join(root, "skins", "fernlight", file.split("/")[0]!)), file).toContain(file.split("/")[1]);
+    // Every face it brings carries its licence beside it.
+    for (const face of fern["faces"] as { file: string }[]) expect(files.some((f) => /OFL-.*\.txt$/.test(f) && f.startsWith(face.file.split("/")[0]!))).toBe(true);
+    const bad = (change: (s: Record<string, unknown>) => void) => {
+      const copy = structuredClone(fern);
+      change(copy);
+      return checkSkin(contract, copy, files).ok;
+    };
+    const slots = (s: Record<string, unknown>) => s["slots"] as Record<string, Record<string, unknown>>;
+    // A slot on a rules screen's main, a prop the kitchen keeps to itself, a host a slot may not place, a link out of
+    // the page, a required host left out (the cart; the VAT line), the kitchen's own face declared, another app's
+    // contract.
+    expect(bad((s) => (slots(s)["checkout"] = { t: "text", text: "x" }))).toBe(false);
+    expect(bad((s) => ((slots(s)["dish.card"]!["c"] as unknown[]).push({ t: "text", text: "{item.hue}" })))).toBe(false);
+    expect(bad((s) => ((slots(s)["home.hero"]!["c"] as unknown[]).push({ t: "host", name: "language" })))).toBe(false);
+    expect(bad((s) => ((slots(s)["home.featured"]!["c"] as unknown[]).push({ t: "link", to: "javascript:alert(1)", text: "x" })))).toBe(false);
+    expect(bad((s) => ((slots(s)["home.featured"]!["c"] as unknown[]).push({ t: "link", to: "//evil.example", text: "x" })))).toBe(false);
+    expect(bad((s) => (slots(s)["header"] = { t: "stack", c: [{ t: "host", name: "nav" }, { t: "host", name: "theme" }] }))).toBe(false);
+    expect(bad((s) => ((slots(s)["home.featured"]!["c"] as Record<string, unknown>[]).splice(2, 1)))).toBe(false);
+    expect(bad((s) => (slots(s)["footer"] = { t: "text", text: "{line}" }))).toBe(false);
+    expect(bad((s) => ((s["faces"] as unknown[]).push({ family: "Manrope", file: "fonts/archivo.woff2", weight: "400" })))).toBe(false);
+    expect(bad((s) => (s["of"] = { app: "hotel", contract: "1.0" }))).toBe(false);
   });
 
   it("is released as it is, and only adds within a major", () => {
