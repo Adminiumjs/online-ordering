@@ -20,9 +20,9 @@ those, so no two values were merged. A dish tile's colours are the same
 formula on the dish's own hue, now drawn by the tile's tokens (`--jn-tile`).
 Proven on the Mac with a zero-tolerance compare against the A0 baselines
 (`maxDiffPixels: 0`, `threshold: 0`): 124 of 127 identical; language-menu,
-history-menu and find-refused differ in 25, 2 and 1 pixels by 1/255 (the
-accent's tint is now mixed from the accent, `color-mix`, where it was typed as
-`rgba`). No baseline was remade for it.
+history-menu and find-refused differ in 25, 2 and 1 pixels by 1/255, the same
+pixels in two runs (a colour rounded one step the other way). No baseline was
+remade for it.
 
 ## 2. The order button is the skin kit's locked one: no move
 
@@ -36,3 +36,24 @@ against the A0 baselines: 34 identical, checkout-blocked differing in 3 pixels
 by 1/255. No baseline remade for it. Each state now checks that every order
 button carries the kit's class, sits outside every slot, says no figure
 (`contractLabelProblem`) and is drawn in the kitchen's own face.
+
+## 3. The default look's AA fixes (ruled for the skin seam): every state moved
+
+| Where | Was | Now | Ratio |
+|---|---|---|---|
+| A control's own edge: the header's theme and phone-menu buttons, a sheet's or the drawer's Close, the footer's language button, every field (name, e-mail, phone, notes, a dish's note, the sign-in and gift-card codes, an offer code, the large-order fields and date), the pick-up times, the menu's and the large order's chips, the steppers, the pay choice's ring and a dish option's box when not chosen | `--border-strong` `#e2e2e8` (fields, times, chips, steppers, rings) or `--border` `#ececef` (icon buttons, the language button) / white 13% or 7% (dark) | `--border-control` `#84848f` / `#8b8b96` | 1.18–1.29 → 3.28–3.70 (light); 1.19–1.51 → 4.57–5.87 (dark) |
+
+Kept on `--border-strong` (their words identify them, or they are no control):
+text buttons, cards, a dish option's and the pay choice's outer card, the
+dashed empty states, the guarantee box, a dialog's edge. The accent passes as
+words already (`--accent-ink` `#be123c`, 5.0+ on every ground; the red
+`#e11d48` is a fill and never words on this page), so no accent changed.
+
+The header's theme button carries the control edge, so **all 127 states moved**
+(a zero-tolerance compare: 127 of 127); 61 of them past the run's 0.2%
+tolerance (every state with a field, a stepper or the pick-up times: the dish
+sheets, the drawer, the cart, checkout and its prices, offers and gift card
+states, the texts states, large orders, find at 390 in Arabic, cancelling at
+390, the gift card's balance at 390, the menu at 390 in Arabic). The Mac's
+baselines were remade from that run; the Linux ones in the Playwright image
+(section 5).

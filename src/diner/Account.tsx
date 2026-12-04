@@ -182,7 +182,7 @@ export function FindPage() {
                       aria-describedby={`${codeId}-hint ${codeId}-msg`}
                       aria-invalid={codeErr}
                       disabled={locked}
-                      style={{ width: 170, padding: "12px 14px", borderRadius: "var(--radius-control)", border: `1px solid ${codeErr ? "var(--danger)" : "var(--border-strong)"}`, background: "var(--surface)", color: "var(--fg)", fontFamily: "var(--app-font-mono)", fontSize: "calc(var(--text-lg) + 1px)", fontWeight: "var(--weight-semibold)", letterSpacing: ".3em", opacity: locked ? 0.55 : 1 }}
+                      style={{ width: 170, padding: "12px 14px", borderRadius: "var(--radius-control)", border: `1px solid ${codeErr ? "var(--danger)" : "var(--border-control)"}`, background: "var(--surface)", color: "var(--fg)", fontFamily: "var(--app-font-mono)", fontSize: "calc(var(--text-lg) + 1px)", fontWeight: "var(--weight-semibold)", letterSpacing: ".3em", opacity: locked ? 0.55 : 1 }}
                     />
                     <button type="submit" className="jn-btn jk-btn-primary" disabled={find.code.length !== 6 || locked || find.busy} style={{ height: 48, padding: "0 18px", borderRadius: "var(--radius-control)", fontSize: "var(--text-md)" }}>
                       <Icon name="arrow-right" size={15} className="jk-flip" />

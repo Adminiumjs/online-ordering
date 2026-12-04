@@ -29,7 +29,7 @@ export const NOTES_DIGITS = 4;
 /** Whether a note holds more digits than the door takes. */
 export const tooManyDigits = (notes: string): boolean => (notes.match(/\p{Nd}/gu) ?? []).length > NOTES_DIGITS;
 
-const fieldStyle = (bad: boolean): React.CSSProperties => ({ width: "100%", padding: "13px 15px", borderRadius: "var(--radius-control)", border: `1px solid ${bad ? "var(--danger)" : "var(--border-strong)"}`, background: "var(--surface-2)", color: "var(--fg)", fontSize: "calc(var(--text-md) + 0.5px)", fontWeight: "var(--weight-semibold)" });
+const fieldStyle = (bad: boolean): React.CSSProperties => ({ width: "100%", padding: "13px 15px", borderRadius: "var(--radius-control)", border: `1px solid ${bad ? "var(--danger)" : "var(--border-control)"}`, background: "var(--surface-2)", color: "var(--fg)", fontSize: "calc(var(--text-md) + 0.5px)", fontWeight: "var(--weight-semibold)" });
 
 export function LargePage() {
   const sent = useLarge((s) => s.sent);
@@ -74,7 +74,7 @@ function LargeForm() {
               {t("large.heads")}
             </label>
             <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap", marginBlockStart: 16 }}>
-              <div style={{ flex: "none", display: "flex", alignItems: "center", border: "1px solid var(--border-strong)", borderRadius: "var(--radius-control)", overflow: "hidden", background: "var(--surface-2)" }}>
+              <div style={{ flex: "none", display: "flex", alignItems: "center", border: "1px solid var(--border-control)", borderRadius: "var(--radius-control)", overflow: "hidden", background: "var(--surface-2)" }}>
                 <button className="jn-gi" onClick={() => stepHeads(-1)} disabled={f.heads <= HEADS_MIN} aria-label={t("large.heads.less")} style={{ width: 46, height: 50, border: "none", background: "transparent", color: "var(--fg-muted)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
                   <Icon name="minus" size={16} />
                 </button>
@@ -108,7 +108,7 @@ function LargeForm() {
                 <label htmlFor={ids.date} style={{ display: "block", fontSize: "calc(var(--text-xs) + 0.5px)", fontWeight: "var(--weight-bold)", marginBlockEnd: 7 }}>
                   {t("large.pickDate")}
                 </label>
-                <input id={ids.date} type="date" className="jn-fld" min={day.tomorrow} value={f.other} onChange={(e) => setLarge({ other: e.target.value })} aria-invalid={otherClosed} aria-describedby={otherClosed ? `${ids.date}-msg` : undefined} style={{ width: "100%", padding: "12px 14px", borderRadius: "var(--radius-control)", border: `1px solid ${otherClosed ? "var(--danger)" : "var(--border-strong)"}`, background: "var(--surface-2)", color: "var(--fg)", fontFamily: "var(--app-font-mono)", fontSize: "var(--text-md)" }} />
+                <input id={ids.date} type="date" className="jn-fld" min={day.tomorrow} value={f.other} onChange={(e) => setLarge({ other: e.target.value })} aria-invalid={otherClosed} aria-describedby={otherClosed ? `${ids.date}-msg` : undefined} style={{ width: "100%", padding: "12px 14px", borderRadius: "var(--radius-control)", border: `1px solid ${otherClosed ? "var(--danger)" : "var(--border-control)"}`, background: "var(--surface-2)", color: "var(--fg)", fontFamily: "var(--app-font-mono)", fontSize: "var(--text-md)" }} />
                 {otherClosed && (
                   <span id={`${ids.date}-msg`} role="alert" className="jk-error" style={{ marginBlockStart: 7, fontSize: "var(--text-xs)", fontWeight: "var(--weight-semibold)" }}>
                     <Icon name="alert-circle" size={13} />
@@ -128,7 +128,7 @@ function LargeForm() {
                 {t("sheet.count", { n: fmt.number(f.notes.length), max: fmt.number(NOTES_MAX) })}
               </span>
             </div>
-            <textarea id={ids.notes} className="jn-fld" value={f.notes} onChange={(e) => setLarge({ notes: e.target.value.slice(0, NOTES_MAX) })} maxLength={NOTES_MAX} rows={3} placeholder={t("large.notes.placeholder")} style={{ width: "100%", marginBlockStart: 14, padding: "13px 15px", borderRadius: "var(--radius-control)", border: "1px solid var(--border-strong)", background: "var(--surface-2)", color: "var(--fg)", fontSize: "calc(var(--text-md) + 0.5px)", lineHeight: 1.55, resize: "none" }} />
+            <textarea id={ids.notes} className="jn-fld" value={f.notes} onChange={(e) => setLarge({ notes: e.target.value.slice(0, NOTES_MAX) })} maxLength={NOTES_MAX} rows={3} placeholder={t("large.notes.placeholder")} style={{ width: "100%", marginBlockStart: 14, padding: "13px 15px", borderRadius: "var(--radius-control)", border: "1px solid var(--border-control)", background: "var(--surface-2)", color: "var(--fg)", fontSize: "calc(var(--text-md) + 0.5px)", lineHeight: 1.55, resize: "none" }} />
           </div>
           <div className="jk-card" style={{ gap: 0 }}>
             <span className="jk-cardlabel" style={{ gap: 8 }}>

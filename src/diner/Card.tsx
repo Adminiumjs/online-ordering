@@ -77,7 +77,7 @@ export function CardPage() {
               onKeyDown={(e) => {
                 if (e.key === "Enter") void ask();
               }}
-              style={{ flex: "1 1 220px", minWidth: 0, height: 48, paddingInline: 14, borderRadius: "var(--radius-control)", border: `1px solid ${bad ? "var(--danger)" : "var(--border-strong)"}`, background: "var(--surface-2)", color: "var(--fg)", fontSize: "var(--text-base)", letterSpacing: ".04em", textTransform: "uppercase" }}
+              style={{ flex: "1 1 220px", minWidth: 0, height: 48, paddingInline: 14, borderRadius: "var(--radius-control)", border: `1px solid ${bad ? "var(--danger)" : "var(--border-control)"}`, background: "var(--surface-2)", color: "var(--fg)", fontSize: "var(--text-base)", letterSpacing: ".04em", textTransform: "uppercase" }}
             />
             <button className="jn-btn" onClick={() => void ask()} disabled={answer.kind === "busy" || code.trim() === ""} aria-busy={answer.kind === "busy"} style={{ flex: "none", height: 48, paddingInline: 18, borderRadius: "var(--radius-control)", border: "none", background: "var(--accent)", color: "var(--accent-fg)", fontSize: "var(--text-md)", fontWeight: "var(--weight-heavy)", cursor: "pointer", fontFamily: "inherit" }}>
               {answer.kind === "busy" ? t("card.checking") : t("card.check")}

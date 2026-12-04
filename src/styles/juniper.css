@@ -182,6 +182,15 @@ textarea.jk-input { resize: vertical; min-height: 84px; line-height: 1.5; }
 .kit-contract.jn-order .kit-contract-icon { display: contents; }
 .kit-contract.jn-order[aria-busy="true"]::before { content: ""; box-sizing: border-box; flex: none; width: 14px; height: 14px; border-radius: var(--radius-pill); border: 2px solid currentColor; border-inline-end-color: transparent; animation: jn-spin 0.75s linear infinite; }
 
+/*
+ * The diner's side (`.jn-diner`, drawing no box): a control's own edge (an icon button, a field, a chip that is one
+ * of a group's options) at 3:1 on every ground (`--border-control`). The kitchen's staff screens keep theirs.
+ */
+.jn-diner { display: contents; }
+.jn-diner .jk-iconbtn { border-color: var(--border-control); }
+.jn-diner .jk-input:not(.is-bad) { border-color: var(--border-control); }
+.jn-diner .jk-chip:not([aria-pressed="true"]):not([aria-checked="true"]) { border-color: var(--border-control); }
+
 /* An arrow or chevron that points along the reading direction. */
 [dir="rtl"] .jk-flip { transform: scaleX(-1); }
 

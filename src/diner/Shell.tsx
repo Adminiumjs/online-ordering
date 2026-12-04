@@ -94,7 +94,7 @@ function Header({ day }: { day: DayFacts }) {
       <div className="jk-shell">
         <div style={{ display: "flex", alignItems: "center", gap: wide ? 14 : 10, height: 70 }}>
           {!wide && (
-            <button className="jn-gi jk-iconbtn" onClick={() => useUi.setState({ mobileMenu: true })} aria-label={t("shell.nav.open")} style={{ borderColor: "var(--border-strong)", color: "var(--fg)" }}>
+            <button className="jn-gi jk-iconbtn" onClick={() => useUi.setState({ mobileMenu: true })} aria-label={t("shell.nav.open")} style={{ borderColor: "var(--border-control)", color: "var(--fg)" }}>
               <Icon name="menu" size={18} />
             </button>
           )}
@@ -250,7 +250,7 @@ export function LanguagePicker({ up = true }: { up?: boolean }) {
   }, [open]);
   return (
     <div ref={box} style={{ position: "relative" }}>
-      <button className="jn-gi" onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open} aria-label={t("shell.language")} style={{ display: "inline-flex", alignItems: "center", gap: 7, height: 32, paddingInline: 10, borderRadius: "calc(var(--radius-control) - 3px)", border: "1px solid var(--border)", background: "var(--surface)", color: "var(--fg-muted)", fontSize: "var(--text-xs)", fontWeight: "var(--weight-bold)", cursor: "pointer" }}>
+      <button className="jn-gi" onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open} aria-label={t("shell.language")} style={{ display: "inline-flex", alignItems: "center", gap: 7, height: 32, paddingInline: 10, borderRadius: "calc(var(--radius-control) - 3px)", border: "1px solid var(--border-control)", background: "var(--surface)", color: "var(--fg-muted)", fontSize: "var(--text-xs)", fontWeight: "var(--weight-bold)", cursor: "pointer" }}>
         <Icon name="languages" size={14} />
         <span lang={locale}>{LOCALES[locale].native}</span>
         <Icon name={up ? "chevron-up" : "chevron-down"} size={12} />

@@ -161,7 +161,7 @@ function Field({ id, label, optional, hint, error, warn = null, children, after 
   );
 }
 
-const fieldStyle = (bad: boolean): React.CSSProperties => ({ width: "100%", padding: "13px 15px", borderRadius: "var(--radius-control)", border: `1px solid ${bad ? "var(--danger)" : "var(--border-strong)"}`, background: "var(--surface-2)", color: "var(--fg)", fontSize: "calc(var(--text-md) + 0.5px)", fontWeight: "var(--weight-semibold)" });
+const fieldStyle = (bad: boolean): React.CSSProperties => ({ width: "100%", padding: "13px 15px", borderRadius: "var(--radius-control)", border: `1px solid ${bad ? "var(--danger)" : "var(--border-control)"}`, background: "var(--surface-2)", color: "var(--fg)", fontSize: "calc(var(--text-md) + 0.5px)", fontWeight: "var(--weight-semibold)" });
 
 export function Checkout() {
   const { t, locale } = useI18n();
@@ -260,7 +260,7 @@ export function Checkout() {
                       {t("sheet.count", { n: fmt.number(f.note.length), max: fmt.number(ORDER_NOTE_MAX) })}
                     </span>
                   </div>
-                  <textarea id="jn-co-note" className="jn-fld" value={f.note} onChange={(e) => setField("note", e.target.value.slice(0, ORDER_NOTE_MAX))} maxLength={ORDER_NOTE_MAX} rows={2} placeholder={t("co.note.placeholder")} style={{ width: "100%", padding: "12px 14px", borderRadius: "var(--radius-control)", border: "1px solid var(--border-strong)", background: "var(--surface-2)", color: "var(--fg)", fontSize: "calc(var(--text-md) + 0.5px)", lineHeight: 1.5, resize: "none" }} />
+                  <textarea id="jn-co-note" className="jn-fld" value={f.note} onChange={(e) => setField("note", e.target.value.slice(0, ORDER_NOTE_MAX))} maxLength={ORDER_NOTE_MAX} rows={2} placeholder={t("co.note.placeholder")} style={{ width: "100%", padding: "12px 14px", borderRadius: "var(--radius-control)", border: "1px solid var(--border-control)", background: "var(--surface-2)", color: "var(--fg)", fontSize: "calc(var(--text-md) + 0.5px)", lineHeight: 1.5, resize: "none" }} />
                 </div>
                 {/* The newsletter's yes: the diner's own, off until they tick it. These two sentences are the wording the consent log keeps. */}
                 <div style={{ gridColumn: "1/-1", display: "flex", flexDirection: "column", gap: 4 }}>
@@ -433,7 +433,7 @@ function PayChoice({ due, locked }: { due: string; locked: boolean }) {
               }}
               style={{ display: "flex", alignItems: "flex-start", gap: 14, width: "100%", padding: 16, borderRadius: "calc(var(--radius-control) + 2px)", border: `1px solid ${on ? "var(--accent)" : "var(--border)"}`, background: on ? "var(--accent-soft)" : "var(--surface-2)", color: "var(--fg)", cursor: locked ? "not-allowed" : "pointer", textAlign: "start", fontFamily: "inherit" }}
             >
-              <span aria-hidden="true" style={{ flex: "none", width: 20, height: 20, marginBlockStart: 1, borderRadius: "50%", border: on ? "6px solid var(--accent)" : "2px solid var(--border-strong)", background: "var(--surface)" }} />
+              <span aria-hidden="true" style={{ flex: "none", width: 20, height: 20, marginBlockStart: 1, borderRadius: "50%", border: on ? "6px solid var(--accent)" : "2px solid var(--border-control)", background: "var(--surface)" }} />
               <span style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
                 <span style={{ fontSize: "var(--text-base)", fontWeight: "var(--weight-heavy)", letterSpacing: "-.02em" }}>{o.title}</span>
                 <span style={{ fontSize: "calc(var(--text-sm) + 0.5px)", lineHeight: 1.55, color: "var(--fg-muted)", textWrap: "pretty" }}>{o.sub}</span>

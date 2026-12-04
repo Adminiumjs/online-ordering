@@ -23,7 +23,7 @@ const inputStyle = (bad: boolean): React.CSSProperties => ({
   height: 48,
   paddingInline: 14,
   borderRadius: "var(--radius-control)",
-  border: `1px solid ${bad ? "var(--danger)" : "var(--border-strong)"}`,
+  border: `1px solid ${bad ? "var(--danger)" : "var(--border-control)"}`,
   background: "var(--surface-2)",
   color: "var(--fg)",
   fontSize: "var(--text-md)",

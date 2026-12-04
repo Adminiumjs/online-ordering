@@ -132,7 +132,7 @@ function SheetBody() {
               maxLength={NOTE_MAX}
               rows={2}
               placeholder={t("sheet.notePlaceholder")}
-              style={{ width: "100%", marginBlockStart: 12, padding: "12px 14px", borderRadius: "var(--radius-control)", border: "1px solid var(--border-strong)", background: "var(--surface-2)", color: "var(--fg)", fontSize: "var(--text-md)", lineHeight: 1.5, resize: "none" }}
+              style={{ width: "100%", marginBlockStart: 12, padding: "12px 14px", borderRadius: "var(--radius-control)", border: "1px solid var(--border-control)", background: "var(--surface-2)", color: "var(--fg)", fontSize: "var(--text-md)", lineHeight: 1.5, resize: "none" }}
             />
             <span id={noteHintId} style={{ display: "flex", alignItems: "center", gap: 6, marginBlockStart: 8, fontSize: "calc(var(--text-xs) + 0.5px)", color: "var(--fg-subtle)" }}>
               <Icon name="shield-alert" size={13} />
@@ -204,7 +204,7 @@ function OptionGroup({ group, chosen }: { group: Group; chosen: readonly number[
               {...(group.one ? { role: "radio", "aria-checked": on } : { "aria-pressed": on })}
               style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", padding: "12px 14px", borderRadius: "calc(var(--radius-control) + 1px)", border: `1px solid ${on ? "var(--accent)" : "var(--border-strong)"}`, background: on ? "var(--accent-soft)" : "var(--surface)", color: "var(--fg)", cursor: off ? "not-allowed" : "pointer", textAlign: "start" }}
             >
-              <span aria-hidden="true" style={{ flex: "none", width: 22, height: 22, borderRadius: group.one ? "var(--radius-pill)" : "calc(var(--radius-control) - 5px)", display: "flex", alignItems: "center", justifyContent: "center", background: on ? "var(--accent)" : "var(--surface-2)", border: `1px solid ${on ? "var(--accent)" : "var(--border-strong)"}`, color: "var(--accent-fg)" }}>
+              <span aria-hidden="true" style={{ flex: "none", width: 22, height: 22, borderRadius: group.one ? "var(--radius-pill)" : "calc(var(--radius-control) - 5px)", display: "flex", alignItems: "center", justifyContent: "center", background: on ? "var(--accent)" : "var(--surface-2)", border: `1px solid ${on ? "var(--accent)" : "var(--border-control)"}`, color: "var(--accent-fg)" }}>
                 <Icon name="check" size={13} style={{ opacity: on ? 1 : 0 }} />
               </span>
               <span style={{ flex: 1, minWidth: 0, textAlign: "start", fontSize: "var(--text-md)", fontWeight: "var(--weight-semibold)" }}>
@@ -232,7 +232,7 @@ export function Stepper({ qty, name, size, onLess, onMore, lessOff, moreOff }: {
   const d = size === "lg" ? { w: 42, h: 44, i: 16, n: 38, fontSize: "var(--text-base)", borderRadius: "var(--radius-control)" } : size === "md" ? { w: 34, h: 34, i: 14, n: 34, fontSize: "calc(var(--text-sm) + 0.5px)", borderRadius: "calc(var(--radius-control) - 2px)" } : { w: 30, h: 30, i: 13, n: 28, fontSize: "var(--text-sm)", borderRadius: "calc(var(--radius-control) - 3px)" };
   const btn = { width: d.w, height: d.h, border: "none", background: "transparent", color: "var(--fg-muted)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" } as const;
   return (
-    <div style={{ display: "flex", alignItems: "center", border: "1px solid var(--border-strong)", borderRadius: d.borderRadius, overflow: "hidden", background: "var(--surface)" }}>
+    <div style={{ display: "flex", alignItems: "center", border: "1px solid var(--border-control)", borderRadius: d.borderRadius, overflow: "hidden", background: "var(--surface)" }}>
       <button className="jn-gi" onClick={onLess} disabled={lessOff} aria-label={t("stepper.less", { name })} style={{ ...btn, opacity: lessOff ? 0.45 : 1 }}>
         <Icon name="minus" size={d.i} />
       </button>

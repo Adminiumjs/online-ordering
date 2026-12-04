@@ -76,7 +76,8 @@ export default function DinerApp({ link }: { link: BootLink | null }) {
 
   const Screen = DINER_SCREENS[view] ?? NotFound;
   return (
-    <>
+    // The diner's side, as a sheet names it (`.jn-diner`): draws no box.
+    <div className="jn-diner">
       <a className="jn-sr jk-skip" href="#main">
         {t("shell.skip")}
       </a>
@@ -87,6 +88,6 @@ export default function DinerApp({ link }: { link: BootLink | null }) {
       <DishSheet />
       <CartDrawer />
       <ReorderAsk />
-    </>
+    </div>
   );
 }
