@@ -277,7 +277,7 @@ describe('a path with one parameter: the kitchen\'s pages at pages/<address>', (
 
   it('reads the address as the screen\'s own value, one segment held to the slug rule', () => {
     expect(paramForPath(PARAMS, 'pages/our-story')).toEqual({ entry: PARAMS[0], rest: 'our-story' });
-    for (const bad of ['pages', 'pages/', 'pages/Our-Story', 'pages/our_story', 'pages/a/b', 'pages/..', 'pages/%2e%2e', 'pages/-x', 'pages/%E0%A4%A', 'menu/our-story']) {
+    for (const bad of ['pages', 'pages/', 'pages/Our-Story', 'pages/our_story', 'pages/a/b', 'pages/..', 'pages/%2e%2e', 'pages/-x', 'pages/%C3%28', 'menu/our-story']) {
       expect(paramForPath(PARAMS, bad), bad).toBeNull();
     }
     expect(pathForParam(PARAMS, 'page', 'our-story')).toBe('pages/our-story');
