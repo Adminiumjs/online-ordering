@@ -24,7 +24,9 @@
     "visual:update": "playwright test -c e2e/visual/playwright.config.ts --update-snapshots"
   },
   "dependencies": {
+    "@adminiumjs/legal-kit": "^0.3.89",
     "@adminiumjs/public-client": "^0.3.76",
+    "@adminiumjs/skin-kit": "^0.3.89",
     "lucide-react": "^0.462.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
