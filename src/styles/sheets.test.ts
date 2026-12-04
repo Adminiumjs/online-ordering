@@ -199,6 +199,9 @@ function problem(d: Declaration): string | null {
   if (allowed(d)) return null;
   const { prop, value } = d;
   if (prop === "a string") return "a colour typed in: give it a token in src/styles/tokens.css";
+  // The contract button's own tokens, which the kit's guard reads, set per state: on tokens too.
+  if (prop === "--app-contract-radius") return TOKEN.radius(value) ? null : "the contract button's corner not on --radius-*";
+  if (/^--app-contract-(bg|fg|edge|ring)$/.test(prop)) return COLOUR.test(value) ? "a colour not on a token" : null;
   // A custom property set on an element: the dish's own hues, a number each.
   if (prop.startsWith("--")) return /^--jn-hue(-2|-3)?$/.test(prop) && !COLOUR.test(value) ? null : "a custom property: give it its value in src/styles/tokens.css";
   if (prop === "border-radius") return words(value).every((v) => FREE.has(v) || TOKEN.radius(v)) ? null : "a radius not on --radius-*";
@@ -275,6 +278,8 @@ describe("the guard itself", () => {
     expect(check("--tint", "#8b9096")).not.toBeNull();
     expect(check("--jn-hue", "#8b9096")).not.toBeNull();
     expect(check("a string", "rgba(0,0,0,.045)")).not.toBeNull();
+    expect(check("--app-contract-radius", "13px")).not.toBeNull();
+    expect(check("--app-contract-bg", "#e11d48")).not.toBeNull();
   });
   it("lets the tokens and the free values through", () => {
     expect(check("border-radius", "calc(var(--radius-control) - 1px)")).toBeNull();
@@ -290,6 +295,8 @@ describe("the guard itself", () => {
     expect(check("border", "1px solid transparent")).toBeNull();
     expect(check("border-inline-end-color", "transparent")).toBeNull();
     expect(check("--jn-hue", "${}")).toBeNull();
+    expect(check("--app-contract-radius", "var(--radius-control)")).toBeNull();
+    expect(check("--app-contract-bg", "var(--surface-3)")).toBeNull();
   });
   it("reads numbers through a condition's branches, a tile's corner, and a colour in any string", () => {
     const src = 'const a = { fontSize: lg ? 12 : "var(--text-sm)", borderRadius: (on ? 9 : 0), fontWeight: 700 }; const b = <Tile radius={lg ? 13 : 11} />; const c = "rgba(0,0,0,.2)"; const d = { color: `hsl(${h} 1% 2%)` };';
