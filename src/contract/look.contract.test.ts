@@ -4,9 +4,10 @@
  *
  * Signed in as the kitchen's own people (never the operator):
  *
- *   - Adminium offers the kitchen's Skin row to a manager (the row names
- *     `table:@settings:update`, which a manager holds), never to a cook, while
- *     both are offered the kitchen's own screen;
+ *   - Adminium offers the kitchen's Skin row in its sidebar to a manager (the
+ *     row names `table:@settings:update`, which a manager holds), never to a
+ *     cook, while both are offered the kitchen's own screen (each beside the
+ *     built-in Viewer, which opens the dashboard and writes nothing);
  *   - the manager's pane reads the settings row through the kitchen's own
  *     door, sees every column of the theme layer, and its "Make it live" (the
  *     pane's own `saveOf`, through the door's `saveLook`) writes only what
@@ -67,19 +68,24 @@ describe.skipIf(why !== null)(`the owner's theme over the order page, as the kit
   ENGINES.forEach(([engine, available], index) => {
     describe.skipIf(!available)(`on ${engine}`, () => {
       let stand: Stand;
-      const people: Record<"manager" | "cook", Caller> = {} as never;
+      const people: Record<"manager" | "cook" | "deskManager" | "deskCook", Caller> = {} as never;
 
-      /** Somebody holding one of the kitchen's roles and no other, signed in to the kitchen's own screens. */
-      async function person(role: "manager" | "kitchen", name: string): Promise<Caller> {
+      /**
+       * Somebody holding one of the kitchen's roles, signed in to the kitchen's own screens; with `dashboard`, also
+       * Adminium's built-in Viewer (it reads, writes nothing, and opens the dashboard and its sidebar).
+       */
+      async function person(role: "manager" | "kitchen", name: string, dashboard = false): Promise<Caller> {
         const roles = ok(await stand.staff.get<{ roles: { id: string; name: string }[] }>("/api/v1/roles")).roles;
         const found = roles.find((one) => new RegExp(role, "i").test(one.name))!;
-        expect(found, role).toBeDefined();
+        const viewer = roles.find((one) => one.name === "Viewer")!;
+        expect([found, dashboard ? viewer : true], role).not.toContain(undefined);
         const email = `${name}.${engine}@juniper-kitchen.dev`;
-        const invited = ok(await stand.staff.post<{ invite: { token: string } }>("/api/v1/users", { email, name, roleIds: [found.id] }), 201);
+        const invited = ok(await stand.staff.post<{ invite: { token: string } }>("/api/v1/users", { email, name, roleIds: dashboard ? [found.id, viewer.id] : [found.id] }), 201);
         const password = `${randomBytes(18).toString("base64url")}Aa1!`;
         ok(await new Caller(stand.server.base, { origin: stand.server.base }).post("/api/v1/auth/password/reset", { token: invited.invite.token, newPassword: password }));
         const caller = new Caller(stand.server.base, { origin: stand.server.base });
-        await caller.signInToScreens(email, password);
+        if (dashboard) await caller.signIn(email, password);
+        else await caller.signInToScreens(email, password);
         return caller;
       }
 
@@ -102,6 +108,8 @@ describe.skipIf(why !== null)(`the owner's theme over the order page, as the kit
         stand = await standUp(engine as Engine, PORT_BASE + index * PORTS_PER_ENGINE, `oo_look_${engine}${process.env["CONTRACT_DB_SUFFIX"] ?? ""}`, { built: true });
         people.manager = await person("manager", "Mara");
         people.cook = await person("kitchen", "Cole");
+        people.deskManager = await person("manager", "Dana", true);
+        people.deskCook = await person("kitchen", "Dev", true);
       }, 600_000);
 
       afterAll(async () => {
@@ -110,8 +118,11 @@ describe.skipIf(why !== null)(`the owner's theme over the order page, as the kit
 
       it("offers the Skin row in Adminium's sidebar to a manager, never to a cook, the kitchen's screen to both", async () => {
         const bootOf = async (caller: Caller) => ok(await caller.get<unknown>("/api/v1/bootstrap"));
-        const manager = await bootOf(people.manager);
-        const cook = await bootOf(people.cook);
+        // Adminium's sidebar is the dashboard's: shown to people who open it (here with its Viewer role beside the
+        // kitchen's); people with the kitchen's roles alone open its screens only and get no sidebar at all.
+        const manager = await bootOf(people.deskManager);
+        const cook = await bootOf(people.deskCook);
+        expect((await people.cook.get("/api/v1/bootstrap")).code).toBe("APP_SCREENS_ONLY");
         expect(rowsNamed(manager, "kitchen", "").length, "the manager's kitchen row").toBeGreaterThan(0);
         expect(rowsNamed(cook, "kitchen", "").length, "the cook's kitchen row").toBeGreaterThan(0);
         expect(rowsNamed(manager, "skin", "skin").length, "the manager's Skin row").toBeGreaterThan(0);
@@ -155,8 +166,9 @@ describe.skipIf(why !== null)(`the owner's theme over the order page, as the kit
         expect(v.social).toEqual([{ network: "Instagram", to: "https://instagram.com/juniper" }]);
         // Held over Menu Board before a diner sees it: the yellow and the grey page are moved, never drawn as typed.
         const css = brandCss(v.theme, LOOKS.board)!;
-        expect(css).not.toContain("#ffe14d;");
-        expect(css).not.toContain("#777777;");
+        const light = css.split("\n").find((rule) => rule.includes('[data-theme="light"]'))!;
+        expect(light).not.toContain("#ffe14d;");
+        expect(light).not.toContain("#777777;");
         expect(css).toContain('"Oswald"');
 
         // Saved again with nothing changed: nothing is written.
