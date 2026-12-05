@@ -120,7 +120,7 @@
 .jn-closed-title { font-size: clamp(calc(var(--text-2xl) + 6px), 4.6vw, calc(var(--text-4xl) - 4px)); line-height: 1.04; text-wrap: pretty; }
 .jn-closed-text { max-width: 44ch; font-size: clamp(var(--text-base), 1.6vw, calc(var(--text-lg) + 0.5px)); }
 .jn-closed-presses { display: flex; flex-wrap: wrap; gap: 11px; }
-.jn-closed-next { display: flex; flex-direction: column; gap: 10px; padding: 18px 20px; border-radius: calc(var(--radius-control) + 4px); background: var(--surface); border: 1px solid var(--border); }
+.jn-closed-next { display: flex; flex-direction: column; gap: 10px; padding: 18px 20px; border-radius: calc(var(--radius-block) + 4px); background: var(--surface); border: 1px solid var(--border); }
 .jn-closed-hours { font-size: calc(var(--text-xl) + 2px); font-weight: var(--weight-semibold); letter-spacing: -.02em; }
 .jn-closed-first { font-size: calc(var(--text-sm) + 0.5px); color: var(--fg-muted); }
 .jn-closed-pic { position: relative; }

@@ -293,7 +293,7 @@ function Strip({ today, place, steps, start, t }: SlotProps["home.strip"]) {
             <Icon name="map-pin" size={14} style={{ color: "var(--accent-ink)" }} />
             {t.findUs}
           </span>
-          <Tile hue={196} icon={null} photo={place.picture?.url ?? null} radius="calc(var(--radius-control) + 2px)" ratio="16/7" iconSize={0} style={{ width: "100%" }} />
+          <Tile hue={196} icon={null} photo={place.picture?.url ?? null} radius="calc(var(--radius-block) + 2px)" ratio="16/7" iconSize={0} style={{ width: "100%" }} />
           <div className="jn-strip-addr">
             <span className="jn-strip-street">
               <bdi>{place.street}</bdi>
