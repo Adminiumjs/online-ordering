@@ -25,9 +25,7 @@
  *
  * It runs with `CONTRACT=1` where a built Adminium is.
  */
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { existsSync } from "node:fs";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -39,7 +37,6 @@ import { instantOf, venueDay } from "../lib/venueTime.ts";
 import { appBundle, boot, Caller, commitBundle, ENGINES, missing, ok, PORTS_PER_ENGINE, releasedBundle, until, type Bundle, type Engine, type Server } from "./harness.ts";
 import { ADMIN, standUp, tab, type Stand } from "./stand.ts";
 
-const REPO = fileURLToPath(new URL("../..", import.meta.url));
 const why = missing();
 if (why !== null && process.env["ADMINIUM_REQUIRE_CONTRACT"] === "1") throw new Error(`the legal texts contract must run here, and cannot: ${why}`);
 /** Past the texts' block and before the law's: two legs, three ports an engine each. */
@@ -53,13 +50,8 @@ const RELEASE_COMMIT = "ede4aa6";
 const LAST_TARBALL = process.env["CONTRACT_LAST_TARBALL"] ?? "";
 if (LAST_TARBALL !== "" && !existsSync(LAST_TARBALL)) throw new Error(`no tarball at ${LAST_TARBALL}`);
 const last = (): Bundle & { key: string; version: string } => (LAST_TARBALL !== "" ? releasedBundle(LAST_TARBALL) : commitBundle(RELEASE_COMMIT));
-/** This build, as the release that ships it: the manifest still says the last release until the release moves it. */
-const nextBundle = () => {
-  const doc = JSON.parse(readFileSync(join(REPO, "manifest.json"), "utf8")) as { version: string };
-  if (doc.version !== RELEASED) return appBundle();
-  const [a, b, c] = RELEASED.split(".").map(Number);
-  return appBundle({ manifest: `${JSON.stringify({ ...doc, version: `${String(a)}.${String(b)}.${String(c! + 1)}` }, null, 2)}\n` });
-};
+/** This build, at the version its manifest names (the release that ships it). */
+const nextBundle = () => appBundle();
 
 const TERMS_1 = "## Your order\nAn order is made when you press the order button. Version one of the kitchen's terms.";
 const TERMS_2 = "## Your order\nVersion two of the kitchen's terms.";

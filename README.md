@@ -48,6 +48,10 @@ Junction Ave serving bowls and pizza, at 11:40 on a Tuesday lunch rush.
   none set yet) the page says there is no right of withdrawal for food prepared
   for a set time, shows the legal guarantee, and marks prices "incl. VAT"; the
   confirmation e-mails carry the same lines.
+- The kitchen's own legal notice, privacy notice and terms, written in
+  Adminium (see [Legal texts](#legal-texts)): a band under the footer links
+  each one written, "How your contract is made" sits folded above the total,
+  and every order keeps the version of the texts its diner saw.
 - Once a mobile is typed, and while the kitchen offers texts: a box of its
   own, "Text me when my order is ready", unticked and never needed to order.
 - With Offers & gift cards: a code and a gift card at checkout, each priced by
@@ -59,6 +63,10 @@ Junction Ave serving bowls and pizza, at 11:40 on a Tuesday lunch rush.
   it, the diner can cancel it there.
 - Signing in with a link emailed to them, to see and reorder past orders.
 - A large-order enquiry the kitchen calls back about.
+- The order page in the kitchen's skin, colours and faces, its home page's
+  sections in the kitchen's order, an announcement above every page, and the
+  kitchen's Landing pages at `/pages/` (see
+  [Skins, the home page and your pages](#skins-the-home-page-and-your-pages)).
 - Once the kitchen takes payments (see below): "Pay now" beside "Pay when
   you pick up" at checkout. The order waits for its payment a few minutes,
   its pickup time kept; the diner pays on Adminium's pay page (a card or a
@@ -84,14 +92,18 @@ Junction Ave serving bowls and pizza, at 11:40 on a Tuesday lunch rush.
   whose money has not gone back yet shows "Refund owed" above the board.
 - For a manager, while the law needs their word: the kitchen's country, and
   whether the menu's prices include VAT, with a step that converts them (each
-  price at the rate the kitchen already adds, previewed first).
+  price at the rate the kitchen already adds, previewed first); and which
+  legal texts are still missing.
+- For a manager, the Skin tab: the order page's skin, tagline, colours, faces,
+  corners, home page sections, announcement and footer lines, previewed in a
+  tab of their own and made live in one press.
 
 **In the dashboard** (the Online ordering section): the Overview, the orders
 and enquiries, the menu, the hours, closures and paused slots, the customers,
 the emails and texts sent, and the settings — the kitchen's name, words and
 photos, its country, its tax rate and whether its prices include VAT, its
 slot size, whether it takes online orders and whether it offers the ready
-text.
+text, and its skin. Each dish may be marked *Popular*.
 
 With Point of Sale installed, the two apps can share one menu.
 
@@ -125,6 +137,40 @@ Adminium is never a party to it.
   from Adminium's code for how the text ended.
 - **Replies.** A diner may answer the text; a manager reads and answers it
   on Adminium's Texts page.
+
+## Legal texts
+
+The kitchen's legal notice, privacy notice and terms are kept in Adminium,
+for this install, and written in **Studio › Legal texts** (the manager may
+write them). The legal notice and the privacy notice are needed wherever the
+kitchen is; the terms only while the order page shows the EU's parts for
+consumers. Each published version is numbered and locked: the order page shows
+the newest, links only the pages written (the band "Legal" under the footer,
+`legal/terms` and the others), and every order keeps the version its diner
+was shown, printed in its confirmation with when it was accepted. An order
+taken by phone takes the newest version. Food prepared for a set time carries
+no right of withdrawal, so there is no withdrawal page. The order button's
+words and the fixed legal lines come from Adminium's legal kit. This is
+product research, not legal advice.
+
+## Skins, the home page and your pages
+
+- **Skins.** Kitchen (the page's own), Soft, Poster and Menu Board, chosen in
+  Kitchen settings or the kitchen screen's Skin tab. A kitchen's own skin
+  package, attached in Studio › Apps, is worn in place of a built-in one
+  (`skins/fernlight/` is an example; the contract it fits is
+  `public/skin-contract.json`, 1.2). Pages that price or order are drawn by the
+  app under every skin: a package draws only their header and footer, and the
+  order button keeps its words, face and shape.
+- **The Skin tab** (a manager's): the tagline, colours held readable over the
+  skin, faces, corners, the home page's six sections in any order, an
+  announcement with a link, and the footer's own lines and social links.
+  Preview opens the order page in a new tab; Make it live saves it.
+- **Landing pages.** With the Landing pages add-on attached, each live page
+  shows at `/pages/<address>` inside the order page's header and footer, named
+  in its nav and footer.
+- **Customer surfaces.** On a surface that is closed, for signed-in diners or
+  for invited diners, the order page says so and keeps the legal pages open.
 
 ## Taking payments online
 
@@ -164,6 +210,26 @@ add it later from the app's settings.
 Once installed, the kitchen's screens are served at `/apps/ordering/staff/`
 and the diners' side at `/apps/ordering/customer/`. A kitchen can also give
 the diners' side a domain of its own.
+
+**Moving from 0.3.4.** 0.3.5 updates a 0.3.4 install in place — update
+Adminium to 0.3.89 first, then the app, and every copy of it on the same
+server back to back (Adminium hands every copy the newest order page). The
+update adds columns only: the look on the settings, a dish's *Popular* mark
+(no on every dish), and an order's legal version, when it was accepted and
+whether it was assumed (empty on every order already there). The order page
+looks as it did: skin Kitchen, the home page's sections in their usual order,
+no announcement, every new setting empty. There are no legal texts to carry
+over: Studio → Legal texts and the kitchen screen say the legal notice and
+the privacy notice are missing, and the terms too only while the EU parts
+show. The update asks you to allow the manager to write the legal texts and
+the order page to read the look and send the version. See `CHANGELOG.md`.
+
+**Moving from 0.3.3.** 0.3.4 updates a 0.3.3 install in place, on the same
+Adminium (0.3.76 or later). It brings the law for food ordered online: the
+order button says "Order and pay", the line that food prepared for a set time
+carries no right of withdrawal (in the EU), and prices that include VAT. No
+figure moves on the update: a manager answers on the kitchen screen whether
+the prices already include VAT, or converts them there. See `CHANGELOG.md`.
 
 **Moving from 0.3.2.** 0.3.3 adds paying online and the ready text, and
 updates a 0.3.2 install in place: update Adminium to 0.3.76 first, then the
@@ -232,6 +298,7 @@ Then open the URL Vite prints (default http://localhost:5173).
 | `npm test` | Run the suite. |
 | `npm run contract` | Run the contract against a built Adminium checkout (`ADMINIUM_REPO`, and `ADD_ONS_REPO` for the add-ons), on SQLite and, with `TEST_POSTGRES_URL` / `TEST_MYSQL_URL`, Postgres and MySQL. |
 | `npm run e2e` | Walk the order page and the kitchen in a browser (Playwright). |
+| `npm run visual` | Shoot every state of the order page and the kitchen against the committed screenshots, with axe (`e2e/visual/`). |
 
 `manifest.json` is written from the typed modules in `src/manifest/`; edit
 those and run `npm run manifest`. A test fails when the two disagree.
@@ -241,13 +308,16 @@ those and run `npm run manifest`. A test fails when the two disagree.
 ```
 manifest.json  what Adminium installs (written from src/manifest/)
 seeds/         the sample bundle Adminium adds on request (written from src/sample/)
+skin-contracts/ every released skin contract (the newest is public/skin-contract.json)
+skins/         fernlight, an example of a kitchen's own skin package
+e2e/           the browser walks; e2e/visual/ the screenshots and what moved them
 src/
   manifest/    the tables and their rules, the pages and the Overview, the roles,
                the diners' doors, the emails, the add-ons it works better with
   app/         the shell each side boots into
   data/        the two doors the screens go through: the order page's (the
                public API) and the kitchen's (the staff session)
-  diner/       the order page's screens
+  diner/       the order page's screens, its skin slots and the built-in skins
   kitchen/     the kitchen's screens
   state/       what each screen holds, and the writes it makes
   demo/        the built-in sample kitchen: the manifest's rules played in the
@@ -256,11 +326,12 @@ src/
                card are made from
   contract/    the contract with a built Adminium (`npm run contract`)
   i18n/        the 8-locale runtime and the keyed strings
+  legal/       the order button's words and the fixed legal lines (Adminium's legal kit)
   lib/         formatting, the kitchen's clock, the order helpers
   components/  overlays, toasts, icons, primitives
   styles/      design tokens and stylesheets
   testing/     the product's manifest validator, vendored for the tests
-public/fonts/  self-hosted Manrope + JetBrains Mono (woff2)
+public/fonts/  self-hosted Manrope + JetBrains Mono and each skin's faces (woff2, with their OFL texts)
 ```
 
 ## License

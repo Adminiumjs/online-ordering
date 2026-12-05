@@ -3,6 +3,176 @@
 What changed in each release of Online Ordering, for the kitchen that runs it. Earlier releases are described in the
 README.
 
+## 0.3.5
+
+Your legal texts kept **in Adminium**, for this kitchen, as numbered versions, and an order page you can dress: three
+built-in skins, your own colours and faces, the home page's sections in your order, an announcement, your Landing
+pages and customer surfaces. It needs **Adminium 0.3.89 or later** (0.3.4 needed 0.3.76): update Adminium first. It
+updates a kitchen on 0.3.4 in place. This is product research, not legal advice: the legal texts are your own, and the
+app writes none of them.
+
+### Updating
+
+1. **Update Adminium to 0.3.89 or later first**, then the app. The add-ons stay where they were (Offers & gift cards,
+   Inventory, Invoices & Receipts, Holiday calendars).
+2. **Update every copy of the app on one server back to back.** Adminium hands every copy the newest order page it
+   holds, so a copy still on 0.3.4 is already shown this one. It keeps taking orders as it did (the kitchen's own
+   look, no legal band, nothing new sent with an order), and it looks and reads as this release only once it is
+   updated too.
+3. **Adminium asks before it updates.** The manager role may now write this kitchen's legal texts in Studio (and no
+   other kitchen's), the order page may read your look and its settings (on every customer surface, so a closed one
+   can still name the kitchen) and a dish's popular mark, and an order may carry the version of the legal texts the
+   diner saw. Allow them, or the update stops.
+4. **There are no legal texts to import.** 0.3.4 kept none of its own (its order button's words and its fixed lines
+   are Adminium's legal kit, never yours), so the update copies nothing: **Studio › Legal texts** lists the legal
+   notice and the privacy notice as missing, and the terms too while your order page shows the EU's parts. The
+   kitchen screen tells a manager the same. Until you publish them, the order page links none of them, and a page
+   reached by its address says "Juniper Kitchen has not written this page yet." (your kitchen's name). Orders go
+   through meanwhile. The business named on the texts is your kitchen's name, address and phone from Settings until
+   you name it in Studio.
+5. **The order page looks as it did.** The skin stays **Kitchen**, the page's own; the home page shows its sections in
+   their usual order; there is no announcement; no dish is marked popular; every new setting is added empty. One
+   thing is new at checkout whatever you choose: the folded "How your contract is made" above the total (and "Before
+   you order, read: …" once your terms or privacy notice exist).
+6. **Check your own texts.** If you edited an order confirmation e-mail (*online*, *taken by phone*, *paid by gift
+   card*, *paid online*) in Adminium and it lacks one of the new legal blocks (keep this e-mail, the terms, the
+   no-withdrawal line, the legal guarantee, the version and when it was accepted), Adminium adds the app's own block
+   at the end of the mail it sends; your edited copy stays as you wrote it. Every e-mail's foot now names the
+   business as Adminium keeps it for this kitchen.
+
+**What the update adds.** Columns only; nothing is dropped, renamed or rewritten, and no figure moves:
+
+- Settings: a tagline, the accent (light and dark), the skin, and your theme over it (a second accent, the page and
+  surface colours, each light and dark; the heading and text faces; the corners; the home page's sections; the
+  announcement, its link and its link's words; the footer's contact lines and links). All empty.
+- Dishes: *Popular*, a yes or no, no on every dish already there (Point of Sale, sharing your menu, writes nothing to
+  it).
+- Orders: the version of the legal texts an order was placed under, when the diner accepted them, and whether the
+  version was assumed. Empty on every order already there: an order placed before the update keeps no version.
+
+### Your legal texts live in Adminium
+
+- **You write and publish them in Studio › Legal texts**: a legal notice and a privacy notice, needed wherever the
+  kitchen is, and your terms, needed only while your order page shows the EU's parts for consumers (your country is in
+  the EU, or not set yet, or you sell to consumers in the EU). A published version is locked. Food prepared for a set
+  time carries no right of withdrawal, so there is no withdrawal information and no "Cancel a contract" in this app.
+- **Each order keeps the version** of the texts the diner saw when they pressed "Order and pay", and its confirmation
+  prints that version's terms with "The legal texts that apply are version N." and when the diner accepted them, never
+  a text published since. An order taken by phone takes the newest version, with no acceptance.
+- **If you publish new texts while a diner is ordering**, the press within two hours still orders under the texts the
+  page showed; after that nothing is ordered, the page reads the new texts and says "Our legal texts changed while
+  you were ordering. Nothing is ordered yet: read them as they are now, then press “Order and pay” again."
+- **The legal band** ("Legal", under the footer on every page of the order page, also under a skin) links each text
+  once it is written, and each opens on its own page (`legal/legal-notice`, `legal/terms`, `legal/privacy`) with its
+  headings, lists and links; "Back to checkout" when it was opened from checkout.
+- **"How your contract is made"**: the steps from the menu to a confirmed order, in every language the page speaks,
+  folded above the total at checkout and open on the terms page.
+- **The fixed legal lines now come from Adminium's legal kit**, one source for every app: "Order and pay"
+  ("Zahlungspflichtig bestellen" in German), "No right of withdrawal: food prepared for a set time" and the legal
+  guarantee, in the same words as 0.3.4.
+- **The kitchen screen tells a manager** which texts are still missing, in the same words as Studio; a cook is told
+  nothing.
+
+### The button that orders
+
+- Both presses that make a duty to pay, "Order and pay" under the total and the press again after a price changed,
+  are Adminium's locked contract button: the words, the face and the shape never change, the amount is never on it
+  (it stands just above, in mono), and its colour follows the skin's accent, or yours. While it can't be pressed yet
+  it stays reachable with Tab and says why. A large-order enquiry is not an order, and its button is unchanged.
+
+### Skins
+
+- **Kitchen settings › Skin**, or the Skin tab below, chooses the order page's skin: **Kitchen** (the page's own, as
+  before), **Soft** (rounded, on a sage ground, the theme switch in the phone menu), **Poster** (outlines, stickers and
+  big type) or **Menu Board** (Online Ordering's own: a printed menu, its specials board and the week's hours in a
+  ruled table). Each redraws the header, footer, home page and dish cards, reads in light and dark, on a phone and in
+  Arabic, and is held to AA. Checkout, the cart, an order's page and the other pages that price or order take the
+  skin's colours and faces only. The fonts ship with their OFL texts.
+- **A dish marked popular**: Dishes › *Popular*. Poster puts a "Popular" sticker on it (still under reduced
+  motion); the other skins draw nothing for it.
+- **The gift card balance** stays linked from the footer's Order column only, while gift cards are on, in every skin;
+  never from the header.
+- **Your name and accent.** Settings take a tagline under the name and an accent colour, light and dark. Left empty,
+  the page shows its own red.
+
+### The Skin tab
+
+On the kitchen screen, **Skin** beside Hours (and in Adminium's sidebar, offered only to people who may change the
+settings: the manager; a cook who opens its address is told "The skin is a manager's to set."): what diners see of
+the order page, set without a build of your own. Nothing changes for diners until you press **Make it live** ("Live.
+Diners see it now."); **Preview** opens the order page in a new tab with your unsaved changes, marked "Preview: not
+live", with Make it live there too.
+
+- **The skin**: Kitchen, Soft, Poster or Menu Board, each thumbnail drawn in your colours, faces and corners.
+- **The tagline**: one short line under the kitchen's name, in the header and the footer.
+- **Colours**: the accent, a second accent, the page background and the surface, each a light value and an optional
+  dark one. A colour that would make text hard to read is shown as a nearby one that keeps it readable, and the tab
+  says so.
+- **Faces and corners**: headings and text from the chosen skin's own faces, Manrope or the device's own; square,
+  slightly rounded or round corners.
+- **Home page sections**: the welcome, today and pick-up, featured dishes, the menu's sections, the opening hours and
+  finding us, in your order, each shown or hidden. While the kitchen is closed only the welcome, the hours and finding
+  us show. Hidden hours or finding us also leave the header, the phone menu and the footer.
+- **Announcement**: one line above the header on every page, with an optional link to the menu, Order again, Large
+  orders, the hours, Find us, or an https: or mailto: address.
+- **Footer**: your own contact lines (shown in place of the "©" line) and links to your pages on Instagram, Facebook,
+  Pinterest, LinkedIn or Mastodon (https: only).
+
+A field that can't be saved keeps **Make it live** off, and the bar names it. Preview opens the page at its own
+address with a one-time number after `#`, never in the address a server sees. A copy of the app not yet updated says
+"Update Online Ordering to choose a skin and its colours here".
+
+### Your own skin package
+
+Attached to Online Ordering in Studio › Apps, a package is worn in place of the built-in skin, for that copy of the
+app only. One that does not fit the page or breaks a rule (a remote picture, a script, hidden controls, text that can't
+be read) is not worn: the page keeps its own look, and Studio says why. `?skin=off` on the page's address shows it
+without the package. Your colours and corners still apply over a package, held to its own colours; its faces stay. On
+every page that prices or orders (checkout, the cart, an order's page, Find your order, your orders, large orders, the
+gift card balance, the legal pages) a package draws only the header and footer; the order button, the total, the legal
+band and the lines above the button are always the page's own, as are a dish's sheet and the cart drawer.
+`skins/fernlight/` is an example package.
+
+### Landing pages and customer surfaces
+
+- **Your Landing pages inside the order page.** With the Landing pages add-on attached to Online Ordering and switched
+  on, each live page shows at `/pages/<its address>` inside the page's header and footer, in the skin it wears, and the
+  header, the phone menu and the footer name them (in the order Adminium lists them). A draft, a page switched off and
+  an address nobody made show the page's own "That page isn't on the menu.". Without the add-on nothing changes.
+- **Customer surfaces** (set on the app's page in Studio): the order page on its own domain, for everyone, for diners
+  who sign in, for the diners you invite, or switched off. Switched off: "This page is closed", with the legal pages
+  still open. For diners who sign in: "Juniper Kitchen keeps this page for its diners. Sign in with your email to see
+  it." above the page's own sign-in. Someone signed in whom you have not invited reads "This page is for invited
+  diners", who is signed in, "Call Juniper Kitchen" (when the kitchen has a phone) and "Sign in with another address".
+  Behind any of these the header names none of your places, the footer drops its Order and kitchen columns, and the
+  announcement and your Landing pages are gone; the cart, the theme, the language and the legal band stay. A sign-in
+  link for another of your surfaces, opened here, goes to that surface. A surface whose key was taken back shows only
+  that the page is closed. The kitchen's public settings are now readable on every surface, nothing else.
+
+### Easier to read and to use
+
+- Every field, pick-up time, chip, stepper, radio and icon button on the order page has an edge that reads at 3:1, in
+  light and dark.
+- The page's theme, language and your accent are set before it first paints.
+- The kitchen screen's tabs sit in one main landmark for screen readers.
+
+### For skin authors
+
+The order page's skin contract is **1.2** (`public/skin-contract.json`; packages written for 1.0 and 1.1 keep
+working). Slots: `header`, `footer` (with the week's `hours`, the legal links read-only from 1.1, and the optional
+`lines` and `social` from 1.2), `home.hero`, `home.strip`, `home.featured` (it must place the `vat` host),
+`home.categories`, `home.hours`, `home.findus`, `dish.card` (a dish: its name, price, words, tags, picture, what is
+left, sold out, and `popular`) and `announcement` (1.2: `text`, and `link` with `label` and a checked `to`). Free pages:
+home, menu, not found and your pages (`page`, links to them are `page:<address>` routes); every other page, the legal
+pages (1.1) and the gate (1.2) included, is a rules page, where a package draws only the header and footer. A dish's
+or a section's own colour is not given to a skin.
+
+### Known limits
+
+- The kitchen's logo can't be set yet: Adminium serves at most four pictures on the settings, and the four photos take
+  them. The header and footer draw a logo once one is served.
+- The demo's sample legal texts are English in every language, and say they are samples.
+
 ## 0.3.4
 
 The law for food ordered online, in force. This is product research, not legal advice: have the wording checked for

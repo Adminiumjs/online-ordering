@@ -27,9 +27,12 @@ import { textTemplates } from "./texts.ts";
  * checkout, with an order waiting for its payment, refunds sent back online, and the emails saying what was paid; and
  * the ready text a diner may ask for at checkout, held through the kitchen's Undo (0.3.3); and the law in force: the
  * order button's words, the line that a takeaway order has no right of withdrawal, the legal guarantee, the kitchen's
- * country and prices with VAT inside (0.3.4).
+ * country and prices with VAT inside (0.3.4); and the kitchen's legal texts kept in Adminium, a version on each order
+ * and printed in its confirmation, "How your contract is made" before the order button, and an order page the kitchen
+ * dresses: three built-in skins, its own skin package, the owner's theme over either, the home page's sections, an
+ * announcement, a dish marked popular, its Landing pages at /pages/ and its customer surfaces (0.3.5).
  */
-export const VERSION = "0.3.4";
+export const VERSION = "0.3.5";
 
 /**
  * The Adminium release that first reads everything below: an add-on asked

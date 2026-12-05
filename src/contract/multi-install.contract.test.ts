@@ -68,14 +68,8 @@ if (LAST_TARBALL !== "" && !existsSync(LAST_TARBALL)) throw new Error(`no tarbal
 const last = (): Bundle & { key: string; version: string; from: string } =>
   LAST_TARBALL !== "" ? { ...releasedBundle(LAST_TARBALL), from: "its published tarball" } : { ...commitBundle(RELEASE_COMMIT), from: `its commit ${RELEASE_COMMIT}` };
 const MANIFEST_TEXT = readFileSync(join(REPO, "manifest.json"), "utf8");
-/** This build, as the release that ships it: the manifest still says the last release until the release moves it. */
-const thisBuild = (): { text: string; version: string } => {
-  const doc = JSON.parse(MANIFEST_TEXT) as { version: string };
-  if (doc.version !== RELEASED) return { text: MANIFEST_TEXT, version: doc.version };
-  const [a, b, c] = RELEASED.split(".").map(Number);
-  const version = `${String(a)}.${String(b)}.${String(c! + 1)}`;
-  return { text: `${JSON.stringify({ ...doc, version }, null, 2)}\n`, version };
-};
+/** This build, at the version its manifest names (the release that ships it). */
+const thisBuild = (): { text: string; version: string } => ({ text: MANIFEST_TEXT, version: (JSON.parse(MANIFEST_TEXT) as { version: string }).version });
 const NEXT = thisBuild().version;
 /** The settings' columns this build adds (the kitchen's own look, its built-in skin) and the dishes' (their popular mark): the release behind has none. */
 const NEW_READS: Record<string, string[]> = { ordering_settings: ["tagline", "accent", "accent_dark", "skin", ...THEME_COLUMNS.filter((c) => c !== "accent" && c !== "accent_dark")], ordering_menu_items: ["popular"] };
