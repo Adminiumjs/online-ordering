@@ -234,6 +234,35 @@ export const MANIFEST_RULES = {
         "poster",
         "board"
       ],
+      "heading_face": [
+        "manrope",
+        "system",
+        "serif",
+        "rounded",
+        "nunito",
+        "pacifico",
+        "bricolage",
+        "dm-sans",
+        "oswald",
+        "work-sans"
+      ],
+      "text_face": [
+        "manrope",
+        "system",
+        "serif",
+        "rounded",
+        "nunito",
+        "pacifico",
+        "bricolage",
+        "dm-sans",
+        "oswald",
+        "work-sans"
+      ],
+      "shape": [
+        "square",
+        "soft",
+        "round"
+      ],
       "tax_mode": [
         "included",
         "added"
@@ -1239,6 +1268,22 @@ export const MANIFEST_RULES = {
         "accent",
         "accent_dark",
         "skin",
+        "accent_2",
+        "accent_2_dark",
+        "page_bg",
+        "page_bg_dark",
+        "surface_bg",
+        "surface_bg_dark",
+        "heading_face",
+        "text_face",
+        "shape",
+        "home_sections",
+        "announcement_on",
+        "announcement_text",
+        "announcement_link",
+        "announcement_link_label",
+        "footer_contact",
+        "footer_links",
         "tax_rate",
         "slot_minutes",
         "lead_minutes",

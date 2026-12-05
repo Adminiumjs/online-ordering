@@ -8,6 +8,7 @@
  * `untranslated()`; the drift test holds that list to what it was, so a new
  * label cannot slip in untranslated once the words are in.
  */
+import { THEME_WORDS } from "./words-theme.ts";
 import { WORDS } from "./words.ts";
 
 export const LOCALES = ["en-US", "de-DE", "fr-FR", "da-DK", "cs-CZ", "ar-EG", "zh-CN", "zh-TW"] as const;
@@ -22,7 +23,7 @@ const missing = new Set<string>();
 
 /** One label in every language it has. */
 export function l(en: string): Labels {
-  const found = WORDS[en];
+  const found = WORDS[en] ?? THEME_WORDS[en];
   if (found === undefined) {
     missing.add(en);
     return { "en-US": en };
