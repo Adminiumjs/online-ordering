@@ -91,3 +91,38 @@ All 127 Linux baselines remade in the Playwright image on the PC
 (`--update-snapshots=all`, 127 passed), for section 3's control edges only:
 sections 1, 2, 4 and 5 moved nothing. Two compare runs against them: 127
 passed and 127 passed.
+
+## 7. The kitchen's legal texts (LW): 47 states moved, 14 added
+
+The demo's kitchen keeps sample legal texts with its Adminium (`src/demo/legal.ts`:
+a legal notice, the terms and a privacy notice in English, each saying it is a
+sample, published as version 1), so the order page draws what a kitchen that
+wrote its texts draws:
+
+| What | Where | Moved states |
+|---|---|---|
+| The legal band (`nav.jn-band[data-kit-band]`): the written pages' links after the footer, outside every slot | every screen, at the foot of the page | the whole home page (light, dark), and the states whose foot is in the viewport: language-menu, gift-balance, track-expired, not-found at 390 in Arabic |
+| "How your contract is made", folded to its title, and "Before you order, read: Terms and conditions · Privacy", above the total before the order button (`Legal.tsx` `StepsFold`, `ReadFirst`) | checkout's summary column | every checkout state (checkout in light, dark, 390, 390 Arabic; checkout-form, -pickup, -blocked; checkout-eu in five looks, checkout-eu-plus; checking, placing; slot-filled, stopped, too-many, offline), every offer and gift-card state at checkout (offer-code, -applied ×2, -invalid, -signin, -min, -checking, -changed; gift-open, -applied ×2, -invalid, -full), the six texts states, and the overlays over checkout (price ×2, track-cancel at 390 over its page) |
+
+Under the run's tolerance, remade with the rest and not counted above:
+find-refused, price-eu, sold-out, track in dark (a few antialiased pixels).
+
+New states (14): **legal-band** (dark 1280, 390, 390 Arabic: the band scrolled
+into view), **legal-terms** (1280 light and dark, 390, 390 Arabic: the terms
+page as a rules screen, the text through legal-kit's small Markdown, "How your
+contract is made" open below it), **legal-notice**, **legal-missing** (a page
+the kitchen has not written: "Juniper Kitchen has not written this page yet.",
+only the written page in the band), **checkout-steps** (1280, 390 Arabic, 390
+German: the fold opened by its own summary), **terms-moved** (1280, 390: the
+kitchen published again three hours before the press, so nothing was ordered
+and the page says so above the button with the pages to read). Axe: no new
+violation (the band's links and the fold's summary are each at least 24 px
+high; the moved line is `role=alert`).
+
+## 8. The Linux baselines, remade for section 7
+
+On the PC in the Playwright image (`offload-runner:pw1.62.1`): a compare before
+(141 tests: 61 failed = the 47 moved states of section 7 + the 14 new ones; 80
+passed), `--update-snapshots=all` (141 passed; 51 files changed, 14 added),
+then a compare against them: 141 passed. The Mac's own set: 141 remade, then
+141 passed.

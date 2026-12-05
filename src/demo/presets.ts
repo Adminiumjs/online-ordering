@@ -20,6 +20,8 @@ import { openTrack, useTrack } from "../state/track.ts";
 import { goDiner, useUi } from "../state/ui.ts";
 import { followPlaced } from "../diner/Checkout.tsx";
 import { DEMO_CARD } from "./offers.ts";
+import { DEMO_LEGAL_TEXTS } from "./legal.ts";
+import { openLegal } from "../state/legal.ts";
 
 const demo = () => demoAdminium();
 const zone = () => demo().world.zone;
@@ -193,6 +195,21 @@ const PRESETS: Record<string, Preset> = {
   // flight would land after the frame is drawn and take its "checking" away.
   checking: { ui: async () => { kwameCart(); kwame(); goDiner("checkout"); await until(() => useDiner.getState().quote?.state === "ok"); useDiner.setState({ quote: { key: "checking", state: "busy", reply: null } }); } },
   checkout: { ui: async () => { kwameCart(); kwame(); await quoted(); goDiner("checkout"); } },
+  // The kitchen's legal texts: a page of its sample texts, a page not written yet, and the press after the kitchen
+  // published again three hours ago (past the two hours a version shown stays good): nothing ordered, the page says so.
+  "legal-terms": { ui: () => openLegal("terms") },
+  "legal-notice": { ui: () => openLegal("legal-notice") },
+  "legal-missing": { world: () => demo().diner.legalTexts.publish({ terms: DEMO_LEGAL_TEXTS.terms }), ui: () => openLegal("privacy") },
+  "terms-moved": {
+    ui: async () => {
+      kwameCart();
+      kwame();
+      await quoted();
+      goDiner("checkout");
+      demo().diner.legalTexts.publish(undefined, 3 * 60 * 60_000);
+      await placeOrder("en-US");
+    },
+  },
   placing: { ui: async () => { kwameCart(); kwame(); await quoted(); goDiner("checkout"); useDiner.setState({ placing: true }); } },
   price: { ui: async () => { kwameCart(); kwame(); await quoted(); goDiner("checkout"); useDiner.setState({ priceChanged: { lines: [{ name: "Signature grain bowl", from: 18, to: 18.5 }], total: 23.82, totalText: "23.82" } }); } },
   "slot-filled": {

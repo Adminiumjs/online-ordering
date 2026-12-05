@@ -302,6 +302,20 @@ const STATES: State[] = [
     proof: `${ORDER}[aria-disabled="true"]`,
     at: "#jn-co-name",
   },
+  // How the contract is made: folded above the total, opened by the diner (the legal kit's words, the page's faces).
+  {
+    id: "checkout-steps",
+    preset: "checkout",
+    drive: async (p) => {
+      await p.locator(`${BEFORE} details[data-legal="contract-steps"] summary`).click();
+      await expect(p.locator(`${BEFORE} details[data-legal="contract-steps"]`)).toHaveAttribute("open", "");
+    },
+    proof: `${BEFORE} details[data-legal="contract-steps"][open]`,
+    at: BEFORE,
+    more: [PHONE_AR, PHONE_DE],
+  },
+  // The kitchen published its texts again while the diner ordered: nothing ordered, the page says so above the button.
+  { id: "terms-moved", preset: "terms-moved", proof: "#jn-terms-moved", at: "#jn-terms-moved", more: [PHONE] },
   { id: "checkout-eu", preset: "checkout-eu", proof: `${BEFORE} [data-legal="guarantee"]`, at: BEFORE, more: [DARK, PHONE, PHONE_AR, PHONE_DE] },
   { id: "checkout-eu-plus", preset: "checkout-eu-plus", proof: `${BEFORE} [data-legal="no-withdrawal"]`, at: BEFORE },
   { id: "checking", preset: "checking", proof: ORDER, at: BEFORE, busy: true },
@@ -403,6 +417,12 @@ const STATES: State[] = [
   { id: "large-filled", preset: "large-filled", proof: "#main h1", at: "#main textarea" },
   { id: "large-error", preset: "large-error", proof: '#main [role="alert"]', at: '#main [role="alert"]' },
   { id: "large-sent", preset: "large-sent", proof: "#main h1", more: [PHONE] },
+
+  // ── The kitchen's legal texts: the band after the footer, a page, a page not written yet ──
+  { id: "legal-band", proof: "nav[data-kit-band]", at: "nav[data-kit-band]", looks: [DARK, PHONE, PHONE_AR] },
+  { id: "legal-terms", preset: "legal-terms", proof: '[data-legal-page="terms"]', more: [DARK, PHONE, PHONE_AR] },
+  { id: "legal-notice", preset: "legal-notice", proof: '[data-legal-page="legal-notice"]' },
+  { id: "legal-missing", preset: "legal-missing", proof: ".jn-legal-none" },
 
   // ── What no page is ──
   {
