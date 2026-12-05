@@ -239,7 +239,8 @@ describe.skipIf(why !== null)(`two kitchens on one server, one a release behind$
       it("offers each kitchen's page only what its own install can take, and reads the one behind as its own look", async () => {
         const [next, behind] = [await refsOf("next"), await refsOf("last")];
         for (const [ref, columns] of Object.entries(NEW_READS)) {
-          const of = (refs: typeof next) => JSON.stringify(Object.entries(refs).filter(([name]) => name.startsWith(ref)));
+          // The columns each ref exposes (`"shape"` is also a key of a ref's own response options).
+          const of = (refs: typeof next) => JSON.stringify(Object.entries(refs).filter(([name]) => name.startsWith(ref)).map(([, r]) => (r as { expose?: string[] }).expose ?? []));
           for (const column of columns) {
             expect(of(next), `${ref}.${column}`).toContain(`"${column}"`);
             expect(of(behind), `${ref}.${column}`).not.toContain(`"${column}"`);
