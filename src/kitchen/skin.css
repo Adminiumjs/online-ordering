@@ -30,7 +30,7 @@
 .jn-sk-thumb { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-card); background: var(--surface-2); cursor: pointer; }
 .jn-sk-thumb[data-checked] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 .jn-sk-thumb:focus-within { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-.jn-sk-pic { inline-size: 100%; block-size: auto; border-radius: var(--radius-chip); border: 1px solid var(--border); }
+.jn-sk-pic { inline-size: 100%; block-size: auto; border-radius: var(--radius-block); border: 1px solid var(--border); }
 .jn-sk-thumb-head { display: flex; align-items: center; gap: 8px; font-weight: var(--weight-bold); }
 .jn-sk-thumb-note { font-size: var(--text-xs); color: var(--fg-muted); line-height: 1.45; }
 .jn-sk-radio { inline-size: 18px; block-size: 18px; margin: 0; accent-color: var(--accent); flex: 0 0 auto; }

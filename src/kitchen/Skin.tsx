@@ -125,8 +125,10 @@ function Thumb({ skin, draft, name, onPick }: { skin: SkinId; draft: SkinDraft; 
         <rect x="83.5" y="64.5" width="68" height="24" rx={radius} fill={tk["--surface"]} stroke={line} />
         <rect x="16" y="72" width="30" height="8" rx={Math.min(radius, 4)} fill={tk["--accent"]} />
       </svg>
+      {/* A press on the radio itself is heard as a click too: in the kitchen's screen a direct press did not always reach
+          React as a change (seen in Chromium), while the label's did. Picking is the same either way. */}
       <span className="jn-sk-thumb-head">
-        <input type="radio" name="jn-sk-pick" className="jn-sk-radio" checked={checked} onChange={onPick} />
+        <input type="radio" name="jn-sk-pick" className="jn-sk-radio" checked={checked} onChange={onPick} onClick={onPick} />
         <span>{t(NAME[skin])}</span>
       </span>
       <span className="jn-sk-thumb-note">{t(NOTE[skin])}</span>
@@ -468,7 +470,7 @@ function SkinForm({ settings, save, customerAt, skinPackage, previewHere }: Skin
               <div className="jn-sk-corners">
                 {(["", ...SHAPES] as const).map((shape) => (
                   <label key={shape || "own"} className="jn-sk-corner" data-checked={draft.shape === shape || undefined}>
-                    <input type="radio" name="jn-sk-shape" className="jn-sk-radio" checked={draft.shape === shape} onChange={() => set({ shape })} />
+                    <input type="radio" name="jn-sk-shape" className="jn-sk-radio" checked={draft.shape === shape} onChange={() => set({ shape })} onClick={() => set({ shape })} />
                     <svg className="jn-sk-corner-mark" viewBox="0 0 28 20" aria-hidden="true" focusable="false">
                       <rect x="1" y="1" width="26" height="18" rx={Math.min(9, (shape === "" ? OWN_RADIUS[draft.skin] : RADIUS[shape]!) * 0.8)} />
                     </svg>
