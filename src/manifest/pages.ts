@@ -242,7 +242,7 @@ const SPECS: PageSpec[] = [
       [f("headline"), wide("intro"), f("about")],
       [f("photo_hero", { control: "image" }), f("photo_street", { control: "image" }), f("photo_closed", { control: "image" }), f("photo_store", { control: "image" })],
       // The kitchen's own look on its order page: empty keeps the page's own.
-      [f("tagline"), f("accent"), f("accent_dark")],
+      [f("tagline"), f("accent"), f("accent_dark"), f("skin", { control: "select" })],
       // Where the kitchen is, whether it sells to consumers in the EU (empty: its country decides), and whether its prices
       // include VAT (empty: the kitchen screen asks).
       [f("home_country"), toggle("sells_eu"), f("tax_mode", { control: "select" }), f("vat_in_prices", { control: "number" })],

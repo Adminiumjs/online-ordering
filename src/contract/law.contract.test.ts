@@ -326,7 +326,7 @@ describe.skipIf(updateWhy !== null)(updateTitle, () => {
             .filter(([, list]) => list.length > 0),
         );
         expect(added).toEqual({
-          settings: ["accent", "accent_dark", "eu_on", "home_country", "sells_eu", "set_up_at", "tagline", "tax_mode", "vat_convert", "vat_in_prices"],
+          settings: ["accent", "accent_dark", "eu_on", "home_country", "sells_eu", "set_up_at", "skin", "tagline", "tax_mode", "vat_convert", "vat_in_prices"],
           orders: ["legal_assumed", "legal_version", "net_subtotal", "terms_accepted_at", "vat_in_prices", "vat_inside"],
           menu_items: ["popular"],
         });

@@ -228,6 +228,12 @@ export const MANIFEST_RULES = {
   },
   "enums": {
     "settings": {
+      "skin": [
+        "kitchen",
+        "soft",
+        "poster",
+        "board"
+      ],
       "tax_mode": [
         "included",
         "added"
@@ -1232,6 +1238,7 @@ export const MANIFEST_RULES = {
         "tagline",
         "accent",
         "accent_dark",
+        "skin",
         "tax_rate",
         "slot_minutes",
         "lead_minutes",

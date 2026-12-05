@@ -128,6 +128,8 @@ export const SETTINGS_SELECT = [
   "tagline",
   "accent",
   "accent_dark",
+  // The built-in skin the order page wears; empty, the kitchen's own.
+  "skin",
   "tax_rate",
   "slot_minutes",
   "lead_minutes",

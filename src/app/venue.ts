@@ -30,6 +30,8 @@ export interface Venue {
   tagline: string | null;
   accent: string | null;
   accentDark: string | null;
+  /** The built-in skin the kitchen chose (`../diner/skins/`), as served; null for the kitchen's own (or an install that serves none). */
+  skin: string | null;
   taxRate: number;
   /** A paid order cancelled in time is refunded by itself (the kitchen's switch; on when it is not said). */
   autoRefund: boolean;
@@ -56,6 +58,7 @@ export function venueOf(settings: Record<string, unknown> | null | undefined): V
     tagline: text(s["tagline"]),
     accent: text(s["accent"]),
     accentDark: text(s["accent_dark"]),
+    skin: text(s["skin"]),
     taxRate: Number(s["tax_rate"] ?? 0),
     autoRefund: s["auto_refund"] !== false && s["auto_refund"] !== 0,
   };

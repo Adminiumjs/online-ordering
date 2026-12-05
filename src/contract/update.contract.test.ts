@@ -74,7 +74,7 @@ const PREFIX = "ordering_";
  * ready text — a diner's mobile, an order's box for texts, the kitchen's switch and how each text ended — with the
  * values four lists gain; and the law in force (0.3.4): the kitchen's country, its EU switch and how its prices are
  * read, and an order's way of reading them with what a receipt and an e-mail print of it; and the kitchen's own look
- * on its order page (0.3.5): its tagline and accent pair, and a dish's popular mark; and the legal texts (0.3.5): the
+ * on its order page (0.3.5): its tagline, accent pair and built-in skin, and a dish's popular mark; and the legal texts (0.3.5): the
  * version an order was placed under, when it was accepted and whether it was assumed. The update's plan must be exactly
  * this.
  */
@@ -82,7 +82,7 @@ const NEW_TABLES: string[] = [];
 const NEW_COLUMNS: Record<string, string[]> = {
   customers: ["language", "opt_in", "phone"],
   orders: ["card_paid", "legal_assumed", "legal_version", "net_subtotal", "online_paid", "online_refunded", "online_taken", "online_used", "opt_in", "paid_as", "terms_accepted_at", "texts_ok", "vat_in_prices", "vat_inside"],
-  settings: ["accent", "accent_dark", "auto_refund", "eu_on", "home_country", "pay_hold_minutes", "ready_text_on", "sells_eu", "set_up_at", "tagline", "tax_mode", "vat_convert", "vat_in_prices"],
+  settings: ["accent", "accent_dark", "auto_refund", "eu_on", "home_country", "pay_hold_minutes", "ready_text_on", "sells_eu", "set_up_at", "skin", "tagline", "tax_mode", "vat_convert", "vat_in_prices"],
   messages: ["text_reason"],
   menu_items: ["popular"],
   payments: ["method", "paid_at", "payment_ref", "provider", "refunded_elsewhere"],

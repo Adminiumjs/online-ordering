@@ -675,6 +675,73 @@
             "nullable": true
           },
           {
+            "ref": "skin",
+            "type": "enum",
+            "enum": [
+              "kitchen",
+              "soft",
+              "poster",
+              "board"
+            ],
+            "label": {
+              "en-US": "Skin",
+              "de-DE": "Skin",
+              "fr-FR": "Habillage",
+              "da-DK": "Skin",
+              "cs-CZ": "Vzhled",
+              "ar-EG": "المظهر",
+              "zh-CN": "外观",
+              "zh-TW": "外觀"
+            },
+            "nullable": true,
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "kitchen": {
+                    "en-US": "Kitchen",
+                    "de-DE": "Küche",
+                    "fr-FR": "Cuisine",
+                    "da-DK": "Køkken",
+                    "cs-CZ": "Kuchyně",
+                    "ar-EG": "المطبخ",
+                    "zh-CN": "厨房",
+                    "zh-TW": "廚房"
+                  },
+                  "soft": {
+                    "en-US": "Soft",
+                    "de-DE": "Sanft",
+                    "fr-FR": "Doux",
+                    "da-DK": "Blød",
+                    "cs-CZ": "Jemný",
+                    "ar-EG": "ناعم",
+                    "zh-CN": "柔和",
+                    "zh-TW": "柔和"
+                  },
+                  "poster": {
+                    "en-US": "Poster",
+                    "de-DE": "Plakat",
+                    "fr-FR": "Affiche",
+                    "da-DK": "Plakat",
+                    "cs-CZ": "Plakát",
+                    "ar-EG": "ملصق",
+                    "zh-CN": "海报",
+                    "zh-TW": "海報"
+                  },
+                  "board": {
+                    "en-US": "Menu Board",
+                    "de-DE": "Menütafel",
+                    "fr-FR": "Ardoise",
+                    "da-DK": "Menutavle",
+                    "cs-CZ": "Tabule s menu",
+                    "ar-EG": "لوحة القائمة",
+                    "zh-CN": "菜单板",
+                    "zh-TW": "菜單板"
+                  }
+                }
+              }
+            }
+          },
+          {
             "ref": "tax_rate",
             "type": "decimal",
             "scale": 3,
@@ -10606,6 +10673,10 @@
                 },
                 {
                   "column": "accent_dark"
+                },
+                {
+                  "column": "skin",
+                  "control": "select"
                 }
               ]
             },
@@ -11606,6 +11677,7 @@
         "tagline",
         "accent",
         "accent_dark",
+        "skin",
         "tax_rate",
         "slot_minutes",
         "lead_minutes",

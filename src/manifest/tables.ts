@@ -326,6 +326,10 @@ export const TABLES: Table[] = [
       text("tagline", 60, "Tagline", opt),
       text("accent", 7, "Accent colour", opt),
       text("accent_dark", 7, "Accent colour, dark theme", opt),
+      // The built-in skin the order page wears (`src/diner/skins/`): the kitchen's own (empty), the family's Soft or
+      // Poster, or Menu Board, Online Ordering's own. Read by the order page alone; a skin package an install attaches
+      // in Adminium draws over it.
+      choice("skin", "Skin", { kitchen: "Kitchen", soft: "Soft", poster: "Poster", board: "Menu Board" }, opt),
       { ref: "tax_rate", type: "decimal", scale: 3, default: 0, label: l("Tax rate (%)"), rules: { validation: { min: 0, max: 100 } } },
       int("slot_minutes", "Minutes per pickup slot", { default: 15, rules: { validation: { min: 5, max: 120 } } }),
       int("slot_capacity", "Orders per slot", { default: 6, rules: { validation: { min: 1, max: 200 } } }),
