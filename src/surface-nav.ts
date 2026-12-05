@@ -97,10 +97,14 @@ export const SURFACE_STAFF_ONLY = [
   "src/data/sessionSource.ts",
 ] as const;
 
-/** Screens a side renders without an address of their own. */
+/**
+ * Screens a side renders without an address of their own: the not-found
+ * page, and the customer surface's gate (`app/gate.ts`), drawn at whatever
+ * address a visitor it keeps out asked for.
+ */
 export const SURFACE_EXTRAS = {
   staff: ["notfound"],
-  customer: ["notfound"],
+  customer: ["notfound", "gate"],
 } as const satisfies Record<"staff" | "customer", readonly View[]>;
 
 /**

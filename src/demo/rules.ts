@@ -1301,7 +1301,8 @@ export const MANIFEST_RULES = {
         "photo_street",
         "photo_closed",
         "photo_store"
-      ]
+      ],
+      "everySurface": true
     },
     {
       "table": "orders",

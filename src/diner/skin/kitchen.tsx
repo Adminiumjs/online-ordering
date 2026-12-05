@@ -90,10 +90,11 @@ function Announcement(props: SlotProps["announcement"]) {
 }
 
 function Footer({ brand, about, order, kitchen, line, lines, social, t }: SlotProps["footer"]) {
+  // A column with nothing in it (behind a customer surface's gate) is not drawn.
   const columns = [
     { title: t.order, links: order },
     { title: brand.name, links: kitchen },
-  ];
+  ].filter((c) => c.links.length > 0);
   return (
     <footer className="jn-foot">
       <div className="jk-shell">

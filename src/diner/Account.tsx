@@ -40,6 +40,7 @@ import { goDiner, toast, useUi } from "../state/ui.ts";
 import { useFmt } from "../app/venue.ts";
 import { useReorder } from "./Reorder.tsx";
 import { useDay } from "./useDay.ts";
+import { GateWhy } from "./Gate.tsx";
 
 /** How long an emailed sign-in link works. */
 const LINK_MINUTES = 20;
@@ -87,6 +88,8 @@ export function FindPage() {
   return (
     <div className="jn-view jk-shell">
       <div style={{ maxWidth: 540, marginInline: "auto", paddingBlock: "clamp(30px,5vw,64px) clamp(34px,5vw,64px)", display: "flex", flexDirection: "column", gap: 14 }}>
+        {/* Behind the customer surface's sign-in gate: a word of why the order page asks first. */}
+        <GateWhy />
         {noticeText !== null && (
           <div role="status" className="jk-notice" style={{ background: "var(--info-soft)", color: "var(--info)", fontSize: "calc(var(--text-sm) + 0.5px)", borderRadius: "calc(var(--radius-block) + 1px)" }}>
             <Icon name="info" size={15} style={{ marginBlockStart: 2 }} />

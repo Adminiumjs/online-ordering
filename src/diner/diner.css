@@ -244,3 +244,13 @@
 /* ── One of the kitchen's pages at /pages/<address> (`OwnerPage.tsx`): the kit draws the page, the order page its width. */
 .jn-owner-page { animation: jn-fade 0.22s ease-out; max-inline-size: 880px; margin-inline: auto; padding-block: clamp(24px, 4vw, 48px); }
 .jn-owner-page-wait { block-size: 220px; border-radius: var(--radius-card); background: var(--surface-2); }
+
+/* ── The customer surface's gate (`Gate.tsx`): closed, or for invited diners only; and the sign-in's why. ─────── */
+.jn-gate { max-width: 560px; margin-inline: auto; padding-block: clamp(44px, 8vw, 96px); display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; animation: jn-fade 0.22s ease-out; }
+.jn-gate-icon { display: inline-grid; place-items: center; inline-size: 54px; block-size: 54px; border-radius: var(--radius-pill); background: var(--surface-3); color: var(--fg-muted); }
+.jn-gate-title { margin: 6px 0 0; font-family: var(--font-heading); font-size: clamp(calc(var(--text-2xl) - 1px), 3.4vw, calc(var(--text-3xl) - 6px)); font-weight: var(--weight-heavy); letter-spacing: -.035em; }
+.jn-gate-line { margin: 0; max-width: 42ch; font-size: calc(var(--text-md) + 0.5px); line-height: 1.6; color: var(--fg-muted); text-wrap: pretty; }
+.jn-gate-acts { display: flex; flex-wrap: wrap; gap: 11px; justify-content: center; margin-block-start: 10px; }
+.jn-gate-btn { padding: 13px 21px; font-size: calc(var(--text-md) + 0.5px); text-decoration: none; }
+.jn-gate-why { display: flex; align-items: flex-start; gap: 9px; margin: 0; padding: 11px 13px; border-radius: calc(var(--radius-block) + 1px); background: var(--info-soft); color: var(--fg); font-size: calc(var(--text-sm) + 0.5px); line-height: 1.5; }
+.jn-gate-why svg { flex: none; margin-block-start: 2px; color: var(--info); }

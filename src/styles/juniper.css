@@ -208,3 +208,9 @@ textarea.jk-input { resize: vertical; min-height: 84px; line-height: 1.5; }
 input:not([dir]):not([type="date"]), textarea:not([dir]) { unicode-bidi: plaintext; }
 /* Words the kitchen typed (its headline, its menu) keep their own direction on a page in another one. */
 .jk-own { unicode-bidi: plaintext; }
+
+/* ── A surface Adminium closed with nothing to serve (`diner/ClosedAlone.tsx`): the title and one line, nothing else. */
+html:has([data-closed]) { background: var(--bg); }
+.jn-closed { max-inline-size: 34rem; margin: 16vh auto 0; padding-inline: 20px; color: var(--fg); font-family: var(--font-text); }
+.jn-closed h1 { margin: 0 0 10px; font-size: var(--text-2xl); font-weight: var(--weight-heavy); letter-spacing: -0.02em; }
+.jn-closed p { margin: 0; color: var(--fg-muted); font-size: var(--text-md); line-height: 1.6; }

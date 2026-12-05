@@ -17,6 +17,7 @@
  */
 import { createPublicClient, pictureUrl, PublicApiError, type HeldSession, type PublicClient, type PublicConfig as ClientConfig } from "@adminiumjs/public-client";
 
+import { EARS, isSurfaceRefusal, listenForSurface, type SurfaceEars } from "../app/gate.ts";
 import { readPages, type PageEntry, type PagesAt, type ServedPage } from "../app/pages.ts";
 import { mountKey } from "../lib/mountKey.ts";
 import { withYesNo } from "./columnKinds.ts";
@@ -43,6 +44,8 @@ export interface DinerDoorOptions {
   /** The tab's storage, or none (a private window, a test). */
   storage?: Storage | null;
   clock?: () => number;
+  /** What hears the customer surface's refusals (tests); the order page's own gate by default (`../app/gate.ts`). */
+  ears?: SurfaceEars;
 }
 
 /** A sign-in session idles out after half an hour, sliding on use, and lasts twelve hours at most. */
@@ -66,12 +69,15 @@ export function tabStorage(): Storage | null {
 
 /**
  * The client's refusal as the screens read one: its status, its code, what it said beside. A moved legal texts
- * version carries the newest number as the client hands it on (`legalVersionMoved.latest`, 0.3.87+).
+ * version carries the newest number as the client hands it on (`legalVersionMoved.latest`, 0.3.87+); a sign-in link
+ * for another customer surface, that surface's address (`home`).
  */
 function asApiError(error: unknown): unknown {
   if (error instanceof PublicApiError) {
     const moved = error.legalVersionMoved;
-    return new ApiError(error.status, error.code, error.message, { ...error.params, ...(moved === null ? {} : { latest: moved.latest }) });
+    // A sign-in link (or its code) for another customer surface: where the same link opens (`home`, 0.3.83+).
+    const elsewhere = error.elsewhere;
+    return new ApiError(error.status, error.code, error.message, { ...error.params, ...(moved === null ? {} : { latest: moved.latest }), ...(elsewhere === null || elsewhere === undefined ? {} : { home: elsewhere.home }) });
   }
   return error;
 }
@@ -103,7 +109,10 @@ export class AdminiumDiner implements DinerPort {
 
   constructor(served: DinerServed, options: DinerDoorOptions = {}) {
     this.served = served;
-    this.pagesRead = served.pages === undefined ? null : readPages(served.pages, options.fetch ?? globalThis.fetch.bind(globalThis));
+    // Every answer heard for the customer surface's own reasons (`../app/gate.ts`): a refusal moves the gate. The
+    // answer reaches the client untouched.
+    const fetchImpl = listenForSurface(options.fetch ?? ((input, init) => globalThis.fetch(input, init)), options.ears ?? EARS);
+    this.pagesRead = served.pages === undefined ? null : readPages(served.pages, fetchImpl);
     this.refs = publicRefs(served.tables);
     this.storage = options.storage === undefined ? tabStorage() : options.storage;
     this.clock = options.clock ?? Date.now;
@@ -111,7 +120,7 @@ export class AdminiumDiner implements DinerPort {
       createPublicClient({
         baseUrl: served.baseUrl,
         publishableKey,
-        ...(options.fetch === undefined ? {} : { fetch: options.fetch }),
+        fetch: fetchImpl,
         humanCheck,
         ...(served.csrfToken === undefined ? {} : { csrfToken: served.csrfToken }),
         ...this.seed(name),
@@ -245,35 +254,47 @@ export class AdminiumDiner implements DinerPort {
     });
   }
 
+  /**
+   * A read the customer surface may keep from this visitor: behind its gate it is none, and the order page draws the
+   * gate with the kitchen's name, phone and look (the settings are open on every surface). Any other refusal stands.
+   */
+  private gated<T>(run: () => Promise<T>, none: T): Promise<T> {
+    return answer(run).catch((error: unknown) => {
+      if (isSurfaceRefusal(error)) return none;
+      throw error;
+    });
+  }
+
   menu(): Promise<Menu> {
-    return answer(async () => {
+    return this.gated(async () => {
       const [categories, items, groups, options] = await Promise.all(
         [this.refs.categories, this.refs.dishes, this.refs.groups, this.refs.options].map((ref) => this.list(this.customer, ref)),
       );
       const pictured = await Promise.all(items!.map(async (item) => ({ ...item, image: await this.picture(this.refs.dishes, item, "image") })));
       return { categories: categories!.sort(byPosition), items: pictured.sort(byPosition), groups: groups!.sort(byPosition), options: options!.sort(byPosition) };
-    });
+    }, { categories: [], items: [], groups: [], options: [] });
   }
 
   hours(): Promise<Row[]> {
-    return answer(() => this.list(this.customer, this.refs.hours));
+    return this.gated(() => this.list(this.customer, this.refs.hours), []);
   }
 
   closures(): Promise<Row[]> {
-    return answer(() => this.list(this.customer, this.refs.closures));
+    return this.gated(() => this.list(this.customer, this.refs.closures), []);
   }
 
   slots(date: string): Promise<SlotTime[]> {
-    return answer(async () => (await this.customer.availability(this.refs.slots, date, 1)).map((slot) => ({ time: slot.time, state: slot.state })));
+    return this.gated(async () => (await this.customer.availability(this.refs.slots, date, 1)).map((slot) => ({ time: slot.time, state: slot.state })), []);
   }
 
   dishes(date: string, qty?: number): Promise<DishState[]> {
-    return answer(async () =>
+    return this.gated(async () =>
       (await this.customer.parentAvailability(this.refs.portions, { date, ...(qty === undefined ? {} : { qty }) })).map((dish) => ({
         id: dish.id,
         state: dish.state,
         ...(dish.left === undefined ? {} : { left: dish.left }),
       })),
+    [],
     );
   }
 

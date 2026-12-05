@@ -25,7 +25,7 @@ import { LanguagePicker, OpenPill } from "../Shell.tsx";
 import { useDay } from "../useDay.ts";
 import { useVenue } from "../../app/venue.ts";
 import { useOwnerPages } from "../OwnerPage.tsx";
-import { usePages } from "../../state/pages.ts";
+import { useBehindGate } from "../Gate.tsx";
 import type { HostId } from "./props.ts";
 import { toSection, trackAnOrder } from "./routes.ts";
 
@@ -34,7 +34,8 @@ function NavHost() {
   const view = useUi((s) => s.dinerView);
   const page = useUi((s) => s.page);
   const shown = useVenue().sections;
-  const pages = useOwnerPages(usePages((s) => s.list));
+  const pages = useOwnerPages();
+  const behind = useBehindGate();
   const all: { id: string; label: string; current: boolean; go: () => void }[] = [
     { id: "menu", label: t("shell.nav.menu"), current: view === "menu", go: () => goDiner("menu") },
     { id: "hours", label: t("shell.nav.hours"), current: false, go: () => toSection("jn-hours") },
@@ -42,8 +43,8 @@ function NavHost() {
     { id: "orders", label: t("shell.nav.orders"), current: view === "orders", go: () => goDiner("orders") },
     { id: "track", label: t("shell.nav.track"), current: view === "track" || view === "find", go: trackAnOrder },
   ];
-  // A home page section the owner hid is no place to go to.
-  const links = all.filter((l) => (l.id === "hours" || l.id === "findus" ? shown.includes(l.id) : true));
+  // A home page section the owner hid is no place to go to; behind a customer surface's gate, none of them is.
+  const links = behind ? [] : all.filter((l) => (l.id === "hours" || l.id === "findus" ? shown.includes(l.id) : true));
   // The kitchen's pages after its own places: the live Landing pages, then the worn skin package's own.
   const owned = pages.map((p) => ({ id: `page:${p.address}`, label: p.title, current: view === "page" && page === p.address, go: () => goDiner("page", { page: p.address }) }));
   return (

@@ -24,6 +24,9 @@ import { LargePage } from "../diner/Large.tsx";
 import { CardPage } from "../diner/Card.tsx";
 import { LegalPage } from "../diner/Legal.tsx";
 import { OwnerPage } from "../diner/OwnerPage.tsx";
+import { GatePage, useDrawnView } from "../diner/Gate.tsx";
+import { gateNow, setGate } from "./gate.ts";
+import { useAccount } from "../state/account.ts";
 import { forgetPages, readPageList } from "../state/pages.ts";
 import { ReorderAsk } from "../diner/Reorder.tsx";
 import { KitchenSkin, SKIN } from "../diner/skin/kit.tsx";
@@ -49,12 +52,16 @@ const DINER_SCREENS: Record<DinerView, ComponentType> = {
   giftCard: CardPage,
   legal: LegalPage,
   page: OwnerPage,
+  gate: GatePage,
   notfound: NotFound,
 };
 
 export default function DinerApp({ link }: { link: BootLink | null }) {
   const { t } = useI18n();
-  const view = useUi((s) => s.dinerView);
+  const asked = useUi((s) => s.dinerView);
+  // Behind a customer surface's gate (`./gate.ts`), the gate's screen, or the sign-in, wherever the view is not open.
+  const view = useDrawnView();
+  const person = useAccount((s) => s.person);
   const token = useTrack((s) => s.token);
   const loaded = useDiner((s) => s.load === "ok");
   const now = useNow();
@@ -96,11 +103,21 @@ export default function DinerApp({ link }: { link: BootLink | null }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [minute, loaded]);
 
+  // Signed in behind the sign-in gate: the order page is read again as the diner may see it (a diner the kitchen did not
+  // invite is then told so: the next refusal puts the page behind that gate).
+  useEffect(() => {
+    if (person === null || gateNow() !== "sign-in") return;
+    setGate(null);
+    void loadDiner();
+    void readPageList();
+    goDiner("home");
+  }, [person]);
+
   // An order's page keeps its code in the fragment, where a reload finds it.
   useEffect(() => {
-    if (view !== "track" || token === null) return;
+    if (asked !== "track" || token === null) return;
     if (window.location.hash !== `#${token}`) window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}#${token}`);
-  }, [view, token]);
+  }, [asked, token]);
 
   // The built-in skin the kitchen chose (the demo's `?skin=` too; a preview's while this tab is one), worn on the order
   // page only: the kitchen's staff screens keep the page's own. Then the owner's theme (`theme.ts`), every colour held

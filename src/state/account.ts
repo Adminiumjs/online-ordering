@@ -13,6 +13,18 @@ import type { OrderWithLines } from "../data/ports.ts";
 import { isApiError } from "../data/wire.ts";
 import { sources } from "../data/sources.ts";
 import { EMAIL } from "../lib/format.ts";
+import { leaveForHome } from "../app/gate.ts";
+
+/**
+ * A sign-in link (or its code) for another of the kitchen's customer surfaces, refused here having spent nothing
+ * (`409 SURFACE_ELSEWHERE`, 0.3.83+): the order page goes to that surface's address, `path` after it (`c#<token>`,
+ * where the same link opens; `find`, where the same code is typed). True when it is leaving.
+ */
+function elsewhere(error: unknown, path: string): boolean {
+  if (!isApiError(error) || error.code !== "SURFACE_ELSEWHERE") return false;
+  const home = error.params["home"];
+  return leaveForHome(typeof home === "string" ? home : null, path);
+}
 
 export interface FindState {
   step: "email" | "sent" | "signing";
@@ -112,6 +124,8 @@ export async function signInWithCode(): Promise<boolean> {
     set({ find: freshFind() });
     return true;
   } catch (error) {
+    // The code of a link for another of the kitchen's surfaces: typed again there.
+    if (elsewhere(error, "find")) return false;
     if (isApiError(error) && error.code === "PUBLIC_CODE_WRONG") setFind({ error: { kind: "wrong", triesLeft: Number(error.params["triesLeft"] ?? 0) } });
     // Ten wrong codes in a day: the address's codes are locked (its emailed link still opens).
     else if (isApiError(error) && error.code === "PUBLIC_CLAIM_LOCKED") setFind({ error: { kind: "locked" } });
@@ -126,7 +140,9 @@ export async function openSignInLink(token: string): Promise<boolean> {
   set({ find: { ...freshFind(), step: "signing" } });
   try {
     await port().verifyLink(token);
-  } catch {
+  } catch (error) {
+    // A link for another of the kitchen's surfaces: opened there, still unspent.
+    if (elsewhere(error, `c#${token}`)) return false;
     set({ find: { ...freshFind(), linkExpired: true } });
     return false;
   }

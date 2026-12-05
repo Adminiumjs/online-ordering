@@ -98,6 +98,9 @@ export async function liveSources(): Promise<Sources | Error> {
   };
   const [{ resolveSurfaceConfig }, { AdminiumDiner }] = await Promise.all([import("../publicConfig.ts"), import("./adminiumDiner.ts")]);
   const served = await resolveSurfaceConfig();
+  // Adminium closed this surface with nothing to read by (its key taken back, its host's surface gone): the page says
+  // so, in the visitor's language, and draws nothing else (`../diner/ClosedAlone.tsx`).
+  if (served === "closed") return failure("This page is closed.", "SURFACE_CLOSED");
   if (served === null) {
     return failure(
       "This build has no backend configured. A hosted order page needs a key bound to it in Studio (or VITE_ADMINIUM_PUBLISHABLE_KEY baked at build time); a standalone build needs that and VITE_ADMINIUM_API_BASE_URL.",
@@ -106,6 +109,12 @@ export async function liveSources(): Promise<Sources | Error> {
   }
   // A standalone build may bake the order's own link key beside the page's.
   const linkKey = served.publicKeys?.["link"] ?? (import.meta.env as { VITE_ADMINIUM_LINK_KEY?: string }).VITE_ADMINIUM_LINK_KEY;
+  // The customer surface the page was served for (`../app/gate.ts`): one the owner switched off is behind its gate
+  // from the start, and only what every surface keeps open is read.
+  if (served.surface?.open === false) {
+    const { setGate } = await import("../app/gate.ts");
+    setGate("closed");
+  }
   const diner = new AdminiumDiner({ ...served, ...(linkKey === undefined || linkKey === "" ? {} : { publicKeys: { ...served.publicKeys, link: linkKey } }) });
   try {
     const config = await diner.config();
@@ -120,7 +129,10 @@ export async function liveSources(): Promise<Sources | Error> {
     // An open tab asks the config again when it is shown: a skin taken away drops at once.
     if (SURFACE_SIDE !== "staff" && served.skin !== undefined) {
       const { bootSkin } = await import("../diner/skin/kit.tsx");
-      await bootSkin(served.skin, async () => (await resolveSurfaceConfig())?.skin ?? null);
+      await bootSkin(served.skin, async () => {
+        const again = await resolveSurfaceConfig();
+        return again === null || again === "closed" ? null : (again.skin ?? null);
+      });
     }
     return {
       diner,

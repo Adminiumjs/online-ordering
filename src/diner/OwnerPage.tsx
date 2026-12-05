@@ -19,7 +19,8 @@ import { PageView, SkinPage } from "@adminiumjs/skin-kit/react";
 import { Calendar, Check, Clock, Heart, Leaf, Lock, Mail, MapPin, Move, Phone, ShieldCheck, Sparkles, Star, ThumbsUp, Truck, Users, VolumeX, Wind, Wrench, Zap, type LucideIcon } from "lucide-react";
 import { useEffect, useMemo, type ReactNode } from "react";
 
-import { ownerPages, type PageEntry } from "../app/pages.ts";
+import { useGate } from "../app/gate.ts";
+import { ownerPages } from "../app/pages.ts";
 import { useI18n } from "../i18n/index.tsx";
 import { pageRead, readPage, usePages } from "../state/pages.ts";
 import { useUi } from "../state/ui.ts";
@@ -64,10 +65,15 @@ function pageIcon(name: string, className: string | undefined): ReactNode {
 /** A picture's address as the read gave it (its `file`): only a path on the page's host, which the kit checks again. */
 const sitePath = (file: string): string | null => (file.startsWith("/") && !file.startsWith("//") && !file.includes("\\") ? file : null);
 
-/** The pages the nav, the phone menu and the footer name: the live Landing pages, then the worn skin package's own. */
-export function useOwnerPages(landing: readonly PageEntry[]): { address: string; title: string }[] {
+/**
+ * The pages the nav, the phone menu and the footer name: the live Landing pages, then the worn skin package's own;
+ * none behind a customer surface's gate (`../app/gate.ts`).
+ */
+export function useOwnerPages(): { address: string; title: string }[] {
+  const landing = usePages((s) => s.list);
   const skin = SKIN.usePages();
-  return useMemo(() => ownerPages(landing, skin), [landing, skin]);
+  const behind = useGate() !== null;
+  return useMemo(() => (behind ? [] : ownerPages(landing, skin)), [behind, landing, skin]);
 }
 
 export function OwnerPage() {

@@ -291,7 +291,9 @@ export const PUBLIC_ACCESS = [
       { column: "to_date", op: "from-today" },
     ],
   },
-  { table: "settings", methods: ["GET"], select: SETTINGS_SELECT, pictures: VENUE_PHOTOS },
+  // Open on every customer surface, a closed one and one for invited diners too: the kitchen's name, address, phone and
+  // look its gate, its legal pages and its footer say.
+  { table: "settings", methods: ["GET"], select: SETTINGS_SELECT, pictures: VENUE_PHOTOS, everySurface: true },
 
   // ── placing an order ─────────────────────────────────────────────────────────
   PLACE,

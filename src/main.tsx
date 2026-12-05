@@ -111,13 +111,20 @@ async function boot(): Promise<void> {
     attachDemoBridge();
     // `#state=<preset>`: a frame of the design's States canvases, for looking and for screenshots.
     const presets = await import("./demo/presets.ts");
-    preset = presets.presetFromHash();
+    // `?surface=closed|sign-in|invited`: the order page behind a customer surface's gate (Adminium 0.3.83+).
+    preset = presets.presetFromHash() ?? presets.presetFromSurface();
     if (preset !== null) await presets.prepareWorld(preset);
     // `?skin=<id>`: a built-in skin, worn before the first paint (its sheet and faces in), as the order page wears it.
     const [{ skinOf }, { wearSkin }] = await Promise.all([import("./diner/skins/choose.ts"), import("./diner/skins/index.ts")]);
     if (useUi.getState().persona !== "kitchen") await wearSkin(skinOf(null));
   } else {
     const live = await liveSources();
+    // Adminium closed this customer surface with nothing to serve: the page says so and draws nothing else.
+    if (live instanceof Error && codeOf(live) === "SURFACE_CLOSED") {
+      const { showClosedAlone } = await import("./diner/ClosedAlone.tsx");
+      showClosedAlone(container as HTMLElement);
+      return;
+    }
     if (live instanceof Error) {
       // Not signed in: the page is already on its way to Adminium's sign-in.
       if (codeOf(live) !== "SIGNING_IN") showStartupFailure(container as HTMLElement, live.message, codeOf(live));

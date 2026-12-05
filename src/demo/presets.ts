@@ -24,6 +24,7 @@ import { DEMO_LEGAL_TEXTS } from "./legal.ts";
 import { openLegal } from "../state/legal.ts";
 import { showPreview } from "../app/preview.ts";
 import { servePages } from "./pages.ts";
+import { setGate } from "../app/gate.ts";
 import { readPage, readPageList, usePages } from "../state/pages.ts";
 
 const demo = () => demoAdminium();
@@ -356,6 +357,12 @@ const PRESETS: Record<string, Preset> = {
   // The kitchen's Landing pages (the demo's `?pages=on`): "Our story" live inside the order page, "Catering" a draft.
   "owner-page": { world: () => servePages(), ui: () => ownerPage("our-story") },
   "owner-page-draft": { world: () => servePages(), ui: () => ownerPage("catering") },
+  // A customer surface's gate (the demo's `?surface=closed|sign-in|invited`): switched off, a legal page open behind it,
+  // for signed-in diners (the sign-in says why), for invited diners with someone else signed in.
+  "gate-closed": { ui: () => { setGate("closed"); goDiner("home"); } },
+  "gate-terms": { ui: () => { setGate("closed"); openLegal("terms"); } },
+  "gate-sign-in": { ui: () => { setGate("sign-in"); goDiner("home"); } },
+  "gate-not-member": { ui: async () => { await signedInAsKwame(); setGate("not-member"); goDiner("home"); } },
   // The kitchen's Skin tab: a manager's pane, and what a cook is told.
   "k-skin": { kitchen: true, ui: () => useKitchen.setState({ tab: "skin" }) },
   "k-skin-owner": { kitchen: true, world: ownerTheme, ui: () => useKitchen.setState({ tab: "skin" }) },
@@ -405,6 +412,14 @@ async function ownerPage(address: string): Promise<void> {
   goDiner("page", { page: address });
   await readPage(address);
   await until(() => usePages.getState().read[address] !== undefined);
+}
+
+/** The website demo's `?surface=`: the order page behind a customer surface's gate, as its preset draws it. */
+const SURFACE_PRESETS: Readonly<Record<string, string>> = { closed: "gate-closed", "sign-in": "gate-sign-in", invited: "gate-not-member" };
+
+export function presetFromSurface(): string | null {
+  const asked = new URLSearchParams(window.location.search).get("surface");
+  return asked !== null && Object.hasOwn(SURFACE_PRESETS, asked) ? SURFACE_PRESETS[asked]! : null;
 }
 
 /** The preset the address names, if it is one. */

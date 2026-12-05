@@ -19,7 +19,7 @@ import type { DayFacts } from "../useDay.ts";
 import type { Brand, DishItem, HoursRow, Image, Link, SlotInput } from "./props.ts";
 import { pageRoute, type RouteId } from "./routes.ts";
 import { useOwnerPages } from "../OwnerPage.tsx";
-import { usePages } from "../../state/pages.ts";
+import { useBehindGate } from "../Gate.tsx";
 
 const NO_ROWS: readonly Row[] = [];
 
@@ -65,15 +65,17 @@ export function useHoursRows(day: DayFacts): HoursRow[] {
  */
 export function useAnnouncement(): SlotInput<"announcement"> | null {
   const venue = useVenue();
+  const behind = useBehindGate();
   const a = venue.announcement;
-  if (a === null) return null;
+  // Behind a customer surface's gate the owner's line says nothing the gate keeps shut.
+  if (a === null || behind) return null;
   const hidden = (a.link?.to === "hours" && !venue.sections.includes("hours")) || (a.link?.to === "find-us" && !venue.sections.includes("findus"));
   return { text: a.text, link: hidden ? null : a.link };
 }
 
 /**
  * The footer: the kitchen's name and words, its two columns of links (a home page section the owner hid left out; the
- * kitchen's pages after its own places), the © line, the legal pages' links, and the owner's own lines and links
+ * kitchen's pages after its own places; none behind a customer surface's gate), the © line, the legal pages' links, and the owner's own lines and links
  * elsewhere (contract 1.2).
  */
 export function useFooter(day: DayFacts): SlotInput<"footer"> {
@@ -84,12 +86,14 @@ export function useFooter(day: DayFacts): SlotInput<"footer"> {
   const brand = useBrand();
   const offers = useDiner((d) => d.data?.offers === true);
   const hours = useHoursRows(day);
-  const pages = useOwnerPages(usePages((s) => s.list));
+  const pages = useOwnerPages();
+  // Behind a customer surface's gate the footer links nothing the gate keeps shut (the legal band stays).
+  const behind = useBehindGate();
   const link = (label: string, to: RouteId): Link => ({ label, to });
   return {
     brand,
     about: venue.about,
-    order: [
+    order: behind ? [] : [
       link(t("shell.footer.menu"), "menu"),
       link(t("shell.footer.cart"), "cart"),
       link(t("shell.nav.orders"), "orders"),
@@ -97,7 +101,7 @@ export function useFooter(day: DayFacts): SlotInput<"footer"> {
       // Only where gift cards are taken.
       ...(offers ? [link(t("card.title"), "gift-card")] : []),
     ],
-    kitchen: [
+    kitchen: behind ? [] : [
       ...(venue.sections.includes("hours") ? [link(t("shell.nav.hours"), "hours")] : []),
       ...(venue.sections.includes("findus") ? [link(t("shell.nav.findUs"), "find-us")] : []),
       link(t("shell.nav.large"), "large"),
