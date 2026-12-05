@@ -82,7 +82,7 @@ const NEW_TABLES: string[] = [];
 const NEW_COLUMNS: Record<string, string[]> = {
   customers: ["language", "opt_in", "phone"],
   orders: ["card_paid", "legal_assumed", "legal_version", "net_subtotal", "online_paid", "online_refunded", "online_taken", "online_used", "opt_in", "paid_as", "terms_accepted_at", "texts_ok", "vat_in_prices", "vat_inside"],
-  settings: ["accent", "accent_dark", "auto_refund", "eu_on", "home_country", "pay_hold_minutes", "ready_text_on", "sells_eu", "set_up_at", "skin", "tagline", "tax_mode", "vat_convert", "vat_in_prices"],
+  settings: ["accent", "accent_2", "accent_2_dark", "accent_dark", "announcement_link", "announcement_link_label", "announcement_on", "announcement_text", "auto_refund", "eu_on", "footer_contact", "footer_links", "heading_face", "home_country", "home_sections", "page_bg", "page_bg_dark", "pay_hold_minutes", "ready_text_on", "sells_eu", "set_up_at", "shape", "skin", "surface_bg", "surface_bg_dark", "tagline", "tax_mode", "text_face", "vat_convert", "vat_in_prices"],
   messages: ["text_reason"],
   menu_items: ["popular"],
   payments: ["method", "paid_at", "payment_ref", "provider", "refunded_elsewhere"],

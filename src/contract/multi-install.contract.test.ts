@@ -39,6 +39,8 @@ import { fileURLToPath } from "node:url";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { draftOf, saveOf, takes, withSkin } from "../app/skinDraft.ts";
+import { THEME_COLUMNS } from "../app/theme.ts";
 import { venueOf } from "../app/venue.ts";
 import { skinOf } from "../diner/skins/choose.ts";
 import { AdminiumDiner } from "../data/adminiumDiner.ts";
@@ -75,7 +77,7 @@ const thisBuild = (): { text: string; version: string } => {
 };
 const NEXT = thisBuild().version;
 /** The settings' columns this build adds (the kitchen's own look, its built-in skin) and the dishes' (their popular mark): the release behind has none. */
-const NEW_READS: Record<string, string[]> = { ordering_settings: ["tagline", "accent", "accent_dark", "skin"], ordering_menu_items: ["popular"] };
+const NEW_READS: Record<string, string[]> = { ordering_settings: ["tagline", "accent", "accent_dark", "skin", ...THEME_COLUMNS.filter((c) => c !== "accent" && c !== "accent_dark")], ordering_menu_items: ["popular"] };
 
 type Row = Record<string, unknown> & { id: number };
 type Which = "next" | "last";
@@ -230,7 +232,7 @@ describe.skipIf(why !== null)(`two kitchens on one server, one a release behind$
         const page = async (which: Which, path: string) => (await fetch(`${server.base}${mount[which]}${path}`)).text();
         for (const which of ["next", "last"] as const) {
           expect(await page(which, ""), which).not.toContain('data-app="ordering-customer"');
-          expect((JSON.parse(await page(which, "skin-contract.json")) as Row)["contract"], which).toBe("1.1");
+          expect((JSON.parse(await page(which, "skin-contract.json")) as Row)["contract"], which).toBe("1.2");
         }
       });
 
@@ -275,6 +277,29 @@ describe.skipIf(why !== null)(`two kitchens on one server, one a release behind$
         const model = menuModel(menu);
         expect(model.dishes.length).toBe(menuModel(await fresh.menu()).dishes.length);
         expect(model.dishes.filter((d) => d.popular)).toEqual([]);
+      });
+
+      it("has the Skin pane write only what each install's row has: the whole theme on the updated, none on the one behind", async () => {
+        const rowOf = async (which: Which) => ok(await staff.get<{ data: Row[] }>(`${await data(which, "settings")}?limit=1`)).data[0]!;
+        const [next, last] = [await rowOf("next"), await rowOf("last")];
+        // The pane's own reading of each row (`takes`): every column of the theme layer on one, none on the other.
+        expect([...takes(next)].sort()).toEqual(["skin", "tagline", ...THEME_COLUMNS].sort());
+        expect(takes(last).size).toBe(0);
+        // Its "Make it live" on the updated install reaches that install's order page alone.
+        const saved = draftOf(next);
+        const values = saveOf({ ...withSkin(saved, "soft"), annText: "Open late Friday", contact: ["112 Junction Ave"] }, saved, takes(next));
+        expect(values).toEqual({ skin: "soft", announcement_text: "Open late Friday", footer_contact: "112 Junction Ave" });
+        ok(await staff.patch(`${await data("next", "settings")}/${String(next.id)}`, { values }));
+        const updated = venueOf(await (await doorOn("next")).settings());
+        expect([updated.skin, updated.announcement?.text, updated.contact]).toEqual(["soft", "Open late Friday", ["112 Junction Ave"]]);
+        // The same save on the one behind writes nothing (it has none of the columns), and a write of one is refused.
+        expect(saveOf({ ...withSkin(draftOf(last), "soft"), annText: "Open late Friday" }, draftOf(last), takes(last))).toEqual({});
+        const refused = await staff.patch(`${await data("last", "settings")}/${String(last.id)}`, { values: { announcement_text: "Open late Friday" } });
+        expect(refused.status).toBeGreaterThanOrEqual(400);
+        const behind = venueOf(await (await doorOn("last")).settings());
+        expect([behind.skin, behind.announcement, behind.contact, behind.sections.length]).toEqual([null, null, [], 6]);
+        // Put back, so the browser test below draws the updated kitchen as before.
+        ok(await staff.patch(`${await data("next", "settings")}/${String(next.id)}`, { values: { skin: null, announcement_text: null, footer_contact: null } }));
       });
 
       it("orders through this build's page on both, sending only what each door takes, the legal version only where taken", async () => {
