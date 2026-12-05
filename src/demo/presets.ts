@@ -22,6 +22,7 @@ import { followPlaced } from "../diner/Checkout.tsx";
 import { DEMO_CARD } from "./offers.ts";
 import { DEMO_LEGAL_TEXTS } from "./legal.ts";
 import { openLegal } from "../state/legal.ts";
+import { showPreview } from "../app/preview.ts";
 
 const demo = () => demoAdminium();
 const zone = () => demo().world.zone;
@@ -121,6 +122,31 @@ function euKitchen(vat: "in" | "plus" | "country"): void {
   const setUp = vat === "in" ? new Date(demo().now).toISOString() : null;
   const row = w.update("settings", w.settings().id, { home_country: vat === "country" ? null : "DE", sells_eu: null, tax_rate: 7, tax_mode: vat === "in" ? "included" : null, set_up_at: setUp, vat_convert: null });
   w.update("settings", w.settings().id, lawFigures(row));
+}
+
+/**
+ * An owner's theme over the order page (Kitchen settings › Skin): a teal accent with its own dark, a cream page, the
+ * featured dishes before the strip and the hours last, a line under the name, round corners and a serif for headings,
+ * the announcement with a link to the menu, and the footer's own lines with an Instagram link.
+ */
+export const OWNER_THEME = {
+  tagline: "Bowls and pizza by the station",
+  accent: "#0f766e",
+  accent_dark: "#5eead4",
+  page_bg: "#f7f3ea",
+  heading_face: "serif",
+  shape: "round",
+  home_sections: "hero,featured,strip,sections,findus,hours",
+  announcement_text: "Summer bowls are back: every Friday in July.",
+  announcement_link: "menu",
+  announcement_link_label: "See the menu",
+  footer_contact: "112 Junction Ave, Riverside\nhello@juniper.example",
+  footer_links: "Instagram https://instagram.com/juniperkitchen",
+} as const;
+
+function ownerTheme(): void {
+  const w = demo().world;
+  w.update("settings", w.settings().id, { ...OWNER_THEME });
 }
 
 interface Preset {
@@ -319,6 +345,16 @@ const PRESETS: Record<string, Preset> = {
       readyWithText("2113", 6, { status: "sent", error: "Unknown: check with the provider before resending", code: "unknown" });
     },
   },
+  // The owner's theme over the order page: the home page, a rules screen under the announcement, a skin preview's tab.
+  "owner-theme": { world: ownerTheme },
+  "owner-theme-rules": { world: ownerTheme, ui: async () => { kwameCart(); kwame(); await quoted(); goDiner("checkout"); } },
+  "skin-preview": {
+    ui: () => showPreview({ accent: "#0f766e", announcement_text: "New on the menu: the summer bowl.", announcement_link: "menu", announcement_link_label: "See the menu" }, { makeLive: () => Promise.resolve(true), close: () => undefined }),
+  },
+  // The kitchen's Skin tab: a manager's pane, and what a cook is told.
+  "k-skin": { kitchen: true, ui: () => useKitchen.setState({ tab: "skin" }) },
+  "k-skin-owner": { kitchen: true, world: ownerTheme, ui: () => useKitchen.setState({ tab: "skin" }) },
+  "k-skin-cook": { kitchen: true, world: () => void demo().kitchen.person.roles.splice(0, demo().kitchen.person.roles.length, "kitchen"), ui: () => useKitchen.setState({ tab: "skin" }) },
   // States 6 — the kitchen board
   "k-board": { kitchen: true },
   "k-1150": { time: "11:50", kitchen: true },
