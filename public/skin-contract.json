@@ -1,7 +1,7 @@
 {
-  "$comment": "Online Ordering's skin contract: what a kitchen's own skin package may fill on its order page. A minor only adds; skin-contracts/ keeps each released one, and the kit's assertAdditive holds them. 1.0: the header (the kitchen's name, logo and tagline; the nav or the phone menu's button, the theme switch and the cart are required hosts, the open pill one more), the footer (the kitchen's name and words, its Order and kitchen columns as route links, the week's hours, the line, and the legal pages' links read-only; the language menu is a required host), the home page's hero, its strip of three cards (today, how pick-up works, where the kitchen is), the featured dishes (the VAT line a required host, drawn as off outside EU mode), the menu's sections, the week's hours and finding the kitchen, and a dish's card (reused for each featured dish, and drawn on the menu's list), with whether the kitchen marks the dish popular (where a card stands is the kitchen's own drawing's, in no prop). The home page, the menu and the not-found page are free screens; every other screen (the cart, checkout, an order, finding an order, the diner's orders, large orders, the gift card) is a rules screen, where only the header and the footer draw, and any screen not listed is one too. The order button, the amount and the lines above it and the legal band are never in a slot. A dish's or a section's own hue is the kitchen's own drawing's, in no prop. Pages show at /pages/.",
+  "$comment": "Online Ordering's skin contract: what a kitchen's own skin package may fill on its order page. A minor only adds; skin-contracts/ keeps each released one, and the kit's assertAdditive holds them. 1.0: the header (the kitchen's name, logo and tagline; the nav or the phone menu's button, the theme switch and the cart are required hosts, the open pill one more), the footer (the kitchen's name and words, its Order and kitchen columns as route links, the week's hours, the line, and the legal pages' links read-only; the language menu is a required host), the home page's hero, its strip of three cards (today, how pick-up works, where the kitchen is), the featured dishes (the VAT line a required host, drawn as off outside EU mode), the menu's sections, the week's hours and finding the kitchen, and a dish's card (reused for each featured dish, and drawn on the menu's list), with whether the kitchen marks the dish popular (where a card stands is the kitchen's own drawing's, in no prop). The home page, the menu and the not-found page are free screens; every other screen (the cart, checkout, an order, finding an order, the diner's orders, large orders, the gift card) is a rules screen, where only the header and the footer draw, and any screen not listed is one too. The order button, the amount and the lines above it and the legal band are never in a slot. A dish's or a section's own hue is the kitchen's own drawing's, in no prop. Pages show at /pages/. 1.1 adds the kitchen's legal pages (the legal notice, the terms and the privacy notice, at legal/<page>, each a rules screen named legal, drawn by the page through legal-kit's small Markdown, the terms page with how the contract is made) as the route ids legal-notice, terms and privacy, and fills the footer's read-only legal links with the pages the kitchen has written; the legal band after the footer, outside every slot, is guarded.",
   "app": "ordering",
-  "contract": "1.0",
+  "contract": "1.1",
   "kit": "1.1",
   "container": "kitchen",
   "reservedFaces": [
@@ -32,7 +32,10 @@
     "gift-card",
     "hours",
     "find-us",
-    "preorder"
+    "preorder",
+    "legal-notice",
+    "terms",
+    "privacy"
   ],
   "pages": {
     "prefix": "/pages/"
@@ -710,7 +713,8 @@
       "find",
       "orders",
       "large",
-      "gift-card"
+      "gift-card",
+      "legal"
     ],
     "bare": []
   },
@@ -719,6 +723,7 @@
     "footer"
   ],
   "guards": [
+    "[data-kit-band]",
     "main#main"
   ]
 }

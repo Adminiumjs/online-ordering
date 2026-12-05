@@ -15,7 +15,8 @@
  * DEMO BUILD ONLY — nothing in a real build imports it.
  */
 import type { DinerPort, Menu, OrderDoor, OrderWithLines } from "../data/ports.ts";
-import { ApiError, type ClaimReply, type DishState, type Id, type OnlinePayments, type OrderBody, type PaymentState, type OrderReply, type QuoteReply, type Row, type SlotTime, type StockWord } from "../data/wire.ts";
+import { ApiError, type ClaimReply, type DishState, type Id, type LegalTexts, type OnlinePayments, type OrderBody, type PaymentState, type OrderReply, type QuoteReply, type Row, type SlotTime, type StockWord } from "../data/wire.ts";
+import { DemoLegal } from "./legal.ts";
 import { toMs } from "../lib/venueTime.ts";
 import { Engine, refusedValue, refusedWrite, treeRefused, type Writer } from "./engine.ts";
 import { columnOf, LINE_NOTE_RULE, linkFreeText, ruleOf, type PlainTextColumn } from "../lib/plainText.ts";
@@ -96,6 +97,8 @@ export class DemoDiner implements DinerPort {
 
   /** The demo's gift cards, and what each still holds. */
   readonly cards = new DemoCards();
+  /** The kitchen's legal texts, as Adminium keeps them for the demo's install (shared with the kitchen's door). */
+  readonly legalTexts: DemoLegal;
   /** The reductions each order was placed with, by name: what Offers & gift cards would keep for it. */
   private readonly appliedBy = new Map<Id, DemoPriced["applied"]>();
   readonly engine: Engine;
@@ -103,6 +106,7 @@ export class DemoDiner implements DinerPort {
   constructor(engine: Engine, latency: Latency = NO_LATENCY) {
     this.engine = engine;
     this.latency = latency;
+    this.legalTexts = new DemoLegal(() => engine.now);
     // A cancelled order's gift card money goes back: each payment's kept part to its card, and the order owes its total again.
     engine.onCancelled = (id) => {
       let back = 0;
@@ -265,6 +269,8 @@ export class DemoDiner implements DinerPort {
     // A retry of an order already made answers that order, whatever it sends now — without its link.
     const replayed = this.keys.get(clientKey);
     if (replayed !== undefined) return { ...this.reply(replayed), replayed: true };
+    // The version of the legal texts the page showed: the newest, or the one before it for two hours after a publish.
+    this.legalTexts.check(body.legalVersion);
     // The caps on an order nobody signed in for count every save, refused ones too: only a refusal
     // of the diner's own value (a line's option, a quantity) gives its charge back.
     const charge = this.signIn === null ? this.charge(String(body.values["email"] ?? "").trim().toLowerCase()) : null;
@@ -316,6 +322,12 @@ export class DemoDiner implements DinerPort {
       payment: tree.priced.payment,
       ...(opts.payNow === true ? { payUrl: this.payOnline ? DEMO_PAY_URL : null } : {}),
     };
+  }
+
+  /** The kitchen's legal texts as the order page reads them (`GET /public/legal`). */
+  async legal(): Promise<LegalTexts> {
+    await this.wait(this.latency.read);
+    return this.legalTexts.read();
   }
 
   /** The demo's kitchen has texts set up: its provider is the demo's own, and nothing leaves the page. */

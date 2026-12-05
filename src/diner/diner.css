@@ -180,6 +180,34 @@
 .jn-404-menu { padding: 14px 23px; font-size: calc(var(--text-md) + 0.5px); }
 .jn-404-home { padding: 14px 21px; font-size: calc(var(--text-md) + 0.5px); }
 
+/* The kitchen's legal parts (`Legal.tsx`): the band after the footer (outside every slot), a legal page (a rules
+   screen), how the contract is made (folded above the total, open on the terms page), the pages to read first, and
+   the line when the texts moved while the diner ordered. */
+.jn-band { border-block-start: 1px solid var(--border); background: var(--surface); }
+.jn-band-in { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; padding-block: 10px; }
+.jn-band-link, .jn-band-link:hover { display: inline-flex; align-items: center; min-height: 24px; color: var(--fg-muted); font-size: calc(var(--text-xs) + 0.5px); font-weight: var(--weight-semibold); text-decoration: underline; text-underline-offset: 2px; }
+.jn-band-link[aria-current="page"] { color: var(--fg); }
+.jn-legal-page { max-width: 72ch; padding-block: clamp(24px,4vw,42px) clamp(34px,5vw,62px); }
+.jn-legal-back { display: inline-flex; align-items: center; gap: 7px; border: none; background: transparent; padding: 0; margin-block-end: 16px; color: var(--fg-muted); font-size: var(--text-sm); font-weight: var(--weight-bold); cursor: pointer; }
+.jn-legal-title { margin: 0 0 22px; font-size: clamp(calc(var(--text-2xl) + 4px), 4vw, calc(var(--text-3xl) + 6px)); font-weight: var(--weight-heavy); letter-spacing: -.038em; }
+.jn-legal-text { display: flex; flex-direction: column; gap: 12px; font-size: var(--text-base); line-height: 1.65; color: var(--fg); overflow-wrap: anywhere; }
+.jn-legal-text p, .jn-legal-text ul, .jn-legal-text ol { margin: 0; }
+.jn-legal-text ul, .jn-legal-text ol { padding-inline-start: 22px; }
+.jn-legal-h { margin: 10px 0 0; font-size: var(--text-lg); font-weight: var(--weight-heavy); letter-spacing: -.02em; line-height: 1.35; }
+.jn-legal-a, .jn-legal-a:hover { color: var(--accent-ink); font-weight: var(--weight-semibold); text-decoration: underline; text-underline-offset: 2px; }
+.jn-legal-none { margin: 0; font-size: var(--text-base); line-height: 1.6; color: var(--fg-muted); }
+.jn-legal-page .jn-steps { margin-block-start: 34px; padding-block-start: 24px; border-block-start: 1px solid var(--border); }
+.jn-steps-title { margin: 0 0 14px; font-size: var(--text-lg); font-weight: var(--weight-heavy); letter-spacing: -.02em; }
+.jn-steps--fold { padding: 10px 14px; border-radius: var(--radius-control); background: var(--surface-2); border: 1px solid var(--border); }
+.jn-steps--fold .jn-legal-text { gap: 8px; margin-block-start: 8px; font-size: var(--text-xs); line-height: 1.55; color: var(--fg-muted); }
+.jn-steps--fold .jn-legal-h { font-size: calc(var(--text-xs) + 0.5px); }
+.jn-steps-sum { display: flex; align-items: center; min-height: 24px; cursor: pointer; font-size: calc(var(--text-xs) + 0.5px); font-weight: var(--weight-bold); color: var(--fg); }
+.jn-legal-read { margin: 0; font-size: var(--text-xs); line-height: 1.55; color: var(--fg-muted); }
+.jn-terms-moved { display: flex; align-items: flex-start; gap: 10px; margin-block-start: 14px; padding: 13px 15px; border-radius: var(--radius-control); background: var(--warn-soft); color: var(--warn); font-size: var(--text-sm); font-weight: var(--weight-bold); line-height: 1.5; }
+.jn-terms-moved-icon { flex: none; margin-block-start: 2px; }
+.jn-terms-moved-words { display: flex; flex-direction: column; gap: 6px; }
+.jn-terms-moved .jn-legal-a, .jn-terms-moved .jn-legal-a:hover { color: inherit; }
+
 /* A skin's icon: the page's own, as a box of its own; in a layer under a skin's sheet, so its classes win. */
 @layer jn-skin-base {
   .jn-skin-icon { display: inline-flex; }

@@ -13,7 +13,9 @@
  * carrying Adminium's code, so a screen has one path whoever answers: the
  * real server, or the demo's stand-in, which plays the same rules.
  */
-import type { Applied, CardPayment, ClaimReply, DishState, Id, KitchenStock, LiveFrame, OnlinePayments, OrderBody, OrderReply, PaymentState, PublicConfig, QuoteReply, Row, SlotCount, SlotTime, StockWord } from "./wire.ts";
+import type { LegalNeedsFacts } from "@adminiumjs/legal-kit";
+
+import type { Applied, CardPayment, ClaimReply, DishState, Id, KitchenStock, LegalTexts, LiveFrame, OnlinePayments, OrderBody, OrderReply, PaymentState, PublicConfig, QuoteReply, Row, SlotCount, SlotTime, StockWord } from "./wire.ts";
 
 /** The menu as the order page reads it: only what is on, and sold online. */
 export interface Menu {
@@ -86,6 +88,12 @@ export interface DinerPort {
   payments(): Promise<OnlinePayments>;
   /** Whether a text can come at all (a provider and a sender set in Adminium, texts not switched off). Never throws: no answer is no. */
   textsReady(): Promise<boolean>;
+  /**
+   * The kitchen's legal texts, as Adminium keeps them for this install (0.3.86+): the newest version, never cached, so
+   * a publish shows on the next read. Never throws: `NO_LEGAL` from an Adminium or an install that keeps none, and
+   * from a read refused or unanswered. Absent from a door that cannot read them.
+   */
+  legal?(): Promise<LegalTexts>;
   /** The link to pay an order waiting for its payment: the one already open, never a second. */
   payLink(door: OrderDoor, id: Id): Promise<string>;
   /** An order waiting for its payment, made new to be paid at pickup instead. */
@@ -195,6 +203,13 @@ export interface KitchenPort {
 
   /** Whether a text can go at all (a provider and a sender set, texts not switched off). A door that cannot say: no. */
   textsReady(): Promise<boolean>;
+  /**
+   * What this install's legal texts still need, as Adminium tells whoever may write them (0.3.86+, Studio › Legal
+   * texts): the needed texts with none published, and whether a business is named. Null where Adminium tells this
+   * person nothing, says this install reads no texts of it (one still on 0.3.4), or does not answer: the kitchen
+   * screen then warns of nothing it cannot see. Absent from a door that cannot ask.
+   */
+  legalNeeds?(): Promise<LegalNeedsFacts | null>;
   /** Whether the kitchen takes payments, and whether this person may refund. A door that cannot say: off. */
   payments(): Promise<KitchenPayments>;
   /**

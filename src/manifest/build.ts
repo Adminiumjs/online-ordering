@@ -62,9 +62,11 @@ export const MIN_ADMINIUM = "0.3.89";
 /**
  * The skin contract the order page speaks (`public/skin-contract.json`, served
  * beside its `index.html`): a kitchen's own skin package written for it is
- * served to this install's order page. Adminium reads it from 0.3.82.
+ * served to this install's order page. Adminium reads it from 0.3.82. 1.1
+ * adds the kitchen's legal pages as routes and guards its legal band; a skin
+ * written for 1.0 fits 1.1 unchanged.
  */
-export const SKIN_CONTRACT = "1.0";
+export const SKIN_CONTRACT = "1.1";
 
 /**
  * The legal texts the order page shows (Adminium 0.3.86+, kept per install, written in Studio › Legal texts): a legal

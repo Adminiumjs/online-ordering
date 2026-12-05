@@ -7,10 +7,13 @@
  * by state (`goDiner(view)`); these are the diner's screens a link may open,
  * the home page's two sections (`hours`, `find-us`), ordering ahead for
  * tomorrow (`preorder`), and two parametrised kinds: a menu section
- * (`menu:<id>`) and a dish's sheet (`dish:<id>`).
+ * (`menu:<id>`) and a dish's sheet (`dish:<id>`). From contract 1.1 the
+ * kitchen's legal pages too (`legal-notice`, `terms`, `privacy`): a page the
+ * kitchen has not written is never linked, by the page or a skin.
  */
 import { choosePickDay, openSheet } from "../../state/diner.ts";
 import { lastLink, openTrack, useTrack } from "../../state/track.ts";
+import { openLegal } from "../../state/legal.ts";
 import { goDiner, useUi } from "../../state/ui.ts";
 
 /** Scrolls to a section of Home, from any view. */
@@ -35,7 +38,7 @@ export function trackAnOrder(): void {
   } else goDiner("find");
 }
 
-export const ROUTES = ["home", "menu", "cart", "orders", "track", "large", "gift-card", "hours", "find-us", "preorder"] as const;
+export const ROUTES = ["home", "menu", "cart", "orders", "track", "large", "gift-card", "hours", "find-us", "preorder", "legal-notice", "terms", "privacy"] as const;
 export type Route = (typeof ROUTES)[number];
 /** A section of the menu, and a dish's sheet. */
 export const MENU_PREFIX = "menu:";
@@ -75,6 +78,10 @@ export function routeOf(to: string): (() => void) | null {
         choosePickDay("tomorrow");
         goDiner("menu");
       };
+    case "legal-notice":
+    case "terms":
+    case "privacy":
+      return () => openLegal(to);
     default:
       return null;
   }
@@ -94,6 +101,10 @@ export function hrefOf(to: RouteId): string {
       return "#hours";
     case "find-us":
       return "#find-us";
+    case "legal-notice":
+    case "terms":
+    case "privacy":
+      return `legal/${to}`;
     default:
       return to;
   }

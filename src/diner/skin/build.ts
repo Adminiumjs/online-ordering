@@ -13,6 +13,7 @@ import type { Dish } from "../../lib/menu.ts";
 import { addDays, WEEKDAY_KEYS, weekdayOf, type Day } from "../../lib/venueTime.ts";
 import type { Row } from "../../data/wire.ts";
 import { useDiner } from "../../state/diner.ts";
+import { pageName, useLegal, writtenPages } from "../../state/legal.ts";
 import { needsBuilding, useDishTags, usePortions, usePriceLabel, useSoldOutWords } from "../dish.tsx";
 import type { DayFacts } from "../useDay.ts";
 import type { Brand, DishItem, HoursRow, Image, Link, SlotInput } from "./props.ts";
@@ -56,9 +57,10 @@ export function useHoursRows(day: DayFacts): HoursRow[] {
   });
 }
 
-/** The footer: the kitchen's name and words, its two columns of links, the © line. */
+/** The footer: the kitchen's name and words, its two columns of links, the © line, the legal pages' links. */
 export function useFooter(day: DayFacts): SlotInput<"footer"> {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const legal = useLegal((s) => s.legal);
   const venue = useVenue();
   const fmt = useFmt();
   const brand = useBrand();
@@ -79,7 +81,8 @@ export function useFooter(day: DayFacts): SlotInput<"footer"> {
     kitchen: [link(t("shell.nav.hours"), "hours"), link(t("shell.nav.findUs"), "find-us"), link(t("shell.nav.large"), "large")],
     hours,
     line: t("shell.footer.copyright", { year: fmt.year(day.now), name: venue.name }),
-    legal: [],
+    // The legal pages the kitchen has written, as the band after the footer links them (read-only for a skin).
+    legal: writtenPages(legal).map((page) => link(pageName(page, locale), page)),
   };
 }
 

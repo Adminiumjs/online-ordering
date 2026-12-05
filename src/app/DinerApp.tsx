@@ -22,6 +22,7 @@ import { NotFound, TrackPage } from "../diner/Track.tsx";
 import { FindPage, OrdersPage } from "../diner/Account.tsx";
 import { LargePage } from "../diner/Large.tsx";
 import { CardPage } from "../diner/Card.tsx";
+import { LegalPage } from "../diner/Legal.tsx";
 import { ReorderAsk } from "../diner/Reorder.tsx";
 import { KitchenSkin } from "../diner/skin/kit.tsx";
 import { applyBrand } from "./brand.ts";
@@ -40,6 +41,7 @@ const DINER_SCREENS: Record<DinerView, ComponentType> = {
   orders: OrdersPage,
   large: LargePage,
   giftCard: CardPage,
+  legal: LegalPage,
   notfound: NotFound,
 };
 

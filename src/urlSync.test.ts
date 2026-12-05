@@ -20,7 +20,7 @@ import {
   type SurfaceNavEntry,
   type SurfaceParamEntry,
 } from './urlSync.ts';
-import { PAGE_ADDRESS, SURFACE_NAV, SURFACE_PARAMS } from './surface-nav.ts';
+import { LEGAL_PAGE, PAGE_ADDRESS, SURFACE_NAV, SURFACE_PARAMS } from './surface-nav.ts';
 
 type V = 'home' | 'orders' | 'open' | 'detail';
 
@@ -321,11 +321,24 @@ describe('a path with one parameter: the kitchen\'s pages at pages/<address>', (
     expect(replaced).toEqual([]);
   });
 
-  it('is the order page\'s only parameter entry, with no sidebar row, and shadows no screen\'s path', () => {
-    expect(SURFACE_PARAMS.map((p) => [p.path, p.side])).toEqual([['pages', 'customer']]);
+  it('is one of the order page\'s two parameter entries (the other the legal pages), with no sidebar row, and shadows no screen\'s path', () => {
+    expect(SURFACE_PARAMS.map((p) => [p.path, p.side])).toEqual([['pages', 'customer'], ['legal', 'customer']]);
     const paths: readonly string[] = SURFACE_NAV.map((e) => e.path);
-    for (const path of paths) expect(path === 'pages' || path.startsWith('pages/'), path).toBe(false);
+    for (const path of paths) expect(path === 'pages' || path.startsWith('pages/') || path === 'legal' || path.startsWith('legal/'), path).toBe(false);
     // The rule is the Landing pages' slug rule, as the skin kit writes it.
     expect(PAGE_ADDRESS.source).toBe('^[a-z0-9](?:[a-z0-9-]{0,78}[a-z0-9])?$');
+  });
+});
+
+describe('a path with one parameter: the kitchen\'s legal pages at legal/<page>', () => {
+  it('reaches the legal screen for the three pages and nothing else, and reflects it back', () => {
+    for (const page of ['legal-notice', 'terms', 'privacy']) {
+      expect(paramForPath(SURFACE_PARAMS, `legal/${page}`)).toEqual({ entry: SURFACE_PARAMS[1], rest: page });
+      expect(SURFACE_PARAMS[1].view).toBe('legal');
+      expect(pathForParam(SURFACE_PARAMS, 'legal', page)).toBe(`legal/${page}`);
+    }
+    expect(paramForPath(SURFACE_PARAMS, 'legal/withdrawal')).toBeNull();
+    expect(pathForParam(SURFACE_PARAMS, 'legal', 'imprint')).toBeNull();
+    expect(LEGAL_PAGE.source).toBe('^(?:legal-notice|terms|privacy)$');
   });
 });

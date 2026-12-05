@@ -22,7 +22,7 @@ import { withYesNo } from "./columnKinds.ts";
 import type { DinerPort, Menu, OrderWithLines } from "./ports.ts";
 import { publicRefs, type Refs } from "./publicRefs.ts";
 import type { OrderDoor } from "./ports.ts";
-import { ApiError, type Applied, type ClaimReply, type DishState, type Id, type OnlinePayments, type OrderBody, type PaymentState, type OrderReply, type PublicConfig, type QuoteReply, type Row, type SlotTime, type StockWord } from "./wire.ts";
+import { ApiError, LEGAL_KINDS, NO_LEGAL, type Applied, type ClaimReply, type DishState, type Id, type LegalTexts, type OnlinePayments, type OrderBody, type PaymentState, type OrderReply, type PublicConfig, type QuoteReply, type Row, type SlotTime, type StockWord } from "./wire.ts";
 
 /** What the door needs to start: the address, the customer key, the tables' real names and the other keys. */
 export interface DinerServed {
@@ -61,9 +61,15 @@ export function tabStorage(): Storage | null {
   }
 }
 
-/** The client's refusal as the screens read one: its status, its code, what it said beside. */
+/**
+ * The client's refusal as the screens read one: its status, its code, what it said beside. A moved legal texts
+ * version carries the newest number as the client hands it on (`legalVersionMoved.latest`, 0.3.87+).
+ */
 function asApiError(error: unknown): unknown {
-  if (error instanceof PublicApiError) return new ApiError(error.status, error.code, error.message, { ...error.params });
+  if (error instanceof PublicApiError) {
+    const moved = error.legalVersionMoved;
+    return new ApiError(error.status, error.code, error.message, { ...error.params, ...(moved === null ? {} : { latest: moved.latest }) });
+  }
   return error;
 }
 
@@ -272,6 +278,41 @@ export class AdminiumDiner implements DinerPort {
     });
   }
 
+  // ── the legal texts ─────────────────────────────────────────────────────────
+
+  /**
+   * The kitchen's legal texts (`client.legal()`, never cached): the newest version, its texts by kind, the business. A
+   * read refused or not answered reads as none kept, and the page says what it can without them.
+   */
+  async legal(): Promise<LegalTexts> {
+    try {
+      const got = await this.customer.legal();
+      const texts: LegalTexts["texts"] = {};
+      for (const kind of LEGAL_KINDS) {
+        const body = got.texts[kind]?.body;
+        if (typeof body === "string" && body.trim() !== "") texts[kind] = body;
+      }
+      const who = got.identity;
+      const business = who === null ? null : { ...(who.name === undefined ? {} : { name: who.name }), ...(who.address === undefined ? {} : { address: who.address }), ...(who.email === undefined ? {} : { email: who.email }), ...(who.phone === undefined ? {} : { phone: who.phone }) };
+      return { version: typeof got.version === "number" ? got.version : null, texts, business };
+    } catch {
+      return NO_LEGAL;
+    }
+  }
+
+  /**
+   * The column an order placed through `ref` sends the version of the texts it showed in, as this install's own config
+   * names it; null where it names none (an install still on 0.3.4, served this build), so nothing is sent.
+   */
+  private async legalColumn(ref: string): Promise<string | null> {
+    try {
+      const column = (await this.clientConfig()).legal?.legalVersion?.[ref];
+      return typeof column === "string" && column !== "" ? column : null;
+    } catch {
+      return null;
+    }
+  }
+
   // ── placing an order ────────────────────────────────────────────────────────
 
   quote(body: OrderBody): Promise<QuoteReply> {
@@ -284,8 +325,11 @@ export class AdminiumDiner implements DinerPort {
 
   place(body: OrderBody, clientKey: string, opts: { payNow?: boolean } = {}): Promise<OrderReply> {
     return answer(async () => {
-      const made = await this.customer.createTree<Row>(opts.payNow === true ? this.refs.placeToPay : this.refs.place, {
-        values: { ...body.values, client_key: clientKey },
+      const ref = opts.payNow === true ? this.refs.placeToPay : this.refs.place;
+      // The version of the legal texts the page showed, only where this install's config names its column for this door.
+      const column = body.legalVersion === undefined ? null : await this.legalColumn(ref);
+      const made = await this.customer.createTree<Row>(ref, {
+        values: { ...body.values, client_key: clientKey, ...(column === null ? {} : { [column]: String(body.legalVersion) }) },
         children: body.children,
         ...(body.expect === undefined ? {} : { expect: body.expect }),
       });

@@ -47,18 +47,24 @@ export const SURFACE_NAV = [
 /** A page's address after `/pages/`: the Landing pages' slug rule (the skin kit's `PAGE_ADDRESS_RE`). */
 export const PAGE_ADDRESS = /^[a-z0-9](?:[a-z0-9-]{0,78}[a-z0-9])?$/;
 
+/** A legal page's address after `legal/` (`state/legal.ts`'s pages). */
+export const LEGAL_PAGE = /^(?:legal-notice|terms|privacy)$/;
+
 /** Where the order page shows pages (a Landing page the owner made, a skin's own): the skin contract names it. */
 export const PAGES_PREFIX = "pages";
 
 /**
  * The screens a path with ONE parameter reaches, with no sidebar row:
- * `pages/<address>`. The order page routes by state, so the address is the
- * screen's own value (`page` in the page's state), kept in the URL and read
- * back on a reload. Until the order page draws pages it is the not-found
- * screen, holding the address it was asked for.
+ * `pages/<address>` and the legal pages at `legal/<page>`. The order page
+ * routes by state, so the address is the screen's own value (`page` in the
+ * page's state), kept in the URL and read back on a reload. Until the order
+ * page draws pages, `pages/` is the not-found screen, holding the address it
+ * was asked for.
  */
 export const SURFACE_PARAMS = [
   { id: "page", path: PAGES_PREFIX, view: "notfound", side: "customer", rest: PAGE_ADDRESS },
+  // The kitchen's legal texts: `legal/legal-notice`, `legal/terms`, `legal/privacy` (a page is linked once it is written).
+  { id: "legal", path: "legal", view: "legal", side: "customer", rest: LEGAL_PAGE },
 ] as const satisfies readonly SurfaceParamEntry<View>[];
 
 /**
@@ -109,4 +115,5 @@ export type StaffView =
 
 export type CustomerView =
   | Extract<(typeof SURFACE_NAV)[number], { side: "customer" }>["view"]
+  | Extract<(typeof SURFACE_PARAMS)[number], { side: "customer" }>["view"]
   | (typeof SURFACE_EXTRAS)["customer"][number];

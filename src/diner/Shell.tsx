@@ -15,8 +15,9 @@ import { useFmt, useVenue } from "../app/venue.ts";
 import { useDay, type DayFacts } from "./useDay.ts";
 import { Toaster } from "../components/Toaster.tsx";
 import { useBrand, useFooter } from "./skin/build.ts";
-import { FREE_DINER_VIEWS, type Link } from "./skin/props.ts";
-import { follow, hrefOf, toSection, trackAnOrder } from "./skin/routes.ts";
+import { FREE_DINER_VIEWS } from "./skin/props.ts";
+import { toSection, trackAnOrder } from "./skin/routes.ts";
+import { LegalBand } from "./Legal.tsx";
 import { Slot } from "./skin/slot.tsx";
 
 /** The open pill's words and tone. */
@@ -193,28 +194,6 @@ export function LanguagePicker({ up = true }: { up?: boolean }) {
   );
 }
 
-/** The legal pages' links, after the footer and outside every slot: none until the legal wiring, so nothing yet. */
-function LegalBand({ links }: { links: readonly Link[] }) {
-  if (links.length === 0) return null;
-  return (
-    <nav className="jk-shell jn-legal">
-      {links.map((l) => (
-        <a
-          key={l.to}
-          className="jn-nav"
-          href={hrefOf(l.to)}
-          onClick={(e) => {
-            e.preventDefault();
-            follow(l.to);
-          }}
-        >
-          {l.label}
-        </a>
-      ))}
-    </nav>
-  );
-}
-
 /** The order page's free screens: what a look may restyle. Every other screen is a rules screen (prices, the order, the diner's own). */
 export const FREE_VIEWS: ReadonlySet<DinerView> = new Set<DinerView>(FREE_DINER_VIEWS);
 
@@ -233,8 +212,8 @@ export function DinerShell({ children }: { children: ReactNode }) {
         {children}
       </main>
       <Slot id="footer" props={footer} />
-      {/* The legal band: after the footer, outside every slot, so no look can hide it (its links come with the legal wiring). */}
-      <LegalBand links={footer.legal} />
+      {/* The legal band: after the footer, outside every slot, so no look can hide it; only the pages the kitchen wrote. */}
+      <LegalBand />
       <MobileMenu day={day} />
       <Toaster raised={sheetUp} />
     </div>

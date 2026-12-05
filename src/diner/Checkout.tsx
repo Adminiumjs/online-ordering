@@ -52,6 +52,7 @@ import { useDay } from "./useDay.ts";
 import { TextBox } from "./TextBox.tsx";
 import { textReadable } from "../lib/textPhone.ts";
 import { BeforeOrder, ContractButton, EuLines } from "./law.tsx";
+import { ReadFirst, StepsFold, TermsMoved } from "./Legal.tsx";
 
 export const NAME_MAX = 80;
 export const EMAIL_MAX = 254;
@@ -350,12 +351,17 @@ export function Checkout() {
               </div>
               <PriceMoved />
               <PlaceError />
-              {/* Directly above the order button: what is paid and how, in mono, and the EU's lines. */}
+              <TermsMoved />
+              {/* Directly above the order button: what is paid and how, in mono, and the EU's lines; above the total, how the
+                  contract is made (folded to its title) and the pages to read first. */}
               <BeforeOrder
                 label={payment === null || cardPaysAll ? t("totals.total") : payNow ? t("pay.leftToPay") : t("offers.toPay")}
                 amount={payment === null || cardPaysAll ? total : due}
                 how={fresh === null ? t("totals.checking") : cardPaysAll ? t("law.pay.card") : payNow ? t("law.pay.now") : t("law.pay.pickup")}
-              />
+              >
+                <StepsFold />
+                <ReadFirst />
+              </BeforeOrder>
               {taking ? (
                 <div role="status" style={{ width: "100%", marginBlockStart: 16, display: "flex", alignItems: "center", justifyContent: "center", gap: 10, minHeight: 52, padding: "8px 14px", borderRadius: "calc(var(--radius-control) + 1px)", background: "var(--surface-3)", color: "var(--fg)", fontSize: "var(--text-md)", fontWeight: "var(--weight-bold)", textAlign: "center" }}>
                   <span aria-hidden="true" style={{ flex: "none", width: 14, height: 14, borderRadius: "var(--radius-pill)", border: "2px solid currentColor", borderInlineEndColor: "transparent", animation: "jn-spin .75s linear infinite" }} />

@@ -33,8 +33,8 @@ import { useCallback, type MouseEvent, type ReactNode } from "react";
 import CONTRACT_JSON from "../../../public/skin-contract.json" with { type: "json" };
 import { Icon, type IconName } from "../../components/Icon.tsx";
 import { useI18n } from "../../i18n/index.tsx";
-import { SURFACE_NAV } from "../../surface-nav.ts";
-import { surfaceBase } from "../../urlSync.ts";
+import { SURFACE_NAV, SURFACE_PARAMS } from "../../surface-nav.ts";
+import { pathForParam, surfaceBase } from "../../urlSync.ts";
 import { HOST_DRAWERS } from "./hosts.tsx";
 import { FREE_DINER_VIEWS, screenName, type SlotId } from "./props.ts";
 import { DISH_PREFIX, follow, MENU_PREFIX, routeOf } from "./routes.ts";
@@ -59,6 +59,8 @@ export function renderIcon(name: string, className: string | undefined): ReactNo
  */
 export function pathOfRoute(to: string): string | null {
   if (routeOf(to) === null) return null;
+  // A legal page has its own address, `legal/<page>` (contract 1.1).
+  if (to === "legal-notice" || to === "terms" || to === "privacy") return pathForParam(SURFACE_PARAMS, "legal", to);
   const view = to.startsWith(MENU_PREFIX) || to.startsWith(DISH_PREFIX) || to === "preorder" ? "menu" : to === "hours" || to === "find-us" ? "home" : to === "track" ? "find" : to === "gift-card" ? "giftCard" : to;
   const entry = SURFACE_NAV.find((e) => e.side === "customer" && e.view === view);
   return entry === undefined ? null : entry.path;
