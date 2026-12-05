@@ -225,6 +225,15 @@ export interface KitchenPort {
    * price conversion while it runs. Only ever sent to an install whose settings already carry these columns.
    */
   saveLaw(values: { home_country?: string; tax_mode?: "included" | "added"; vat_convert?: string | null }): Promise<Row>;
+  /**
+   * A manager's, the Skin pane's "Make it live": the order page's skin, the line under the kitchen's name and the
+   * owner's theme over the skin, only the columns the install's settings row has.
+   */
+  saveLook(values: Record<string, string | boolean | null>): Promise<Row>;
+  /** The order page beside the kitchen's screens, where the Skin pane's Preview opens; null where it can't be told. */
+  customerAddress(): string | null;
+  /** The install's own skin package the order page wears, by its name; null for none. */
+  skinPackage(): Promise<string | null>;
   /** A manager's: one price on the menu, as a price conversion writes it ("13.53"). */
   setPrice(table: "menu_items" | "modifiers", id: Id, column: "price" | "price_delta", value: string): Promise<Row>;
 

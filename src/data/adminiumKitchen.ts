@@ -567,6 +567,35 @@ export class AdminiumKitchen implements KitchenPort {
     });
   }
 
+  saveLook(values: Record<string, string | boolean | null>): Promise<Row> {
+    return this.run(async () => {
+      const id = this.settingsId ?? (await this.settings()).id;
+      return this.change("settings", id, values);
+    });
+  }
+
+  /** The order page beside the kitchen's screens: Adminium serves an app's two sides as `/apps/<key>[/<slug>]/staff/` and `…/customer/`. */
+  customerAddress(): string | null {
+    if (typeof window === "undefined") return null;
+    const m = /^(\/apps\/[^/]+\/(?:[^/]+\/)?)staff\//.exec(window.location.pathname);
+    return m === null ? null : `${window.location.origin}${m[1]!}customer/`;
+  }
+
+  /** The install's own skin package the order page wears, by its name: what a diner's page reads (`surface-config.json`). */
+  async skinPackage(): Promise<string | null> {
+    const at = this.customerAddress();
+    if (at === null) return null;
+    try {
+      const res = await fetch(`${at}surface-config.json`, { credentials: "same-origin", cache: "no-store" });
+      if (!res.ok) return null;
+      const skin = ((await res.json()) as { skin?: { key?: unknown; name?: unknown } | null }).skin;
+      const name = typeof skin?.name === "string" && skin.name !== "" ? skin.name : skin?.key;
+      return typeof name === "string" && name !== "" ? name : null;
+    } catch {
+      return null;
+    }
+  }
+
   setPrice(table: "menu_items" | "modifiers", id: Id, column: "price" | "price_delta", value: string): Promise<Row> {
     return this.run(() => this.change(table, id, { [column]: value }));
   }

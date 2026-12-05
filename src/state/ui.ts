@@ -40,6 +40,8 @@ interface UiState {
   mobileMenu: boolean;
   /** The address of the page asked for at `pages/<address>`; null on every other screen. */
   page: string | null;
+  /** The kitchen's screen the address names: its board (`kitchen`) or its Skin tab (`skin`, a manager's). */
+  staffScreen: "kitchen" | "skin";
 }
 
 /** This install's own (`mountKey`): two installs on one host keep their own choice. */
@@ -64,6 +66,7 @@ export const useUi = create<UiState>(() => ({
   toast: null,
   mobileMenu: false,
   page: null,
+  staffScreen: "kitchen",
 }));
 
 let toastTimer: ReturnType<typeof setTimeout> | null = null;
@@ -107,12 +110,13 @@ export function goDiner(view: DinerView, extra: Partial<UiState> = {}): void {
 
 /** Goes to a screen by its address's view: the kitchen's, or one of the diner's (with a page's address, `pages/<address>`). */
 export function goView(view: View, rest?: string): void {
-  if (view === "kitchen") useUi.setState({ persona: "kitchen" });
+  // The kitchen's Skin tab has an address of its own (`skin`); the kitchen's screen opens the tab it names.
+  if (view === "kitchen" || view === "skin") useUi.setState({ persona: "kitchen", staffScreen: view });
   else goDiner(view, { persona: "diner", page: rest ?? null });
 }
 
 /** The screen the address shows. */
-export const currentView = (): View => (useUi.getState().persona === "kitchen" ? "kitchen" : useUi.getState().dinerView);
+export const currentView = (): View => (useUi.getState().persona === "kitchen" ? useUi.getState().staffScreen : useUi.getState().dinerView);
 
 /** The address of the page the screen shows (`pages/<address>`), or null. */
 export const currentRest = (): string | null => (useUi.getState().persona === "kitchen" ? null : useUi.getState().page);

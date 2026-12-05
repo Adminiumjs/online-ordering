@@ -19,7 +19,8 @@ import { buildPlan, doneText, minorDigits, nowOf, planText, readPlan, stepOf, ty
 import { lineKey, menuModel, type MenuModel } from "../lib/menu.ts";
 import { addDays, instantOf, minutesOf, venueDay, venueMinutes, type Day } from "../lib/venueTime.ts";
 
-export type KitchenTab = "queue" | "slots" | "shelf" | "menu" | "hours";
+/** The kitchen screen's tabs; `skin` is a manager's (the order page's skin and the owner's theme over it). */
+export type KitchenTab = "queue" | "slots" | "shelf" | "menu" | "hours" | "skin";
 export const BOARD = ["placed", "confirmed", "preparing", "ready"] as const;
 export type BoardState = (typeof BOARD)[number];
 
@@ -668,6 +669,15 @@ export const addClosure = (values: { from_date: string; to_date: string; reason:
 export const setClosure = (id: Id, active: boolean) => managerWrite(() => port().setClosure(id, active), ["closures"]);
 export const setOnline = (on: boolean) => managerWrite(() => port().setOnline(on), ["settings"]);
 export const setAutoRefund = (on: boolean) => managerWrite(() => port().setAutoRefund(on), ["settings"]);
+
+// ── the order page's skin (a manager's: the Skin tab) ─────────────────────────
+
+/** "Make it live": the changed columns of the order page's skin and the owner's theme, then the settings read again. */
+export const saveLook = (values: Record<string, string | boolean | null>) => managerWrite(() => port().saveLook(values), ["settings"]);
+/** Where the order page is, for the Skin pane's Preview; null where it can't be told (the demo previews on its own page). */
+export const customerAddress = (): string | null => port().customerAddress();
+/** The install's own skin package the order page wears, by its name. */
+export const skinPackage = (): Promise<string | null> => port().skinPackage();
 
 // ── the law in force (a manager's) ─────────────────────────────
 

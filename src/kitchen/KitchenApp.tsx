@@ -13,7 +13,7 @@ import { sources, useNow } from "../data/sources.ts";
 import { useI18n } from "../i18n/index.tsx";
 import { hoursOn } from "../lib/day.ts";
 import { addDays } from "../lib/venueTime.ts";
-import { checkSession, dayOf, freshPhone, goLive, kToday, loadKitchen, num, refreshAll, signIn, signOut, useKitchen, whenOrderArrives, type KitchenTab } from "../state/kitchen.ts";
+import { checkSession, customerAddress, dayOf, freshPhone, goLive, isManager, kToday, loadKitchen, num, refreshAll, saveLook, signIn, signOut, skinPackage, useKitchen, whenOrderArrives, type KitchenTab } from "../state/kitchen.ts";
 import { setTheme, toast, useUi } from "../state/ui.ts";
 import { Board, useBoard } from "./Board.tsx";
 import { Hours } from "./Hours.tsx";
@@ -22,6 +22,8 @@ import { PhoneOrder } from "./Phone.tsx";
 import { CancelSheet, HandOffSheet, Ticket, TomorrowSheet } from "./Sheets.tsx";
 import { Shelf } from "./Shelf.tsx";
 import { Slots } from "./Slots.tsx";
+import { SkinPane } from "./Skin.tsx";
+import { DEMO } from "../surface.ts";
 import { TodayMenu } from "./TodayMenu.tsx";
 import { useKFmt } from "./fmt.ts";
 import { armSound, chime, keepAwake, setSoundOn, useSound } from "./sound.ts";
@@ -32,9 +34,37 @@ const TABS: { id: KitchenTab; key: string; icon: IconName }[] = [
   { id: "shelf", key: "kitchen.tab.shelf", icon: "hand-platter" },
   { id: "menu", key: "kitchen.tab.menu", icon: "list-checks" },
   { id: "hours", key: "kitchen.tab.hours", icon: "clock" },
+  // The order page's skin and the owner's theme over it: a manager's (shown to anyone else only when its address opened it).
+  { id: "skin", key: "kskin.tab", icon: "wand-sparkles" },
 ];
 
+/** The tabs this person is offered: the Skin tab to a manager, or to anyone its own address opened it for. */
+const tabsFor = (manager: boolean, tab: KitchenTab) => TABS.filter((x) => x.id !== "skin" || manager || tab === "skin");
+
 const WAIT_MS = 60_000;
+
+/** The Skin tab: the order page's skin and the owner's theme over it (`Skin.tsx`), a manager's to set. */
+function SkinTab() {
+  const { t } = useI18n();
+  const settings = useKitchen((s) => s.settings);
+  const person = useKitchen((s) => s.person);
+  const save = async (values: Record<string, string | boolean | null>): Promise<boolean> => {
+    const ok = await saveLook(values);
+    toast(ok ? t("kskin.saved") : t("kskin.failed"), ok ? "ok" : "warn");
+    return ok;
+  };
+  return (
+    <SkinPane
+      settings={settings}
+      mayEdit={person?.roles.includes("manager") === true}
+      save={save}
+      customerAt={customerAddress()}
+      skinPackage={skinPackage}
+      // The demo's order page is on this page: the preview is drawn there, never in a tab.
+      {...(DEMO ? { previewHere: (values, makeLive) => void import("../demo/skinPreview.ts").then((m) => m.previewHere(values, makeLive)) } : {})}
+    />
+  );
+}
 
 function Mark() {
   return (
@@ -115,15 +145,16 @@ function Header() {
   const tomorrow = k.orders.filter((o) => dayOf(o) === addDays(today, 1) && o.order["status"] !== "cancelled").length;
   const pausedAhead = (k.slots[today] ?? []).filter((s) => s.pause !== null && Date.parse(s.at) >= now).length;
   const ready = board.filter((o) => o.order["status"] === "ready").length;
-  const badges: Record<KitchenTab, number> = { queue: board.length, slots: pausedAhead, shelf: ready, menu: 0, hours: 0 };
+  const badges: Record<KitchenTab, number> = { queue: board.length, slots: pausedAhead, shelf: ready, menu: 0, hours: 0, skin: 0 };
+  const tabs = tabsFor(isManager(), k.tab);
   const venue = String(k.settings?.["venue_name"] ?? "");
   const tabKeys = (e: KeyboardEvent<HTMLDivElement>) => {
-    const at = TABS.findIndex((x) => x.id === k.tab);
+    const at = tabs.findIndex((x) => x.id === k.tab);
     const rtl = document.documentElement.dir === "rtl";
-    const by = e.key === "ArrowRight" ? (rtl ? -1 : 1) : e.key === "ArrowLeft" ? (rtl ? 1 : -1) : e.key === "Home" ? -at : e.key === "End" ? TABS.length - 1 - at : 0;
+    const by = e.key === "ArrowRight" ? (rtl ? -1 : 1) : e.key === "ArrowLeft" ? (rtl ? 1 : -1) : e.key === "Home" ? -at : e.key === "End" ? tabs.length - 1 - at : 0;
     if (by === 0) return;
     e.preventDefault();
-    const next = TABS[(at + by + TABS.length) % TABS.length]!;
+    const next = tabs[(at + by + tabs.length) % tabs.length]!;
     useKitchen.setState({ tab: next.id });
     e.currentTarget.querySelector<HTMLElement>(`#jn-ktab-${next.id}`)?.focus();
   };
@@ -198,7 +229,7 @@ function Header() {
           {t("kitchen.phoneOrder.title")}
         </button>
         <div role="tablist" aria-label={t("shell.kitchen")} onKeyDown={tabKeys} style={{ display: "flex", alignItems: "center", gap: 4, flexWrap: "wrap" }}>
-          {TABS.map((tab) => {
+          {tabs.map((tab) => {
             const on = k.tab === tab.id;
             const badge = badges[tab.id];
             return (
@@ -303,7 +334,18 @@ export default function KitchenApp() {
   }, [day]);
   useArrivals(say);
 
-  const Panel = { queue: Board, slots: Slots, shelf: Shelf, menu: TodayMenu, hours: Hours }[k.tab];
+  // The Skin tab has an address of its own (`skin`): the address and the open tab follow each other.
+  const staffScreen = useUi((s) => s.staffScreen);
+  useEffect(() => {
+    if (staffScreen === "skin" && useKitchen.getState().tab !== "skin") useKitchen.setState({ tab: "skin" });
+    if (staffScreen === "kitchen" && useKitchen.getState().tab === "skin") useKitchen.setState({ tab: "queue" });
+  }, [staffScreen]);
+  useEffect(() => {
+    const screen = k.tab === "skin" ? "skin" : "kitchen";
+    if (useUi.getState().staffScreen !== screen) useUi.setState({ staffScreen: screen });
+  }, [k.tab]);
+
+  const Panel = { queue: Board, slots: Slots, shelf: Shelf, menu: TodayMenu, hours: Hours, skin: SkinTab }[k.tab];
   return (
     <div
       // Any tap wakes the sound — on the click, never the press: the banner that asks for it

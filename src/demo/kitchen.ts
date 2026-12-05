@@ -17,6 +17,7 @@ import { venueDay } from "../lib/venueTime.ts";
 import { Engine, type Writer } from "./engine.ts";
 import { MANIFEST_RULES } from "./rules.ts";
 import { lawFigures } from "../lib/vat.ts";
+import { PREVIEW_COLUMNS as LOOK_COLUMNS } from "../app/theme.ts";
 
 type Limit = { writable: readonly string[]; writableValues?: Record<string, readonly unknown[]> };
 
@@ -187,6 +188,23 @@ export class DemoKitchen implements KitchenPort {
     return { ...row };
   }
   private readonly refundKeys = new Map<string, Id>();
+
+  /** The Skin pane's write, in the demo's kitchen: the look's columns only, as a manager may (the order page reads them). */
+  async saveLook(values: Record<string, string | boolean | null>): Promise<Row> {
+    this.manager("settings");
+    const look = Object.fromEntries(Object.entries(values).filter(([column]) => (LOOK_COLUMNS as readonly string[]).includes(column)));
+    const settings = this.world.settings();
+    return { ...this.world.update("settings", settings.id, look) };
+  }
+
+  /** The demo's order page is on the same page: the pane previews there (`previewHere`), never in a tab. */
+  customerAddress(): string | null {
+    return null;
+  }
+
+  async skinPackage(): Promise<string | null> {
+    return null;
+  }
 
   async setAutoRefund(on: boolean): Promise<Row> {
     this.manager("settings");

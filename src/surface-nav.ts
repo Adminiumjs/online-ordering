@@ -27,7 +27,9 @@ type Entry = SurfaceNavEntry<View> & { labelKey: MessageKey };
  * emailed sign-in link on `c` — the same screen as `orders`, which it signs in
  * to (`orders` is listed first, so that is the address the screen shows after).
  *
- * The kitchen side has one address; its tabs are the screen's own.
+ * The kitchen side has one address for its board; its tabs are the screen's
+ * own, but the Skin tab (a manager's) has an address of its own, `skin`, so
+ * Adminium's sidebar can offer it.
  */
 export const SURFACE_NAV = [
   { id: "home", path: "", view: "home", side: "customer", labelKey: "shell.nav.home" },
@@ -42,6 +44,10 @@ export const SURFACE_NAV = [
   // A gift card's balance: where Offers & gift cards' own email sends its holder (the manifest's `giftCard` route).
   { id: "giftCard", path: "gift-card", view: "giftCard", side: "customer", labelKey: "card.title" },
   { id: "kitchen", path: "", view: "kitchen", side: "staff", icon: "chef-hat", labelKey: "shell.kitchen" },
+  // What diners see of the order page: its skin and the owner's theme over it, the kitchen screen's Skin tab. A
+  // manager's (owner 2026-12-04): Adminium 0.3.89 offers the row only to who may write the settings; the screen says
+  // so to anyone who opens it by its address.
+  { id: "skin", path: "skin", view: "skin", side: "staff", icon: "palette", labelKey: "kskin.tab", requires: "table:@settings:update" },
 ] as const satisfies readonly Entry[];
 
 /** A page's address after `/pages/`: the Landing pages' slug rule (the skin kit's `PAGE_ADDRESS_RE`). */

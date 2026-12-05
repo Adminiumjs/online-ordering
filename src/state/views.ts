@@ -3,5 +3,5 @@
 export type DinerView = "home" | "menu" | "cart" | "checkout" | "track" | "find" | "orders" | "large" | "giftCard" | "legal" | "notfound";
 export type KitchenView = "queue" | "slots" | "shelf" | "today" | "hours";
 
-/** A screen with an address: the diner's views, and the kitchen's (one address, its tabs its own). */
-export type View = DinerView | "kitchen";
+/** A screen with an address: the diner's views, and the kitchen's (its board, and its Skin tab). */
+export type View = DinerView | "kitchen" | "skin";
