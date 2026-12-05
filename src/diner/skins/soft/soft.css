@@ -1,0 +1,148 @@
+/*
+ * SOFT: THE SKIN'S FACES AND RULES, loaded only while the order page wears it.
+ *
+ * Rounded and gentle: 24 px cards, pills for every control, a sage second
+ * accent; Pacifico for the kitchen's name and the home page's heading only
+ * (CD44), Nunito for everything else, Baloo Bhaijaan 2 for Arabic letters
+ * only, and every figure in the kitchen's mono face. Every rule is scoped to
+ * `:root[data-skin="soft"]`: the slots Soft draws (`../family.tsx`) by their
+ * `sk-` classes, the page's own controls a slot places inside them, and the
+ * free screens' own blocks (the menu page, the 404: a built-in skin may,
+ * CD43). Logical properties only; every radius, size, weight, face and colour
+ * reads a token (`src/styles/sheets.test.ts` scans this file). Never a rule on
+ * the order button, the legal band, the lines above the button or a rules
+ * screen's main (`../skins.test.ts`).
+ */
+@import "./tokens.css";
+@import "../base.css";
+
+/* ── faces (SIL OFL 1.1, the licence texts beside them in /fonts/soft/) ──── */
+
+
+@font-face {
+  font-family: "Pacifico";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url("/fonts/soft/pacifico-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Pacifico";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url("/fonts/soft/pacifico-latin-ext-400-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
+    U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+    U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Nunito";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 1000;
+  src: url("/fonts/soft/nunito-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Nunito";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 1000;
+  src: url("/fonts/soft/nunito-latin-ext-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
+    U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+    U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* The Arabic companion: fetched only when a page has Arabic letters on it. */
+@font-face {
+  font-family: "Baloo Bhaijaan 2";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 800;
+  src: url("/fonts/soft/baloo-bhaijaan-2-arabic-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1,
+    U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF,
+    U+FE70-FE74, U+FE76-FEFC;
+}
+
+/* ── the header: the name centred in the script face, the nav as pills on a row of their own ── */
+:root[data-skin="soft"] .sk-hdr { background: var(--bg); }
+:root[data-skin="soft"] .sk-hdr-in { display: grid; grid-template-columns: 1fr auto 1fr; grid-template-areas: "start brand end" "nav nav nav"; row-gap: 6px; padding-block: 12px; }
+:root[data-skin="soft"] .sk-hdr-start { grid-area: start; display: flex; align-items: center; }
+:root[data-skin="soft"] .sk-brand { grid-area: brand; justify-self: center; font-family: var(--font-display); font-size: calc(var(--text-3xl) - 6px); font-weight: var(--weight-normal); letter-spacing: 0; color: var(--accent-ink); }
+:root[data-skin="soft"] .sk-brand .jn-mark,
+:root[data-skin="soft"] .sk-brand .sk-logo { display: none; }
+:root[data-skin="soft"] .sk-brand-words { align-items: center; text-align: center; }
+:root[data-skin="soft"] .sk-hdr-end { grid-area: end; justify-self: end; }
+:root[data-skin="soft"] .sk-nav { grid-area: nav; justify-self: center; }
+:root[data-skin="soft"] .sk-hdr .jn-head-nav { gap: 6px; }
+:root[data-skin="soft"] .sk-hdr .jn-head-link { border: 1px solid var(--border); background: var(--surface); padding-inline: 16px; font-weight: var(--weight-bold); }
+:root[data-skin="soft"] .sk-hdr .jn-head-link[aria-current="page"] { border-color: var(--accent); background: var(--accent); color: var(--accent-fg); }
+:root[data-skin="soft"] .sk-hdr .jk-pill { align-self: center; }
+/* On a phone the name keeps its 32 px on a row of its own, under the menu and the cart (the cart keeps its word). */
+@media (max-width: 559px) {
+  :root[data-skin="soft"] .sk-hdr-in { grid-template-columns: 1fr 1fr; grid-template-areas: "start end" "brand brand"; padding-block: 10px 8px; }
+}
+
+/* ── the footer: a rounded panel on the deepest ground ── */
+:root[data-skin="soft"] .sk-foot { background: var(--surface-3); border: 0; border-start-start-radius: var(--sk-panel); border-start-end-radius: var(--sk-panel); }
+:root[data-skin="soft"] .sk-foot-name { font-family: var(--font-heading); font-size: var(--text-xl); font-weight: var(--weight-heavy); }
+:root[data-skin="soft"] .sk-foot-bottom { border-block-start-color: var(--border-strong); }
+
+/* ── the hero: photo-led and rounded, the heading in the script face ── */
+:root[data-skin="soft"] .sk-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
+:root[data-skin="soft"] .sk-hero-t { font-family: var(--font-display); font-size: var(--text-4xl); font-weight: var(--weight-normal); line-height: 1.2; letter-spacing: 0; }
+:root[data-skin="soft"]:lang(ar) .sk-hero-t { font-weight: var(--weight-heavy); }
+:root[data-skin="soft"] .sk-hero-pic { border: 0; border-radius: var(--sk-hero-round); box-shadow: var(--shadow-lg); }
+:root[data-skin="soft"] .sk-badge { border-radius: var(--radius-pill); padding-inline: 18px; }
+:root[data-skin="soft"] .sk-next { border-radius: var(--radius-card); }
+@media (max-width: 859px) {
+  :root[data-skin="soft"] .sk-hero { grid-template-columns: 1fr; }
+}
+@media (max-width: 559px) {
+  :root[data-skin="soft"] .sk-hero-t { font-size: calc(var(--text-3xl) - 2px); }
+}
+
+/* ── the strip, the cards ── */
+:root[data-skin="soft"] .sk-mini-pic { border-radius: calc(var(--radius-card) - 6px); }
+
+/* ── the dishes: rounded, the picture inset, the price on a sage pill, a 2 px lift ── */
+:root[data-skin="soft"] .sk-dish-pic { margin: 10px 10px 0; border-radius: calc(var(--radius-card) - 6px); }
+:root[data-skin="soft"] .sk-dish-hit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+:root[data-skin="soft"] .sk-dish-price { padding: 3px 11px; border-radius: var(--radius-pill); background: var(--accent-2); color: var(--accent-2-fg); font-size: var(--text-sm); }
+
+/* ── the sections: a circle each ── */
+:root[data-skin="soft"] .sk-cats { gap: 18px; }
+:root[data-skin="soft"] .sk-cat { flex-direction: column; gap: 9px; padding: 0; border: 0; background: transparent; box-shadow: none; text-align: center; }
+:root[data-skin="soft"] .sk-cat-pic { inline-size: 100%; max-inline-size: 150px; block-size: auto; aspect-ratio: 1 / 1; margin-inline: auto; border-radius: 50%; background: var(--accent-2); color: var(--accent-2-fg); box-shadow: var(--shadow-md); transition: transform 0.2s ease-out; }
+:root[data-skin="soft"] .sk-cat:hover .sk-cat-pic { transform: translateY(-2px); }
+:root[data-skin="soft"] .sk-cat-pic .sk-pic-icon { inline-size: 34%; block-size: 34%; }
+:root[data-skin="soft"] .sk-cat-words { align-items: center; }
+@media (max-width: 559px) {
+  :root[data-skin="soft"] .sk-cats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-skin="soft"] .sk-cat-pic { transition: none; }
+  :root[data-skin="soft"] .sk-cat:hover .sk-cat-pic,
+  :root[data-skin="soft"] .sk-dish-hit:hover:not(:disabled) { transform: none; }
+}
+
+/* ── the hours on the sage ── */
+:root[data-skin="soft"] .sk-htable { padding: 8px; border: 0; border-radius: var(--radius-card); background: var(--accent-2); color: var(--accent-2-fg); }
+:root[data-skin="soft"] .sk-hrow { border-block-end-color: color-mix(in srgb, var(--accent-2-fg) 18%, var(--accent-2)); }
+:root[data-skin="soft"] .sk-hrow[data-today="true"] { background: transparent; }
+:root[data-skin="soft"] .sk-hrow-today { background: var(--accent-2-fg); color: var(--accent-2); }
+
+/* ── finding the kitchen ── */
+:root[data-skin="soft"] .sk-find-pic { border: 0; border-radius: var(--sk-panel); }
+
+/* ── the free screens' own blocks (CD43): the menu page's title, the 404's ── */
+:root[data-skin="soft"] .jn-menu-title,
+:root[data-skin="soft"] .jn-404-title,
+:root[data-skin="soft"] .sk-h2 { font-family: var(--font-heading); font-weight: var(--weight-heavy); letter-spacing: -0.01em; }

@@ -27,8 +27,10 @@ import { describe, expect, it } from "vitest";
 
 const ROOT = process.cwd();
 const SHEETS = ["src/styles/juniper.css", "src/diner/diner.css"];
+/** The built-in skins' sheets (`src/diner/skins/`): their shared layout and each skin's rules, read the same way. */
+const SKIN_SHEETS = ["src/diner/skins/base.css", ...["soft", "poster"].map((id) => `src/diner/skins/${id}/${id}.css`)];
 const tsx = (dir: string) => readdirSync(join(ROOT, dir)).filter((f) => f.endsWith(".tsx") && !f.includes(".test.")).map((f) => `${dir}/${f}`);
-const SCREENS = [...tsx("src/diner"), ...tsx("src/components"), "src/app/DinerApp.tsx", ...(exists("src/diner/skin") ? tsx("src/diner/skin") : [])];
+const SCREENS = [...tsx("src/diner"), ...tsx("src/components"), "src/app/DinerApp.tsx", ...(exists("src/diner/skin") ? tsx("src/diner/skin") : []), ...["src/diner/skins", "src/diner/skins/soft", "src/diner/skins/poster"].filter(exists).flatMap(tsx)];
 
 function exists(dir: string): boolean {
   try {
@@ -235,6 +237,17 @@ describe("the order page's sheet", () => {
   }
 });
 
+describe("the built-in skins' sheets", () => {
+  it("are scanned", () => {
+    expect(SKIN_SHEETS.flatMap(declarations).length).toBeGreaterThan(400);
+  });
+  for (const file of SKIN_SHEETS) {
+    it(`${file} reads every radius, size, weight, face and colour from a token`, () => {
+      expect(list(declarations(file))).toEqual([]);
+    });
+  }
+});
+
 describe("the order page's inline styles", () => {
   it("are scanned", () => {
     const found = SCREENS.flatMap(inline);
@@ -251,7 +264,7 @@ describe("the order page's inline styles", () => {
 
 describe("the allow-list", () => {
   it("uses every allowed literal at least once, so a stale entry is deleted", () => {
-    const all = [...SHEETS.flatMap(declarations), ...SCREENS.flatMap(inline)];
+    const all = [...SHEETS.flatMap(declarations), ...SKIN_SHEETS.flatMap(declarations), ...SCREENS.flatMap(inline)];
     expect(ALLOWED.filter((a) => !all.some((d) => (a.file === "*" || a.file === d.file) && a.prop === d.prop && a.value === d.value))).toEqual([]);
   });
 });
