@@ -28,9 +28,9 @@ import { describe, expect, it } from "vitest";
 const ROOT = process.cwd();
 const SHEETS = ["src/styles/juniper.css", "src/diner/diner.css"];
 /** The built-in skins' sheets (`src/diner/skins/`): their shared layout and each skin's rules, read the same way. */
-const SKIN_SHEETS = ["src/diner/skins/base.css", ...["soft", "poster"].map((id) => `src/diner/skins/${id}/${id}.css`)];
+const SKIN_SHEETS = ["src/diner/skins/base.css", ...["soft", "poster", "board"].map((id) => `src/diner/skins/${id}/${id}.css`)];
 const tsx = (dir: string) => readdirSync(join(ROOT, dir)).filter((f) => f.endsWith(".tsx") && !f.includes(".test.")).map((f) => `${dir}/${f}`);
-const SCREENS = [...tsx("src/diner"), ...tsx("src/components"), "src/app/DinerApp.tsx", ...(exists("src/diner/skin") ? tsx("src/diner/skin") : []), ...["src/diner/skins", "src/diner/skins/soft", "src/diner/skins/poster"].filter(exists).flatMap(tsx)];
+const SCREENS = [...tsx("src/diner"), ...tsx("src/components"), "src/app/DinerApp.tsx", ...(exists("src/diner/skin") ? tsx("src/diner/skin") : []), ...["src/diner/skins", "src/diner/skins/soft", "src/diner/skins/poster", "src/diner/skins/board"].filter(exists).flatMap(tsx)];
 
 function exists(dir: string): boolean {
   try {
