@@ -39,6 +39,7 @@ import { fileURLToPath } from "node:url";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { surfaceOf } from "../app/gate.ts";
 import { draftOf, saveOf, takes, withSkin } from "../app/skinDraft.ts";
 import { THEME_COLUMNS } from "../app/theme.ts";
 import { venueOf } from "../app/venue.ts";
@@ -355,6 +356,17 @@ describe.skipIf(why !== null)(`two kitchens on one server, one a release behind$
         expect(await names("next")).not.toContain("Lou");
         expect(await names("last")).not.toContain("Nia");
       }, 180_000);
+
+      it("serves neither kitchen any Landing pages nor a gate: no pages add-on, one surface open to all", async () => {
+        for (const which of ["next", "last"] as const) {
+          const doc = (await served(which)) as { pages?: unknown; surface?: unknown };
+          expect(doc.pages, which).toBeUndefined();
+          // An install on this Adminium is served its one surface, open to all; the order page draws no gate.
+          expect(surfaceOf(doc.surface) ?? { open: true, audience: "open" }, which).toMatchObject({ open: true, audience: "open" });
+          const page = await fetch(`${server.base}${mount[which]}_pages/our-story`);
+          expect(page.status, which).toBe(404);
+        }
+      });
 
       it("hands a kitchen's own skin only to the install whose build speaks its contract", async () => {
         const rename = (key: string, name: string) => (files: Record<string, Buffer>) => {

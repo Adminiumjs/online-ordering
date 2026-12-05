@@ -18,6 +18,10 @@
 #   the pages      `pages.contract.test.ts`: the kitchen's Landing pages drawn
 #                  inside the order page at /pages/ (the Landing pages add-on
 #                  attached; a draft is the order page's own 404).
+#   the surfaces   `surfaces.contract.test.ts`: a canteen's surface and a
+#                  switched-off one beside the kitchen's own, each on a domain
+#                  of its own: the gate each draws, the settings and legal
+#                  pages open behind it, the config closed once the key goes.
 #   the legal texts `legal-texts.contract.test.ts`: the kitchen's texts kept by
 #                  Adminium, the version on each order (moved, assumed, from a
 #                  phone order), the confirmations, the update from the last
