@@ -17,7 +17,11 @@
  *     other's don't, and this build's page reads that kitchen as its own look,
  *     every dish not popular, with nothing missing;
  *   - this build's page orders on both, sending only the columns each
- *     install's door takes;
+ *     install's door takes: the updated kitchen publishes its legal texts
+ *     (its config names their version and the column its doors take it in),
+ *     and an order placed there showing version 1 keeps that version; the
+ *     kitchen a release behind is sent no version (its config has no legal
+ *     part, its door no such column);
  *   - a kitchen's own skin is worn only by the install whose build speaks the
  *     contract it was written for: attached to the one on 0.3.4, it is never
  *     handed out;
@@ -265,7 +269,23 @@ describe.skipIf(why !== null)(`two kitchens on one server, one a release behind$
         expect(model.dishes.filter((d) => d.popular)).toEqual([]);
       });
 
-      it("orders through this build's page on both, sending only what each door takes", async () => {
+      it("orders through this build's page on both, sending only what each door takes, the legal version only where taken", async () => {
+        // The updated kitchen's owner publishes its legal texts in Studio (V9: the config says the version, and the
+        // column each door takes it in); the kitchen a release behind keeps none and its config has no legal part.
+        const one = `?connectionId=${encodeURIComponent(db.next)}`;
+        for (const [kind, text] of Object.entries({ legal_notice: "Juniper Kitchen, 112 Junction Ave.", privacy: "We keep your name and e-mail.", terms: "Our terms." })) ok(await staff.put(`/api/v1/legal/apps/ordering/drafts/${kind}${one}`, { body: text }));
+        expect(ok(await staff.post<{ data: { number: number } }>(`/api/v1/legal/apps/ordering/publish${one}`, {})).data.number).toBe(1);
+        const legalOf = async (which: Which) => {
+          const doc = await served(which);
+          return ok(await new Caller(server.base, { origin: server.base, authorization: `Bearer ${doc.publishableKey}` }).get<{ data: { legal?: { scope: string; version: number | null; legalVersion?: Record<string, string> } } }>("/api/v1/public/config")).data.legal;
+        };
+        const nextLegal = await legalOf("next");
+        expect(nextLegal?.version).toBe(1);
+        expect(typeof nextLegal?.scope).toBe("string");
+        expect(Object.values(nextLegal?.legalVersion ?? {})).toEqual(["legal_version", "legal_version"]);
+        expect(await legalOf("last")).toBeUndefined();
+        expect((await (await doorOn("next")).legal()).version).toBe(1);
+        expect((await (await doorOn("last")).legal()).version).toBeNull();
         for (const which of ["next", "last"] as const) {
           const door = await doorOn(which);
           const menu = await door.menu();
@@ -274,10 +294,17 @@ describe.skipIf(why !== null)(`two kitchens on one server, one a release behind$
             children: { order_items: [{ values: { menu_item_id: menu.items.find((d) => d["name"] === "Margherita")!.id, qty: 2 } }] },
           };
           const quote = await door.quote(body);
-          const made = await door.place({ ...body, expect: { total: String(quote.data["total"]) } }, `two${which}${engine}`.padEnd(28, "k"));
+          // The page showed version 1 (the updated kitchen's): sent only to the install whose config names its column.
+          const made = await door.place({ ...body, expect: { total: String(quote.data["total"]) }, legalVersion: 1 }, `two${which}${engine}`.padEnd(28, "k"));
           const order = ok(await staff.get<{ data: Row }>(`${await data(which, "orders")}/${String(made.data.id)}`)).data;
           expect([order["name"], order["status"]], which).toEqual([which === "next" ? "Nia" : "Lou", "placed"]);
+          if (which === "next") {
+            expect(String(order["legal_version"])).toMatch(/^lgv_[0-9a-z]{26}$/i);
+            expect(order["terms_accepted_at"]).toBeTruthy();
+          } else expect("legal_version" in order).toBe(false);
         }
+        expect(sent.filter((s) => s.which === "next" && !s.path.endsWith("/dry-run")).map((s) => s.values["legal_version"])).toEqual(["1"]);
+        for (const create of sent.filter((s) => s.which === "last")) expect(create.values).not.toHaveProperty("legal_version");
         // What the page sent each install is what that install's own door lets a browser write.
         for (const which of ["next", "last"] as const) {
           const refs = await refsOf(which);

@@ -14,7 +14,11 @@
 #                  ones refused, the order page drawn in Chromium with a skin
 #                  on; `multi-install.contract.test.ts`: two installs, one on
 #                  the last release (its published tarball), each offered only
-#                  what its install can take.
+#                  what its install can take (the legal version too).
+#   the legal texts `legal-texts.contract.test.ts`: the kitchen's texts kept by
+#                  Adminium, the version on each order (moved, assumed, from a
+#                  phone order), the confirmations, the update from the last
+#                  release.
 #   the browser    the website's demo build, every screen swept by axe.
 #   the builds     both hosted sides and the website's demo (`demo.json`).
 #

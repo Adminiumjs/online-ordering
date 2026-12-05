@@ -18,6 +18,9 @@
  *    checkout, finding an order, the gift card) only the header and the
  *    footer are its, the main content and the order button in the kitchen's
  *    own face, the button in the worn skin's accent (owner, 2026-12-03);
+ *    the kitchen's legal texts once published: the band after the skin's
+ *    footer, outside every slot, the footer repeating its links, a legal page
+ *    a rules screen saying how the contract is made (contract 1.1);
  *    `?skin=off` draws the kitchen's own look; a skin that hides the page's
  *    controls gets the kitchen's own header; CSS that tries to leave its slot
  *    is left out.
@@ -343,6 +346,27 @@ describe.skipIf(why !== null)(`a kitchen's own skin on a built Adminium${why ===
           await open("fern", "pages/our-story", '[data-kit-slot="header"]');
           expect(new URL(page.url()).pathname).toBe(`${at("fern")}pages/our-story`);
           expect(await page.locator("[data-kit-rules-main]").count()).toBe(0);
+
+          // The kitchen's legal texts (contract 1.1): published in Studio, the band after the skin's footer, outside every
+          // slot, links each written page at its own address; the skin's footer repeats them read-only; a legal page is a
+          // rules screen in the kitchen's own face, the terms page saying how the contract is made.
+          const one = `?connectionId=${encodeURIComponent(db["fern"]!)}`;
+          for (const [kind, text] of Object.entries({ legal_notice: "Juniper Kitchen, 112 Junction Ave.", privacy: "We keep your name and e-mail.", terms: "## Your order\nOur terms." })) ok(await staff.put(`/api/v1/legal/apps/ordering/drafts/${kind}${one}`, { body: text }));
+          ok(await staff.post(`/api/v1/legal/apps/ordering/publish${one}`, {}));
+          await open("fern", "", "nav[data-kit-band] a");
+          const band = page.locator("nav[data-kit-band]");
+          expect(await band.isVisible()).toBe(true);
+          expect(await band.evaluate((el) => el.closest("[data-kit-slot], [data-slot]") === null)).toBe(true);
+          expect(await band.locator("a").allTextContents()).toEqual(["Legal notice", "Terms and conditions", "Privacy"]);
+          expect(await band.locator("a").nth(1).getAttribute("href")).toBe(`${at("fern")}legal/terms`);
+          expect(await page.locator('[data-kit-slot="footer"]').innerText()).toContain("Terms and conditions");
+          await band.locator("a").nth(1).click();
+          await page.waitForSelector('main#main[data-kit-rules-main] [data-legal="contract-steps"]', { timeout: 20_000 });
+          expect(new URL(page.url()).pathname).toBe(`${at("fern")}legal/terms`);
+          expect(await page.locator(others).count()).toBe(0);
+          expect(await face("main#main")).toContain("Manrope");
+          expect(await page.locator("main#main h1").innerText()).toBe("Terms and conditions");
+          expect(await page.locator('main#main [data-legal="contract-steps"] h2').innerText()).toBe("How your contract is made");
 
           // The page without its skin: the kitchen's own look.
           await open("fern", "?skin=off", "header.jn-head");
