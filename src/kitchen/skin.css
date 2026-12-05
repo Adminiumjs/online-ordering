@@ -1,0 +1,88 @@
+/*
+ * The kitchen's Skin pane (`Skin.tsx`): drawn in the kitchen screen's own tab panel, on the kitchen's tokens, as its
+ * other cards are. The kitchen's screens are staff: no skin and no owner's theme reaches them.
+ */
+.jn-sk { max-inline-size: 980px; }
+.jn-sk-h { margin: 0 0 12px; font-size: var(--text-2xl); font-weight: var(--weight-heavy); letter-spacing: -0.03em; }
+.jn-sk-stack { display: flex; flex-direction: column; gap: 14px; }
+.jn-sk-hint { margin: 0; color: var(--fg-muted); font-size: var(--text-sm); line-height: 1.5; }
+.jn-sk-card { display: flex; flex-direction: column; gap: 14px; padding: 18px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); }
+.jn-sk-card h3, .jn-sk-title { margin: 0 0 4px; font-size: var(--text-lg); font-weight: var(--weight-heavy); color: var(--fg); }
+
+/* The bar: what is live, Preview, Make it live. It stays in view while the pane scrolls. */
+.jn-sk-bar { position: sticky; inset-block-start: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid var(--border-strong); border-radius: var(--radius-card); background: var(--surface); box-shadow: var(--shadow-md); }
+.jn-sk-bar-line { flex: 1 1 260px; display: flex; align-items: flex-start; gap: 8px; margin: 0; font-size: var(--text-sm); font-weight: var(--weight-semibold); }
+.jn-sk-bar-line svg { flex: 0 0 auto; margin-block-start: 2px; }
+.jn-sk-bar[data-tone="pos"] .jn-sk-bar-line svg { color: var(--pos); }
+.jn-sk-bar[data-tone="accent"] .jn-sk-bar-line svg { color: var(--accent-ink); }
+.jn-sk-bar[data-tone="danger"] { border-color: var(--danger); }
+.jn-sk-bar[data-tone="danger"] .jn-sk-bar-line { color: var(--danger); }
+
+.jn-sk-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-block-size: 36px; padding: 7px 14px; border: 1px solid var(--border-strong); border-radius: var(--radius-control); background: var(--surface-2); color: var(--fg); font: inherit; font-size: var(--text-sm); font-weight: var(--weight-bold); text-decoration: none; cursor: pointer; }
+.jn-sk-btn[data-primary] { background: var(--accent-ink); border-color: var(--accent-ink); color: var(--accent-fg); }
+.jn-sk-btn:disabled { cursor: default; background: var(--surface-3); border-color: var(--border); color: var(--fg-subtle); }
+@media (hover: hover) { .jn-sk-btn:hover:not(:disabled) { filter: brightness(0.97); } }
+.jn-sk-icon { inline-size: 36px; padding: 0; }
+.jn-sk-add { align-self: flex-start; }
+
+/* Thumbnails: one radio each, the picture in the owner's colours. */
+.jn-sk-thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+.jn-sk-thumb { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-card); background: var(--surface-2); cursor: pointer; }
+.jn-sk-thumb[data-checked] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.jn-sk-thumb:focus-within { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.jn-sk-pic { inline-size: 100%; block-size: auto; border-radius: var(--radius-block); border: 1px solid var(--border); }
+.jn-sk-thumb-head { display: flex; align-items: center; gap: 8px; font-weight: var(--weight-bold); }
+.jn-sk-thumb-note { font-size: var(--text-xs); color: var(--fg-muted); line-height: 1.45; }
+.jn-sk-radio { inline-size: 18px; block-size: 18px; margin: 0; accent-color: var(--accent); flex: 0 0 auto; }
+.jn-sk-note { display: flex; gap: 8px; margin: 0; padding: 10px 12px; border-radius: var(--radius-control); background: var(--info-soft); color: var(--fg); font-size: var(--text-sm); line-height: 1.5; }
+.jn-sk-note svg { flex: 0 0 auto; margin-block-start: 2px; color: var(--info); }
+
+/* Fields. */
+.jn-sk-field { display: flex; flex-direction: column; gap: 6px; min-inline-size: 0; }
+.jn-sk-field label, .jn-sk-label { font-size: var(--text-xs); font-weight: var(--weight-bold); color: var(--fg-muted); }
+.jn-sk-input { inline-size: 100%; min-block-size: 38px; padding: 8px 11px; border: 1px solid var(--border-control); border-radius: var(--radius-control); background: var(--surface-2); color: var(--fg); font: inherit; font-size: var(--text-sm); }
+.jn-sk-input:disabled { color: var(--fg-subtle); background: var(--surface-3); }
+.jn-sk-input[aria-invalid="true"] { border-color: var(--danger); }
+.jn-sk-input-mono { font-family: var(--font-mono); }
+.jn-sk-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.jn-sk-tight { display: flex; flex-direction: column; gap: 8px; min-inline-size: 0; }
+.jn-sk-rowfield { display: flex; gap: 8px; align-items: center; }
+.jn-sk-rowfield .jn-sk-input { flex: 1 1 auto; min-inline-size: 0; }
+.jn-sk-network { flex: 0 0 9.5rem !important; }
+.jn-sk-err { color: var(--danger); font-size: var(--text-xs); font-weight: var(--weight-semibold); }
+.jn-sk-mono { font-family: var(--font-mono); }
+
+/* Colours: a row per colour, a field per theme. */
+.jn-sk-crow { display: grid; grid-template-columns: minmax(160px, 1fr) minmax(200px, 1.2fr) minmax(200px, 1.2fr); gap: 12px 16px; align-items: start; padding-block-start: 12px; border-block-start: 1px solid var(--border); }
+@media (max-width: 760px) { .jn-sk-crow { grid-template-columns: 1fr; } }
+.jn-sk-cname { font-weight: var(--weight-bold); font-size: var(--text-sm); }
+.jn-sk-cbox { display: flex; align-items: center; gap: 8px; }
+.jn-sk-swatch { inline-size: 30px; block-size: 30px; flex: 0 0 auto; }
+.jn-sk-swatch-box { stroke: var(--border-strong); }
+.jn-sk-cbox[data-invalid] .jn-sk-swatch-box { stroke: var(--danger); stroke-dasharray: 3 2; }
+.jn-sk-cmsg { display: flex; align-items: flex-start; gap: 6px; font-size: var(--text-xs); line-height: 1.45; color: var(--fg-muted); }
+.jn-sk-cmsg svg { flex: 0 0 auto; margin-block-start: 2px; }
+.jn-sk-cmsg[data-tone="danger"] { color: var(--danger); font-weight: var(--weight-semibold); }
+.jn-sk-cmsg[data-tone="warn"] { color: var(--warn); font-weight: var(--weight-semibold); }
+
+.jn-sk-sample { padding: 10px 12px; border: 1px dashed var(--border-strong); border-radius: var(--radius-control); font-size: var(--text-sm); }
+.jn-sk-sample[data-heading] { font-size: var(--text-lg); }
+
+.jn-sk-fieldset { margin: 0; padding: 0; border: 0; min-inline-size: 0; }
+.jn-sk-fieldset legend { padding: 0; margin-block-end: 8px; font-size: var(--text-xs); font-weight: var(--weight-bold); color: var(--fg-muted); }
+.jn-sk-corners { display: flex; flex-wrap: wrap; gap: 8px; }
+.jn-sk-corner { display: inline-flex; align-items: center; gap: 8px; min-block-size: 40px; padding: 6px 12px; border: 1px solid var(--border-strong); border-radius: var(--radius-control); background: var(--surface-2); font-size: var(--text-sm); font-weight: var(--weight-semibold); cursor: pointer; }
+.jn-sk-corner[data-checked] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.jn-sk-corner:focus-within { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.jn-sk-corner-mark { inline-size: 28px; block-size: 20px; fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.5; }
+
+/* The home page's sections. */
+.jn-sk-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.jn-sk-item { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface-2); }
+.jn-sk-n { inline-size: 22px; text-align: center; font-family: var(--font-mono); font-size: var(--text-xs); color: var(--fg-subtle); }
+.jn-sk-item-name { flex: 1 1 auto; font-weight: var(--weight-semibold); font-size: var(--text-sm); }
+.jn-sk-item-name[data-off] { color: var(--fg-subtle); text-decoration: line-through; }
+
+.jn-sk-switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.jn-sk-switch-row > span { display: flex; flex-direction: column; gap: 3px; }
+.jn-sk-switch[aria-checked="true"] .jn-sk-btn:focus-visible, .jn-sk-input:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }

@@ -203,6 +203,9 @@ const ICONS = {
 
 export type IconName = keyof typeof ICONS;
 
+/** Every icon the page draws, by its name: the only names a slot is given or a skin may draw (the skin contract's `icons`). */
+export const ICON_NAMES = Object.keys(ICONS) as IconName[];
+
 export function Icon({ name, size = 16, stroke, className, style }: { name: IconName; size?: number; stroke?: number; className?: string; style?: React.CSSProperties }) {
   const Drawn = ICONS[name];
   return <Drawn aria-hidden="true" focusable="false" width={size} height={size} strokeWidth={stroke ?? 2} className={className === undefined ? "jk-icon" : `jk-icon ${className}`} style={{ flex: "none", ...style }} />;

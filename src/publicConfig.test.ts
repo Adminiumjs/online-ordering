@@ -6,7 +6,10 @@
  */
 import { describe, expect, it, vi } from "vitest";
 
-import { resolveSurfaceConfig } from "./publicConfig.ts";
+import { resolveSurfaceConfig, type SurfaceConfig } from "./publicConfig.ts";
+
+/** A config read that served one (not none, not "closed"). */
+const doc = (read: SurfaceConfig | "closed" | null): SurfaceConfig | null => (read === "closed" ? null : read);
 
 const CONFIG = { baseUrl: "", publishableKey: "adm_pub_livekey0.secret" };
 
@@ -48,6 +51,16 @@ describe("resolveSurfaceConfig", () => {
     });
   });
 
+  it("carries the install's own skin entry as Adminium hands it, and none when it hands none", async () => {
+    const skin = { key: "local-fernlight-skin", base: "/apps/ordering/customer/_skin/x/", data: { path: "skin.json", integrity: "sha256-AAAA" } };
+    const config = (body: unknown) =>
+      resolveSurfaceConfig({ baked: {}, hostedCustomer: true, base: "/apps/ordering/customer/", origin: "https://order.example.com", fetchImpl: vi.fn().mockResolvedValue(jsonRes(200, body)) as unknown as typeof fetch });
+    // The kit checks the entry before anything is drawn: here it is only carried.
+    expect(doc(await config({ ...CONFIG, skin }))?.skin).toEqual(skin);
+    expect(await config({ ...CONFIG, skin: null })).not.toHaveProperty("skin");
+    expect(await config(CONFIG)).not.toHaveProperty("skin");
+  });
+
   it("carries the tables' real names when Adminium sends them, and nothing that is not a name", async () => {
     const fetchImpl = vi
       .fn()
@@ -59,7 +72,7 @@ describe("resolveSurfaceConfig", () => {
       origin: "https://book.example.com",
       fetchImpl: fetchImpl as unknown as typeof fetch,
     });
-    expect(config?.tables).toEqual({ reservations: "pos_reservations", settings: "pos_settings" });
+    expect(doc(config)?.tables).toEqual({ reservations: "pos_reservations", settings: "pos_settings" });
   });
 
   it("a served absolute baseUrl passes through untouched", async () => {
@@ -73,7 +86,26 @@ describe("resolveSurfaceConfig", () => {
       origin: "https://shop.example.com",
       fetchImpl: fetchImpl as unknown as typeof fetch,
     });
-    expect(config?.baseUrl).toBe("https://api.other.example");
+    expect(doc(config)?.baseUrl).toBe("https://api.other.example");
+  });
+
+  it("carries the kitchen's pages and its customer surface as Adminium names them, and nothing else", async () => {
+    const config = (body: unknown) =>
+      resolveSurfaceConfig({ baked: {}, hostedCustomer: true, base: "/apps/ordering/customer/", origin: "https://order.example.com", fetchImpl: vi.fn().mockResolvedValue(jsonRes(200, body)) as unknown as typeof fetch });
+    const pages = { base: "/apps/ordering/customer/_pages/", list: "/apps/ordering/customer/_pages/index.json" };
+    const surface = { id: "staff", name: "Staff canteen", audience: "group", open: true, primary: "canteen.example.com" };
+    expect(doc(await config({ ...CONFIG, pages, surface }))).toMatchObject({ pages, surface });
+    // Pages anywhere but this host, and a surface the page cannot read, are left out: one surface, open to all.
+    const odd = doc(await config({ ...CONFIG, pages: { base: "https://evil.example/", list: "/x" }, surface: { id: "Staff", open: true, audience: "group" } }));
+    expect([odd?.pages, odd?.surface]).toEqual([undefined, undefined]);
+  });
+
+  it("reads a surface Adminium closed with nothing to serve as closed, and any other refusal as none", async () => {
+    const answer = (status: number, body: unknown) =>
+      resolveSurfaceConfig({ baked: {}, hostedCustomer: true, base: "/apps/ordering/customer/", origin: "https://order.example.com", fetchImpl: vi.fn().mockResolvedValue(jsonRes(status, body)) as unknown as typeof fetch });
+    expect(await answer(503, { error: { code: "SURFACE_CLOSED", message: "This shop is closed." } })).toBe("closed");
+    expect(await answer(503, { error: { code: "UNAVAILABLE" } })).toBeNull();
+    expect(await answer(404, { error: { code: "SURFACE_CLOSED" } })).toBeNull();
   });
 
   it("anything but a hosted customer build never fetches", async () => {

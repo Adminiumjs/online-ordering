@@ -24,7 +24,7 @@ export function TextBox() {
   const china = mainlandChina(phone);
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 4, marginBlockStart: 12 }}>
-      <label style={{ display: "flex", alignItems: "flex-start", gap: 10, fontSize: 13.5, fontWeight: 600, cursor: china ? "default" : "pointer", color: china ? "var(--fg-subtle)" : "var(--fg)" }}>
+      <label style={{ display: "flex", alignItems: "flex-start", gap: 10, fontSize: "calc(var(--text-sm) + 0.5px)", fontWeight: "var(--weight-semibold)", cursor: china ? "default" : "pointer", color: china ? "var(--fg-subtle)" : "var(--fg)" }}>
         <input
           id="jn-co-texts"
           type="checkbox"
@@ -36,7 +36,7 @@ export function TextBox() {
         />
         <span>{t("co.texts")}</span>
       </label>
-      <span id="jn-co-texts-msg" aria-live="polite" style={{ display: "flex", flexDirection: "column", gap: 2, paddingInlineStart: 28, fontSize: 12, lineHeight: 1.45, color: "var(--fg-subtle)" }}>
+      <span id="jn-co-texts-msg" aria-live="polite" style={{ display: "flex", flexDirection: "column", gap: 2, paddingInlineStart: 28, fontSize: "var(--text-xs)", lineHeight: 1.45, color: "var(--fg-subtle)" }}>
         {china ? (
           <span>{t("co.texts.china")}</span>
         ) : (

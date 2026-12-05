@@ -205,3 +205,15 @@ describe("the live stream", () => {
     stop();
   });
 });
+
+describe("what the kitchen's legal texts still need", () => {
+  it("reads Adminium's needs for this install, and nothing where it reads no texts, tells nothing or does not answer", async () => {
+    const needs = { missing: ["legal_notice", "terms"], identityMissing: true, importFailed: false };
+    const asked = fakeTransport((call) => (call.path === `/api/v1/legal/apps/ordering?connectionId=${CONN}` ? { data: { reads: true, needs } } : new Error("no")));
+    expect(await new AdminiumKitchen(asked, config()).legalNeeds()).toEqual(needs);
+    // An install still on 0.3.4 served this build: Adminium says it reads no texts of it.
+    expect(await new AdminiumKitchen(fakeTransport(() => ({ data: { reads: false, needs: null } })), config()).legalNeeds()).toBeNull();
+    // A person Adminium tells nothing (the kitchen role), or no answer.
+    expect(await new AdminiumKitchen(fakeTransport(() => new ApiError(403, "FORBIDDEN", "no")), config()).legalNeeds()).toBeNull();
+  });
+});

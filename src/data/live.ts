@@ -88,8 +88,19 @@ export async function liveSources(): Promise<Sources | Error> {
     };
   }
 
+  /** An address's origin; the page's own for a same-origin config (`baseUrl: ""`) or anything that is no address. */
+  const originOf = (base: string): string => {
+    try {
+      return new URL(base === "" ? window.location.href : base, window.location.href).origin;
+    } catch {
+      return window.location.origin;
+    }
+  };
   const [{ resolveSurfaceConfig }, { AdminiumDiner }] = await Promise.all([import("../publicConfig.ts"), import("./adminiumDiner.ts")]);
   const served = await resolveSurfaceConfig();
+  // Adminium closed this surface with nothing to read by (its key taken back, its host's surface gone): the page says
+  // so, in the visitor's language, and draws nothing else (`../diner/ClosedAlone.tsx`).
+  if (served === "closed") return failure("This page is closed.", "SURFACE_CLOSED");
   if (served === null) {
     return failure(
       "This build has no backend configured. A hosted order page needs a key bound to it in Studio (or VITE_ADMINIUM_PUBLISHABLE_KEY baked at build time); a standalone build needs that and VITE_ADMINIUM_API_BASE_URL.",
@@ -98,9 +109,31 @@ export async function liveSources(): Promise<Sources | Error> {
   }
   // A standalone build may bake the order's own link key beside the page's.
   const linkKey = served.publicKeys?.["link"] ?? (import.meta.env as { VITE_ADMINIUM_LINK_KEY?: string }).VITE_ADMINIUM_LINK_KEY;
+  // The customer surface the page was served for (`../app/gate.ts`): one the owner switched off is behind its gate
+  // from the start, and only what every surface keeps open is read.
+  if (served.surface?.open === false) {
+    const { setGate } = await import("../app/gate.ts");
+    setGate("closed");
+  }
   const diner = new AdminiumDiner({ ...served, ...(linkKey === undefined || linkKey === "" ? {} : { publicKeys: { ...served.publicKeys, link: linkKey } }) });
   try {
     const config = await diner.config();
+    // A tab the kitchen's Skin pane opened as its preview takes the unsaved skin from it, and only from it: the order
+    // page's own origin and the Adminium's it talks to, from the served config (`../app/preview.ts`). Never inside
+    // Adminium's frame.
+    if (SURFACE_SIDE !== "staff" && typeof window !== "undefined" && window.parent === window) {
+      const { startSkinPreview } = await import("../app/preview.ts");
+      startSkinPreview([window.location.origin, originOf(served.baseUrl)]);
+    }
+    // The install's own skin, when it has one: loaded within the kit's budget or not at all, before the first paint.
+    // An open tab asks the config again when it is shown: a skin taken away drops at once.
+    if (SURFACE_SIDE !== "staff" && served.skin !== undefined) {
+      const { bootSkin } = await import("../diner/skin/kit.tsx");
+      await bootSkin(served.skin, async () => {
+        const again = await resolveSurfaceConfig();
+        return again === null || again === "closed" ? null : (again.skin ?? null);
+      });
+    }
     return {
       diner,
       kitchen: absent<KitchenPort>("kitchen"),

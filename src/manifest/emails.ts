@@ -8,8 +8,11 @@
  * the others have.
  *
  * `{{…}}` are the outbox's variables, filled by Adminium when it sends:
- * `order.*` and `enquiry.*` through the message's links; `practice.*` the
- * kitchen's settings row; `recipient.first_name` the diner; `appName` the
+ * `order.*` and `enquiry.*` through the message's links (`order.legal.*` the
+ * legal texts of the version the order was placed under); `practice.*` the
+ * kitchen's settings row; `legal.business.*` the business Adminium keeps for
+ * this install (Studio's, else the kitchen's own settings, never another
+ * install's); `recipient.first_name` the diner; `appName` the
  * kitchen's name; `manage_url` the diner's order page. A time reads in the
  * diner's language and the kitchen's clock (`.time`, `.day_month`,
  * `.relative_day`); money in the connection's currency; a rate, a count and
@@ -23,7 +26,9 @@
  * brand or digits (the pay page took them, and keeps them); money given back
  * of it "goes back to the card or PayPal account you paid with".
  */
-import { GUARANTEE, NO_WITHDRAWAL } from "../legal/texts.ts";
+import { legalEmailIntro, legalEmailParts, versionSource } from "@adminiumjs/legal-kit/manifest";
+
+import { GUARANTEE } from "../legal/texts.ts";
 import type { Tag } from "./labels.ts";
 import type { Kind } from "./outbox.ts";
 import { EMAIL_TRANSLATIONS } from "./emails-i18n.ts";
@@ -76,8 +81,8 @@ export const EMAIL_EN: EmailWords = {
   prepaidBox: "Paid by gift card. Nothing to pay at the counter.",
   paidBox: "Paid online · {{order.online_taken.money}}",
   onlineRow: "Paid online",
-  orderFoot: "{{appName}} · {{practice.address}} · {{practice.phone}}. You're getting this because you ordered from us.",
-  enquiryFoot: "{{appName}} · {{practice.address}} · {{practice.phone}}. You're getting this because you sent us a large-order enquiry.",
+  orderFoot: "{{appName}} · {{legal.business.address|}} · {{legal.business.phone|}}. You're getting this because you ordered from us.",
+  enquiryFoot: "{{appName}} · {{legal.business.address|}} · {{legal.business.phone|}}. You're getting this because you sent us a large-order enquiry.",
   "order-confirmation": {
     name: "Order confirmation",
     subject: "Your order #{{order.number}} is in",
@@ -282,19 +287,55 @@ const WITH_LINES: ReadonlySet<Kind> = new Set(["order-confirmation", "order-conf
 /** The confirmations of an online order: they carry the order's own link. */
 const WITH_LINK: ReadonlySet<Kind> = new Set(["order-confirmation", "order-confirmation-prepaid", "order-confirmation-paid"]);
 
+/** Where a confirmation reads the texts its order was placed under: that version's, never one published since. */
+const ORDER_TEXTS = versionSource("order.legal");
+
 /**
- * What a confirmation carries under the order while the kitchen's EU parts are on (`practice.eu_on`; product
- * research, not legal advice): the locked line that a takeaway order has no right of withdrawal, and the
- * legal-guarantee box, in the e-mail's language (`../legal/texts.ts`, the order page's own words). An owner who edits
- * these templates keeps them only by keeping these blocks (the CHANGELOG says so).
+ * The version of the kitchen's legal texts an order was placed under, and when the diner accepted it: the kitchen's own
+ * lines, each sent only while the order holds it (a phone order holds a version, never an acceptance; an order from
+ * before the kitchen kept its texts with Adminium holds neither).
+ */
+interface VersionWords {
+  version: string;
+  accepted: string;
+}
+const V = "{{order.legal.version}}";
+const A = "{{order.legal.accepted_at}}";
+export const VERSION_WORDS: Record<Tag, VersionWords> = {
+  "en-US": { version: `The legal texts that apply are version ${V}.`, accepted: `You accepted them on ${A}.` },
+  "de-DE": { version: `Es gilt Version ${V} unserer Rechtstexte.`, accepted: `Du hast sie am ${A} angenommen.` },
+  "fr-FR": { version: `La version ${V} de nos textes juridiques s'applique.`, accepted: `Vous les avez acceptés le ${A}.` },
+  "da-DK": { version: `Version ${V} af vores juridiske tekster gælder.`, accepted: `Du accepterede dem den ${A}.` },
+  "cs-CZ": { version: `Platí verze ${V} našich právních textů.`, accepted: `Přijali jste je dne ${A}.` },
+  "ar-EG": { version: `يسري الإصدار ${V} من نصوصنا القانونية.`, accepted: `قبلتها في ${A}.` },
+  "zh-CN": { version: `适用我们法律文本的第 ${V} 版。`, accepted: `你于 ${A} 接受了这些文本。` },
+  "zh-TW": { version: `適用我們法律文本的第 ${V} 版。`, accepted: `你於 ${A} 接受了這些文本。` },
+};
+
+/**
+ * The legal blocks every edited copy of a confirmation must keep (`mustCarry`): Adminium adds the app's own back to a
+ * copy that dropped one. Keep this e-mail, the kitchen's terms, the no-withdrawal line, the legal guarantee, the
+ * version and its acceptance.
+ */
+export const MUST_CARRY = ["keep-it", "terms-title", "terms", "no-withdrawal", "guarantee-title", "guarantee", "legal-version", "legal-accepted"] as const;
+
+/**
+ * What a confirmation carries under the order (product research, not legal advice), in the e-mail's language: the
+ * kitchen's terms of the version the order was placed under (left out while there are none), and while the kitchen's
+ * EU parts are on (`practice.eu_on`) the legal kit's locked line that food prepared for a set time carries no right of
+ * withdrawal and the legal-guarantee box (`../legal/texts.ts`, the order page's own words); then the version and when
+ * the diner accepted it. Kept in an edited copy by `mustCarry`.
  */
 function legalParts(tag: Tag): Block[] {
   const box = GUARANTEE[tag];
   const only = (block: Block): Block => ({ ...block, data: { ...block.data, onlyWith: "practice.eu_on" } });
+  const words = VERSION_WORDS[tag];
   return [
-    only(para("no-withdrawal", NO_WITHDRAWAL[tag])),
+    ...(legalEmailParts(ORDER_TEXTS, tag, { noWithdrawal: "foodForSetTime" }) as Block[]),
     only({ block: "email.heading", id: "guarantee-title", data: { text: box.translation === null ? box.title : `${box.title} (${box.translation})`, level: 2 } }),
     only(para("guarantee", ...box.paras)),
+    { block: "email.text", id: "legal-version", data: { paras: [words.version], onlyWith: "order.legal.version" } },
+    { block: "email.text", id: "legal-accepted", data: { paras: [words.accepted], onlyWith: "order.legal.accepted_at" } },
   ];
 }
 
@@ -338,6 +379,8 @@ function layout(kind: Kind, all: EmailWords, tag: Tag) {
   const w = all[kind];
   const blocks: Block[] = [];
   if (w.heading !== undefined) blocks.push({ block: "email.heading", id: "heading", data: { text: w.heading } });
+  // Under a confirmation's heading, while the EU parts show: keep this e-mail, it holds what was agreed and the terms.
+  if (WITH_LINES.has(kind)) blocks.push(legalEmailIntro(ORDER_TEXTS, tag, { noWithdrawal: "foodForSetTime" }) as Block);
   blocks.push(para("body", ...w.paras));
   if (WITH_LINES.has(kind)) {
     blocks.push(LINES);
@@ -355,7 +398,7 @@ function layout(kind: Kind, all: EmailWords, tag: Tag) {
     }
     blocks.push({ block: "email.contact", id: "where", data: { name: "{{practice.address}}" } });
     blocks.push(para("directions", "{{practice.directions}}"));
-    // Every confirmation is the durable record of the contract: the EU's lines go with it.
+    // Every confirmation is the durable record of the contract: the terms it was placed under and the EU's lines go with it.
     blocks.push(...legalParts(tag));
   }
   if (WITH_LINK.has(kind) && w.button !== undefined) {
@@ -390,6 +433,7 @@ export function emailTemplates(kinds: readonly Kind[]): unknown[] {
     name: Object.fromEntries(Object.entries(words).map(([tag, w]) => [tag, w[kind].name])),
     vars: varsOf(kind),
     ...(kind === "order-receipt" ? { attach: { kind: "receipt", link: "order" } } : {}),
+    ...(WITH_LINES.has(kind) ? { mustCarry: [...MUST_CARRY] } : {}),
     locales: Object.fromEntries(Object.entries(words).map(([tag, w]) => [tag, layout(kind, w, tag as Tag)])),
   }));
 }

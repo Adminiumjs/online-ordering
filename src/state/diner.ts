@@ -18,6 +18,7 @@ import { addDays, instantOf, venueDay, venueMinutes, type Day } from "../lib/ven
 import { hoursOn, offeredSlots, type Slot } from "../lib/day.ts";
 import { mountKey } from "../lib/mountKey.ts";
 import { mainlandChina } from "../lib/textPhone.ts";
+import { readLegal, shownVersion, useLegal } from "./legal.ts";
 
 export interface CartLine {
   /** One line per dish, options and note: the same three merge into one line. */
@@ -283,7 +284,9 @@ export async function loadDiner(): Promise<void> {
     set({ data: { zone: config.timezone, currency: config.currency ?? sources().currency, offers: config.offers === true, settings, menu: menuModel(menu), hours, closures } });
     void readPayments();
     void readTextsReady();
-    await refreshAvailability(sources().clock.now());
+    // The kitchen's legal texts beside the free times: the band, the pages and the version an order sends. Their read
+    // never throws (no answer is no texts), so it never stops the menu.
+    await Promise.all([refreshAvailability(sources().clock.now()), readLegal()]);
     set({ load: "ok" });
   } catch {
     set({ load: "err" });
@@ -899,6 +902,8 @@ export async function placeOrder(language: string, shownTotal?: string): Promise
   const payNow = paysNow();
   const clientKey = s.clientKey ?? mintKey();
   set({ placing: true, placeError: null, clientKey, slotNotice: null, priceMoved: false });
+  // The press answers the line that the texts moved: it is said again only if they moved once more.
+  useLegal.setState({ moved: false });
   const f = s.form;
   const values = {
     name: f.name.trim(),
@@ -912,8 +917,10 @@ export async function placeOrder(language: string, shownTotal?: string): Promise
     // The box for texts: a yes only for the number sent beside it, and only while the kitchen offers it.
     texts_ok: f.textsOk && textsOffered() && textBoxShown(f.phone),
   };
-  // The total the diner was shown, exactly as Adminium wrote it (a currency may have three places).
-  const body = { ...orderBody(values), expect: { total: shownTotal ?? String(quote.data["total"]) } };
+  // The total the diner was shown, exactly as Adminium wrote it (a currency may have three places); and the version of
+  // the kitchen's legal texts the page shows (the door sends it only where the install's config takes it).
+  const version = shownVersion();
+  const body = { ...orderBody(values), expect: { total: shownTotal ?? String(quote.data["total"]) }, ...(version === null ? {} : { legalVersion: version }) };
   for (let attempt = 0; ; attempt += 1) {
     try {
       const reply = await port().place(body, clientKey, payNow ? { payNow: true } : {});
@@ -946,6 +953,16 @@ export async function placeOrder(language: string, shownTotal?: string): Promise
       }
       // A named refusal: nothing was made, and the next press is a new order.
       set({ clientKey: null });
+      // The kitchen published its legal texts again while the diner ordered (the version shown is neither the newest
+      // nor the one before it within two hours): nothing is ordered. The texts are read again while the button stays
+      // busy, the page says so above it, and the next press sends the version shown now.
+      if (error.code === "LEGAL_VERSION_MOVED") {
+        set({ placing: true });
+        await readLegal();
+        useLegal.setState({ moved: true });
+        set({ placing: false });
+        return null;
+      }
       // Placed to pay now while the kitchen had just stopped taking payments online: said, and the choice goes with it.
       if (payNow && error.code === "PUBLIC_SWITCHED_OFF" && (await readPayments()).online === false && rulesOf().online) {
         set({ placeError: "payOff" });

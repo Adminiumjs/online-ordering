@@ -258,6 +258,8 @@ const DISH_EXTRAS: Column[] = [
   text("allergens", 160, "Allergens", opt),
   // Sold online. On a menu shared with the till, a dish may stay on the till only.
   bool("online", "Sold online", true),
+  // The kitchen marks a dish popular: a look's "Popular" sticker draws only on one (the kitchen's own look draws none).
+  bool("popular", "Popular", false),
 ];
 
 /** The outbox's kinds, as the Emails page names them. */
@@ -294,6 +296,48 @@ export const MENU_TABLES = ["menu_categories", "menu_items", "modifier_groups", 
 
 // ── the tables ──────────────────────────────────────────────────────────────
 
+/** Every face an owner may choose over a skin (`src/diner/skins/looks.ts`), by its id: a skin offers some of them. */
+const FACE_CHOICES: Record<string, string> = {
+  manrope: "Manrope",
+  system: "The device's own",
+  serif: "Serif",
+  rounded: "Rounded",
+  nunito: "Nunito",
+  pacifico: "Pacifico",
+  bricolage: "Bricolage Grotesque",
+  "dm-sans": "DM Sans",
+  oswald: "Oswald",
+  "work-sans": "Work Sans",
+};
+
+/**
+ * The owner's theme over the chosen skin (the kitchen's Skin pane; `src/app/theme.ts` reads them), each empty until
+ * set, so the skin decides and nothing a diner sees changes on an update. The colours are `#rrggbb`, a light value and
+ * an optional dark one, each held to AA by the order page against the worn skin's own text before it is drawn; the
+ * faces one of the worn skin's list; the corners a shape; the home page's sections in the owner's order (`-` =
+ * hidden); the announcement one line of the owner's words and a link (a page of the kitchen's by its route id, or an
+ * `https:` or `mailto:` address); the footer's own contact lines (in place of the © line) and links elsewhere. Not on
+ * the Kitchen settings page: the Skin pane edits them, and checks them.
+ */
+export const THEME_SETTINGS: Column[] = [
+  text("accent_2", 7, "Second accent", opt),
+  text("accent_2_dark", 7, "Second accent, dark theme", opt),
+  text("page_bg", 7, "Page background", opt),
+  text("page_bg_dark", 7, "Page background, dark theme", opt),
+  text("surface_bg", 7, "Surface colour", opt),
+  text("surface_bg_dark", 7, "Surface colour, dark theme", opt),
+  choice("heading_face", "Heading face", FACE_CHOICES, opt),
+  choice("text_face", "Text face", FACE_CHOICES, opt),
+  choice("shape", "Corners", { square: "Square", soft: "Slightly rounded", round: "Round" }, opt),
+  text("home_sections", 120, "Home page sections", opt),
+  { ref: "announcement_on", type: "bool", nullable: true, label: l("Announcement shown") },
+  text("announcement_text", 160, "Announcement", { ...opt, rules: { personal: false } }),
+  text("announcement_link", 300, "Announcement link", { ...opt, rules: { personal: false } }),
+  text("announcement_link_label", 40, "Announcement link label", { ...opt, rules: { personal: false } }),
+  text("footer_contact", 400, "Footer contact lines", { ...opt, rules: { personal: false } }),
+  text("footer_links", 1000, "Footer links", { ...opt, rules: { personal: false } }),
+];
+
 export const TABLES: Table[] = [
   {
     ref: "settings",
@@ -317,6 +361,18 @@ export const TABLES: Table[] = [
       text("photo_street", 400, "Street photo", { ...opt, semantic: "image", rules: { personal: false } }),
       text("photo_closed", 400, "Closed photo", { ...opt, semantic: "image", rules: { personal: false } }),
       text("photo_store", 400, "Counter photo", { ...opt, semantic: "image", rules: { personal: false } }),
+      // The kitchen's own look on its order page (`src/app/brand.ts`): the line under its name and its accent in each
+      // theme. Each empty keeps the page's own (no line, the red); an accent is held to AA whatever is typed, and a
+      // value that is no colour is ignored. (Its logo waits for Adminium to serve a fifth picture on this row: a
+      // public entry shows at most four, and the four photos take them.)
+      text("tagline", 60, "Tagline", opt),
+      text("accent", 7, "Accent colour", opt),
+      text("accent_dark", 7, "Accent colour, dark theme", opt),
+      // The built-in skin the order page wears (`src/diner/skins/`): the kitchen's own (empty), the family's Soft or
+      // Poster, or Menu Board, Online Ordering's own. Read by the order page alone; a skin package an install attaches
+      // in Adminium draws over it.
+      choice("skin", "Skin", { kitchen: "Kitchen", soft: "Soft", poster: "Poster", board: "Menu Board" }, opt),
+      ...THEME_SETTINGS,
       { ref: "tax_rate", type: "decimal", scale: 3, default: 0, label: l("Tax rate (%)"), rules: { validation: { min: 0, max: 100 } } },
       int("slot_minutes", "Minutes per pickup slot", { default: 15, rules: { validation: { min: 5, max: 120 } } }),
       int("slot_capacity", "Orders per slot", { default: 6, rules: { validation: { min: 1, max: 200 } } }),
@@ -654,6 +710,14 @@ export const TABLES: Table[] = [
       // "Text me when my order is ready": the diner's own box at checkout, beside the newsletter's and never the same.
       // Off until they tick it, never needed to order, and written by nobody else.
       bool("texts_ok", "Text when ready", false),
+      // ── the legal texts (Adminium 0.3.86+) ──
+      // The version of the kitchen's legal texts the diner was shown when they ordered: the page sends its number, and
+      // Adminium keeps that version's own id here (only the newest, or the one before it for two hours after a
+      // publish), stamps when the diner accepted it, and marks an order sent with none as assumed. Written by nobody
+      // but Adminium; a phone order the kitchen takes is given the newest, never accepted.
+      { ref: "legal_version", type: "text", nullable: true, maxLength: 30, label: l("Legal texts version"), rules: { personal: false, legalVersion: { acceptedAt: "terms_accepted_at", assumed: "legal_assumed" } } },
+      { ref: "terms_accepted_at", type: "timestamptz", nullable: true, label: l("Terms accepted") },
+      { ref: "legal_assumed", type: "bool", nullable: true, label: l("Legal texts version assumed") },
     ],
   },
   {

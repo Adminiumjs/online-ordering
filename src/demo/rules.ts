@@ -228,6 +228,41 @@ export const MANIFEST_RULES = {
   },
   "enums": {
     "settings": {
+      "skin": [
+        "kitchen",
+        "soft",
+        "poster",
+        "board"
+      ],
+      "heading_face": [
+        "manrope",
+        "system",
+        "serif",
+        "rounded",
+        "nunito",
+        "pacifico",
+        "bricolage",
+        "dm-sans",
+        "oswald",
+        "work-sans"
+      ],
+      "text_face": [
+        "manrope",
+        "system",
+        "serif",
+        "rounded",
+        "nunito",
+        "pacifico",
+        "bricolage",
+        "dm-sans",
+        "oswald",
+        "work-sans"
+      ],
+      "shape": [
+        "square",
+        "soft",
+        "round"
+      ],
       "tax_mode": [
         "included",
         "added"
@@ -1116,7 +1151,8 @@ export const MANIFEST_RULES = {
         "tags",
         "position",
         "hue",
-        "allergens"
+        "allergens",
+        "popular"
       ],
       "filters": [
         {
@@ -1228,6 +1264,26 @@ export const MANIFEST_RULES = {
         "photo_street",
         "photo_closed",
         "photo_store",
+        "tagline",
+        "accent",
+        "accent_dark",
+        "skin",
+        "accent_2",
+        "accent_2_dark",
+        "page_bg",
+        "page_bg_dark",
+        "surface_bg",
+        "surface_bg_dark",
+        "heading_face",
+        "text_face",
+        "shape",
+        "home_sections",
+        "announcement_on",
+        "announcement_text",
+        "announcement_link",
+        "announcement_link_label",
+        "footer_contact",
+        "footer_links",
         "tax_rate",
         "slot_minutes",
         "lead_minutes",
@@ -1245,7 +1301,8 @@ export const MANIFEST_RULES = {
         "photo_street",
         "photo_closed",
         "photo_store"
-      ]
+      ],
+      "everySurface": true
     },
     {
       "table": "orders",
@@ -1298,7 +1355,8 @@ export const MANIFEST_RULES = {
         "note",
         "client_key",
         "opt_in",
-        "texts_ok"
+        "texts_ok",
+        "legal_version"
       ],
       "requires": [
         "name",
@@ -1741,7 +1799,8 @@ export const MANIFEST_RULES = {
         "note",
         "client_key",
         "opt_in",
-        "texts_ok"
+        "texts_ok",
+        "legal_version"
       ],
       "requires": [
         "name",

@@ -17,12 +17,14 @@
  */
 import { createPublicClient, pictureUrl, PublicApiError, type HeldSession, type PublicClient, type PublicConfig as ClientConfig } from "@adminiumjs/public-client";
 
+import { EARS, isSurfaceRefusal, listenForSurface, type SurfaceEars } from "../app/gate.ts";
+import { readPages, type PageEntry, type PagesAt, type ServedPage } from "../app/pages.ts";
 import { mountKey } from "../lib/mountKey.ts";
 import { withYesNo } from "./columnKinds.ts";
 import type { DinerPort, Menu, OrderWithLines } from "./ports.ts";
 import { publicRefs, type Refs } from "./publicRefs.ts";
 import type { OrderDoor } from "./ports.ts";
-import { ApiError, type Applied, type ClaimReply, type DishState, type Id, type OnlinePayments, type OrderBody, type PaymentState, type OrderReply, type PublicConfig, type QuoteReply, type Row, type SlotTime, type StockWord } from "./wire.ts";
+import { ApiError, LEGAL_KINDS, NO_LEGAL, type Applied, type ClaimReply, type DishState, type Id, type LegalTexts, type OnlinePayments, type OrderBody, type PaymentState, type OrderReply, type PublicConfig, type QuoteReply, type Row, type SlotTime, type StockWord } from "./wire.ts";
 
 /** What the door needs to start: the address, the customer key, the tables' real names and the other keys. */
 export interface DinerServed {
@@ -32,6 +34,8 @@ export interface DinerServed {
   publicKeys?: Record<string, string>;
   /** A rehearsal's staff token (see `publicConfig.ts`): only for someone who manages payments, rehearsing. */
   csrfToken?: string;
+  /** Where this install's live Landing pages are read (the config's `pages`); absent: the order page shows none. */
+  pages?: PagesAt;
 }
 
 export interface DinerDoorOptions {
@@ -40,6 +44,8 @@ export interface DinerDoorOptions {
   /** The tab's storage, or none (a private window, a test). */
   storage?: Storage | null;
   clock?: () => number;
+  /** What hears the customer surface's refusals (tests); the order page's own gate by default (`../app/gate.ts`). */
+  ears?: SurfaceEars;
 }
 
 /** A sign-in session idles out after half an hour, sliding on use, and lasts twelve hours at most. */
@@ -61,9 +67,18 @@ export function tabStorage(): Storage | null {
   }
 }
 
-/** The client's refusal as the screens read one: its status, its code, what it said beside. */
+/**
+ * The client's refusal as the screens read one: its status, its code, what it said beside. A moved legal texts
+ * version carries the newest number as the client hands it on (`legalVersionMoved.latest`, 0.3.87+); a sign-in link
+ * for another customer surface, that surface's address (`home`).
+ */
 function asApiError(error: unknown): unknown {
-  if (error instanceof PublicApiError) return new ApiError(error.status, error.code, error.message, { ...error.params });
+  if (error instanceof PublicApiError) {
+    const moved = error.legalVersionMoved;
+    // A sign-in link (or its code) for another customer surface: where the same link opens (`home`, 0.3.83+).
+    const elsewhere = error.elsewhere;
+    return new ApiError(error.status, error.code, error.message, { ...error.params, ...(moved === null ? {} : { latest: moved.latest }), ...(elsewhere === null || elsewhere === undefined ? {} : { home: elsewhere.home }) });
+  }
   return error;
 }
 
@@ -89,9 +104,15 @@ export class AdminiumDiner implements DinerPort {
   private readonly customer: PublicClient;
   private readonly link: PublicClient | null;
   private config$: Promise<ClientConfig> | null = null;
+  /** The kitchen's live Landing pages, read beside the order page as plain data (`../app/pages.ts`); null: none served. */
+  private readonly pagesRead: ReturnType<typeof readPages> | null;
 
   constructor(served: DinerServed, options: DinerDoorOptions = {}) {
     this.served = served;
+    // Every answer heard for the customer surface's own reasons (`../app/gate.ts`): a refusal moves the gate. The
+    // answer reaches the client untouched.
+    const fetchImpl = listenForSurface(options.fetch ?? ((input, init) => globalThis.fetch(input, init)), options.ears ?? EARS);
+    this.pagesRead = served.pages === undefined ? null : readPages(served.pages, fetchImpl);
     this.refs = publicRefs(served.tables);
     this.storage = options.storage === undefined ? tabStorage() : options.storage;
     this.clock = options.clock ?? Date.now;
@@ -99,7 +120,7 @@ export class AdminiumDiner implements DinerPort {
       createPublicClient({
         baseUrl: served.baseUrl,
         publishableKey,
-        ...(options.fetch === undefined ? {} : { fetch: options.fetch }),
+        fetch: fetchImpl,
         humanCheck,
         ...(served.csrfToken === undefined ? {} : { csrfToken: served.csrfToken }),
         ...this.seed(name),
@@ -172,6 +193,16 @@ export class AdminiumDiner implements DinerPort {
 
   // ── reading ─────────────────────────────────────────────────────────────────
 
+  /** The kitchen's live Landing pages, in Adminium's order; none while Adminium serves none to this install. */
+  landingPages(): Promise<PageEntry[]> {
+    return this.pagesRead === null ? Promise.resolve([]) : this.pagesRead.list();
+  }
+
+  /** One live Landing page by its address; null for any that isn't (a draft, switched off, never made). */
+  landingPage(address: string): Promise<ServedPage | null> {
+    return this.pagesRead === null ? Promise.resolve(null) : this.pagesRead.page(address);
+  }
+
   private async list(client: PublicClient, ref: string): Promise<Row[]> {
     const rows: Row[] = [];
     for (let offset = 0; offset < 50 * PAGE; offset += PAGE) {
@@ -223,35 +254,47 @@ export class AdminiumDiner implements DinerPort {
     });
   }
 
+  /**
+   * A read the customer surface may keep from this visitor: behind its gate it is none, and the order page draws the
+   * gate with the kitchen's name, phone and look (the settings are open on every surface). Any other refusal stands.
+   */
+  private gated<T>(run: () => Promise<T>, none: T): Promise<T> {
+    return answer(run).catch((error: unknown) => {
+      if (isSurfaceRefusal(error)) return none;
+      throw error;
+    });
+  }
+
   menu(): Promise<Menu> {
-    return answer(async () => {
+    return this.gated(async () => {
       const [categories, items, groups, options] = await Promise.all(
         [this.refs.categories, this.refs.dishes, this.refs.groups, this.refs.options].map((ref) => this.list(this.customer, ref)),
       );
       const pictured = await Promise.all(items!.map(async (item) => ({ ...item, image: await this.picture(this.refs.dishes, item, "image") })));
       return { categories: categories!.sort(byPosition), items: pictured.sort(byPosition), groups: groups!.sort(byPosition), options: options!.sort(byPosition) };
-    });
+    }, { categories: [], items: [], groups: [], options: [] });
   }
 
   hours(): Promise<Row[]> {
-    return answer(() => this.list(this.customer, this.refs.hours));
+    return this.gated(() => this.list(this.customer, this.refs.hours), []);
   }
 
   closures(): Promise<Row[]> {
-    return answer(() => this.list(this.customer, this.refs.closures));
+    return this.gated(() => this.list(this.customer, this.refs.closures), []);
   }
 
   slots(date: string): Promise<SlotTime[]> {
-    return answer(async () => (await this.customer.availability(this.refs.slots, date, 1)).map((slot) => ({ time: slot.time, state: slot.state })));
+    return this.gated(async () => (await this.customer.availability(this.refs.slots, date, 1)).map((slot) => ({ time: slot.time, state: slot.state })), []);
   }
 
   dishes(date: string, qty?: number): Promise<DishState[]> {
-    return answer(async () =>
+    return this.gated(async () =>
       (await this.customer.parentAvailability(this.refs.portions, { date, ...(qty === undefined ? {} : { qty }) })).map((dish) => ({
         id: dish.id,
         state: dish.state,
         ...(dish.left === undefined ? {} : { left: dish.left }),
       })),
+    [],
     );
   }
 
@@ -272,6 +315,41 @@ export class AdminiumDiner implements DinerPort {
     });
   }
 
+  // ── the legal texts ─────────────────────────────────────────────────────────
+
+  /**
+   * The kitchen's legal texts (`client.legal()`, never cached): the newest version, its texts by kind, the business. A
+   * read refused or not answered reads as none kept, and the page says what it can without them.
+   */
+  async legal(): Promise<LegalTexts> {
+    try {
+      const got = await this.customer.legal();
+      const texts: LegalTexts["texts"] = {};
+      for (const kind of LEGAL_KINDS) {
+        const body = got.texts[kind]?.body;
+        if (typeof body === "string" && body.trim() !== "") texts[kind] = body;
+      }
+      const who = got.identity;
+      const business = who === null ? null : { ...(who.name === undefined ? {} : { name: who.name }), ...(who.address === undefined ? {} : { address: who.address }), ...(who.email === undefined ? {} : { email: who.email }), ...(who.phone === undefined ? {} : { phone: who.phone }) };
+      return { version: typeof got.version === "number" ? got.version : null, texts, business };
+    } catch {
+      return NO_LEGAL;
+    }
+  }
+
+  /**
+   * The column an order placed through `ref` sends the version of the texts it showed in, as this install's own config
+   * names it; null where it names none (an install still on 0.3.4, served this build), so nothing is sent.
+   */
+  private async legalColumn(ref: string): Promise<string | null> {
+    try {
+      const column = (await this.clientConfig()).legal?.legalVersion?.[ref];
+      return typeof column === "string" && column !== "" ? column : null;
+    } catch {
+      return null;
+    }
+  }
+
   // ── placing an order ────────────────────────────────────────────────────────
 
   quote(body: OrderBody): Promise<QuoteReply> {
@@ -284,8 +362,11 @@ export class AdminiumDiner implements DinerPort {
 
   place(body: OrderBody, clientKey: string, opts: { payNow?: boolean } = {}): Promise<OrderReply> {
     return answer(async () => {
-      const made = await this.customer.createTree<Row>(opts.payNow === true ? this.refs.placeToPay : this.refs.place, {
-        values: { ...body.values, client_key: clientKey },
+      const ref = opts.payNow === true ? this.refs.placeToPay : this.refs.place;
+      // The version of the legal texts the page showed, only where this install's config names its column for this door.
+      const column = body.legalVersion === undefined ? null : await this.legalColumn(ref);
+      const made = await this.customer.createTree<Row>(ref, {
+        values: { ...body.values, client_key: clientKey, ...(column === null ? {} : { [column]: String(body.legalVersion) }) },
         children: body.children,
         ...(body.expect === undefined ? {} : { expect: body.expect }),
       });

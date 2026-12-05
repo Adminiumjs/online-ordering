@@ -1,7 +1,7 @@
 {
   "name": "online-ordering",
   "private": true,
-  "version": "0.3.4",
+  "version": "0.3.5",
   "type": "module",
   "description": "Online Ordering — an open-source order-ahead example app for Adminium.",
   "license": "AGPL-3.0-only",
@@ -19,10 +19,14 @@
     "sample": "vite-node scripts/write-sample.ts && vite-node scripts/write-sample-columns.ts",
     "demo-rules": "vite-node scripts/write-demo-rules.ts",
     "contract": "CONTRACT=1 vitest run src/contract/",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "visual": "playwright test -c e2e/visual/playwright.config.ts",
+    "visual:update": "playwright test -c e2e/visual/playwright.config.ts --update-snapshots"
   },
   "dependencies": {
-    "@adminiumjs/public-client": "^0.3.76",
+    "@adminiumjs/legal-kit": "^0.3.89",
+    "@adminiumjs/public-client": "^0.3.89",
+    "@adminiumjs/skin-kit": "^0.3.89",
     "lucide-react": "^0.462.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
@@ -35,6 +39,7 @@
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^4.3.4",
+    "happy-dom": "18.0.1",
     "playwright-core": "1.62.1",
     "typescript": "^5.7.2",
     "vite": "^7.0.0",

@@ -95,7 +95,7 @@ export const OPTION_SELECT = ["id", "order_item_id", "modifier_id", "name", "pri
 /** The menu as a diner reads it: never the portions (only "N left", from availability). */
 const MENU_SELECT: Record<string, string[]> = {
   menu_categories: ["id", "slug", "name", "position", "icon", "tint"],
-  menu_items: ["id", "category_id", "slug", "name", "description", "price", "image", "featured", "tags", "position", "hue", "allergens"],
+  menu_items: ["id", "category_id", "slug", "name", "description", "price", "image", "featured", "tags", "position", "hue", "allergens", "popular"],
   modifier_groups: ["id", "item_id", "slug", "name", "kind", "min", "max", "hint", "position"],
   modifiers: ["id", "group_id", "slug", "name", "price_delta", "position", "allergens"],
 };
@@ -124,6 +124,30 @@ export const SETTINGS_SELECT = [
   "photo_street",
   "photo_closed",
   "photo_store",
+  // The kitchen's own look: the line under its name and its accent pair.
+  "tagline",
+  "accent",
+  "accent_dark",
+  // The built-in skin the order page wears; empty, the kitchen's own.
+  "skin",
+  // The owner's theme over it (`src/app/theme.ts`): colours, faces, corners, the home page's sections, the
+  // announcement and the footer's own lines. Each empty, the skin decides.
+  "accent_2",
+  "accent_2_dark",
+  "page_bg",
+  "page_bg_dark",
+  "surface_bg",
+  "surface_bg_dark",
+  "heading_face",
+  "text_face",
+  "shape",
+  "home_sections",
+  "announcement_on",
+  "announcement_text",
+  "announcement_link",
+  "announcement_link_label",
+  "footer_contact",
+  "footer_links",
   "tax_rate",
   "slot_minutes",
   "lead_minutes",
@@ -175,7 +199,9 @@ const PLACE = {
   humanCheck: true,
   level: "verified",
   select: PLACED_SELECT,
-  writable: ["name", "email", "phone", "language", "pickup_at", "note", "client_key", "opt_in", "texts_ok"],
+  // …and the version of the legal texts the page showed: the page sends it only where the install's config names the
+  // column for this door (an install still on 0.3.4 takes none), and Adminium keeps it (`tables.ts`).
+  writable: ["name", "email", "phone", "language", "pickup_at", "note", "client_key", "opt_in", "texts_ok", "legal_version"],
   requires: ["name", "email"],
   // The manager's switch in Hours; the kitchen's phone orders never pass here.
   requireSetting: [{ table: "settings", column: "online_on" }],
@@ -265,7 +291,9 @@ export const PUBLIC_ACCESS = [
       { column: "to_date", op: "from-today" },
     ],
   },
-  { table: "settings", methods: ["GET"], select: SETTINGS_SELECT, pictures: VENUE_PHOTOS },
+  // Open on every customer surface, a closed one and one for invited diners too: the kitchen's name, address, phone and
+  // look its gate, its legal pages and its footer say.
+  { table: "settings", methods: ["GET"], select: SETTINGS_SELECT, pictures: VENUE_PHOTOS, everySurface: true },
 
   // ── placing an order ─────────────────────────────────────────────────────────
   PLACE,

@@ -13,7 +13,11 @@
  * carrying Adminium's code, so a screen has one path whoever answers: the
  * real server, or the demo's stand-in, which plays the same rules.
  */
-import type { Applied, CardPayment, ClaimReply, DishState, Id, KitchenStock, LiveFrame, OnlinePayments, OrderBody, OrderReply, PaymentState, PublicConfig, QuoteReply, Row, SlotCount, SlotTime, StockWord } from "./wire.ts";
+import type { LegalNeedsFacts } from "@adminiumjs/legal-kit";
+
+import type { PageEntry, ServedPage } from "../app/pages.ts";
+
+import type { Applied, CardPayment, ClaimReply, DishState, Id, KitchenStock, LegalTexts, LiveFrame, OnlinePayments, OrderBody, OrderReply, PaymentState, PublicConfig, QuoteReply, Row, SlotCount, SlotTime, StockWord } from "./wire.ts";
 
 /** The menu as the order page reads it: only what is on, and sold online. */
 export interface Menu {
@@ -55,6 +59,13 @@ export type PaidBy = "cash" | "card" | "gift_card" | "mixed" | "online";
 export type OrderDoor = "link" | "account";
 
 export interface DinerPort {
+  /**
+   * The kitchen's live Landing pages (`../app/pages.ts`), while Adminium serves any to this install (the Landing pages
+   * add-on attached): the list, and one by its address (null for a draft, a page switched off or one never made).
+   * Absent from a door that serves none: the order page names no pages and `/pages/<address>` is the not-found page.
+   */
+  landingPages?(): Promise<PageEntry[]>;
+  landingPage?(address: string): Promise<ServedPage | null>;
   config(): Promise<PublicConfig>;
   settings(): Promise<Row>;
   menu(): Promise<Menu>;
@@ -86,6 +97,12 @@ export interface DinerPort {
   payments(): Promise<OnlinePayments>;
   /** Whether a text can come at all (a provider and a sender set in Adminium, texts not switched off). Never throws: no answer is no. */
   textsReady(): Promise<boolean>;
+  /**
+   * The kitchen's legal texts, as Adminium keeps them for this install (0.3.86+): the newest version, never cached, so
+   * a publish shows on the next read. Never throws: `NO_LEGAL` from an Adminium or an install that keeps none, and
+   * from a read refused or unanswered. Absent from a door that cannot read them.
+   */
+  legal?(): Promise<LegalTexts>;
   /** The link to pay an order waiting for its payment: the one already open, never a second. */
   payLink(door: OrderDoor, id: Id): Promise<string>;
   /** An order waiting for its payment, made new to be paid at pickup instead. */
@@ -195,6 +212,13 @@ export interface KitchenPort {
 
   /** Whether a text can go at all (a provider and a sender set, texts not switched off). A door that cannot say: no. */
   textsReady(): Promise<boolean>;
+  /**
+   * What this install's legal texts still need, as Adminium tells whoever may write them (0.3.86+, Studio › Legal
+   * texts): the needed texts with none published, and whether a business is named. Null where Adminium tells this
+   * person nothing, says this install reads no texts of it (one still on 0.3.4), or does not answer: the kitchen
+   * screen then warns of nothing it cannot see. Absent from a door that cannot ask.
+   */
+  legalNeeds?(): Promise<LegalNeedsFacts | null>;
   /** Whether the kitchen takes payments, and whether this person may refund. A door that cannot say: off. */
   payments(): Promise<KitchenPayments>;
   /**
@@ -210,6 +234,15 @@ export interface KitchenPort {
    * price conversion while it runs. Only ever sent to an install whose settings already carry these columns.
    */
   saveLaw(values: { home_country?: string; tax_mode?: "included" | "added"; vat_convert?: string | null }): Promise<Row>;
+  /**
+   * A manager's, the Skin pane's "Make it live": the order page's skin, the line under the kitchen's name and the
+   * owner's theme over the skin, only the columns the install's settings row has.
+   */
+  saveLook(values: Record<string, string | boolean | null>): Promise<Row>;
+  /** The order page beside the kitchen's screens, where the Skin pane's Preview opens; null where it can't be told. */
+  customerAddress(): string | null;
+  /** The install's own skin package the order page wears, by its name; null for none. */
+  skinPackage(): Promise<string | null>;
   /** A manager's: one price on the menu, as a price conversion writes it ("13.53"). */
   setPrice(table: "menu_items" | "modifiers", id: Id, column: "price" | "price_delta", value: string): Promise<Row>;
 

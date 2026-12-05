@@ -6,6 +6,7 @@
  * (no money moves): the walk pays at pickup, and a second order pays now,
  * through the demo's moment of hand-off, straight to its paid page.
  */
+import { labels } from "@adminiumjs/legal-kit/manifest";
 import { expect, test, type Page } from "@playwright/test";
 
 import { DEMO_BASE } from "../playwright.config.ts";
@@ -133,6 +134,14 @@ for (const variant of VARIANTS) {
     await check(page, PROJECT, "orders", variant);
     await page.getByRole("button", { name: t("orders.account") }).click();
     await check(page, PROJECT, "orders-menu", variant);
+    await page.keyboard.press("Escape");
+
+    // The kitchen's terms, from the legal band after the footer: a rules screen with how the contract is made.
+    const terms = labels("terms")[variant === "arabic" ? "ar-EG" : "en-US"];
+    await page.locator("nav[data-kit-band]").getByRole("link", { name: terms, exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1, name: terms })).toBeVisible();
+    await expect(page.locator('main [data-legal="contract-steps"]')).toBeVisible();
+    await check(page, PROJECT, "legal-terms", variant);
 
     expect(errors).toEqual([]);
     await context.close();

@@ -121,7 +121,7 @@ const SPECS: PageSpec[] = [
     config: form(
       [title("name"), f("category_id", { control: "reference" }), f("price", { control: "currency" }), wide("description")],
       [f("tags"), f("allergens"), f("image", { control: "image" }), f("hue")],
-      [toggle("available"), toggle("online"), toggle("featured"), f("stock_today", { control: "stepper" }), f("stock_on", { control: "date" }), f("position", { control: "stepper" })],
+      [toggle("available"), toggle("online"), toggle("featured"), toggle("popular"), f("stock_today", { control: "stepper" }), f("stock_on", { control: "date" }), f("position", { control: "stepper" })],
     ),
   },
   {
@@ -241,6 +241,8 @@ const SPECS: PageSpec[] = [
       [title("venue_name"), f("phone", { control: "phone" }), wide("address", "text"), f("area"), wide("directions")],
       [f("headline"), wide("intro"), f("about")],
       [f("photo_hero", { control: "image" }), f("photo_street", { control: "image" }), f("photo_closed", { control: "image" }), f("photo_store", { control: "image" })],
+      // The kitchen's own look on its order page: empty keeps the page's own.
+      [f("tagline"), f("accent"), f("accent_dark"), f("skin", { control: "select" })],
       // Where the kitchen is, whether it sells to consumers in the EU (empty: its country decides), and whether its prices
       // include VAT (empty: the kitchen screen asks).
       [f("home_country"), toggle("sells_eu"), f("tax_mode", { control: "select" }), f("vat_in_prices", { control: "number" })],

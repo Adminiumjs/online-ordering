@@ -19,6 +19,8 @@
  * wall time with no zone, and 0 or 1); every row is read back here as the
  * screens expect it, an ISO instant and a boolean.
  */
+import type { LegalNeedsFacts } from "@adminiumjs/legal-kit";
+
 import type { KitchenPayments, KitchenPerson, KitchenPort, Menu, OrderWithLines, PaidBy } from "./ports.ts";
 import { SessionPortError, type SessionTransport } from "./sessionSource.ts";
 import type { StaffConfig } from "../staffConnection.ts";
@@ -521,6 +523,25 @@ export class AdminiumKitchen implements KitchenPort {
     }
   }
 
+  /**
+   * What this install's legal texts still need, as Adminium tells whoever may write them (`GET /legal/apps/ordering`,
+   * 0.3.86+, Studio › Legal texts): the needed texts with none published, and whether a business is named. Null where
+   * Adminium says this install reads no texts of it (one still on 0.3.4, served this build), tells this person nothing,
+   * or does not answer: the kitchen screen then warns of nothing.
+   */
+  async legalNeeds(): Promise<LegalNeedsFacts | null> {
+    try {
+      type Needs = { missing?: string[]; identityMissing?: boolean; importFailed?: boolean };
+      const conn = this.cfg.connectionId ?? (await this.t.connection());
+      const reply = await this.t.get<{ data?: { reads?: boolean; needs?: Needs | null } }>(`/api/v1/legal/apps/${APP_KEY}?connectionId=${encodeURIComponent(conn)}`);
+      const needs = reply.data?.needs;
+      if (reply.data?.reads !== true || needs === undefined || needs === null) return null;
+      return { missing: needs.missing ?? [], identityMissing: needs.identityMissing === true, importFailed: needs.importFailed === true };
+    } catch {
+      return null;
+    }
+  }
+
   /** Whether the app takes payments (switched on in Payments) and whether this person may refund: the staff config says. */
   async payments(): Promise<KitchenPayments> {
     const said = this.cfg.payments ?? null;
@@ -544,6 +565,35 @@ export class AdminiumKitchen implements KitchenPort {
       const id = this.settingsId ?? (await this.settings()).id;
       return this.change("settings", id, values);
     });
+  }
+
+  saveLook(values: Record<string, string | boolean | null>): Promise<Row> {
+    return this.run(async () => {
+      const id = this.settingsId ?? (await this.settings()).id;
+      return this.change("settings", id, values);
+    });
+  }
+
+  /** The order page beside the kitchen's screens: Adminium serves an app's two sides as `/apps/<key>[/<slug>]/staff/` and `…/customer/`. */
+  customerAddress(): string | null {
+    if (typeof window === "undefined") return null;
+    const m = /^(\/apps\/[^/]+\/(?:[^/]+\/)?)staff\//.exec(window.location.pathname);
+    return m === null ? null : `${window.location.origin}${m[1]!}customer/`;
+  }
+
+  /** The install's own skin package the order page wears, by its name: what a diner's page reads (`surface-config.json`). */
+  async skinPackage(): Promise<string | null> {
+    const at = this.customerAddress();
+    if (at === null) return null;
+    try {
+      const res = await fetch(`${at}surface-config.json`, { credentials: "same-origin", cache: "no-store" });
+      if (!res.ok) return null;
+      const skin = ((await res.json()) as { skin?: { key?: unknown; name?: unknown } | null }).skin;
+      const name = typeof skin?.name === "string" && skin.name !== "" ? skin.name : skin?.key;
+      return typeof name === "string" && name !== "" ? name : null;
+    } catch {
+      return null;
+    }
   }
 
   setPrice(table: "menu_items" | "modifiers", id: Id, column: "price" | "price_delta", value: string): Promise<Row> {

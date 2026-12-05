@@ -18,6 +18,7 @@
  * shows none of the EU parts and keeps its figures as they were. The button's
  * words still change: they cost nothing and send nothing new.
  */
+import { ContractButton as KitContractButton } from "@adminiumjs/skin-kit/react";
 import type { CSSProperties, ReactNode } from "react";
 
 import { Icon } from "../components/Icon.tsx";
@@ -45,56 +46,29 @@ export function VatNote({ style }: { style?: CSSProperties }) {
   const law = useLaw();
   if (!law.eu) return null;
   return (
-    <p data-legal="vat-note" style={{ margin: 0, fontSize: 12.5, fontWeight: 600, color: "var(--fg-muted)", ...style }}>
+    <p data-legal="vat-note" style={{ margin: 0, fontSize: "calc(var(--text-xs) + 0.5px)", fontWeight: "var(--weight-semibold)", color: "var(--fg-muted)", ...style }}>
       {law.vatIn ? t("law.vat.in") : t("law.vat.plus")}
     </p>
   );
 }
 
-/** The busy ring the button shows while a press is unanswered. */
-const RING = <span aria-hidden="true" style={{ flex: "none", width: 14, height: 14, borderRadius: 999, border: "2px solid currentColor", borderInlineEndColor: "transparent", animation: "jn-spin .75s linear infinite" }} />;
-
 /**
- * The order button. Locked words, never the amount; the icon says whether the money goes now (a lock) or later (a
- * tick). Busy, it says the order is on its way; blocked, it is greyed out and points at the reason.
+ * The order button: every press that makes an order makes a duty to pay (paid now, at pickup, by a gift card, and
+ * again at a new price), so it is the skin kit's own locked button (`ContractButton`, class `kit-contract`, mark
+ * `data-kit-contract`): the law's words from `legal/texts.ts` in the page's language, never the amount (it stands in
+ * mono directly above), drawn in the kitchen's own text face and its own colours (`--app-contract-*`, the accent in
+ * force), which no skin, no slot and no translation file reaches. The icon says whether the money goes now (a lock)
+ * or later (a tick). It is never natively disabled: blocked, it stays in the tab order, greyed out, and points at
+ * the reason; busy, it keeps focus, says the order is on its way and swallows another press. Its layout and states
+ * are the page's classes (`juniper.css`, `.jn-order`): `full` under the total, `again` in the prices-changed box.
  */
-export function ContractButton({ onClick, disabled, busy, payNow, describedBy, style }: { onClick: () => void; disabled: boolean; busy: boolean; payNow: boolean; describedBy?: string | undefined; style?: CSSProperties }) {
+export function ContractButton({ onClick, disabled, busy, payNow, describedBy, size }: { onClick: () => void; disabled: boolean; busy: boolean; payNow: boolean; describedBy?: string | undefined; size: "full" | "again" }) {
   const { t } = useI18n();
   const tag = useTag();
-  const off = disabled || busy;
   return (
-    <button
-      className="jn-btn"
-      data-legal="contract-button"
-      onClick={onClick}
-      disabled={off}
-      aria-describedby={describedBy}
-      style={{
-        width: "100%",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 9,
-        minHeight: 52,
-        padding: "8px 14px",
-        borderRadius: 13,
-        border: "none",
-        background: disabled ? "var(--surface-3)" : "var(--accent)",
-        color: disabled ? "var(--fg-subtle)" : "var(--accent-fg)",
-        // The app's own face, always: no skin's letters or capitals reach these words.
-        fontFamily: "var(--sans)",
-        fontSize: 15,
-        fontWeight: 800,
-        letterSpacing: "normal",
-        textTransform: "none",
-        textAlign: "center",
-        cursor: off ? "not-allowed" : "pointer",
-        ...style,
-      }}
-    >
-      {busy ? RING : <Icon name={payNow ? "lock" : "check"} size={17} />}
+    <KitContractButton type="button" className={`jn-btn jn-order jn-order--${size}${disabled ? " is-off" : ""}`} onClick={onClick} unavailable={disabled} busy={busy} {...(describedBy === undefined ? {} : { "aria-describedby": describedBy })} {...(busy ? {} : { icon: <Icon name={payNow ? "lock" : "check"} size={17} /> })}>
       {busy ? t("co.placing") : ORDER_BUTTON[tag]}
-    </button>
+    </KitContractButton>
   );
 }
 
@@ -102,7 +76,7 @@ export function ContractButton({ onClick, disabled, busy, payNow, describedBy, s
 export function NoWithdrawal() {
   const tag = useTag();
   return (
-    <p data-legal="no-withdrawal" style={{ display: "flex", alignItems: "flex-start", gap: 8, margin: 0, fontSize: 12.5, fontWeight: 700, lineHeight: 1.5, color: "var(--fg)" }}>
+    <p data-legal="no-withdrawal" style={{ display: "flex", alignItems: "flex-start", gap: 8, margin: 0, fontSize: "calc(var(--text-xs) + 0.5px)", fontWeight: "var(--weight-bold)", lineHeight: 1.5, color: "var(--fg)" }}>
       <Icon name="info" size={14} style={{ flex: "none", marginBlockStart: 2, color: "var(--accent-ink)" }} />
       <span>{NO_WITHDRAWAL[tag]}</span>
     </p>
@@ -114,10 +88,10 @@ export function GuaranteeBox() {
   const tag = useTag();
   const box = GUARANTEE[tag];
   return (
-    <div data-legal="guarantee" role="note" style={{ display: "flex", flexDirection: "column", gap: 6, padding: "12px 14px", borderRadius: 12, background: "var(--surface-2)", border: "1px solid var(--border-strong)", fontSize: 12, lineHeight: 1.5, color: "var(--fg-muted)" }}>
-      <strong style={{ fontSize: 12.5, fontWeight: 800, color: "var(--fg)" }}>
+    <div data-legal="guarantee" role="note" style={{ display: "flex", flexDirection: "column", gap: 6, padding: "12px 14px", borderRadius: "var(--radius-block)", background: "var(--surface-2)", border: "1px solid var(--border-strong)", fontSize: "var(--text-xs)", lineHeight: 1.5, color: "var(--fg-muted)" }}>
+      <strong style={{ fontSize: "calc(var(--text-xs) + 0.5px)", fontWeight: "var(--weight-heavy)", color: "var(--fg)" }}>
         {box.title}
-        {box.translation !== null && <span style={{ fontWeight: 600, color: "var(--fg-muted)" }}> · {box.translation}</span>}
+        {box.translation !== null && <span style={{ fontWeight: "var(--weight-semibold)", color: "var(--fg-muted)" }}> · {box.translation}</span>}
       </strong>
       {box.paras.map((p) => (
         <p key={p} style={{ margin: 0 }}>
@@ -140,14 +114,14 @@ export function BeforeOrder({ label, amount, how, children }: { label: string; a
       {/* Last, directly above the button: the amount and how it is paid. */}
       <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
         <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
-          <span style={{ fontSize: 14, fontWeight: 800, color: "var(--fg)" }}>{label}</span>
+          <span style={{ fontSize: "var(--text-md)", fontWeight: "var(--weight-heavy)", color: "var(--fg)" }}>{label}</span>
           {amount !== null && (
-            <span className="jk-mono" data-legal="before-order-amount" style={{ marginInlineStart: "auto", fontSize: 20, fontWeight: 600, color: "var(--fg)", whiteSpace: "nowrap" }}>
+            <span className="jk-mono" data-legal="before-order-amount" style={{ marginInlineStart: "auto", fontSize: "var(--text-xl)", fontWeight: "var(--weight-semibold)", color: "var(--fg)", whiteSpace: "nowrap" }}>
               {amount}
             </span>
           )}
         </div>
-        <span style={{ fontSize: 12.5, lineHeight: 1.45, color: "var(--fg-muted)" }}>{how}</span>
+        <span style={{ fontSize: "calc(var(--text-xs) + 0.5px)", lineHeight: 1.45, color: "var(--fg-muted)" }}>{how}</span>
       </div>
     </div>
   );

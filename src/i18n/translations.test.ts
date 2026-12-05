@@ -12,15 +12,15 @@ import { MESSAGES } from "./messages/index.ts";
 /** How many `|` forms a language's plural strings carry (one form is always allowed). */
 const FORMS: Record<LocaleTag, number> = { "en-US": 2, "de-DE": 2, "fr-FR": 2, "da-DK": 2, "cs-CZ": 3, "zh-CN": 1, "zh-TW": 1, "ar-EG": 6 };
 
-/** Strings that are the same word in English and in the language. */
+/** Strings that are the same word in English and in the language (a skin's own name, "Skin", "Text", "Link", "Surface"). */
 const SAME_AS_ENGLISH: Partial<Record<LocaleTag, string[]>> = {
-  "de-DE": ["shell.nav.dialog", "sheet.optional", "co.optional", "co.name", "kitchen.live", "kitchen.chip.start", "kpay.online", "kpay.chip"],
-  "fr-FR": ["shell.nav.dialog", "totals.total", "co.phone", "kitchen.slots.pause", "kitchen.ticket.lines", "kitchen.phoneOrder.note"],
-  "cs-CZ": ["shell.nav.menu", "kpay.online", "kpay.chip"],
-  "da-DK": ["shell.nav.dialog", "totals.subtotal", "large.sent.ref", "kitchen.live", "kitchen.btn.start", "kitchen.chip.start", "kitchen.slots.pause", "kitchen.phoneOrder.note", "kpay.online", "kpay.chip"],
-  "zh-CN": ["co.email.placeholder"],
-  "zh-TW": ["co.email.placeholder"],
-  "ar-EG": ["co.email.placeholder"],
+  "de-DE": ["shell.nav.dialog", "sheet.optional", "co.optional", "co.name", "kitchen.live", "kitchen.chip.start", "kpay.online", "kpay.chip", "kskin.tab", "kskin.name.soft", "kskin.name.poster", "kskin.text", "kskin.link"],
+  "fr-FR": ["shell.nav.dialog", "totals.total", "co.phone", "kitchen.slots.pause", "kitchen.ticket.lines", "kitchen.phoneOrder.note", "kskin.name.soft", "kskin.name.poster", "kskin.c.surface"],
+  "cs-CZ": ["shell.nav.menu", "kpay.online", "kpay.chip", "kskin.name.soft", "kskin.name.poster", "kskin.text"],
+  "da-DK": ["shell.nav.dialog", "totals.subtotal", "large.sent.ref", "kitchen.live", "kitchen.btn.start", "kitchen.chip.start", "kitchen.slots.pause", "kitchen.phoneOrder.note", "kpay.online", "kpay.chip", "kskin.tab", "kskin.part.skin", "kskin.name.soft", "kskin.name.poster", "kskin.link"],
+  "zh-CN": ["co.email.placeholder", "kskin.name.soft", "kskin.name.poster"],
+  "zh-TW": ["co.email.placeholder", "kskin.name.soft", "kskin.name.poster"],
+  "ar-EG": ["co.email.placeholder", "kskin.name.soft", "kskin.name.poster"],
 };
 
 const EN = MESSAGES["en-US"];

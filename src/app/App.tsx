@@ -3,16 +3,14 @@
  * kitchen's screens, or both in the demo), the screen the address names, and
  * what every screen shares — the overlays, the theme, the first reads.
  */
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useLayoutEffect } from "react";
 
+import type { BootLink } from "../lib/bootLink.ts";
 import { SURFACE_SIDE } from "../surface.ts";
 import { useUi } from "../state/ui.ts";
 
-/** An order's link or a sign-in link the page was opened with: `/o#<code>`, `/c#<code>`. */
-export interface BootLink {
-  kind: "track" | "signin";
-  token: string;
-}
+/** An order's link or a sign-in link the page was opened with: `/o#<code>`, `/c#<code>` (`../lib/bootLink.ts`). */
+export type { BootLink };
 
 /*
  * A surface build carries ONE side. `SURFACE_SIDE` folds to a literal, so the
@@ -27,7 +25,8 @@ const Diner = SURFACE_SIDE === "staff" ? null : lazy(() => import("./DinerApp.ts
 export default function App({ link }: { link: BootLink | null }) {
   const persona = useUi((s) => s.persona);
   const theme = useUi((s) => s.theme);
-  useEffect(() => {
+  // Before the paint: the theme's tokens (and a worn skin's) are on `<html>`, so the first frame is drawn in it.
+  useLayoutEffect(() => {
     document.documentElement.dataset["theme"] = theme;
   }, [theme]);
   // The demo carries both sides, and draws the persona the card chose.

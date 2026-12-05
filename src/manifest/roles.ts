@@ -69,6 +69,11 @@ const LINE_TYPED = ["order_id", "position", "menu_item_id", "qty", "note", "name
  */
 const DECIDED_ON_ORDERS: ReadonlySet<string> = new Set(["discount", "due", "customer_proved", "vat_in_prices"]);
 /**
+ * The legal texts the diner was shown, and when they accepted them: Adminium's, written once as the order is made
+ * (`tables.ts`), never a person's to type.
+ */
+export const KEPT_AS_MADE: Readonly<Record<string, readonly string[]>> = { orders: ["legal_version", "terms_accepted_at", "legal_assumed"] };
+/**
  * What only the diner gives, on their own order: the tick for the kitchen's news, and the box for the ready
  * text. No role writes either on their behalf.
  */
@@ -81,7 +86,7 @@ export const DINERS_OWN: Readonly<Record<string, readonly string[]>> = { orders:
 export const KITCHEN_MESSAGE_READS = ["id", "kind", "status", "order_id", "due", "sent_at", "error", "skip_reason", "text_reason"];
 /** Every column of an order a manager writes: never one Adminium works out, Offers & gift cards decides, or the diner gives. */
 const MANAGER_ORDERS = TABLES.find((t) => t.ref === "orders")!
-  .columns.filter((c) => c.ref !== "id" && !DECIDED_ON_ORDERS.has(c.ref) && !DINERS_OWN["orders"]!.includes(c.ref) && c.rules?.["rollup"] === undefined && c.rules?.["formula"] === undefined)
+  .columns.filter((c) => c.ref !== "id" && !DECIDED_ON_ORDERS.has(c.ref) && !KEPT_AS_MADE["orders"]!.includes(c.ref) && !DINERS_OWN["orders"]!.includes(c.ref) && c.rules?.["rollup"] === undefined && c.rules?.["formula"] === undefined)
   .map((c) => c.ref);
 
 export const ROLES = [
@@ -145,6 +150,8 @@ export const ROLES = [
       // Reads and answers what diners text back to the kitchen's texts, on Adminium's Texts page.
       "texts:@:read",
       "texts:@:reply",
+      // The kitchen's own legal texts and business in Adminium's Studio: this install's, never another's.
+      "legal:@:edit",
     ],
     limits: {
       // "Cancelled by the customer" and "not ready by closing" are the diner's and the clock's to give, never a person's here.

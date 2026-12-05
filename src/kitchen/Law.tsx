@@ -20,6 +20,7 @@
  * An install still on 0.3.3 served this screen has none of these columns, and
  * shows no card.
  */
+import { legalNeedLines } from "@adminiumjs/legal-kit";
 import { useId, useState } from "react";
 
 import { Icon } from "../components/Icon.tsx";
@@ -186,6 +187,37 @@ function ResumeCard() {
   );
 }
 
+/**
+ * The legal texts the order page still needs, as Adminium says them for this install (the texts needed with none
+ * published, a business not named), in the legal kit's words (the same as Studio's card, every language), then where
+ * they are written. Never a pause: orders are taken all the same.
+ */
+function LegalNeedsCard() {
+  const { locale } = useI18n();
+  const needs = useKitchen((s) => s.legalNeeds);
+  const id = useId();
+  const words = legalNeedLines(needs, locale);
+  if (words === null) return null;
+  return (
+    <section aria-labelledby={`${id}-t`} data-law="legal-needs" style={card}>
+      <Icon name="shield-alert" size={16} style={{ flex: "none", marginBlockStart: 2, color: "var(--accent-ink)" }} />
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <h2 id={`${id}-t`} style={titleStyle}>
+          {words.title}
+        </h2>
+        <ul style={{ ...bodyStyle, paddingInlineStart: 18 }}>
+          {words.lines.map((line) => (
+            <li key={line.key} data-need={line.key}>
+              {line.text}
+            </li>
+          ))}
+        </ul>
+        <p style={bodyStyle}>{words.where}</p>
+      </div>
+    </section>
+  );
+}
+
 /** The cards a manager is asked by, under the kitchen's header. Nothing for the kitchen role, nor on an install not updated. */
 export function LawCards() {
   const settings = useKitchen((s) => s.settings);
@@ -193,6 +225,7 @@ export function LawCards() {
   const asks = lawAsks(settings);
   return (
     <>
+      <LegalNeedsCard />
       {asks.resume && <ResumeCard />}
       {asks.country && <CountryCard />}
       {asks.vat !== null && <VatCard kind={asks.vat} />}

@@ -1,3 +1,6 @@
 {
-  "files": {}
+  "files": {
+    "src/testing/manifest/add-on-block.ts": 1,
+    "src/testing/manifest/words.ts": 3
+  }
 }

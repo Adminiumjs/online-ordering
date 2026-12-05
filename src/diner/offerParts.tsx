@@ -22,17 +22,17 @@ const inputStyle = (bad: boolean): React.CSSProperties => ({
   minWidth: 0,
   height: 48,
   paddingInline: 14,
-  borderRadius: 12,
-  border: `1px solid ${bad ? "var(--danger)" : "var(--border-strong)"}`,
+  borderRadius: "var(--radius-control)",
+  border: `1px solid ${bad ? "var(--danger)" : "var(--border-control)"}`,
   background: "var(--surface-2)",
   color: "var(--fg)",
-  fontSize: 14,
+  fontSize: "var(--text-md)",
   letterSpacing: ".04em",
   textTransform: "uppercase",
 });
 
-const linkStyle: React.CSSProperties = { display: "inline-flex", alignItems: "center", gap: 8, minHeight: 32, border: "none", background: "transparent", padding: 0, color: "var(--accent-ink)", fontSize: 13.5, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" };
-const noteStyle: React.CSSProperties = { display: "flex", alignItems: "flex-start", gap: 8, padding: "11px 13px", borderRadius: 12, background: "var(--pos-soft, var(--surface-2))", border: "1px solid var(--border)", color: "var(--pos)", fontSize: 13, fontWeight: 700, lineHeight: 1.45 };
+const linkStyle: React.CSSProperties = { display: "inline-flex", alignItems: "center", gap: 8, minHeight: 32, border: "none", background: "transparent", padding: 0, color: "var(--accent-ink)", fontSize: "calc(var(--text-sm) + 0.5px)", fontWeight: "var(--weight-bold)", cursor: "pointer", fontFamily: "inherit" };
+const noteStyle: React.CSSProperties = { display: "flex", alignItems: "flex-start", gap: 8, padding: "11px 13px", borderRadius: "var(--radius-control)", background: "var(--pos-soft, var(--surface-2))", border: "1px solid var(--border)", color: "var(--pos)", fontSize: "var(--text-sm)", fontWeight: "var(--weight-bold)", lineHeight: 1.45 };
 
 /** One field with its "Apply": the word stays the button's name while it is busy, for a reader that cannot see the spinner. */
 function ApplyField({
@@ -59,7 +59,7 @@ function ApplyField({
   const { t } = useI18n();
   return (
     <div>
-      <label htmlFor={id} style={{ display: "block", fontSize: 12.5, fontWeight: 700, marginBlockEnd: 7 }}>
+      <label htmlFor={id} style={{ display: "block", fontSize: "calc(var(--text-xs) + 0.5px)", fontWeight: "var(--weight-bold)", marginBlockEnd: 7 }}>
         {label}
       </label>
       <div style={{ display: "flex", gap: 8 }}>
@@ -90,14 +90,14 @@ function ApplyField({
           onClick={onApply}
           disabled={busy || value.trim() === ""}
           aria-busy={busy}
-          style={{ flex: "none", minWidth: 84, height: 48, paddingInline: 16, borderRadius: 12, border: "none", background: "var(--accent)", color: "var(--accent-fg)", fontSize: 14, fontWeight: 800, cursor: "pointer", fontFamily: "inherit", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8 }}
+          style={{ flex: "none", minWidth: 84, height: 48, paddingInline: 16, borderRadius: "var(--radius-control)", border: "none", background: "var(--accent)", color: "var(--accent-fg)", fontSize: "var(--text-md)", fontWeight: "var(--weight-heavy)", cursor: "pointer", fontFamily: "inherit", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8 }}
         >
-          {busy && <span aria-hidden="true" style={{ flex: "none", width: 14, height: 14, borderRadius: 999, border: "2px solid currentColor", borderInlineEndColor: "transparent", animation: "jn-spin .75s linear infinite" }} />}
+          {busy && <span aria-hidden="true" style={{ flex: "none", width: 14, height: 14, borderRadius: "var(--radius-pill)", border: "2px solid currentColor", borderInlineEndColor: "transparent", animation: "jn-spin .75s linear infinite" }} />}
           <span style={busy ? { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)" } : undefined}>{busy ? t("offers.checking") : t("offers.apply")}</span>
         </button>
       </div>
       {error !== null && (
-        <span id={`${id}-msg`} role="alert" style={{ display: "flex", alignItems: "center", gap: 6, marginBlockStart: 7, fontSize: 12, fontWeight: 600, color: "var(--danger)" }}>
+        <span id={`${id}-msg`} role="alert" style={{ display: "flex", alignItems: "center", gap: 6, marginBlockStart: 7, fontSize: "var(--text-xs)", fontWeight: "var(--weight-semibold)", color: "var(--danger)" }}>
           <Icon name="alert-circle" size={13} />
           <span>{error}</span>
         </span>
@@ -118,7 +118,7 @@ function CodeWords({ error }: { error: CodeError }) {
     return (
       <>
         {t("offers.code.signin")}{" "}
-        <button className="jn-nav" onClick={() => goDiner("orders")} style={{ border: "none", background: "transparent", padding: 0, color: "var(--accent-ink)", fontSize: 12, fontWeight: 700, textDecoration: "underline", cursor: "pointer", fontFamily: "inherit" }}>
+        <button className="jn-nav" onClick={() => goDiner("orders")} style={{ border: "none", background: "transparent", padding: 0, color: "var(--accent-ink)", fontSize: "var(--text-xs)", fontWeight: "var(--weight-bold)", textDecoration: "underline", cursor: "pointer", fontFamily: "inherit" }}>
           {t("offers.code.signinLink")}
         </button>
       </>
@@ -186,14 +186,14 @@ export function OfferFields() {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 12, marginBlockStart: 14 }}>
       {code !== null ? (
-        <span ref={codeDoneRef} tabIndex={-1} role="status" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 13.5, fontWeight: 700, color: "var(--pos)", outline: "none" }}>
+        <span ref={codeDoneRef} tabIndex={-1} role="status" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: "calc(var(--text-sm) + 0.5px)", fontWeight: "var(--weight-bold)", color: "var(--pos)", outline: "none" }}>
           <Icon name="check" size={15} />
           <span>
             <bdi className="jk-mono">{t("offers.code.applied", { code })}</bdi>
           </span>
           {/* A code a better offer beat has no row among the totals to take it off from: taken off here. */}
           {fresh !== null && !(fresh.applied ?? []).some((one) => one.typed) && (
-            <button className="jn-nav" onClick={() => { removeCode(); requestAnimationFrame(() => document.getElementById("jn-offer-code-open")?.focus()); }} aria-label={t("offers.remove.code", { name: code })} style={{ border: "none", background: "transparent", paddingBlock: 6, paddingInline: 6, marginBlock: -6, color: "var(--fg-subtle)", fontSize: 12, fontWeight: 600, textDecoration: "underline", cursor: "pointer", fontFamily: "inherit" }}>
+            <button className="jn-nav" onClick={() => { removeCode(); requestAnimationFrame(() => document.getElementById("jn-offer-code-open")?.focus()); }} aria-label={t("offers.remove.code", { name: code })} style={{ border: "none", background: "transparent", paddingBlock: 6, paddingInline: 6, marginBlock: -6, color: "var(--fg-subtle)", fontSize: "var(--text-xs)", fontWeight: "var(--weight-semibold)", textDecoration: "underline", cursor: "pointer", fontFamily: "inherit" }}>
               {t("offers.remove")}
             </button>
           )}
@@ -219,19 +219,19 @@ export function OfferFields() {
         </button>
       )}
       {told.map((one) => (
-        <span key={one.column} role="status" style={{ fontSize: 12.5, lineHeight: 1.45, color: "var(--fg-muted)" }}>
+        <span key={one.column} role="status" style={{ fontSize: "calc(var(--text-xs) + 0.5px)", lineHeight: 1.45, color: "var(--fg-muted)" }}>
           {t("offers.better", { name: one.name })}
         </span>
       ))}
       {card !== null && payment === null ? (
         // The card is on the order and the order is being priced again: said, never a link that does nothing.
-        <span role="status" style={{ fontSize: 12.5, fontWeight: 600, color: "var(--fg-muted)" }}>{t("totals.checking")}</span>
+        <span role="status" style={{ fontSize: "calc(var(--text-xs) + 0.5px)", fontWeight: "var(--weight-semibold)", color: "var(--fg-muted)" }}>{t("totals.checking")}</span>
       ) : card !== null && payment !== null ? (
         <div ref={cardDoneRef} tabIndex={-1} role="status" style={{ ...noteStyle, outline: "none" }}>
           <Icon name="gift" size={15} style={{ flex: "none", marginBlockStart: 2 }} />
           <span style={{ display: "flex", flexDirection: "column", gap: 4 }}>
             <span>{Number(payment.due) > 0 ? t("offers.card.split", { paid: fmt.money(payment.amount), due: fmt.money(payment.due) }) : t("offers.card.full")}</span>
-            <span style={{ fontWeight: 600, color: "var(--fg-muted)" }}>{t("offers.card.when", { paid: fmt.money(payment.amount) })}</span>
+            <span style={{ fontWeight: "var(--weight-semibold)", color: "var(--fg-muted)" }}>{t("offers.card.when", { paid: fmt.money(payment.amount) })}</span>
           </span>
         </div>
       ) : showCard ? (
@@ -265,7 +265,7 @@ export function PriceMoved() {
   const moved = useDiner((s) => s.priceMoved);
   if (!moved) return null;
   return (
-    <div role="alert" style={{ display: "flex", alignItems: "center", gap: 9, marginBlockStart: 14, padding: "12px 14px", borderRadius: 12, background: "var(--warn-soft, var(--surface-2))", border: "1px solid var(--border)", color: "var(--warn)", fontSize: 13, fontWeight: 700 }}>
+    <div role="alert" style={{ display: "flex", alignItems: "center", gap: 9, marginBlockStart: 14, padding: "12px 14px", borderRadius: "var(--radius-block)", background: "var(--warn-soft, var(--surface-2))", border: "1px solid var(--border)", color: "var(--warn)", fontSize: "var(--text-sm)", fontWeight: "var(--weight-bold)" }}>
       <Icon name="triangle-alert" size={15} />
       {t("offers.priceMoved")}
     </div>

@@ -20,6 +20,12 @@ import { openTrack, useTrack } from "../state/track.ts";
 import { goDiner, useUi } from "../state/ui.ts";
 import { followPlaced } from "../diner/Checkout.tsx";
 import { DEMO_CARD } from "./offers.ts";
+import { DEMO_LEGAL_TEXTS } from "./legal.ts";
+import { openLegal } from "../state/legal.ts";
+import { showPreview } from "../app/preview.ts";
+import { servePages } from "./pages.ts";
+import { setGate } from "../app/gate.ts";
+import { readPage, readPageList, usePages } from "../state/pages.ts";
 
 const demo = () => demoAdminium();
 const zone = () => demo().world.zone;
@@ -121,6 +127,31 @@ function euKitchen(vat: "in" | "plus" | "country"): void {
   w.update("settings", w.settings().id, lawFigures(row));
 }
 
+/**
+ * An owner's theme over the order page (Kitchen settings › Skin): a teal accent with its own dark, a cream page, the
+ * featured dishes before the strip and the hours last, a line under the name, round corners and a serif for headings,
+ * the announcement with a link to the menu, and the footer's own lines with an Instagram link.
+ */
+export const OWNER_THEME = {
+  tagline: "Bowls and pizza by the station",
+  accent: "#0f766e",
+  accent_dark: "#5eead4",
+  page_bg: "#f7f3ea",
+  heading_face: "serif",
+  shape: "round",
+  home_sections: "hero,featured,strip,sections,findus,hours",
+  announcement_text: "Summer bowls are back: every Friday in July.",
+  announcement_link: "menu",
+  announcement_link_label: "See the menu",
+  footer_contact: "112 Junction Ave, Riverside\nhello@juniper.example",
+  footer_links: "Instagram https://instagram.com/juniperkitchen",
+} as const;
+
+function ownerTheme(): void {
+  const w = demo().world;
+  w.update("settings", w.settings().id, { ...OWNER_THEME });
+}
+
 interface Preset {
   /** The clock, on the kitchen's day. */
   time?: string;
@@ -189,8 +220,25 @@ const PRESETS: Record<string, Preset> = {
   "offer-placed": { ui: async () => { workedCart(); kwame(); await quoted(); goDiner("checkout"); await applyCode("LUNCH5"); await applyCard(DEMO_CARD.code); const placed = await placeOrder("en-US"); if (placed !== null) await followPlaced(placed); } },
   "offer-cart": { ui: async () => { workedCart(); await quoted(); goDiner("cart"); } },
   drawer: { ui: async () => { kwameCart(); await quoted(); useDiner.setState({ drawer: true }); } },
-  checking: { ui: async () => { kwameCart(); kwame(); goDiner("checkout"); await quoted(); useDiner.setState({ quote: { key: "checking", state: "busy", reply: null } }); } },
+  // The cart's own quote (asked 250 ms after the cart is set) is waited for, not asked again beside it: a second quote in
+  // flight would land after the frame is drawn and take its "checking" away.
+  checking: { ui: async () => { kwameCart(); kwame(); goDiner("checkout"); await until(() => useDiner.getState().quote?.state === "ok"); useDiner.setState({ quote: { key: "checking", state: "busy", reply: null } }); } },
   checkout: { ui: async () => { kwameCart(); kwame(); await quoted(); goDiner("checkout"); } },
+  // The kitchen's legal texts: a page of its sample texts, a page not written yet, and the press after the kitchen
+  // published again three hours ago (past the two hours a version shown stays good): nothing ordered, the page says so.
+  "legal-terms": { ui: () => openLegal("terms") },
+  "legal-notice": { ui: () => openLegal("legal-notice") },
+  "legal-missing": { world: () => demo().diner.legalTexts.publish({ terms: DEMO_LEGAL_TEXTS.terms }), ui: () => openLegal("privacy") },
+  "terms-moved": {
+    ui: async () => {
+      kwameCart();
+      kwame();
+      await quoted();
+      goDiner("checkout");
+      demo().diner.legalTexts.publish(undefined, 3 * 60 * 60_000);
+      await placeOrder("en-US");
+    },
+  },
   placing: { ui: async () => { kwameCart(); kwame(); await quoted(); goDiner("checkout"); useDiner.setState({ placing: true }); } },
   price: { ui: async () => { kwameCart(); kwame(); await quoted(); goDiner("checkout"); useDiner.setState({ priceChanged: { lines: [{ name: "Signature grain bowl", from: 18, to: 18.5 }], total: 23.82, totalText: "23.82" } }); } },
   "slot-filled": {
@@ -300,6 +348,25 @@ const PRESETS: Record<string, Preset> = {
       readyWithText("2113", 6, { status: "sent", error: "Unknown: check with the provider before resending", code: "unknown" });
     },
   },
+  // The owner's theme over the order page: the home page, a rules screen under the announcement, a skin preview's tab.
+  "owner-theme": { world: ownerTheme },
+  "owner-theme-rules": { world: ownerTheme, ui: async () => { kwameCart(); kwame(); await quoted(); goDiner("checkout"); } },
+  "skin-preview": {
+    ui: () => showPreview({ accent: "#0f766e", announcement_text: "New on the menu: the summer bowl.", announcement_link: "menu", announcement_link_label: "See the menu" }, { makeLive: () => Promise.resolve(true), close: () => undefined }),
+  },
+  // The kitchen's Landing pages (the demo's `?pages=on`): "Our story" live inside the order page, "Catering" a draft.
+  "owner-page": { world: () => servePages(), ui: () => ownerPage("our-story") },
+  "owner-page-draft": { world: () => servePages(), ui: () => ownerPage("catering") },
+  // A customer surface's gate (the demo's `?surface=closed|sign-in|invited`): switched off, a legal page open behind it,
+  // for signed-in diners (the sign-in says why), for invited diners with someone else signed in.
+  "gate-closed": { ui: () => { setGate("closed"); goDiner("home"); } },
+  "gate-terms": { ui: () => { setGate("closed"); openLegal("terms"); } },
+  "gate-sign-in": { ui: () => { setGate("sign-in"); goDiner("home"); } },
+  "gate-not-member": { ui: async () => { await signedInAsKwame(); setGate("not-member"); goDiner("home"); } },
+  // The kitchen's Skin tab: a manager's pane, and what a cook is told.
+  "k-skin": { kitchen: true, ui: () => useKitchen.setState({ tab: "skin" }) },
+  "k-skin-owner": { kitchen: true, world: ownerTheme, ui: () => useKitchen.setState({ tab: "skin" }) },
+  "k-skin-cook": { kitchen: true, world: () => void demo().kitchen.person.roles.splice(0, demo().kitchen.person.roles.length, "kitchen"), ui: () => useKitchen.setState({ tab: "skin" }) },
   // States 6 — the kitchen board
   "k-board": { kitchen: true },
   "k-1150": { time: "11:50", kitchen: true },
@@ -338,6 +405,22 @@ const PRESETS: Record<string, Preset> = {
 };
 
 export const PRESET_NAMES = Object.keys(PRESETS);
+
+/** One of the kitchen's pages at its address, once the list and the page are read. */
+async function ownerPage(address: string): Promise<void> {
+  await readPageList();
+  goDiner("page", { page: address });
+  await readPage(address);
+  await until(() => usePages.getState().read[address] !== undefined);
+}
+
+/** The website demo's `?surface=`: the order page behind a customer surface's gate, as its preset draws it. */
+const SURFACE_PRESETS: Readonly<Record<string, string>> = { closed: "gate-closed", "sign-in": "gate-sign-in", invited: "gate-not-member" };
+
+export function presetFromSurface(): string | null {
+  const asked = new URLSearchParams(window.location.search).get("surface");
+  return asked !== null && Object.hasOwn(SURFACE_PRESETS, asked) ? SURFACE_PRESETS[asked]! : null;
+}
 
 /** The preset the address names, if it is one. */
 export function presetFromHash(): string | null {

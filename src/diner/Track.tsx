@@ -74,8 +74,8 @@ function Loading() {
   return (
     <div className="jn-view jk-shell">
       <div role="status" aria-busy="true" aria-label={t("shell.loading")} style={{ maxWidth: 980, marginInline: "auto", paddingBlock: "clamp(24px,4vw,44px)", display: "flex", flexDirection: "column", gap: 16 }}>
-        <div className="jn-skel" style={{ height: 40, width: 180, borderRadius: 10 }} />
-        <div className="jn-skel" style={{ height: 260, borderRadius: 20 }} />
+        <div className="jn-skel" style={{ height: 40, width: 180, borderRadius: "calc(var(--radius-block) - 2px)" }} />
+        <div className="jn-skel" style={{ height: 260, borderRadius: "var(--radius-card)" }} />
       </div>
     </div>
   );
@@ -86,10 +86,10 @@ function NoOrder() {
   const { t } = useI18n();
   return (
     <div className="jn-view jk-shell">
-      <div style={{ maxWidth: 540, marginInline: "auto", marginBlock: "clamp(24px,4vw,44px)", display: "flex", flexDirection: "column", gap: 14, padding: "clamp(22px,3vw,30px)", borderRadius: 20, background: "var(--surface)", border: "1px solid var(--border)" }}>
-        <h1 style={{ margin: 0, fontSize: "clamp(22px,3.2vw,28px)", fontWeight: 800, letterSpacing: "-.034em" }}>{t("track.none.title")}</h1>
-        <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.6, color: "var(--fg-muted)" }}>{t("track.none.body")}</p>
-        <button className="jn-btn jk-btn-primary" onClick={() => goDiner("find")} style={{ alignSelf: "flex-start", padding: "14px 23px", fontSize: 14.5 }}>
+      <div style={{ maxWidth: 540, marginInline: "auto", marginBlock: "clamp(24px,4vw,44px)", display: "flex", flexDirection: "column", gap: 14, padding: "clamp(22px,3vw,30px)", borderRadius: "var(--radius-card)", background: "var(--surface)", border: "1px solid var(--border)" }}>
+        <h1 style={{ margin: 0, fontSize: "clamp(calc(var(--text-xl) + 2px), 3.2vw, calc(var(--text-2xl) + 4px))", fontWeight: "var(--weight-heavy)", letterSpacing: "-.034em" }}>{t("track.none.title")}</h1>
+        <p style={{ margin: 0, fontSize: "calc(var(--text-md) + 0.5px)", lineHeight: 1.6, color: "var(--fg-muted)" }}>{t("track.none.body")}</p>
+        <button className="jn-btn jk-btn-primary" onClick={() => goDiner("find")} style={{ alignSelf: "flex-start", padding: "14px 23px", fontSize: "calc(var(--text-md) + 0.5px)" }}>
           <Icon name="mail-search" size={16} />
           {t("track.none.find")}
         </button>
@@ -103,13 +103,13 @@ function Expired() {
   return (
     <div className="jn-view jk-shell">
       <div style={{ maxWidth: 980, marginInline: "auto", paddingBlock: "clamp(24px,4vw,44px) clamp(34px,5vw,64px)" }}>
-        <div style={{ maxWidth: 540, marginInline: "auto", display: "flex", flexDirection: "column", gap: 14, padding: "clamp(22px,3vw,30px)", borderRadius: 20, background: "var(--surface)", border: "1px solid var(--border)" }}>
-          <span style={{ width: 50, height: 50, borderRadius: 15, background: "var(--surface-3)", color: "var(--fg-muted)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <div style={{ maxWidth: 540, marginInline: "auto", display: "flex", flexDirection: "column", gap: 14, padding: "clamp(22px,3vw,30px)", borderRadius: "var(--radius-card)", background: "var(--surface)", border: "1px solid var(--border)" }}>
+          <span style={{ width: 50, height: 50, borderRadius: "calc(var(--radius-block) + 3px)", background: "var(--surface-3)", color: "var(--fg-muted)", display: "flex", alignItems: "center", justifyContent: "center" }}>
             <Icon name="link-2-off" size={22} />
           </span>
-          <h1 style={{ margin: 0, fontSize: "clamp(22px,3.2vw,28px)", fontWeight: 800, letterSpacing: "-.034em", textWrap: "pretty" }}>{t("track.expired.title")}</h1>
-          <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.6, color: "var(--fg-muted)" }}>{t("track.expired.body")}</p>
-          <button className="jn-btn jk-btn-primary" onClick={() => goDiner("find")} style={{ alignSelf: "flex-start", padding: "14px 23px", fontSize: 14.5 }}>
+          <h1 style={{ margin: 0, fontSize: "clamp(calc(var(--text-xl) + 2px), 3.2vw, calc(var(--text-2xl) + 4px))", fontWeight: "var(--weight-heavy)", letterSpacing: "-.034em", textWrap: "pretty" }}>{t("track.expired.title")}</h1>
+          <p style={{ margin: 0, fontSize: "calc(var(--text-md) + 0.5px)", lineHeight: 1.6, color: "var(--fg-muted)" }}>{t("track.expired.body")}</p>
+          <button className="jn-btn jk-btn-primary" onClick={() => goDiner("find")} style={{ alignSelf: "flex-start", padding: "14px 23px", fontSize: "calc(var(--text-md) + 0.5px)" }}>
             <Icon name="mail" size={16} />
             {t("track.expired.cta")}
           </button>
@@ -138,14 +138,14 @@ function Confirmation() {
   const cardPaid = Number(o?.["paid"] ?? 0) > 0 || (placed !== null && placed !== undefined && placed.toPay < placed.total);
   const allPaid = cardPaid && Number(toPay) <= 0;
   const paidOnline = Number(o?.["online_paid"] ?? 0) > 0 && Number(toPay) <= 0;
-  const big: React.CSSProperties = { fontFamily: "var(--mono)", unicodeBidi: "plaintext", fontSize: 20, fontWeight: 600 };
+  const big: React.CSSProperties = { fontFamily: "var(--app-font-mono)", unicodeBidi: "plaintext", fontSize: "var(--text-xl)", fontWeight: "var(--weight-semibold)" };
   const facts = [
     { label: t("confirm.order"), value: t("confirm.number", { number }), style: big, sub: null },
     { label: t("confirm.pickup"), value: pickup === "" ? "" : fmt.time(pickup), style: big, sub: pickup === "" ? null : dayWord(pickup) },
     paidOnline
       ? { label: t("pay.paid"), value: fmt.money(o?.["online_paid"]), style: big, sub: t("pay.nothingAtCounter") }
       : { label: t("confirm.pay"), value: fmt.money(toPay), style: big, sub: allPaid ? t("confirm.paidByCard") : t("confirm.cashOrCard") },
-    { label: t("confirm.address"), value: venue.street !== "" ? venue.street : venue.address, style: { fontSize: 15.5, fontWeight: 800, letterSpacing: "-.02em" } as React.CSSProperties, sub: venue.area },
+    { label: t("confirm.address"), value: venue.street !== "" ? venue.street : venue.address, style: { fontSize: "calc(var(--text-base) + 0.5px)", fontWeight: "var(--weight-heavy)", letterSpacing: "-.02em" } as React.CSSProperties, sub: venue.area },
   ];
   useEffect(() => {
     document.getElementById("jn-view-title")?.focus();
@@ -153,22 +153,22 @@ function Confirmation() {
   return (
     <div className="jn-view jk-shell">
       <div style={{ maxWidth: 720, marginInline: "auto", paddingBlock: "clamp(34px,6vw,74px) clamp(40px,6vw,80px)", display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: 16 }}>
-        <span style={{ width: 88, height: 88, borderRadius: 26, background: "var(--pos-soft)", color: "var(--pos)", display: "flex", alignItems: "center", justifyContent: "center", animation: "jn-check .4s cubic-bezier(.2,.9,.3,1)" }}>
+        <span style={{ width: 88, height: 88, borderRadius: "calc(var(--radius-card) + 6px)", background: "var(--pos-soft)", color: "var(--pos)", display: "flex", alignItems: "center", justifyContent: "center", animation: "jn-check .4s cubic-bezier(.2,.9,.3,1)" }}>
           <Icon name="check" size={44} />
         </span>
-        <h1 id="jn-view-title" tabIndex={-1} style={{ margin: 0, fontSize: "clamp(26px,4vw,40px)", fontWeight: 800, letterSpacing: "-.038em", outline: "none" }}>
+        <h1 id="jn-view-title" tabIndex={-1} style={{ margin: 0, fontSize: "clamp(calc(var(--text-2xl) + 2px), 4vw, calc(var(--text-3xl) + 2px))", fontWeight: "var(--weight-heavy)", letterSpacing: "-.038em", outline: "none" }}>
           {name === "" ? t("confirm.titleNoName") : t("confirm.title", { name })}
         </h1>
-        <p style={{ margin: 0, maxWidth: "40ch", fontSize: 15.5, lineHeight: 1.6, color: "var(--fg-muted)", textWrap: "pretty" }}>
-          <Rich text={token === null ? t("confirm.emailedReplay") : t("confirm.emailed")} parts={{ email: <span className="jk-mono" style={{ fontWeight: 600, color: "var(--fg)" }}>{email}</span> }} />
+        <p style={{ margin: 0, maxWidth: "40ch", fontSize: "calc(var(--text-base) + 0.5px)", lineHeight: 1.6, color: "var(--fg-muted)", textWrap: "pretty" }}>
+          <Rich text={token === null ? t("confirm.emailedReplay") : t("confirm.emailed")} parts={{ email: <span className="jk-mono" style={{ fontWeight: "var(--weight-semibold)", color: "var(--fg)" }}>{email}</span> }} />
         </p>
         {venue.phone !== null && (
-          <p style={{ margin: 0, fontSize: 13, color: "var(--fg-subtle)" }}>
+          <p style={{ margin: 0, fontSize: "var(--text-sm)", color: "var(--fg-subtle)" }}>
             <Rich
               text={t("confirm.typo")}
               parts={{
                 phone: (
-                  <a href={telHref(venue.phone)} className="jk-mono" style={{ color: "inherit", fontWeight: 700, textDecoration: "underline", textUnderlineOffset: 2 }}>
+                  <a href={telHref(venue.phone)} className="jk-mono" style={{ color: "inherit", fontWeight: "var(--weight-bold)", textDecoration: "underline", textUnderlineOffset: 2 }}>
                     <Bdi>{venue.phone}</Bdi>
                   </a>
                 ),
@@ -178,12 +178,12 @@ function Confirmation() {
         )}
         <div style={{ width: "100%", display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(140px,1fr))", gap: 12, marginBlockStart: 10 }}>
           {facts.map((f) => (
-            <div key={f.label} style={{ display: "flex", flexDirection: "column", gap: 5, padding: "17px 18px", borderRadius: 16, background: "var(--surface)", border: "1px solid var(--border)", textAlign: "start" }}>
+            <div key={f.label} style={{ display: "flex", flexDirection: "column", gap: 5, padding: "17px 18px", borderRadius: "calc(var(--radius-block) + 4px)", background: "var(--surface)", border: "1px solid var(--border)", textAlign: "start" }}>
               <span className="jk-kicker">{f.label}</span>
               <span style={f.style}>
                 <bdi>{f.value}</bdi>
               </span>
-              {f.sub !== null && <span style={{ fontSize: 12, color: "var(--fg-muted)" }}>{f.sub}</span>}
+              {f.sub !== null && <span style={{ fontSize: "var(--text-xs)", color: "var(--fg-muted)" }}>{f.sub}</span>}
             </div>
           ))}
         </div>
@@ -251,7 +251,7 @@ function Tracking({ order }: { order: OrderWithLines }) {
         text={text}
         parts={{
           phone: (
-            <a href={telHref(phone)} className="jk-mono" style={{ fontWeight: 700, color: "inherit", textDecoration: "underline", textUnderlineOffset: 2 }}>
+            <a href={telHref(phone)} className="jk-mono" style={{ fontWeight: "var(--weight-bold)", color: "inherit", textDecoration: "underline", textUnderlineOffset: 2 }}>
               <Bdi>{phone}</Bdi>
             </a>
           ),
@@ -295,39 +295,39 @@ function Tracking({ order }: { order: OrderWithLines }) {
       <div style={{ maxWidth: 980, marginInline: "auto", paddingBlock: "clamp(24px,4vw,44px) clamp(34px,5vw,64px)" }}>
         <div style={{ display: "flex", alignItems: "flex-start", gap: 14, flexWrap: "wrap", marginBlockEnd: 20 }}>
           <div style={{ flex: 1, minWidth: 200 }}>
-            <span className="jk-kicker" style={{ display: "block", fontSize: 11 }}>{t("confirm.order")}</span>
-            <h1 id="jn-view-title" tabIndex={-1} className="jk-mono" style={{ display: "block", margin: "5px 0 0", fontSize: "clamp(26px,4vw,38px)", fontWeight: 600, letterSpacing: "-.02em", outline: "none" }}>
+            <span className="jk-kicker" style={{ display: "block", fontSize: "var(--text-2xs)" }}>{t("confirm.order")}</span>
+            <h1 id="jn-view-title" tabIndex={-1} className="jk-mono" style={{ display: "block", margin: "5px 0 0", fontSize: "clamp(calc(var(--text-2xl) + 2px), 4vw, var(--text-3xl))", fontWeight: "var(--weight-semibold)", letterSpacing: "-.02em", outline: "none" }}>
               {t("confirm.number", { number: String(o["number"]) })}
             </h1>
           </div>
-          <span role="status" style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "10px 16px", borderRadius: 999, background: badge.tone === "neutral" ? "var(--surface-3)" : `var(--${badge.tone}-soft)`, color: badge.tone === "neutral" ? "var(--fg-muted)" : `var(--${badge.tone})`, fontSize: 13.5, fontWeight: 800 }}>
+          <span role="status" style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "10px 16px", borderRadius: "var(--radius-pill)", background: badge.tone === "neutral" ? "var(--surface-3)" : `var(--${badge.tone}-soft)`, color: badge.tone === "neutral" ? "var(--fg-muted)" : `var(--${badge.tone})`, fontSize: "calc(var(--text-sm) + 0.5px)", fontWeight: "var(--weight-heavy)" }}>
             <Icon name={badge.icon} size={14} />
             {t(badge.key as "track.badge.placed")}
           </span>
         </div>
 
         {status === "cancelled" && (
-          <div style={{ display: "flex", flexDirection: "column", gap: 13, padding: "24px clamp(18px,3vw,26px)", borderRadius: 20, background: "var(--surface)", border: "1px solid var(--danger-soft)" }}>
-            <span style={{ width: 54, height: 54, borderRadius: 16, background: "var(--danger-soft)", color: "var(--danger)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 13, padding: "24px clamp(18px,3vw,26px)", borderRadius: "var(--radius-card)", background: "var(--surface)", border: "1px solid var(--danger-soft)" }}>
+            <span style={{ width: 54, height: 54, borderRadius: "calc(var(--radius-block) + 4px)", background: "var(--danger-soft)", color: "var(--danger)", display: "flex", alignItems: "center", justifyContent: "center" }}>
               <Icon name="circle-slash" size={26} />
             </span>
-            <span style={{ fontSize: 19, fontWeight: 800, letterSpacing: "-.028em", textWrap: "pretty" }}>
+            <span style={{ fontSize: "calc(var(--text-xl) - 1px)", fontWeight: "var(--weight-heavy)", letterSpacing: "-.028em", textWrap: "pretty" }}>
               {unpaid ? t("pay.timeout.title") : selfCancel ? t("track.cancelled.self", { time: cancelledAt }) : closing ? t("track.cancelled.closing") : t("track.cancelled.kitchen")}
             </span>
-            {reason !== null && <p style={{ margin: 0, fontSize: 14.5, fontWeight: 700, lineHeight: 1.6 }}>{reason}</p>}
-            <p style={{ margin: 0, maxWidth: "48ch", fontSize: 14, lineHeight: 1.6, color: "var(--fg-muted)", textWrap: "pretty" }}>{unpaid ? t("pay.timeout.body") : (moneyBack ?? t("track.cancelled.nothing"))}</p>
+            {reason !== null && <p style={{ margin: 0, fontSize: "calc(var(--text-md) + 0.5px)", fontWeight: "var(--weight-bold)", lineHeight: 1.6 }}>{reason}</p>}
+            <p style={{ margin: 0, maxWidth: "48ch", fontSize: "var(--text-md)", lineHeight: 1.6, color: "var(--fg-muted)", textWrap: "pretty" }}>{unpaid ? t("pay.timeout.body") : (moneyBack ?? t("track.cancelled.nothing"))}</p>
             {cancelledAt !== "" && (
-              <span className="jk-mono" style={{ alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 7, padding: "6px 11px", borderRadius: 9, background: "var(--surface-3)", fontSize: 12, fontWeight: 500, color: "var(--fg-muted)" }}>
+              <span className="jk-mono" style={{ alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 7, padding: "6px 11px", borderRadius: "calc(var(--radius-block) - 3px)", background: "var(--surface-3)", fontSize: "var(--text-xs)", fontWeight: "var(--weight-medium)", color: "var(--fg-muted)" }}>
                 <Icon name="clock" size={13} />
                 {t("track.cancelledAt", { time: cancelledAt })}
               </span>
             )}
             <div style={{ display: "flex", flexWrap: "wrap", gap: 11, marginBlockStart: 6 }}>
-              <button className="jn-btn jk-btn-primary" onClick={() => reorder(order)} style={{ padding: "13px 21px", fontSize: 14, borderRadius: 12 }}>
+              <button className="jn-btn jk-btn-primary" onClick={() => reorder(order)} style={{ padding: "13px 21px", fontSize: "var(--text-md)", borderRadius: "var(--radius-control)" }}>
                 <Icon name="rotate-ccw" size={15} />
                 {unpaid ? t("pay.again") : t("track.again")}
               </button>
-              <button className="jn-gi jk-btn-ghost" onClick={() => goDiner("menu")} style={{ padding: "13px 19px", fontSize: 14, borderRadius: 12 }}>
+              <button className="jn-gi jk-btn-ghost" onClick={() => goDiner("menu")} style={{ padding: "13px 19px", fontSize: "var(--text-md)", borderRadius: "var(--radius-control)" }}>
                 <Icon name="utensils" size={15} />
                 {t("home.cta.menu")}
               </button>
@@ -336,21 +336,21 @@ function Tracking({ order }: { order: OrderWithLines }) {
         )}
 
         {status === "not_collected" && (
-          <div style={{ display: "flex", flexDirection: "column", gap: 13, padding: "24px clamp(18px,3vw,26px)", borderRadius: 20, background: "var(--surface)", border: "1px solid var(--border)" }}>
-            <span style={{ width: 54, height: 54, borderRadius: 16, background: "var(--warn-soft)", color: "var(--warn)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 13, padding: "24px clamp(18px,3vw,26px)", borderRadius: "var(--radius-card)", background: "var(--surface)", border: "1px solid var(--border)" }}>
+            <span style={{ width: 54, height: 54, borderRadius: "calc(var(--radius-block) + 4px)", background: "var(--warn-soft)", color: "var(--warn)", display: "flex", alignItems: "center", justifyContent: "center" }}>
               <Icon name="package-x" size={26} />
             </span>
-            <span style={{ fontSize: 19, fontWeight: 800, letterSpacing: "-.028em" }}>{t("track.badge.notCollected")}</span>
-            <p style={{ margin: 0, maxWidth: "48ch", fontSize: 14, lineHeight: 1.6, color: "var(--fg-muted)", textWrap: "pretty" }}>
+            <span style={{ fontSize: "calc(var(--text-xl) - 1px)", fontWeight: "var(--weight-heavy)", letterSpacing: "-.028em" }}>{t("track.badge.notCollected")}</span>
+            <p style={{ margin: 0, maxWidth: "48ch", fontSize: "var(--text-md)", lineHeight: 1.6, color: "var(--fg-muted)", textWrap: "pretty" }}>
               {t("track.notCollected.body")} {callLink(t("track.notCollected.call"))}
             </p>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 7 }}>
               {(["confirmed_at", "preparing_at", "ready_at", "not_collected_at"] as const)
                 .filter((k) => o[k] !== null && o[k] !== undefined)
                 .map((k) => (
-                  <span key={k} style={{ display: "inline-flex", alignItems: "center", gap: 7, padding: "6px 11px", borderRadius: 9, background: "var(--surface-2)", border: "1px solid var(--border)", fontSize: 12, fontWeight: 700, color: "var(--fg-muted)" }}>
+                  <span key={k} style={{ display: "inline-flex", alignItems: "center", gap: 7, padding: "6px 11px", borderRadius: "calc(var(--radius-block) - 3px)", background: "var(--surface-2)", border: "1px solid var(--border)", fontSize: "var(--text-xs)", fontWeight: "var(--weight-bold)", color: "var(--fg-muted)" }}>
                     {t(`track.stamp.${k}`)}
-                    <span className="jk-mono" style={{ fontWeight: 600, color: "var(--fg)" }}>{fmt.time(String(o[k]))}</span>
+                    <span className="jk-mono" style={{ fontWeight: "var(--weight-semibold)", color: "var(--fg)" }}>{fmt.time(String(o[k]))}</span>
                   </span>
                 ))}
             </div>
@@ -360,7 +360,7 @@ function Tracking({ order }: { order: OrderWithLines }) {
         {status === "paying" && <Paying order={order} />}
 
         {live && status !== "paying" && (
-          <div style={{ padding: "22px clamp(18px,3vw,26px)", borderRadius: 20, background: "var(--surface)", border: "1px solid var(--border)" }}>
+          <div style={{ padding: "22px clamp(18px,3vw,26px)", borderRadius: "var(--radius-card)", background: "var(--surface)", border: "1px solid var(--border)" }}>
             <ol style={{ margin: 0, padding: 0, listStyle: "none" }}>
               {FLOW.map((step, i) => {
                 const stamp = o[STAMPS[i]!];
@@ -369,16 +369,16 @@ function Tracking({ order }: { order: OrderWithLines }) {
                 const later = i === 0 && venueDay(pickup, fmt.zone) !== venueDay(String(o["placed_at"] ?? pickup), fmt.zone);
                 return (
                   <li key={step} aria-current={isCur ? "step" : undefined} style={{ position: "relative", display: "flex", gap: 12, paddingInlineStart: 44, paddingBlockEnd: i < 4 ? 22 : 0 }}>
-                    <span aria-hidden="true" style={{ position: "absolute", insetInlineStart: 0, insetBlockStart: 0, zIndex: 2, width: 30, height: 30, borderRadius: 999, display: "flex", alignItems: "center", justifyContent: "center", background: done ? "var(--pos-soft)" : isCur ? "var(--accent)" : "var(--surface-3)", color: done ? "var(--pos)" : isCur ? "var(--accent-fg)" : "var(--fg-subtle)", border: `1px solid ${done ? "var(--pos-soft)" : isCur ? "var(--accent)" : "var(--border)"}`, animation: isCur ? "jn-breathe 2.1s ease-in-out infinite" : "none" }}>
+                    <span aria-hidden="true" style={{ position: "absolute", insetInlineStart: 0, insetBlockStart: 0, zIndex: 2, width: 30, height: 30, borderRadius: "var(--radius-pill)", display: "flex", alignItems: "center", justifyContent: "center", background: done ? "var(--pos-soft)" : isCur ? "var(--accent)" : "var(--surface-3)", color: done ? "var(--pos)" : isCur ? "var(--accent-fg)" : "var(--fg-subtle)", border: `1px solid ${done ? "var(--pos-soft)" : isCur ? "var(--accent)" : "var(--border)"}`, animation: isCur ? "jn-breathe 2.1s ease-in-out infinite" : "none" }}>
                       <Icon name={done ? "check" : STEP_ICONS[i]!} size={14} />
                     </span>
                     {i < 4 && <span aria-hidden="true" style={{ position: "absolute", insetInlineStart: 14, insetBlockStart: 30, width: 2, insetBlockEnd: 0, background: i < cur ? "var(--pos)" : "var(--border)", opacity: i < cur ? 0.4 : 1 }} />}
                     <span style={{ display: "flex", flexDirection: "column", gap: 3, paddingBlock: 2 }}>
-                      <span style={{ fontSize: 15, fontWeight: isCur ? 800 : 700, letterSpacing: "-.02em", color: done || isCur ? "var(--fg)" : "var(--fg-subtle)" }}>{t(`track.step.${step}`)}</span>
-                      <span style={{ fontSize: 12.5, lineHeight: 1.5, color: "var(--fg-subtle)" }}>{later ? t("track.step.placed.later", { date: fmt.dayLong(venueDay(pickup, fmt.zone)) }) : t(`track.step.${step}.sub`)}</span>
+                      <span style={{ fontSize: "var(--text-base)", fontWeight: isCur ? "var(--weight-heavy)" : "var(--weight-bold)", letterSpacing: "-.02em", color: done || isCur ? "var(--fg)" : "var(--fg-subtle)" }}>{t(`track.step.${step}`)}</span>
+                      <span style={{ fontSize: "calc(var(--text-xs) + 0.5px)", lineHeight: 1.5, color: "var(--fg-subtle)" }}>{later ? t("track.step.placed.later", { date: fmt.dayLong(venueDay(pickup, fmt.zone)) }) : t(`track.step.${step}.sub`)}</span>
                     </span>
                     {stamp !== null && stamp !== undefined && (
-                      <span className="jk-mono" style={{ marginInlineStart: "auto", alignSelf: "center", fontSize: 12.5, fontWeight: 500, color: "var(--fg-muted)" }}>
+                      <span className="jk-mono" style={{ marginInlineStart: "auto", alignSelf: "center", fontSize: "calc(var(--text-xs) + 0.5px)", fontWeight: "var(--weight-medium)", color: "var(--fg-muted)" }}>
                         {fmt.time(String(stamp))}
                       </span>
                     )}
@@ -387,54 +387,54 @@ function Tracking({ order }: { order: OrderWithLines }) {
               })}
             </ol>
             <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", marginBlockStart: 20, paddingBlockStart: 16, borderBlockStart: "1px solid var(--border)" }}>
-              <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 12.5, color: stale ? "var(--warn)" : "var(--fg-subtle)" }}>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: "calc(var(--text-xs) + 0.5px)", color: stale ? "var(--warn)" : "var(--fg-subtle)" }}>
                 <Icon name="refresh-cw" size={13} />
                 {stale ? (
                   <span>{t("track.stale")}</span>
                 ) : (
                   <span>
-                    <Rich text={t("track.updated")} parts={{ time: <span className="jk-mono" style={{ fontWeight: 600 }}>{updatedAt === null ? "" : fmt.time(updatedAt)}</span> }} />
+                    <Rich text={t("track.updated")} parts={{ time: <span className="jk-mono" style={{ fontWeight: "var(--weight-semibold)" }}>{updatedAt === null ? "" : fmt.time(updatedAt)}</span> }} />
                   </span>
                 )}
               </span>
               {status === "placed" && (
-                <button className="jn-nav" onClick={() => useTrack.setState({ cancelAsk: true })} style={{ marginInlineStart: "auto", display: "inline-flex", alignItems: "center", gap: 6, border: "none", background: "transparent", padding: 0, fontSize: 13, cursor: "pointer", color: "var(--fg-muted)", textDecoration: "underline", textUnderlineOffset: 3, fontWeight: 700 }}>
+                <button className="jn-nav" onClick={() => useTrack.setState({ cancelAsk: true })} style={{ marginInlineStart: "auto", display: "inline-flex", alignItems: "center", gap: 6, border: "none", background: "transparent", padding: 0, fontSize: "var(--text-sm)", cursor: "pointer", color: "var(--fg-muted)", textDecoration: "underline", textUnderlineOffset: 3, fontWeight: "var(--weight-bold)" }}>
                   {t("track.cancel")}
                 </button>
               )}
-              {(status === "confirmed" || status === "preparing") && <span style={{ marginInlineStart: "auto", fontSize: 12.5, color: "var(--fg-muted)" }}>{phone === null ? t("track.started.noPhone") : callLink(t("track.started"))}</span>}
+              {(status === "confirmed" || status === "preparing") && <span style={{ marginInlineStart: "auto", fontSize: "calc(var(--text-xs) + 0.5px)", color: "var(--fg-muted)" }}>{phone === null ? t("track.started.noPhone") : callLink(t("track.started"))}</span>}
             </div>
           </div>
         )}
 
         <div style={{ display: "grid", gridTemplateColumns: narrow ? "1fr" : "minmax(0,1.35fr) minmax(0,1fr)", gap: 16, marginBlockStart: 16, alignItems: "start" }}>
-          <div style={{ padding: "18px 20px", borderRadius: 16, background: "var(--surface)", border: "1px solid var(--border)", minWidth: 0 }}>
-            <span className="jk-kicker" style={{ display: "block", fontSize: 11 }}>{t("track.inOrder")}</span>
+          <div style={{ padding: "18px 20px", borderRadius: "calc(var(--radius-block) + 4px)", background: "var(--surface)", border: "1px solid var(--border)", minWidth: 0 }}>
+            <span className="jk-kicker" style={{ display: "block", fontSize: "var(--text-2xs)" }}>{t("track.inOrder")}</span>
             <div style={{ display: "flex", flexDirection: "column", gap: 11, marginBlockStart: 13 }}>
               {order.lines.map((line) => {
                 const mods = storedOptionsText(menu, line.options);
                 return (
                   <div key={line.id} style={{ position: "relative", display: "flex", gap: 10, paddingInlineStart: 34 }}>
-                    <span className="jk-mono" style={{ position: "absolute", insetInlineStart: 0, insetBlockStart: 0, minWidth: 26, height: 22, paddingInline: 6, borderRadius: 7, background: "var(--surface-3)", color: "var(--fg-muted)", fontSize: 11.5, fontWeight: 600, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                    <span className="jk-mono" style={{ position: "absolute", insetInlineStart: 0, insetBlockStart: 0, minWidth: 26, height: 22, paddingInline: 6, borderRadius: "calc(var(--radius-block) - 5px)", background: "var(--surface-3)", color: "var(--fg-muted)", fontSize: "calc(var(--text-2xs) + 0.5px)", fontWeight: "var(--weight-semibold)", display: "flex", alignItems: "center", justifyContent: "center" }}>
                       {t("co.qty", { qty: fmt.number(Number(line["qty"])) })}
                     </span>
                     <span style={{ flex: 1, minWidth: 0 }}>
-                      <span style={{ display: "block", fontSize: 13.5, fontWeight: 700, letterSpacing: "-.015em" }}>{String(line["name"])}</span>
-                      {mods !== "" && <span style={{ display: "block", marginBlockStart: 3, fontSize: 12, lineHeight: 1.45, color: "var(--fg-subtle)" }}>{mods}</span>}
+                      <span style={{ display: "block", fontSize: "calc(var(--text-sm) + 0.5px)", fontWeight: "var(--weight-bold)", letterSpacing: "-.015em" }}>{String(line["name"])}</span>
+                      {mods !== "" && <span style={{ display: "block", marginBlockStart: 3, fontSize: "var(--text-xs)", lineHeight: 1.45, color: "var(--fg-subtle)" }}>{mods}</span>}
                       {line["note"] ? (
-                        <span style={{ display: "inline-flex", alignItems: "center", gap: 5, marginBlockStart: 3, fontSize: 12, color: "var(--warn)", fontWeight: 600 }}>
+                        <span style={{ display: "inline-flex", alignItems: "center", gap: 5, marginBlockStart: 3, fontSize: "var(--text-xs)", color: "var(--warn)", fontWeight: "var(--weight-semibold)" }}>
                           <Icon name="message-square" size={11} />
                           {String(line["note"])}
                         </span>
                       ) : null}
                     </span>
-                    <span className="jk-mono" style={{ fontSize: 13, fontWeight: 600, whiteSpace: "nowrap" }}>{fmt.money(line["line_total"])}</span>
+                    <span className="jk-mono" style={{ fontSize: "var(--text-sm)", fontWeight: "var(--weight-semibold)", whiteSpace: "nowrap" }}>{fmt.money(line["line_total"])}</span>
                   </div>
                 );
               })}
             </div>
             {o["note"] ? (
-              <div style={{ display: "flex", alignItems: "flex-start", gap: 8, marginBlockStart: 14, padding: "10px 12px", borderRadius: 10, background: "var(--warn-soft)", color: "var(--warn)", fontSize: 12.5, fontWeight: 700, lineHeight: 1.45 }}>
+              <div style={{ display: "flex", alignItems: "flex-start", gap: 8, marginBlockStart: 14, padding: "10px 12px", borderRadius: "calc(var(--radius-block) - 2px)", background: "var(--warn-soft)", color: "var(--warn)", fontSize: "calc(var(--text-xs) + 0.5px)", fontWeight: "var(--weight-bold)", lineHeight: 1.45 }}>
                 <Icon name="message-square" size={13} style={{ marginBlockStart: 2 }} />
                 {String(o["note"])}
               </div>
@@ -462,38 +462,38 @@ function Tracking({ order }: { order: OrderWithLines }) {
                 ...((order.payments ?? []).length > 0 && !paidOnline ? [{ key: "due", label: t("offers.toPay"), value: fmt.money(toPay), big: false, off: false }] : []),
               ].map((r) => (
                 <div key={r.key} style={{ display: "flex", alignItems: "baseline", gap: 10, ...(r.big ? { paddingBlockStart: 10, borderBlockStart: "1px solid var(--border)" } : {}) }}>
-                  <span style={{ fontSize: r.big ? 17 : 13.5, fontWeight: r.big ? 800 : 600, color: r.big ? "var(--fg)" : r.off ? "var(--pos)" : "var(--fg-muted)" }}>
+                  <span style={{ fontSize: r.big ? "var(--text-lg)" : "calc(var(--text-sm) + 0.5px)", fontWeight: r.big ? "var(--weight-heavy)" : "var(--weight-semibold)", color: r.big ? "var(--fg)" : r.off ? "var(--pos)" : "var(--fg-muted)" }}>
                     <bdi>{r.label}</bdi>
                   </span>
-                  <span className="jk-mono" style={{ marginInlineStart: "auto", fontSize: r.big ? 17 : 13.5, fontWeight: 600, color: r.big ? "var(--fg)" : r.off ? "var(--pos)" : "var(--fg-muted)", whiteSpace: "nowrap" }}>{r.value}</span>
+                  <span className="jk-mono" style={{ marginInlineStart: "auto", fontSize: r.big ? "var(--text-lg)" : "calc(var(--text-sm) + 0.5px)", fontWeight: "var(--weight-semibold)", color: r.big ? "var(--fg)" : r.off ? "var(--pos)" : "var(--fg-muted)", whiteSpace: "nowrap" }}>{r.value}</span>
                 </div>
               ))}
             </div>
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 12, minWidth: 0 }}>
-            <div style={{ display: "flex", flexDirection: "column", gap: 5, padding: "17px 18px", borderRadius: 16, background: "var(--surface)", border: "1px solid var(--border)" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 5, padding: "17px 18px", borderRadius: "calc(var(--radius-block) + 4px)", background: "var(--surface)", border: "1px solid var(--border)" }}>
               <span className="jk-kicker">{t("pick.title")}</span>
-              <span className="jk-mono" style={{ fontSize: 19, fontWeight: 600 }}>{fmt.time(pickup)}</span>
-              <span style={{ fontSize: 12, color: "var(--fg-muted)" }}>{dayWord(pickup)}</span>
+              <span className="jk-mono" style={{ fontSize: "calc(var(--text-xl) - 1px)", fontWeight: "var(--weight-semibold)" }}>{fmt.time(pickup)}</span>
+              <span style={{ fontSize: "var(--text-xs)", color: "var(--fg-muted)" }}>{dayWord(pickup)}</span>
             </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 5, padding: "17px 18px", borderRadius: 16, background: "var(--surface)", border: "1px solid var(--border)" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 5, padding: "17px 18px", borderRadius: "calc(var(--radius-block) + 4px)", background: "var(--surface)", border: "1px solid var(--border)" }}>
               <span className="jk-kicker">{t("track.pickUpAt")}</span>
-              <span style={{ fontSize: 15, fontWeight: 800, letterSpacing: "-.02em" }}>
+              <span style={{ fontSize: "var(--text-base)", fontWeight: "var(--weight-heavy)", letterSpacing: "-.02em" }}>
                 <bdi>{venue.street !== "" ? venue.street : venue.name}</bdi>
               </span>
-              {venue.area !== null && <span className="jk-own" style={{ fontSize: 12, color: "var(--fg-muted)" }}>{venue.area}</span>}
+              {venue.area !== null && <span className="jk-own" style={{ fontSize: "var(--text-xs)", color: "var(--fg-muted)" }}>{venue.area}</span>}
             </div>
             {paidOnline ? (
-              <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "15px 18px", borderRadius: 16, background: "var(--pos-soft)", border: "1px solid var(--pos-soft)", color: "var(--pos)" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "15px 18px", borderRadius: "calc(var(--radius-block) + 4px)", background: "var(--pos-soft)", border: "1px solid var(--pos-soft)", color: "var(--pos)" }}>
                 <Icon name="check-circle-2" size={16} />
-                <span style={{ fontSize: 13.5, fontWeight: 700, lineHeight: 1.45 }}>{t("pay.paidOnline")}</span>
-                <span className="jk-mono" style={{ marginInlineStart: "auto", fontSize: 15, fontWeight: 600 }}>{fmt.money(o["online_paid"])}</span>
+                <span style={{ fontSize: "calc(var(--text-sm) + 0.5px)", fontWeight: "var(--weight-bold)", lineHeight: 1.45 }}>{t("pay.paidOnline")}</span>
+                <span className="jk-mono" style={{ marginInlineStart: "auto", fontSize: "var(--text-base)", fontWeight: "var(--weight-semibold)" }}>{fmt.money(o["online_paid"])}</span>
               </div>
             ) : (
-              <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "15px 18px", borderRadius: 16, background: "var(--surface-2)", border: "1px solid var(--border)" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "15px 18px", borderRadius: "calc(var(--radius-block) + 4px)", background: "var(--surface-2)", border: "1px solid var(--border)" }}>
                 <Icon name="wallet" size={16} style={{ color: "var(--fg-muted)" }} />
-                <span style={{ fontSize: 13.5, fontWeight: 700 }}>{t("confirm.pay")}</span>
-                <span className="jk-mono" style={{ marginInlineStart: "auto", fontSize: 15, fontWeight: 600 }}>{fmt.money(toPay)}</span>
+                <span style={{ fontSize: "calc(var(--text-sm) + 0.5px)", fontWeight: "var(--weight-bold)" }}>{t("confirm.pay")}</span>
+                <span className="jk-mono" style={{ marginInlineStart: "auto", fontSize: "var(--text-base)", fontWeight: "var(--weight-semibold)" }}>{fmt.money(toPay)}</span>
               </div>
             )}
           </div>
@@ -535,43 +535,43 @@ function Paying({ order }: { order: OrderWithLines }) {
   };
   if (pay === "checking") {
     return (
-      <div role="status" style={{ display: "flex", alignItems: "center", gap: 12, padding: "24px clamp(18px,3vw,26px)", borderRadius: 20, background: "var(--surface)", border: "1px solid var(--border)", fontSize: 15, fontWeight: 700 }}>
-        <span aria-hidden="true" style={{ flex: "none", width: 16, height: 16, borderRadius: 999, border: "2px solid currentColor", borderInlineEndColor: "transparent", animation: "jn-spin .75s linear infinite" }} />
+      <div role="status" style={{ display: "flex", alignItems: "center", gap: 12, padding: "24px clamp(18px,3vw,26px)", borderRadius: "var(--radius-card)", background: "var(--surface)", border: "1px solid var(--border)", fontSize: "var(--text-base)", fontWeight: "var(--weight-bold)" }}>
+        <span aria-hidden="true" style={{ flex: "none", width: 16, height: 16, borderRadius: "var(--radius-pill)", border: "2px solid currentColor", borderInlineEndColor: "transparent", animation: "jn-spin .75s linear infinite" }} />
         {t("pay.checking")}
       </div>
     );
   }
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 13, padding: "24px clamp(18px,3vw,26px)", borderRadius: 20, background: "var(--surface)", border: "1px solid var(--border)" }}>
-      <span style={{ width: 54, height: 54, borderRadius: 16, background: failed ? "var(--warn-soft)" : "var(--surface-3)", color: failed ? "var(--warn)" : "var(--fg-muted)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 13, padding: "24px clamp(18px,3vw,26px)", borderRadius: "var(--radius-card)", background: "var(--surface)", border: "1px solid var(--border)" }}>
+      <span style={{ width: 54, height: 54, borderRadius: "calc(var(--radius-block) + 4px)", background: failed ? "var(--warn-soft)" : "var(--surface-3)", color: failed ? "var(--warn)" : "var(--fg-muted)", display: "flex", alignItems: "center", justifyContent: "center" }}>
         <Icon name={failed ? "alert-circle" : "hourglass"} size={26} />
       </span>
-      <span style={{ fontSize: 19, fontWeight: 800, letterSpacing: "-.028em", textWrap: "pretty" }}>
+      <span style={{ fontSize: "calc(var(--text-xl) - 1px)", fontWeight: "var(--weight-heavy)", letterSpacing: "-.028em", textWrap: "pretty" }}>
         {pay === "refused" ? t("pay.refused") : failed ? t("pay.failed") : <Rich text={t("pay.waiting")} parts={{ time: <span className="jk-mono">{time}</span> }} />}
       </span>
       {failed && (
-        <p style={{ margin: 0, maxWidth: "48ch", fontSize: 14, lineHeight: 1.6, color: "var(--fg-muted)", textWrap: "pretty" }}>
-          <Rich text={t("pay.keeping")} parts={{ time: <span className="jk-mono" style={{ fontWeight: 600, color: "var(--fg)" }}>{time}</span> }} />
+        <p style={{ margin: 0, maxWidth: "48ch", fontSize: "var(--text-md)", lineHeight: 1.6, color: "var(--fg-muted)", textWrap: "pretty" }}>
+          <Rich text={t("pay.keeping")} parts={{ time: <span className="jk-mono" style={{ fontWeight: "var(--weight-semibold)", color: "var(--fg)" }}>{time}</span> }} />
         </p>
       )}
       <div style={{ display: "flex", flexWrap: "wrap", gap: 11, marginBlockStart: 6 }}>
-        <button className="jn-btn jk-btn-primary" onClick={() => void payTracked()} disabled={busy} aria-busy={pay === "going"} style={{ padding: "13px 21px", fontSize: 14, borderRadius: 12 }}>
+        <button className="jn-btn jk-btn-primary" onClick={() => void payTracked()} disabled={busy} aria-busy={pay === "going"} style={{ padding: "13px 21px", fontSize: "var(--text-md)", borderRadius: "var(--radius-control)" }}>
           <Icon name="lock" size={15} />
           {pay === "going" ? t("pay.taking") : t("pay.now")}
         </button>
         {failed && (
-          <button className="jn-gi jk-btn-ghost" onClick={() => void instead()} disabled={busy} aria-busy={switching} style={{ padding: "13px 19px", fontSize: 14, borderRadius: 12 }}>
+          <button className="jn-gi jk-btn-ghost" onClick={() => void instead()} disabled={busy} aria-busy={switching} style={{ padding: "13px 19px", fontSize: "var(--text-md)", borderRadius: "var(--radius-control)" }}>
             <Icon name="wallet" size={15} />
             {t("pay.instead")}
           </button>
         )}
       </div>
       {pay === "busy" ? (
-        <span role="status" style={{ fontSize: 13, fontWeight: 700, lineHeight: 1.5, color: "var(--warn)" }}>
+        <span role="status" style={{ fontSize: "var(--text-sm)", fontWeight: "var(--weight-bold)", lineHeight: 1.5, color: "var(--warn)" }}>
           {t("pay.instead.busy")}
         </span>
       ) : (
-        <span style={{ fontSize: 12.5, color: "var(--fg-subtle)" }}>{t("pay.now.sub")}</span>
+        <span style={{ fontSize: "calc(var(--text-xs) + 0.5px)", color: "var(--fg-subtle)" }}>{t("pay.now.sub")}</span>
       )}
     </div>
   );
@@ -581,18 +581,18 @@ export function NotFound() {
   const { t } = useI18n();
   return (
     <div className="jn-view jk-shell">
-      <div style={{ maxWidth: 520, marginInline: "auto", paddingBlock: "clamp(50px,9vw,110px)", display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: 16 }}>
-        <span className="jk-mono" aria-hidden="true" style={{ fontSize: "clamp(56px,11vw,104px)", fontWeight: 600, letterSpacing: "-.05em", color: "var(--accent-ink)" }}>
+      <div className="jn-404">
+        <span className="jk-mono jn-404-num" aria-hidden="true">
           404
         </span>
-        <h1 style={{ margin: 0, fontSize: "clamp(23px,3.4vw,32px)", fontWeight: 800, letterSpacing: "-.035em" }}>{t("notFound.title")}</h1>
-        <p style={{ margin: 0, maxWidth: "34ch", fontSize: 15, lineHeight: 1.6, color: "var(--fg-muted)", textWrap: "pretty" }}>{t("notFound.body")}</p>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 11, justifyContent: "center", marginBlockStart: 8 }}>
-          <button className="jn-btn jk-btn-primary" onClick={() => goDiner("menu")} style={{ padding: "14px 23px", fontSize: 14.5 }}>
+        <h1 className="jn-404-title">{t("notFound.title")}</h1>
+        <p className="jn-404-text">{t("notFound.body")}</p>
+        <div className="jn-404-presses">
+          <button className="jn-btn jk-btn-primary jn-404-menu" onClick={() => goDiner("menu")}>
             <Icon name="utensils" size={16} />
             {t("home.cta.menu")}
           </button>
-          <button className="jn-gi jk-btn-ghost" onClick={() => goDiner("home")} style={{ padding: "14px 21px", fontSize: 14.5 }}>
+          <button className="jn-gi jk-btn-ghost jn-404-home" onClick={() => goDiner("home")}>
             <Icon name="home" size={16} />
             {t("notFound.home")}
           </button>

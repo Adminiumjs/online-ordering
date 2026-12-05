@@ -20,6 +20,7 @@ const NAV: (SurfaceNavEntry<V> & { labelKey: string })[] = [
     view: 'orders',
     side: 'staff',
     persona: 'floor',
+    requires: 'table:@settings:update',
     labelKey: 'nav.orders',
   },
   { id: 'entry', path: '', view: 'entry', side: 'customer', labelKey: 'nav.entry' },
@@ -63,6 +64,18 @@ describe('buildSurfaceJson', () => {
     expect(home).not.toHaveProperty('persona');
     expect(orders).not.toHaveProperty('icon');
     expect(orders?.persona).toBe('floor');
+    // The right a row needs travels as written (Adminium 0.3.89 reads it); none, no key.
+    expect(orders?.requires).toBe('table:@settings:update');
+    expect(home).not.toHaveProperty('requires');
+  });
+
+  it("offers the kitchen's Skin row only to who may write the settings, as a manager may", async () => {
+    const { SURFACE_NAV } = await import('./surface-nav.ts');
+    const rows = SURFACE_NAV.filter((entry) => entry.side === 'staff' && 'requires' in entry);
+    expect(rows.map((entry) => [entry.id, (entry as { requires?: string }).requires])).toEqual([['skin', 'table:@settings:update']]);
+    const { default: manifest } = await import('../manifest.json', { with: { type: 'json' } });
+    const grants = Object.fromEntries(manifest.roles.map((role: { key: string; permissions: string[] }) => [role.key, role.permissions.includes('table:@settings:update')]));
+    expect(grants).toEqual({ kitchen: false, manager: true });
   });
 
   it('THROWS on a missing translation instead of falling back to English', () => {

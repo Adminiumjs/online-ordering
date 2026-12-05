@@ -52,6 +52,7 @@ import { useDay } from "./useDay.ts";
 import { TextBox } from "./TextBox.tsx";
 import { textReadable } from "../lib/textPhone.ts";
 import { BeforeOrder, ContractButton, EuLines } from "./law.tsx";
+import { ReadFirst, StepsFold, TermsMoved } from "./Legal.tsx";
 
 export const NAME_MAX = 80;
 export const EMAIL_MAX = 254;
@@ -135,24 +136,24 @@ function Field({ id, label, optional, hint, error, warn = null, children, after 
   const { t } = useI18n();
   return (
     <div>
-      <label htmlFor={id} style={{ display: "block", fontSize: 12.5, fontWeight: 700, marginBlockEnd: 7 }}>
+      <label htmlFor={id} style={{ display: "block", fontSize: "calc(var(--text-xs) + 0.5px)", fontWeight: "var(--weight-bold)", marginBlockEnd: 7 }}>
         {label}
-        {optional === true && <span style={{ fontWeight: 600, color: "var(--fg-subtle)" }}> {t("co.optional")}</span>}
+        {optional === true && <span style={{ fontWeight: "var(--weight-semibold)", color: "var(--fg-subtle)" }}> {t("co.optional")}</span>}
       </label>
       {children}
       {error !== null ? (
-        <span id={`${id}-msg`} role="alert" style={{ display: "flex", alignItems: "center", gap: 6, marginBlockStart: 7, fontSize: 12, fontWeight: 600, color: "var(--danger)" }}>
+        <span id={`${id}-msg`} role="alert" style={{ display: "flex", alignItems: "center", gap: 6, marginBlockStart: 7, fontSize: "var(--text-xs)", fontWeight: "var(--weight-semibold)", color: "var(--danger)" }}>
           <Icon name="alert-circle" size={13} />
           {error}
         </span>
       ) : warn !== null ? (
         // Asked, never refused: the order goes as it is.
-        <span id={`${id}-msg`} aria-live="polite" style={{ display: "flex", alignItems: "center", gap: 6, marginBlockStart: 7, fontSize: 12, fontWeight: 600, color: "var(--warn)" }}>
+        <span id={`${id}-msg`} aria-live="polite" style={{ display: "flex", alignItems: "center", gap: 6, marginBlockStart: 7, fontSize: "var(--text-xs)", fontWeight: "var(--weight-semibold)", color: "var(--warn)" }}>
           <Icon name="triangle-alert" size={13} />
           {warn}
         </span>
       ) : (
-        <span id={`${id}-msg`} aria-live="polite" style={{ display: "block", marginBlockStart: 7, fontSize: 12, lineHeight: 1.45, color: "var(--fg-subtle)" }}>
+        <span id={`${id}-msg`} aria-live="polite" style={{ display: "block", marginBlockStart: 7, fontSize: "var(--text-xs)", lineHeight: 1.45, color: "var(--fg-subtle)" }}>
           {hint}
         </span>
       )}
@@ -161,7 +162,7 @@ function Field({ id, label, optional, hint, error, warn = null, children, after 
   );
 }
 
-const fieldStyle = (bad: boolean): React.CSSProperties => ({ width: "100%", padding: "13px 15px", borderRadius: 12, border: `1px solid ${bad ? "var(--danger)" : "var(--border-strong)"}`, background: "var(--surface-2)", color: "var(--fg)", fontSize: 14.5, fontWeight: 600 });
+const fieldStyle = (bad: boolean): React.CSSProperties => ({ width: "100%", padding: "13px 15px", borderRadius: "var(--radius-control)", border: `1px solid ${bad ? "var(--danger)" : "var(--border-control)"}`, background: "var(--surface-2)", color: "var(--fg)", fontSize: "calc(var(--text-md) + 0.5px)", fontWeight: "var(--weight-semibold)" });
 
 export function Checkout() {
   const { t, locale } = useI18n();
@@ -206,8 +207,8 @@ export function Checkout() {
     return (
       <div className="jn-view jk-shell">
         <div style={{ paddingBlock: "clamp(24px,4vw,42px) clamp(34px,5vw,62px)" }}>
-          <h1 style={{ margin: "0 0 22px", fontSize: "clamp(28px,4vw,44px)", fontWeight: 800, letterSpacing: "-.038em" }}>{t("co.title")}</h1>
-          <p style={{ margin: 0, fontSize: 15, color: "var(--fg-muted)" }}>{t("co.block.empty")}</p>
+          <h1 style={{ margin: "0 0 22px", fontSize: "clamp(calc(var(--text-2xl) + 4px), 4vw, calc(var(--text-3xl) + 6px))", fontWeight: "var(--weight-heavy)", letterSpacing: "-.038em" }}>{t("co.title")}</h1>
+          <p style={{ margin: 0, fontSize: "var(--text-base)", color: "var(--fg-muted)" }}>{t("co.block.empty")}</p>
           <button className="jn-btn jk-btn-primary" onClick={() => goDiner("menu")} style={{ marginBlockStart: 18 }}>
             <Icon name="utensils" size={17} />
             {t("cart.browse")}
@@ -219,15 +220,15 @@ export function Checkout() {
   return (
     <div className="jn-view jk-shell">
       <div style={{ paddingBlock: "clamp(24px,4vw,42px) clamp(34px,5vw,62px)" }}>
-        <button className="jn-nav" onClick={() => goDiner("cart")} disabled={s.placing} style={{ display: "inline-flex", alignItems: "center", gap: 7, border: "none", background: "transparent", padding: 0, marginBlockEnd: 16, color: "var(--fg-muted)", fontSize: 13, fontWeight: 700, cursor: "pointer" }}>
+        <button className="jn-nav" onClick={() => goDiner("cart")} disabled={s.placing} style={{ display: "inline-flex", alignItems: "center", gap: 7, border: "none", background: "transparent", padding: 0, marginBlockEnd: 16, color: "var(--fg-muted)", fontSize: "var(--text-sm)", fontWeight: "var(--weight-bold)", cursor: "pointer" }}>
           <Icon name="arrow-left" size={15} className="jk-flip" />
           {t("co.back")}
         </button>
-        <h1 style={{ margin: "0 0 22px", fontSize: "clamp(28px,4vw,44px)", fontWeight: 800, letterSpacing: "-.038em" }}>{t("co.title")}</h1>
+        <h1 style={{ margin: "0 0 22px", fontSize: "clamp(calc(var(--text-2xl) + 4px), 4vw, calc(var(--text-3xl) + 6px))", fontWeight: "var(--weight-heavy)", letterSpacing: "-.038em" }}>{t("co.title")}</h1>
         <div style={{ display: "grid", gridTemplateColumns: narrow ? "1fr" : "minmax(0,1fr) 340px", gap: "clamp(16px,2.5vw,28px)", alignItems: "start" }}>
           <fieldset disabled={s.placing} style={{ border: 0, padding: 0, margin: 0, minWidth: 0, display: "flex", flexDirection: "column", gap: 16 }}>
             <legend className="jn-sr">{t("co.legend")}</legend>
-            <div style={{ padding: 22, borderRadius: 18, background: "var(--surface)", border: "1px solid var(--border)" }}>
+            <div style={{ padding: 22, borderRadius: "calc(var(--radius-card) - 2px)", background: "var(--surface)", border: "1px solid var(--border)" }}>
               <span className="jk-cardlabel" style={{ gap: 8 }}>
                 <Icon name="user-round" size={14} style={{ color: "var(--accent-ink)" }} />
                 {t("co.details")}
@@ -252,23 +253,23 @@ export function Checkout() {
                 </Field>
                 <div style={{ gridColumn: "1/-1" }}>
                   <div style={{ display: "flex", alignItems: "baseline", gap: 9, marginBlockEnd: 7 }}>
-                    <label htmlFor="jn-co-note" style={{ fontSize: 12.5, fontWeight: 700 }}>
+                    <label htmlFor="jn-co-note" style={{ fontSize: "calc(var(--text-xs) + 0.5px)", fontWeight: "var(--weight-bold)" }}>
                       {t("co.note")}
-                      <span style={{ fontWeight: 600, color: "var(--fg-subtle)" }}> {t("co.optional")}</span>
+                      <span style={{ fontWeight: "var(--weight-semibold)", color: "var(--fg-subtle)" }}> {t("co.optional")}</span>
                     </label>
-                    <span className="jk-mono" style={{ marginInlineStart: "auto", fontSize: 11.5, color: "var(--fg-subtle)" }}>
+                    <span className="jk-mono" style={{ marginInlineStart: "auto", fontSize: "calc(var(--text-2xs) + 0.5px)", color: "var(--fg-subtle)" }}>
                       {t("sheet.count", { n: fmt.number(f.note.length), max: fmt.number(ORDER_NOTE_MAX) })}
                     </span>
                   </div>
-                  <textarea id="jn-co-note" className="jn-fld" value={f.note} onChange={(e) => setField("note", e.target.value.slice(0, ORDER_NOTE_MAX))} maxLength={ORDER_NOTE_MAX} rows={2} placeholder={t("co.note.placeholder")} style={{ width: "100%", padding: "12px 14px", borderRadius: 12, border: "1px solid var(--border-strong)", background: "var(--surface-2)", color: "var(--fg)", fontSize: 14.5, lineHeight: 1.5, resize: "none" }} />
+                  <textarea id="jn-co-note" className="jn-fld" value={f.note} onChange={(e) => setField("note", e.target.value.slice(0, ORDER_NOTE_MAX))} maxLength={ORDER_NOTE_MAX} rows={2} placeholder={t("co.note.placeholder")} style={{ width: "100%", padding: "12px 14px", borderRadius: "var(--radius-block)", border: "1px solid var(--border-control)", background: "var(--surface-2)", color: "var(--fg)", fontSize: "calc(var(--text-md) + 0.5px)", lineHeight: 1.5, resize: "none" }} />
                 </div>
                 {/* The newsletter's yes: the diner's own, off until they tick it. These two sentences are the wording the consent log keeps. */}
                 <div style={{ gridColumn: "1/-1", display: "flex", flexDirection: "column", gap: 4 }}>
-                  <label style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 13.5, fontWeight: 600, cursor: "pointer" }}>
+                  <label style={{ display: "flex", alignItems: "center", gap: 10, fontSize: "calc(var(--text-sm) + 0.5px)", fontWeight: "var(--weight-semibold)", cursor: "pointer" }}>
                     <input id="jn-co-opt-in" type="checkbox" checked={f.optIn} onChange={(e) => setOptIn(e.target.checked)} aria-describedby="jn-co-opt-in-msg" style={{ inlineSize: 18, blockSize: 18, margin: 0, flexShrink: 0, accentColor: "var(--accent)", cursor: "pointer" }} />
                     <span>{t("co.optIn", { venue: venue.name })}</span>
                   </label>
-                  <span id="jn-co-opt-in-msg" style={{ paddingInlineStart: 28, fontSize: 12, lineHeight: 1.45, color: "var(--fg-subtle)" }}>
+                  <span id="jn-co-opt-in-msg" style={{ paddingInlineStart: 28, fontSize: "var(--text-xs)", lineHeight: 1.45, color: "var(--fg-subtle)" }}>
                     {t("co.optIn.note")}
                   </span>
                 </div>
@@ -278,19 +279,19 @@ export function Checkout() {
             {offerPay ? (
               <PayChoice due={due ?? ""} locked={s.clientKey !== null || s.placing || taking} />
             ) : (
-            <div style={{ display: "flex", alignItems: "flex-start", gap: 14, padding: "20px 22px", borderRadius: 18, background: "var(--surface-2)", border: "1px solid var(--border)" }}>
-              <span style={{ flex: "none", width: 38, height: 38, borderRadius: 11, background: "var(--surface)", border: "1px solid var(--border)", color: "var(--fg-muted)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <div style={{ display: "flex", alignItems: "flex-start", gap: 14, padding: "20px 22px", borderRadius: "calc(var(--radius-card) - 2px)", background: "var(--surface-2)", border: "1px solid var(--border)" }}>
+              <span style={{ flex: "none", width: 38, height: 38, borderRadius: "calc(var(--radius-block) - 1px)", background: "var(--surface)", border: "1px solid var(--border)", color: "var(--fg-muted)", display: "flex", alignItems: "center", justifyContent: "center" }}>
                 <Icon name="wallet" size={17} />
               </span>
               <span style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                <span style={{ fontSize: 15, fontWeight: 800, letterSpacing: "-.02em" }}>{t("co.pay")}</span>
-                <span style={{ fontSize: 13.5, lineHeight: 1.55, color: "var(--fg-muted)" }}>
+                <span style={{ fontSize: "var(--text-base)", fontWeight: "var(--weight-heavy)", letterSpacing: "-.02em" }}>{t("co.pay")}</span>
+                <span style={{ fontSize: "calc(var(--text-sm) + 0.5px)", lineHeight: 1.55, color: "var(--fg-muted)" }}>
                   {due === null ? (
                     t("co.pay.checking")
                   ) : cardPaysAll ? (
                     t("co.pay.card")
                   ) : (
-                    <Rich text={t("co.pay.body")} parts={{ total: <span className="jk-mono" style={{ fontWeight: 600, color: "var(--fg)" }}>{due}</span> }} />
+                    <Rich text={t("co.pay.body")} parts={{ total: <span className="jk-mono" style={{ fontWeight: "var(--weight-semibold)", color: "var(--fg)" }}>{due}</span> }} />
                   )}
                 </span>
               </span>
@@ -299,31 +300,31 @@ export function Checkout() {
           </fieldset>
 
           <aside style={{ display: "flex", flexDirection: "column", gap: 16, minWidth: 0 }}>
-            <div style={{ padding: 20, borderRadius: 18, background: "var(--surface)", border: "1px solid var(--border)" }}>
-              <span className="jk-kicker" style={{ display: "block", fontSize: 11 }}>{t("co.summary")}</span>
+            <div style={{ padding: 20, borderRadius: "calc(var(--radius-card) - 2px)", background: "var(--surface)", border: "1px solid var(--border)" }}>
+              <span className="jk-kicker" style={{ display: "block", fontSize: "var(--text-2xs)" }}>{t("co.summary")}</span>
               <div style={{ display: "flex", flexDirection: "column", gap: 12, marginBlock: 14 }}>
                 {s.cart.map((line, i) => {
                   const st = states.get(line.key)!;
                   const mods = st.dish === undefined ? "" : optionsText(st.dish, line.options);
                   return (
                     <div key={line.key} style={{ display: "flex", gap: 10, paddingInlineStart: 34, position: "relative" }}>
-                      <span className="jk-mono" style={{ position: "absolute", insetInlineStart: 0, insetBlockStart: 1, minWidth: 26, height: 22, paddingInline: 6, borderRadius: 7, background: "var(--surface-3)", color: "var(--fg-muted)", fontSize: 11.5, fontWeight: 600, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                      <span className="jk-mono" style={{ position: "absolute", insetInlineStart: 0, insetBlockStart: 1, minWidth: 26, height: 22, paddingInline: 6, borderRadius: "calc(var(--radius-block) - 5px)", background: "var(--surface-3)", color: "var(--fg-muted)", fontSize: "calc(var(--text-2xs) + 0.5px)", fontWeight: "var(--weight-semibold)", display: "flex", alignItems: "center", justifyContent: "center" }}>
                         {t("co.qty", { qty: fmt.number(line.qty) })}
                       </span>
                       <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }}>
-                        <span style={{ fontSize: 13.5, fontWeight: 700, letterSpacing: "-.015em" }}>{st.dish?.name ?? st.gone?.name ?? ""}</span>
-                        {mods !== "" && <span style={{ fontSize: 12, lineHeight: 1.45, color: "var(--fg-subtle)", textWrap: "pretty" }}>{mods}</span>}
+                        <span style={{ fontSize: "calc(var(--text-sm) + 0.5px)", fontWeight: "var(--weight-bold)", letterSpacing: "-.015em" }}>{st.dish?.name ?? st.gone?.name ?? ""}</span>
+                        {mods !== "" && <span style={{ fontSize: "var(--text-xs)", lineHeight: 1.45, color: "var(--fg-subtle)", textWrap: "pretty" }}>{mods}</span>}
                         {line.note !== "" && (
-                          <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 12, color: "var(--warn)", fontWeight: 600 }}>
+                          <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: "var(--text-xs)", color: "var(--warn)", fontWeight: "var(--weight-semibold)" }}>
                             <Icon name="message-square" size={11} />
                             {line.note}
                           </span>
                         )}
-                        {st.sold && <span style={{ fontSize: 12, fontWeight: 700, color: "var(--danger)" }}>{st.day === day.today ? t("cart.soldToday") : t("cart.soldFor", { day: fmt.weekday(st.day) })}</span>}
-                        {st.over !== null && <span style={{ fontSize: 12, fontWeight: 700, color: "var(--warn)" }}>{t("cart.onlyLeftToday", { count: fmt.number(st.over) }, st.over)}</span>}
-                        {st.gone !== null && <span style={{ fontSize: 12, fontWeight: 700, color: "var(--danger)" }}>{st.gone.name === "" ? t("cart.goneAny") : t("cart.gone", { name: st.gone.name })}</span>}
+                        {st.sold && <span style={{ fontSize: "var(--text-xs)", fontWeight: "var(--weight-bold)", color: "var(--danger)" }}>{st.day === day.today ? t("cart.soldToday") : t("cart.soldFor", { day: fmt.weekday(st.day) })}</span>}
+                        {st.over !== null && <span style={{ fontSize: "var(--text-xs)", fontWeight: "var(--weight-bold)", color: "var(--warn)" }}>{t("cart.onlyLeftToday", { count: fmt.number(st.over) }, st.over)}</span>}
+                        {st.gone !== null && <span style={{ fontSize: "var(--text-xs)", fontWeight: "var(--weight-bold)", color: "var(--danger)" }}>{st.gone.name === "" ? t("cart.goneAny") : t("cart.gone", { name: st.gone.name })}</span>}
                       </span>
-                      <span className="jk-mono" style={{ fontSize: 13, fontWeight: 600, whiteSpace: "nowrap" }}>{fmt.money(amount(line, i, st.dish))}</span>
+                      <span className="jk-mono" style={{ fontSize: "var(--text-sm)", fontWeight: "var(--weight-semibold)", whiteSpace: "nowrap" }}>{fmt.money(amount(line, i, st.dish))}</span>
                     </div>
                   );
                 })}
@@ -332,9 +333,9 @@ export function Checkout() {
                 <Totals gap={10} removable />
                 <OfferFields />
               </div>
-              <div style={{ display: "flex", alignItems: "center", gap: 9, marginBlockStart: 16, padding: "12px 14px", borderRadius: 12, background: "var(--surface-2)", border: "1px solid var(--border)" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 9, marginBlockStart: 16, padding: "12px 14px", borderRadius: "var(--radius-block)", background: "var(--surface-2)", border: "1px solid var(--border)" }}>
                 <Icon name="map-pin" size={15} style={{ color: "var(--accent-ink)" }} />
-                <span style={{ fontSize: 12.5, lineHeight: 1.45, color: "var(--fg-muted)" }}>
+                <span style={{ fontSize: "calc(var(--text-xs) + 0.5px)", lineHeight: 1.45, color: "var(--fg-muted)" }}>
                   <Rich
                     text={t("co.strip")}
                     parts={{
@@ -343,30 +344,35 @@ export function Checkout() {
                           <bdi>{venue.street !== "" ? venue.street : venue.name}</bdi>
                         </strong>
                       ),
-                      time: <span className="jk-mono" style={{ fontWeight: 600, color: "var(--fg)" }}>{pickWord}</span>,
+                      time: <span className="jk-mono" style={{ fontWeight: "var(--weight-semibold)", color: "var(--fg)" }}>{pickWord}</span>,
                     }}
                   />
                 </span>
               </div>
               <PriceMoved />
               <PlaceError />
-              {/* Directly above the order button: what is paid and how, in mono, and the EU's lines. */}
+              <TermsMoved />
+              {/* Directly above the order button: what is paid and how, in mono, and the EU's lines; above the total, how the
+                  contract is made (folded to its title) and the pages to read first. */}
               <BeforeOrder
                 label={payment === null || cardPaysAll ? t("totals.total") : payNow ? t("pay.leftToPay") : t("offers.toPay")}
                 amount={payment === null || cardPaysAll ? total : due}
                 how={fresh === null ? t("totals.checking") : cardPaysAll ? t("law.pay.card") : payNow ? t("law.pay.now") : t("law.pay.pickup")}
-              />
+              >
+                <StepsFold />
+                <ReadFirst />
+              </BeforeOrder>
               {taking ? (
-                <div role="status" style={{ width: "100%", marginBlockStart: 16, display: "flex", alignItems: "center", justifyContent: "center", gap: 10, minHeight: 52, padding: "8px 14px", borderRadius: 13, background: "var(--surface-3)", color: "var(--fg)", fontSize: 14, fontWeight: 700, textAlign: "center" }}>
-                  <span aria-hidden="true" style={{ flex: "none", width: 14, height: 14, borderRadius: 999, border: "2px solid currentColor", borderInlineEndColor: "transparent", animation: "jn-spin .75s linear infinite" }} />
+                <div role="status" style={{ width: "100%", marginBlockStart: 16, display: "flex", alignItems: "center", justifyContent: "center", gap: 10, minHeight: 52, padding: "8px 14px", borderRadius: "calc(var(--radius-block) + 1px)", background: "var(--surface-3)", color: "var(--fg)", fontSize: "var(--text-md)", fontWeight: "var(--weight-bold)", textAlign: "center" }}>
+                  <span aria-hidden="true" style={{ flex: "none", width: 14, height: 14, borderRadius: "var(--radius-pill)", border: "2px solid currentColor", borderInlineEndColor: "transparent", animation: "jn-spin .75s linear infinite" }} />
                   {t("pay.taking")}
                 </div>
               ) : (
               // "Order and pay", in every way an order is placed: never the amount (that stands just above).
-              <ContractButton onClick={() => void place()} disabled={block !== null} busy={s.placing} payNow={payNow} describedBy={block !== null && !s.placing ? reasonId : undefined} style={{ marginBlockStart: 16 }} />
+              <ContractButton onClick={() => void place()} disabled={block !== null} busy={s.placing} payNow={payNow} describedBy={block !== null && !s.placing ? reasonId : undefined} size="full" />
               )}
               {block !== null && !s.placing && (
-                <span id={reasonId} style={{ display: "flex", alignItems: "center", gap: 7, marginBlockStart: 11, fontSize: 12.5, fontWeight: 600, color: "var(--fg-subtle)" }}>
+                <span id={reasonId} style={{ display: "flex", alignItems: "center", gap: 7, marginBlockStart: 11, fontSize: "calc(var(--text-xs) + 0.5px)", fontWeight: "var(--weight-semibold)", color: "var(--fg-subtle)" }}>
                   <Icon name="info" size={13} />
                   {block}
                 </span>
@@ -394,7 +400,7 @@ function PayChoice({ due, locked }: { due: string; locked: boolean }) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const options = [
     { id: "now" as const, title: t("pay.now"), sub: t("pay.now.sub") },
-    { id: "pickup" as const, title: t("co.pay"), sub: <Rich text={t("co.pay.body")} parts={{ total: <span className="jk-mono" style={{ fontWeight: 600, color: "var(--fg)" }}>{due}</span> }} /> },
+    { id: "pickup" as const, title: t("co.pay"), sub: <Rich text={t("co.pay.body")} parts={{ total: <span className="jk-mono" style={{ fontWeight: "var(--weight-semibold)", color: "var(--fg)" }}>{due}</span> }} /> },
   ];
   const move = (from: number, by: number) => {
     const next = (from + by + options.length) % options.length;
@@ -402,7 +408,7 @@ function PayChoice({ due, locked }: { due: string; locked: boolean }) {
     refs.current[next]?.focus();
   };
   return (
-    <div style={{ padding: 22, borderRadius: 18, background: "var(--surface)", border: "1px solid var(--border)" }}>
+    <div style={{ padding: 22, borderRadius: "calc(var(--radius-card) - 2px)", background: "var(--surface)", border: "1px solid var(--border)" }}>
       <span id={headId} className="jk-cardlabel" style={{ gap: 8 }}>
         <Icon name="wallet" size={14} style={{ color: "var(--accent-ink)" }} />
         {t("pay.head")}
@@ -431,12 +437,12 @@ function PayChoice({ due, locked }: { due: string; locked: boolean }) {
                   move(i, -1);
                 }
               }}
-              style={{ display: "flex", alignItems: "flex-start", gap: 14, width: "100%", padding: 16, borderRadius: 14, border: `1px solid ${on ? "var(--accent)" : "var(--border)"}`, background: on ? "var(--accent-soft)" : "var(--surface-2)", color: "var(--fg)", cursor: locked ? "not-allowed" : "pointer", textAlign: "start", fontFamily: "inherit" }}
+              style={{ display: "flex", alignItems: "flex-start", gap: 14, width: "100%", padding: 16, borderRadius: "calc(var(--radius-control) + 2px)", border: `1px solid ${on ? "var(--accent)" : "var(--border)"}`, background: on ? "var(--accent-soft)" : "var(--surface-2)", color: "var(--fg)", cursor: locked ? "not-allowed" : "pointer", textAlign: "start", fontFamily: "inherit" }}
             >
-              <span aria-hidden="true" style={{ flex: "none", width: 20, height: 20, marginBlockStart: 1, borderRadius: "50%", border: on ? "6px solid var(--accent)" : "2px solid var(--border-strong)", background: "var(--surface)" }} />
+              <span aria-hidden="true" style={{ flex: "none", width: 20, height: 20, marginBlockStart: 1, borderRadius: "50%", border: on ? "6px solid var(--accent)" : "2px solid var(--border-control)", background: "var(--surface)" }} />
               <span style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
-                <span style={{ fontSize: 15, fontWeight: 800, letterSpacing: "-.02em" }}>{o.title}</span>
-                <span style={{ fontSize: 13.5, lineHeight: 1.55, color: "var(--fg-muted)", textWrap: "pretty" }}>{o.sub}</span>
+                <span style={{ fontSize: "var(--text-base)", fontWeight: "var(--weight-heavy)", letterSpacing: "-.02em" }}>{o.title}</span>
+                <span style={{ fontSize: "calc(var(--text-sm) + 0.5px)", lineHeight: 1.55, color: "var(--fg-muted)", textWrap: "pretty" }}>{o.sub}</span>
               </span>
             </button>
           );
@@ -452,7 +458,7 @@ export function TestBand() {
   const test = useDiner((s) => s.payments?.test === true);
   if (!test) return null;
   return (
-    <div role="note" style={{ display: "flex", alignItems: "flex-start", gap: 10, padding: "11px 16px", background: "var(--warn-soft)", color: "var(--warn)", fontSize: 13, fontWeight: 700, lineHeight: 1.5 }}>
+    <div role="note" style={{ display: "flex", alignItems: "flex-start", gap: 10, padding: "11px 16px", background: "var(--warn-soft)", color: "var(--warn)", fontSize: "var(--text-sm)", fontWeight: "var(--weight-bold)", lineHeight: 1.5 }}>
       <Icon name="flask-conical" size={15} style={{ flex: "none", marginBlockStart: 2 }} />
       <span>{t("pay.testBand")}</span>
     </div>
@@ -475,7 +481,7 @@ function PlaceError() {
         text={t("co.err.call")}
         parts={{
           phone: (
-            <a href={telHref(phone)} className="jk-mono" style={{ fontWeight: 700, color: "inherit", textDecoration: "underline", textUnderlineOffset: 2 }}>
+            <a href={telHref(phone)} className="jk-mono" style={{ fontWeight: "var(--weight-bold)", color: "inherit", textDecoration: "underline", textUnderlineOffset: 2 }}>
               <Bdi>{phone}</Bdi>
             </a>
           ),
@@ -499,13 +505,13 @@ function PlaceError() {
               ? t("co.err.limit")
               : t("co.err.failed");
   return (
-    <div role="alert" style={{ display: "flex", alignItems: "flex-start", gap: 10, marginBlockStart: 14, padding: "13px 15px", borderRadius: 12, background: warn ? "var(--warn-soft)" : "var(--danger-soft)", color: warn ? "var(--warn)" : "var(--danger)", fontSize: 13, fontWeight: 700, lineHeight: 1.5 }}>
+    <div role="alert" style={{ display: "flex", alignItems: "flex-start", gap: 10, marginBlockStart: 14, padding: "13px 15px", borderRadius: "var(--radius-block)", background: warn ? "var(--warn-soft)" : "var(--danger-soft)", color: warn ? "var(--warn)" : "var(--danger)", fontSize: "var(--text-sm)", fontWeight: "var(--weight-bold)", lineHeight: 1.5 }}>
       <Icon name="alert-circle" size={15} style={{ marginBlockStart: 2 }} />
       <span style={{ display: "flex", flexDirection: "column", gap: 6 }}>
         <span>{text}</span>
         {(error === "stopped" || error === "limit") && <span>{call}</span>}
         {error === "toomany" && (
-          <button className="jn-nav" onClick={() => goDiner("large")} style={{ alignSelf: "flex-start", border: "none", background: "transparent", padding: 0, color: "inherit", fontSize: 13, fontWeight: 800, cursor: "pointer", textDecoration: "underline" }}>
+          <button className="jn-nav" onClick={() => goDiner("large")} style={{ alignSelf: "flex-start", border: "none", background: "transparent", padding: 0, color: "inherit", fontSize: "var(--text-sm)", fontWeight: "var(--weight-heavy)", cursor: "pointer", textDecoration: "underline" }}>
             {t("cart.large")}
           </button>
         )}
@@ -533,13 +539,13 @@ function PriceChanged() {
           <Icon name="tag" size={14} style={{ color: "var(--warn)" }} />
           {t("price.eyebrow")}
         </span>
-        <h2 id={titleId} style={{ margin: "12px 0 0", fontSize: 21, fontWeight: 800, letterSpacing: "-.03em", textWrap: "pretty" }}>
+        <h2 id={titleId} style={{ margin: "12px 0 0", fontSize: "calc(var(--text-xl) + 1px)", fontWeight: "var(--weight-heavy)", letterSpacing: "-.03em", textWrap: "pretty" }}>
           {t("price.title")}
         </h2>
         {changed.lines.map((l, i) => (
-          <div key={`${String(i)}-${l.name}`} style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap", marginBlockStart: 16, padding: "13px 15px", borderRadius: 13, background: "var(--surface-2)", border: "1px solid var(--border)" }}>
-            <span style={{ fontSize: 14, fontWeight: 700 }}>{l.name}</span>
-            <span className="jk-mono" style={{ marginInlineStart: "auto", fontSize: 13.5, fontWeight: 600 }}>
+          <div key={`${String(i)}-${l.name}`} style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap", marginBlockStart: 16, padding: "13px 15px", borderRadius: "calc(var(--radius-block) + 1px)", background: "var(--surface-2)", border: "1px solid var(--border)" }}>
+            <span style={{ fontSize: "var(--text-md)", fontWeight: "var(--weight-bold)" }}>{l.name}</span>
+            <span className="jk-mono" style={{ marginInlineStart: "auto", fontSize: "calc(var(--text-sm) + 0.5px)", fontWeight: "var(--weight-semibold)" }}>
               <span style={{ color: "var(--fg-subtle)", textDecoration: "line-through" }}>{fmt.money(l.from)}</span> → {fmt.money(l.to)}
             </span>
           </div>
@@ -549,8 +555,8 @@ function PriceChanged() {
           <EuLines />
         </div>
         <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginBlockStart: 14 }}>
-          <span style={{ fontSize: 14, fontWeight: 800 }}>{t("price.newTotal")}</span>
-          <span className="jk-mono" style={{ marginInlineStart: "auto", fontSize: 22, fontWeight: 600 }}>{fmt.money(changed.total)}</span>
+          <span style={{ fontSize: "var(--text-md)", fontWeight: "var(--weight-heavy)" }}>{t("price.newTotal")}</span>
+          <span className="jk-mono" style={{ marginInlineStart: "auto", fontSize: "calc(var(--text-xl) + 2px)", fontWeight: "var(--weight-semibold)" }}>{fmt.money(changed.total)}</span>
         </div>
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 10, padding: "16px 24px 22px", borderBlockStart: "1px solid var(--border)", background: "var(--surface-2)" }}>
@@ -564,9 +570,9 @@ function PriceChanged() {
           disabled={false}
           busy={placing}
           payNow={payNow}
-          style={{ minHeight: 48, borderRadius: 12, fontSize: 14.5 }}
+          size="again"
         />
-        <button className="jn-gi" onClick={back} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 9, height: 46, borderRadius: 12, border: "1px solid var(--border-strong)", background: "var(--surface)", color: "var(--fg)", fontSize: 14, fontWeight: 700, cursor: "pointer" }}>
+        <button className="jn-gi" onClick={back} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 9, height: 46, borderRadius: "var(--radius-control)", border: "1px solid var(--border-strong)", background: "var(--surface)", color: "var(--fg)", fontSize: "var(--text-md)", fontWeight: "var(--weight-bold)", cursor: "pointer" }}>
           {t("co.back")}
         </button>
       </div>
@@ -603,16 +609,16 @@ function SoldOut() {
     <Modal labelledBy={titleId} width={460} z={600} onClose={closeSoldOut}>
       <div style={{ padding: 24 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 13 }}>
-          <Tile hue={dish?.hue ?? 20} icon={dish?.icon ?? "utensils"} photo={null} radius={15} iconSize={26} style={{ width: 56, height: 56 }} />
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 7, padding: "6px 12px", borderRadius: 999, background: "var(--warn-soft)", color: "var(--warn)", fontSize: 10.5, fontWeight: 800, letterSpacing: ".05em", textTransform: "uppercase" }}>
+          <Tile hue={dish?.hue ?? 20} icon={dish?.icon ?? "utensils"} photo={null} radius="calc(var(--radius-control) + 3px)" iconSize={26} style={{ width: 56, height: 56 }} />
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 7, padding: "6px 12px", borderRadius: "var(--radius-pill)", background: "var(--warn-soft)", color: "var(--warn)", fontSize: "calc(var(--text-2xs) - 0.5px)", fontWeight: "var(--weight-heavy)", letterSpacing: ".05em", textTransform: "uppercase" }}>
             <Icon name="alert-circle" size={12} />
             {sold.short ? t("soldout.badgeShort") : t("soldout.badge")}
           </span>
         </div>
-        <h2 id={titleId} style={{ margin: "16px 0 0", fontSize: 22, fontWeight: 800, letterSpacing: "-.032em", textWrap: "pretty" }}>
+        <h2 id={titleId} style={{ margin: "16px 0 0", fontSize: "calc(var(--text-xl) + 2px)", fontWeight: "var(--weight-heavy)", letterSpacing: "-.032em", textWrap: "pretty" }}>
           {title}
         </h2>
-        <p style={{ margin: "10px 0 0", fontSize: 14, lineHeight: 1.6, color: "var(--fg-muted)", textWrap: "pretty" }}>{sold.short ? t("soldout.shortBody") : today ? t("soldout.bodyToday") : t("soldout.bodyFor", { day: fmt.weekday(sold.day) })}</p>
+        <p style={{ margin: "10px 0 0", fontSize: "var(--text-md)", lineHeight: 1.6, color: "var(--fg-muted)", textWrap: "pretty" }}>{sold.short ? t("soldout.shortBody") : today ? t("soldout.bodyToday") : t("soldout.bodyFor", { day: fmt.weekday(sold.day) })}</p>
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 10, padding: "16px 24px 22px", borderBlockStart: "1px solid var(--border)", background: "var(--surface-2)" }}>
         <button
@@ -621,12 +627,12 @@ function SoldOut() {
             closeSoldOut();
             goDiner(sold.short ? "cart" : "menu", sold.short || dish?.categoryId == null ? {} : { category: dish.categoryId });
           }}
-          style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 9, height: 48, borderRadius: 12, border: "none", background: "var(--accent)", color: "var(--accent-fg)", fontSize: 14.5, fontWeight: 800, cursor: "pointer" }}
+          style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 9, height: 48, borderRadius: "var(--radius-control)", border: "none", background: "var(--accent)", color: "var(--accent-fg)", fontSize: "calc(var(--text-md) + 0.5px)", fontWeight: "var(--weight-heavy)", cursor: "pointer" }}
         >
           <Icon name={sold.short ? "pencil" : "utensils"} size={16} />
           {sold.short ? t("soldout.change") : t("cart.pickElse")}
         </button>
-        <button className="jn-gi" onClick={drop} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 9, height: 46, borderRadius: 12, border: "1px solid var(--border-strong)", background: "var(--surface)", color: "var(--fg)", fontSize: 14, fontWeight: 700, cursor: "pointer" }}>
+        <button className="jn-gi" onClick={drop} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 9, height: 46, borderRadius: "var(--radius-control)", border: "1px solid var(--border-strong)", background: "var(--surface)", color: "var(--fg)", fontSize: "var(--text-md)", fontWeight: "var(--weight-bold)", cursor: "pointer" }}>
           <Icon name="trash-2" size={15} />
           {t("cart.takeOff")}
         </button>

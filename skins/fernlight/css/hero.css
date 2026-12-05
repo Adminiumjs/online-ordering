@@ -1,0 +1,11 @@
+.hero{display:flex;flex-direction:column;align-items:flex-start;gap:12px;max-inline-size:1200px;margin-inline:auto;padding-block:64px 72px;padding-inline:28px;border-radius:var(--radius-card);background-color:var(--surface-3);color:var(--fg)}
+.mk{margin:0;font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--fg-muted)}
+.h{margin:0;font-family:var(--font-display);font-size:64px;font-weight:400;letter-spacing:-.03em;line-height:1}
+.sub{margin:0;max-inline-size:52ch;font-size:17px;line-height:1.55;color:var(--fg-muted)}
+.acts{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-block-start:12px}
+.go{display:inline-flex;align-items:center;min-block-size:44px;padding-inline:22px;border-radius:var(--radius-control);background-color:var(--accent);color:var(--accent-fg);font-weight:600;text-decoration:none}
+.more{display:inline-flex;align-items:center;min-block-size:44px;color:var(--fg);text-decoration:underline;text-underline-offset:3px}
+@media (max-width: 719px){
+.hero{padding-block:40px 56px;padding-inline:18px}
+.h{font-size:44px}
+}

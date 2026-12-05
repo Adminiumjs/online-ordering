@@ -1,0 +1,156 @@
+/*
+ * THE KITCHEN'S TOKENS: every value the order page is drawn with, named once.
+ *
+ * The shared names are the skin kit's (`SKIN_TOKENS`, `APP_TOKENS`, the
+ * locked faces and the contract button's own), with the kitchen's look, as it
+ * shipped, for their values: a skin, a built-in look and later the owner's
+ * theme move the order page by setting tokens, never by touching a screen.
+ * The order page's inline styles and `juniper.css` read only these
+ * (`sheets.test.ts` fails on a literal); `tokens.test.ts` measures every pair
+ * a skin is held to, here, in both themes.
+ *
+ * Kinds of name:
+ *  - the kit's colour, shadow, radius and face tokens (a skin may set them);
+ *  - the kitchen's type steps, weights and its own faces (`--app-font-*`, the
+ *    locked faces no skin reaches: the rules screens' figures and the contract
+ *    button are drawn in them);
+ *  - the contract button's own (`--app-contract-*`): its colour follows the
+ *    accent in force (the kitchen's red, a worn skin's, the owner's held
+ *    one), its face, shape and words are locked;
+ *  - the names the order page already had (`--accent-ink`, the accent as
+ *    words; `--surface-header`, `--scrim`, `--scrim-soft`, `--on-danger`,
+ *    `--on-pos`, and `--mono`/`--sans` for the kitchen's own screens);
+ *  - the kitchen's own (`--jn-*`, no skin reaches them): its brand accent and
+ *    the colour its tint is mixed from, the dish tiles' colours, the mark,
+ *    the 404's numeral, the menus', toast's and dialogs' shadows. Their values
+ *    are the ones the screens had typed in, one name per value (no two
+ *    values merged).
+ *
+ * Sizes and corners off a step are written on the step with an offset
+ * (`calc(var(--text-xs) + 0.5px)`), so the page keeps every half pixel it
+ * drew while following the steps a look sets. The kitchen's staff screens
+ * read the same names and keep their own literals: no look reaches them.
+ */
+:root {
+  --bg: #f6f6f8; --surface: #ffffff; --surface-2: #fafafa; --surface-3: #f1f1f4;
+  --surface-header: rgba(255, 255, 255, 0.84);
+  --border: #ececef; --border-strong: #e2e2e8;
+  /* A control's own edge (a field, a pick-up time, a stepper, an icon button): 3:1 on every ground. */
+  --border-control: #84848f;
+  --fg: #191920; --fg-muted: #4a4a54; --fg-subtle: #5a5a65;
+  /* The kitchen's red: a fill (buttons, the cart). As words it is drawn darker (`--accent-ink`): the red reads 4.35:1. */
+  --jn-accent: #e11d48; --jn-accent-fg: #ffffff; --jn-accent-ink: #be123c;
+  /* The colour the accent's tint is mixed from (dark mixes the light red, as the page always has). */
+  --jn-tint: var(--jn-accent);
+  --accent: var(--jn-accent); --accent-fg: var(--jn-accent-fg); --accent-ink: var(--jn-accent-ink);
+  --accent-soft: color-mix(in srgb, var(--jn-tint) 10%, transparent);
+  /* The second accent: the kitchen draws nothing in it; a look may. */
+  --accent-2: #191920; --accent-2-fg: #ffffff;
+  --on-danger: #ffffff; --on-pos: #ffffff;
+  --pos: #0b7d59; --pos-soft: #e6f5ee; --warn: #a95800; --warn-soft: #fbf0e2;
+  --danger: #cf273c; --danger-soft: #fdecec; --info: #1c59e0; --info-soft: #e7edfd;
+  --focus-ring: var(--accent);
+  --scrim: rgba(10, 10, 15, 0.55); --scrim-soft: rgba(250, 250, 252, 0.72);
+  --scrim-photo: rgba(10, 10, 15, 0.6); --scrim-fg: #ffffff;
+  --shadow-color: rgba(15, 10, 20, 0.08);
+  --shadow: 0 1px 2px rgba(15, 10, 20, 0.05);
+  /* A card lifted under the pointer. */
+  --shadow-md: 0 18px 38px -20px rgba(15, 10, 20, 0.34);
+  --shadow-lg: var(--shadow-md);
+
+  --radius-card: 20px; --radius-control: 12px; --radius-chip: 999px; --radius-pill: 999px;
+  /*
+   * A block that is no control (a note, a box, the summary's rows, a text box): the control's corner, but never rounder
+   * than 14 px (the comp's `--radius-block`), so a skin whose controls are pills keeps its boxes boxes. The kitchen's
+   * own control corner is under it: nothing of the kitchen's own look moves.
+   */
+  --radius-block: min(var(--radius-control), 14px);
+
+  --text-2xs: 11px; --text-xs: 12px; --text-sm: 13px; --text-md: 14px; --text-base: 15px;
+  --text-lg: 17px; --text-xl: 20px; --text-2xl: 24px; --text-3xl: 38px; --text-4xl: 56px;
+  --weight-normal: 400; --weight-medium: 500; --weight-semibold: 600; --weight-bold: 700; --weight-heavy: 800;
+
+  /* The kitchen's own faces: literal family lists, locked (no skin token reaches them). */
+  --app-font-text: "Manrope", system-ui, sans-serif;
+  --app-font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-display: var(--app-font-text); --font-heading: var(--app-font-text); --font-text: var(--app-font-text); --font-mono: var(--app-font-mono);
+  /* The kitchen's staff screens' names for the two faces; staff, so they keep the kitchen's own. */
+  --mono: var(--app-font-mono); --sans: var(--app-font-text);
+
+  /* The contract button ("Order and pay"): in the accent in force (a worn skin's too); its face, shape and words locked. */
+  --app-contract-bg: var(--accent); --app-contract-fg: var(--accent-fg); --app-contract-edge: transparent;
+  --app-contract-ring: var(--accent); --app-contract-radius: var(--jn-contract-radius);
+  /* Its corners, locked: the kitchen's own (12 px control + 1), never a skin's; 12 px when it asks again after prices moved. */
+  --jn-contract-radius: 13px; --jn-contract-radius-again: 12px;
+
+  /* The kitchen's own: shadows of the menus, the toast, the hero's floating card and a dialog; the switch's knob. */
+  --jn-shadow-menu: 0 14px 34px rgba(20, 20, 35, 0.2);
+  --jn-shadow-toast: 0 14px 36px rgba(10, 10, 20, 0.34);
+  --jn-shadow-float: 0 18px 40px -20px rgba(10, 10, 25, 0.4);
+  --jn-shadow-modal: 0 40px 90px -30px rgba(10, 10, 25, 0.5);
+  --jn-knob-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  /* The kitchen's mark (its initial on the accent) and the 404's numeral at its largest. */
+  --jn-mark-size: 32px;
+  --jn-mark-radius: calc(var(--jn-mark-size) * 0.31);
+  --jn-mark-text: calc(var(--jn-mark-size) * 0.47);
+  --jn-404-max: 104px;
+  /* A dish tile with no photo: three tones of the dish's own hue (`--jn-hue`, set on the tile), as saturation, lightness and alpha. */
+  --jn-tile-1: 78% 84% / 0.95; --jn-tile-2: 72% 70% / 0.85; --jn-tile-3: 54% 92%; --jn-tile-4: 46% 78%;
+  --jn-tile-icon: 62% 26% / 0.26;
+  --jn-tile-edge: rgba(0, 0, 0, 0.045);
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --bg: #0a0a0d; --surface: #141419; --surface-2: #1a1a20; --surface-3: #24242c;
+  --surface-header: rgba(20, 20, 25, 0.82);
+  --border: rgba(255, 255, 255, 0.07); --border-strong: rgba(255, 255, 255, 0.13);
+  --border-control: #8b8b96;
+  --fg: #f4f4f6; --fg-muted: #b7b7c3; --fg-subtle: #a1a1ad;
+  --jn-accent: hsl(347 79% 72%); --jn-accent-fg: #0f0f14; --jn-accent-ink: hsl(347 79% 72%);
+  --jn-tint: #e11d48;
+  --accent-soft: color-mix(in srgb, var(--jn-tint) 20%, transparent);
+  --accent-2: #f4f4f6; --accent-2-fg: #0f0f14;
+  --on-danger: #0f0f14; --on-pos: #0f0f14;
+  --pos: #3ecf8e; --pos-soft: rgba(62, 207, 142, 0.14); --warn: #e0a458; --warn-soft: rgba(224, 164, 88, 0.14);
+  --danger: #ff6b6b; --danger-soft: rgba(255, 107, 107, 0.14); --info: #6ea8ff; --info-soft: rgba(110, 168, 255, 0.14);
+  --scrim: rgba(10, 10, 15, 0.62); --scrim-soft: rgba(10, 10, 15, 0.62);
+  --shadow-color: rgba(0, 0, 0, 0.45);
+  --app-contract-bg: var(--accent); --app-contract-fg: var(--accent-fg); --app-contract-ring: var(--accent);
+  --focus-ring: var(--accent);
+  --jn-tile-1: 62% 34% / 0.95; --jn-tile-2: 58% 26% / 0.9; --jn-tile-3: 30% 19%; --jn-tile-4: 26% 13%;
+  --jn-tile-icon: 72% 84% / 0.3;
+  --jn-tile-edge: rgba(255, 255, 255, 0.07);
+  color-scheme: dark;
+}
+
+/*
+ * UNDER A WORN SKIN (`data-kit-skin` on `<html>`, set by the skin kit for a skin package; `data-skin`, set by the page
+ * for a built-in skin, `../diner/skins/`): the kitchen's own names that were drawn from
+ * its red and its grounds follow the skin's instead. The accent as words is the skin's accent (the kit holds it to
+ * 4.5:1 on every ground; the kitchen's darker ink is its own red's), its tint is mixed from it (the kit derives
+ * `--accent-soft` at the contract's share), and the header's glass and the soft scrim are the skin's grounds. The
+ * danger and done buttons' words stay fixed. Each line names a token, never a value: nothing here moves the
+ * kitchen's own look.
+ */
+:root[data-kit-skin],
+:root[data-skin] {
+  --accent-ink: var(--accent);
+  --jn-tint: var(--accent);
+  --surface-header: color-mix(in srgb, var(--surface) 84%, transparent);
+  --scrim-soft: color-mix(in srgb, var(--bg) 72%, transparent);
+}
+:root[data-kit-skin][data-theme="dark"],
+:root[data-skin][data-theme="dark"] {
+  --jn-tint: var(--accent);
+  --surface-header: color-mix(in srgb, var(--surface) 82%, transparent);
+  --scrim-soft: color-mix(in srgb, var(--bg) 62%, transparent);
+}
+
+/*
+ * A dish tile's picture, from the hue the tile carries (`--jn-hue`, `--jn-hue-2`, `--jn-hue-3`: the dish's own data)
+ * and the tones above. Declared on the tile itself, so the hues it reads are the tile's.
+ */
+.jk-tile {
+  --jn-tile: radial-gradient(120% 130% at 16% 8%, hsl(var(--jn-hue) var(--jn-tile-1)) 0%, transparent 58%), radial-gradient(110% 120% at 88% 94%, hsl(var(--jn-hue-2) var(--jn-tile-2)) 0%, transparent 62%), linear-gradient(158deg, hsl(var(--jn-hue-3) var(--jn-tile-3)), hsl(var(--jn-hue) var(--jn-tile-4)));
+  --jn-tile-fg: hsl(var(--jn-hue) var(--jn-tile-icon));
+}

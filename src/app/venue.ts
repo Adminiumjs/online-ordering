@@ -4,10 +4,14 @@
  * Adminium — and times, days and amounts in the reader's language on the
  * kitchen's clock.
  */
+import type { OwnerTheme } from "@adminiumjs/skin-kit";
+
 import { useI18n } from "../i18n/index.tsx";
 import { sources } from "../data/sources.ts";
 import { formatter, type Formatter } from "../lib/format.ts";
 import { useDiner } from "../state/diner.ts";
+import { previewed, usePreview } from "./preview.ts";
+import { announcementOf, contactLinesOf, footerLinksOf, ownerThemeOf, shownSections, type Announcement, type FooterLink, type HomeSection } from "./theme.ts";
 
 export interface Venue {
   name: string;
@@ -22,6 +26,27 @@ export interface Venue {
   directions: string | null;
   phone: string | null;
   photos: { hero: string | null; street: string | null; closed: string | null; store: string | null };
+  /**
+   * The kitchen's own look (`brand.ts`), each null where the page keeps its own: the line under its name, its accent
+   * (#rrggbb, or anything typed: the hold ignores what is no colour) in light and dark. An install that serves none of
+   * them (one from before) reads as the page's own.
+   */
+  tagline: string | null;
+  accent: string | null;
+  accentDark: string | null;
+  /** The built-in skin the kitchen chose (`../diner/skins/`), as served; null for the kitchen's own (or an install that serves none). */
+  skin: string | null;
+  /**
+   * The owner's theme over the skin (`theme.ts`; held by `brand.ts`), the home page's sections in the owner's order
+   * (the hidden ones left out), the announcement, and the footer's own lines and links elsewhere. An install that
+   * serves none of them reads as the skin's own: every colour, face and corner the skin's, every section in its place,
+   * no announcement, the © line.
+   */
+  theme: OwnerTheme;
+  sections: HomeSection[];
+  announcement: Announcement | null;
+  contact: string[];
+  social: FooterLink[];
   taxRate: number;
   /** A paid order cancelled in time is refunded by itself (the kitchen's switch; on when it is not said). */
   autoRefund: boolean;
@@ -45,14 +70,25 @@ export function venueOf(settings: Record<string, unknown> | null | undefined): V
     directions: text(s["directions"]),
     phone: text(s["phone"]),
     photos: { hero: text(s["photo_hero"]), street: text(s["photo_street"]), closed: text(s["photo_closed"]), store: text(s["photo_store"]) },
+    tagline: text(s["tagline"]),
+    accent: text(s["accent"]),
+    accentDark: text(s["accent_dark"]),
+    skin: text(s["skin"]),
+    theme: ownerThemeOf(s),
+    sections: shownSections(s["home_sections"]),
+    announcement: announcementOf(s),
+    contact: contactLinesOf(s["footer_contact"]),
+    social: footerLinksOf(s["footer_links"]),
     taxRate: Number(s["tax_rate"] ?? 0),
     autoRefund: s["auto_refund"] !== false && s["auto_refund"] !== 0,
   };
 }
 
+/** The kitchen as the order page draws it now: its saved settings, or a skin preview's unsaved values over them. */
 export function useVenue(): Venue {
   const settings = useDiner((s) => s.data?.settings);
-  return venueOf(settings);
+  const preview = usePreview();
+  return venueOf(preview === null ? settings : previewed(settings ?? {}, preview));
 }
 
 /** The formatter for the page's language, on the kitchen's clock and in its money. */

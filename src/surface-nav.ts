@@ -10,7 +10,7 @@
 
 import type { View } from "./state/views.ts";
 import type { MessageKey } from "./i18n/messages/index.ts";
-import type { SurfaceNavEntry } from "./surface-types.ts";
+import type { SurfaceNavEntry, SurfaceParamEntry } from "./surface-types.ts";
 
 export const APP_KEY = "ordering";
 
@@ -27,7 +27,9 @@ type Entry = SurfaceNavEntry<View> & { labelKey: MessageKey };
  * emailed sign-in link on `c` — the same screen as `orders`, which it signs in
  * to (`orders` is listed first, so that is the address the screen shows after).
  *
- * The kitchen side has one address; its tabs are the screen's own.
+ * The kitchen side has one address for its board; its tabs are the screen's
+ * own, but the Skin tab (a manager's) has an address of its own, `skin`, so
+ * Adminium's sidebar can offer it.
  */
 export const SURFACE_NAV = [
   { id: "home", path: "", view: "home", side: "customer", labelKey: "shell.nav.home" },
@@ -42,7 +44,34 @@ export const SURFACE_NAV = [
   // A gift card's balance: where Offers & gift cards' own email sends its holder (the manifest's `giftCard` route).
   { id: "giftCard", path: "gift-card", view: "giftCard", side: "customer", labelKey: "card.title" },
   { id: "kitchen", path: "", view: "kitchen", side: "staff", icon: "chef-hat", labelKey: "shell.kitchen" },
+  // What diners see of the order page: its skin and the owner's theme over it, the kitchen screen's Skin tab. A
+  // manager's (owner 2026-12-04): Adminium 0.3.89 offers the row only to who may write the settings; the screen says
+  // so to anyone who opens it by its address.
+  { id: "skin", path: "skin", view: "skin", side: "staff", icon: "palette", labelKey: "kskin.tab", requires: "table:@settings:update" },
 ] as const satisfies readonly Entry[];
+
+/** A page's address after `/pages/`: the Landing pages' slug rule (the skin kit's `PAGE_ADDRESS_RE`). */
+export const PAGE_ADDRESS = /^[a-z0-9](?:[a-z0-9-]{0,78}[a-z0-9])?$/;
+
+/** A legal page's address after `legal/` (`state/legal.ts`'s pages). */
+export const LEGAL_PAGE = /^(?:legal-notice|terms|privacy)$/;
+
+/** Where the order page shows pages (a Landing page the owner made, a skin's own): the skin contract names it. */
+export const PAGES_PREFIX = "pages";
+
+/**
+ * The screens a path with ONE parameter reaches, with no sidebar row:
+ * `pages/<address>` and the legal pages at `legal/<page>`. The order page
+ * routes by state, so the address is the screen's own value (`page` in the
+ * page's state), kept in the URL and read back on a reload. A page of the
+ * kitchen's (`diner/OwnerPage.tsx`): a live Landing page, or the worn skin
+ * package's own; any other address is the not-found page.
+ */
+export const SURFACE_PARAMS = [
+  { id: "page", path: PAGES_PREFIX, view: "page", side: "customer", rest: PAGE_ADDRESS },
+  // The kitchen's legal texts: `legal/legal-notice`, `legal/terms`, `legal/privacy` (a page is linked once it is written).
+  { id: "legal", path: "legal", view: "legal", side: "customer", rest: LEGAL_PAGE },
+] as const satisfies readonly SurfaceParamEntry<View>[];
 
 /**
  * The kitchen's own modules, which the order page's build must not carry: its
@@ -62,16 +91,34 @@ export const SURFACE_STAFF_ONLY = [
   "src/kitchen/Board.tsx",
   "src/kitchen/Phone.tsx",
   "src/kitchen/Hours.tsx",
+  "src/kitchen/Skin.tsx",
   "src/state/kitchen.ts",
   "src/data/adminiumKitchen.ts",
   "src/data/sessionSource.ts",
 ] as const;
 
-/** Screens a side renders without an address of their own. */
+/**
+ * Screens a side renders without an address of their own: the not-found
+ * page, and the customer surface's gate (`app/gate.ts`), drawn at whatever
+ * address a visitor it keeps out asked for.
+ */
 export const SURFACE_EXTRAS = {
   staff: ["notfound"],
-  customer: ["notfound"],
+  customer: ["notfound", "gate"],
 } as const satisfies Record<"staff" | "customer", readonly View[]>;
+
+/**
+ * Every screen the order page's router reaches: each path's, each parameter
+ * path's, and the ones no path names. The skin contract's screens are held to
+ * this list (`diner/skin/contract.test.ts`), never to the manifest's routes.
+ */
+export const DINER_VIEWS: readonly View[] = [
+  ...new Set<View>([
+    ...SURFACE_NAV.filter((e) => e.side === "customer").map((e) => e.view),
+    ...SURFACE_PARAMS.filter((e) => e.side === "customer").map((e) => e.view),
+    ...SURFACE_EXTRAS.customer,
+  ]),
+];
 
 export type StaffView =
   | Extract<(typeof SURFACE_NAV)[number], { side: "staff" }>["view"]
@@ -79,4 +126,5 @@ export type StaffView =
 
 export type CustomerView =
   | Extract<(typeof SURFACE_NAV)[number], { side: "customer" }>["view"]
+  | Extract<(typeof SURFACE_PARAMS)[number], { side: "customer" }>["view"]
   | (typeof SURFACE_EXTRAS)["customer"][number];

@@ -28,7 +28,9 @@
  *      added; THIS build's order page places an order on it (the page sends
  *      nothing an install still on 0.3.3 cannot take);
  *   6. updated to this build: the plan adds the settings' seven and the
- *      order's three columns, nothing else; every order's subtotal, tax and
+ *      order's three columns, and the kitchen's own look on its order page
+ *      (its tagline and accent pair, 0.3.5) and the version of the legal texts
+ *      an order was placed under (0.3.5), nothing else; every order's subtotal, tax and
  *      total are the cents 0.3.3 stored, each marked as tax on top; the
  *      kitchen has no country, so its EU parts show, and its prices still have
  *      tax added on top until the manager says otherwise (the kitchen screen
@@ -311,7 +313,7 @@ describe.skipIf(updateWhy !== null)(updateTitle, () => {
         expect(before.size).toBeGreaterThan(50);
       }, 300_000);
 
-      it("updates to this build: the settings' seven and the order's three new columns, nothing else", async () => {
+      it("updates to this build: the settings' seven and the order's three new columns, the kitchen's look, nothing else", async () => {
         const app = appBundle();
         await upload(app);
         const plan = ok(
@@ -324,8 +326,9 @@ describe.skipIf(updateWhy !== null)(updateTitle, () => {
             .filter(([, list]) => list.length > 0),
         );
         expect(added).toEqual({
-          settings: ["eu_on", "home_country", "sells_eu", "set_up_at", "tax_mode", "vat_convert", "vat_in_prices"],
-          orders: ["net_subtotal", "vat_in_prices", "vat_inside"],
+          settings: ["accent", "accent_2", "accent_2_dark", "accent_dark", "announcement_link", "announcement_link_label", "announcement_on", "announcement_text", "eu_on", "footer_contact", "footer_links", "heading_face", "home_country", "home_sections", "page_bg", "page_bg_dark", "sells_eu", "set_up_at", "shape", "skin", "surface_bg", "surface_bg_dark", "tagline", "tax_mode", "text_face", "vat_convert", "vat_in_prices"],
+          orders: ["legal_assumed", "legal_version", "net_subtotal", "terms_accepted_at", "vat_in_prices", "vat_inside"],
+          menu_items: ["popular"],
         });
         for (const t of plan.tables) expect([t.ref, t.action, t.blocked, t.edits.filter((e) => e.kind !== "add-column")]).toEqual([t.ref, "reuse", [], []]);
         const reply = await staff.post<{ from: string; to: string }>("/api/v1/apps/ordering/update", { planChecksum: plan.checksum, publicAccess: true, publicWider: true, roleGrants: true });

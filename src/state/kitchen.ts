@@ -8,6 +8,7 @@
  * and the page reads that table's queries again, gathered for half a second
  * so a burst of changes costs one read.
  */
+import type { LegalNeedsFacts } from "@adminiumjs/legal-kit";
 import { create } from "zustand";
 
 import type { KitchenPayments, KitchenPerson, Menu, OrderWithLines, PaidBy } from "../data/ports.ts";
@@ -18,7 +19,8 @@ import { buildPlan, doneText, minorDigits, nowOf, planText, readPlan, stepOf, ty
 import { lineKey, menuModel, type MenuModel } from "../lib/menu.ts";
 import { addDays, instantOf, minutesOf, venueDay, venueMinutes, type Day } from "../lib/venueTime.ts";
 
-export type KitchenTab = "queue" | "slots" | "shelf" | "menu" | "hours";
+/** The kitchen screen's tabs; `skin` is a manager's (the order page's skin and the owner's theme over it). */
+export type KitchenTab = "queue" | "slots" | "shelf" | "menu" | "hours" | "skin";
 export const BOARD = ["placed", "confirmed", "preparing", "ready"] as const;
 export type BoardState = (typeof BOARD)[number];
 
@@ -100,6 +102,11 @@ interface KitchenState {
   giftCards: boolean;
   /** Whether a text can go at all (Adminium has texts set up): the board speaks of ready texts only then. */
   textsReady: boolean;
+  /**
+   * What the kitchen's legal texts still need, as Adminium tells a person who may write them; null where it tells this
+   * person nothing (the kitchen role), reads none (an install still on 0.3.4), or does not answer.
+   */
+  legalNeeds: LegalNeedsFacts | null;
   /** Whether the kitchen takes payments online, and whether this person may give money back. */
   payments: KitchenPayments;
   /** Giving back what a diner paid online: the amount and why (step 1), then the one sentence (step 2). */
@@ -158,6 +165,7 @@ export const useKitchen = create<KitchenState>(() => ({
   handoff: null,
   giftCards: false,
   textsReady: false,
+  legalNeeds: null,
   payments: { on: false, refund: false },
   refund: null,
   tomorrow: false,
@@ -210,6 +218,7 @@ export async function loadKitchen(): Promise<void> {
     const [person, config, settings, hours, closures, menu, holidays, receipts, menuShared] = await Promise.all([p.me(), p.config(), p.settings(), p.hours(), p.closures(), p.menu(), p.holidays(), p.receipts(), p.menuShared()]);
     // Whether gift cards are taken here; a door that cannot say takes none. Likewise payments, and the right to refund them.
     set({ giftCards: await p.giftCards().catch(() => false), payments: await p.payments().catch(() => ({ on: false, refund: false })), textsReady: await p.textsReady().catch(() => false) });
+    void readLegalNeeds();
     set({ person, zoneUnset: config.zoneSet === false, zone: config.timezone ?? sources().zone, currency: config.currency ?? sources().currency, settings, hours, closures, menuRows: menu, menu: menuModel(menu), holidays, receipts, menuShared, signedOut: false });
     await Promise.all([readOrders(true), readSlots(), readCounts()]);
     set({ load: "ok" });
@@ -318,9 +327,17 @@ export async function refreshAll(): Promise<void> {
     const p = port();
     const [settings, hours, closures, textsReady] = await Promise.all([p.settings(), p.hours(), p.closures(), p.textsReady().catch(() => false), readOrders(), readSlots(), readCounts(), readMenu()]);
     set({ settings, hours, closures, textsReady });
+    void readLegalNeeds();
   } catch (error) {
     signedOutBy(error);
   }
+}
+
+/** What the kitchen's legal texts still need, asked of Adminium (a door that cannot ask, or no answer: nothing). */
+export async function readLegalNeeds(): Promise<void> {
+  const p = port();
+  const needs = p.legalNeeds === undefined ? null : await p.legalNeeds().catch(() => null);
+  set({ legalNeeds: needs });
 }
 
 /**
@@ -652,6 +669,15 @@ export const addClosure = (values: { from_date: string; to_date: string; reason:
 export const setClosure = (id: Id, active: boolean) => managerWrite(() => port().setClosure(id, active), ["closures"]);
 export const setOnline = (on: boolean) => managerWrite(() => port().setOnline(on), ["settings"]);
 export const setAutoRefund = (on: boolean) => managerWrite(() => port().setAutoRefund(on), ["settings"]);
+
+// ── the order page's skin (a manager's: the Skin tab) ─────────────────────────
+
+/** "Make it live": the changed columns of the order page's skin and the owner's theme, then the settings read again. */
+export const saveLook = (values: Record<string, string | boolean | null>) => managerWrite(() => port().saveLook(values), ["settings"]);
+/** Where the order page is, for the Skin pane's Preview; null where it can't be told (the demo previews on its own page). */
+export const customerAddress = (): string | null => port().customerAddress();
+/** The install's own skin package the order page wears, by its name. */
+export const skinPackage = (): Promise<string | null> => port().skinPackage();
 
 // ── the law in force (a manager's) ─────────────────────────────
 

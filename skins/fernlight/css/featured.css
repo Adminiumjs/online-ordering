@@ -1,0 +1,8 @@
+.feat{display:flex;flex-direction:column;gap:14px;max-inline-size:1200px;margin-inline:auto;padding-block:40px 8px;padding-inline:22px;color:var(--fg)}
+.h{margin:0;font-family:var(--font-heading);font-size:34px;font-weight:400}
+.sub{margin:0;font-size:15px;color:var(--fg-muted)}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.all{align-self:flex-start;color:var(--fg);text-decoration:underline;text-underline-offset:3px;min-block-size:28px;display:inline-flex;align-items:center}
+@media (max-width: 899px){
+.cards{grid-template-columns:minmax(0,1fr)}
+}

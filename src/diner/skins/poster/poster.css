@@ -1,0 +1,151 @@
+/*
+ * POSTER: THE SKIN'S FACES AND RULES, loaded only while the order page wears
+ * it.
+ *
+ * Loud and printed: 2 px ink outlines, hard offset shadows that a press pushes
+ * into, a tomato second accent; Bricolage Grotesque for the headings, DM Sans
+ * for the words, Changa for Arabic letters only, every figure in the
+ * kitchen's mono face. Every rule is scoped to `:root[data-skin="poster"]`:
+ * the slots Poster draws (`../family.tsx`) by their `sk-` classes, the page's
+ * own controls a slot places inside them, and the free screens' own blocks
+ * (the menu page's tabs and title: a built-in skin may, CD43). Logical
+ * properties only; every radius, size, weight, face and colour reads a token
+ * (`src/styles/sheets.test.ts` scans this file). Never a rule on the order
+ * button, the legal band, the lines above the button or a rules screen's main
+ * (`../skins.test.ts`). The stickers tilt only while motion is welcome
+ * (CD50): under reduced motion they lie flat.
+ */
+@import "./tokens.css";
+@import "../base.css";
+
+/* ── faces (OFL 1.1; each licence beside its files in /fonts/poster/) ───── */
+@font-face {
+  font-family: "Bricolage Grotesque";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url("/fonts/poster/bricolage-grotesque-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Bricolage Grotesque";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url("/fonts/poster/bricolage-grotesque-latin-ext-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "DM Sans";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 1000;
+  src: url("/fonts/poster/dm-sans-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "DM Sans";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 1000;
+  src: url("/fonts/poster/dm-sans-latin-ext-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* The Arabic companion: only Arabic's range, so Latin stays in the two faces above. */
+@font-face {
+  font-family: "Changa";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url("/fonts/poster/changa-arabic-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;
+}
+
+/* ── outlines and the press ── */
+:root[data-skin="poster"] .sk-card,
+:root[data-skin="poster"] .sk-next,
+:root[data-skin="poster"] .sk-badge { border: 2px solid var(--border); }
+:root[data-skin="poster"] .sk-btn,
+:root[data-skin="poster"] .sk-btn2 { border: 2px solid var(--border-control); box-shadow: var(--shadow); transition: transform 0.12s steps(2), box-shadow 0.12s steps(2); }
+:root[data-skin="poster"] .sk-btn:active,
+:root[data-skin="poster"] .sk-btn2:active { box-shadow: none; transform: translate(3px, 3px); }
+:root[data-skin="poster"] .sk-h2,
+:root[data-skin="poster"] .jn-menu-title,
+:root[data-skin="poster"] .jn-404-title { font-family: var(--font-heading); font-weight: var(--weight-heavy); letter-spacing: -0.03em; }
+
+/* ── the header: outlined, the nav as outlined chips, the cart in tomato ── */
+:root[data-skin="poster"] .sk-hdr { background: var(--surface); border-block-end: 2px solid var(--border); }
+:root[data-skin="poster"] .sk-brand { font-size: calc(var(--text-xl) + 2px); font-weight: var(--weight-heavy); }
+:root[data-skin="poster"] .sk-brand .jn-mark { border: 2px solid var(--border); }
+:root[data-skin="poster"] .sk-hdr .jn-head-nav { gap: 2px; margin-inline-start: 8px; }
+:root[data-skin="poster"] .sk-hdr .jn-head-link { margin-inline-end: 2px; padding-inline: 9px; border: 2px solid var(--border); border-radius: var(--radius-chip); color: var(--fg); font-size: calc(var(--text-sm) + 0.5px); }
+:root[data-skin="poster"] .sk-hdr .jn-head-link[aria-current="page"] { background: var(--surface-3); color: var(--fg); }
+:root[data-skin="poster"] .sk-hdr .jk-iconbtn { border: 2px solid var(--border-control); box-shadow: var(--shadow); }
+:root[data-skin="poster"] .sk-hdr .jn-head-cart { border: 2px solid var(--border); background: var(--accent-2); color: var(--accent-2-fg); box-shadow: var(--shadow); }
+:root[data-skin="poster"] .sk-hdr .jn-head-count { background: var(--accent-2-fg); color: var(--accent-2); }
+:root[data-skin="poster"] .sk-hdr .jk-pill,
+:root[data-skin="poster"] .sk-hero-open .jk-pill { border: 2px solid currentColor; background: transparent; }
+
+/* ── the footer: on the yellow, the kitchen's name huge under it ── */
+:root[data-skin="poster"] .sk-foot { background: var(--surface-3); border-block-start: 2px solid var(--border); padding-block-end: 0; }
+:root[data-skin="poster"] .sk-foot-bottom { border-block-start: 2px solid var(--border); padding-block-end: 16px; }
+:root[data-skin="poster"] .sk-foot-giant { display: block; grid-column: 1 / -1; overflow: hidden; padding-block-start: 6px; font-family: var(--font-display); font-size: clamp(var(--sk-giant-min), 11vw, var(--sk-giant-max)); font-weight: var(--weight-heavy); line-height: 0.85; letter-spacing: -0.05em; white-space: nowrap; color: var(--fg); }
+@media (max-width: 559px) {
+  :root[data-skin="poster"] .sk-foot-giant { font-size: calc(var(--text-4xl) - 4px); }
+}
+
+/* ── the hero: a split block in an outlined frame, the next pick-up on a round sticker ── */
+:root[data-skin="poster"] .sk-hero-t { font-size: var(--sk-hero-t); line-height: 0.95; letter-spacing: -0.03em; }
+:root[data-skin="poster"] .sk-hero-pic { border: 2px solid var(--border); border-radius: var(--radius-card); box-shadow: var(--shadow-lg); }
+:root[data-skin="poster"] .sk-hero-img { border-radius: calc(var(--radius-card) - 2px); }
+:root[data-skin="poster"] .sk-badge { display: none; }
+:root[data-skin="poster"] .sk-sticker { position: absolute; inset-block-start: -22px; inset-inline-end: -14px; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; inline-size: 118px; block-size: 118px; padding: 10px; border-radius: 50%; border: 2px solid var(--border); background: var(--accent-2); color: var(--accent-2-fg); box-shadow: var(--shadow); transform: rotate(-8deg); text-align: center; font-size: var(--text-xs); font-weight: var(--weight-heavy); line-height: 1.15; }
+:root[dir="rtl"][data-skin="poster"] .sk-sticker { transform: rotate(8deg); }
+:root[data-skin="poster"] .sk-sticker-v { margin-block-start: 3px; font-size: var(--text-lg); font-weight: var(--weight-semibold); white-space: nowrap; }
+@media (max-width: 559px) {
+  :root[data-skin="poster"] .sk-hero-t { font-size: calc(var(--text-3xl) + 6px); }
+  :root[data-skin="poster"] .sk-sticker { inset-inline-end: -6px; inline-size: 104px; block-size: 104px; padding: 6px; }
+  :root[data-skin="poster"] .sk-sticker-v { font-size: var(--text-md); }
+}
+
+/* ── the dishes: outlined, a hard shadow, the price on a mono chip, "Popular" on a sticker ── */
+:root[data-skin="poster"] .sk-dish-hit { border: 2px solid var(--border); box-shadow: var(--shadow-md); overflow: visible; }
+:root[data-skin="poster"] .sk-dish-pic { border-block-end: 2px solid var(--border); border-start-start-radius: calc(var(--radius-card) - 2px); border-start-end-radius: calc(var(--radius-card) - 2px); }
+:root[data-skin="poster"] .sk-dish-price { padding: 2px 8px; border: 2px solid var(--border); border-radius: var(--radius-chip); background: var(--surface-3); color: var(--fg); font-size: var(--text-sm); }
+:root[data-skin="poster"] .sk-dish-hit:hover:not(:disabled) { transform: translate(-2px, -2px); box-shadow: var(--shadow-lg); }
+:root[data-skin="poster"] .sk-tag { border: 2px solid var(--border); }
+:root[data-skin="poster"] .sk-pop { display: inline-flex; position: absolute; inset-block-start: -10px; inset-inline-end: 14px; z-index: 2; padding: 5px 12px; border: 2px solid var(--border); border-radius: var(--radius-chip); background: var(--accent-2); color: var(--accent-2-fg); font-size: calc(var(--text-xs) + 0.5px); font-weight: var(--weight-heavy); box-shadow: var(--shadow); transform: rotate(4deg); pointer-events: none; }
+:root[dir="rtl"][data-skin="poster"] .sk-pop { transform: rotate(-4deg); }
+
+/* ── the sections: colour blocks ── */
+:root[data-skin="poster"] .sk-cat { flex-direction: column; align-items: flex-start; gap: 26px; min-block-size: 150px; padding: 18px; border: 2px solid var(--border); box-shadow: var(--shadow-md); }
+:root[data-skin="poster"] .sk-cat[data-n="0"] { background: var(--surface-2); }
+:root[data-skin="poster"] .sk-cat[data-n="1"] { background: var(--surface-3); }
+:root[data-skin="poster"] .sk-cat[data-n="2"] { background: var(--accent-2); color: var(--accent-2-fg); }
+:root[data-skin="poster"] .sk-cat[data-n="2"] .sk-cat-n { color: var(--accent-2-fg); }
+:root[data-skin="poster"] .sk-cat-pic { background: var(--surface); border: 2px solid var(--border); color: var(--fg); }
+:root[data-skin="poster"] .sk-cat-name { font-family: var(--font-heading); font-size: var(--text-2xl); letter-spacing: -0.03em; }
+@media (max-width: 559px) {
+  :root[data-skin="poster"] .sk-cat { flex-direction: row; align-items: center; min-block-size: 0; gap: 13px; }
+}
+
+/* ── the hours and the map, outlined ── */
+:root[data-skin="poster"] .sk-htable { border: 2px solid var(--border); box-shadow: var(--shadow-md); }
+:root[data-skin="poster"] .sk-hrow { border-block-end: 2px solid var(--border); }
+:root[data-skin="poster"] .sk-hrow[data-today="true"] { background: var(--surface); }
+:root[data-skin="poster"] .sk-find-pic { border: 2px solid var(--border); box-shadow: var(--shadow-md); }
+
+/* ── the menu page's tabs (CD43): the chips cast the print's shadow ── */
+:root[data-skin="poster"] .jn-menu-tabs { padding: 2px 6px 8px 2px; }
+:root[data-skin="poster"] .jn-menu-tabs .jk-chip { border: 2px solid var(--border-control); box-shadow: var(--shadow); }
+
+/* Motion only where welcome: the stickers lie flat, nothing lifts or presses (CD50). */
+@media (prefers-reduced-motion: reduce) {
+  :root[data-skin="poster"] .sk-sticker,
+  :root[data-skin="poster"] .sk-pop,
+  :root[data-skin="poster"] .sk-dish-hit:hover:not(:disabled),
+  :root[data-skin="poster"] .sk-btn:active,
+  :root[data-skin="poster"] .sk-btn2:active { transform: none; }
+  :root[data-skin="poster"] .sk-btn,
+  :root[data-skin="poster"] .sk-btn2 { transition: none; }
+}

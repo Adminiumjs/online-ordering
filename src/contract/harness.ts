@@ -10,7 +10,7 @@
  *
  * Tests only; nothing that ships imports it.
  */
-import { spawn, type ChildProcess } from "node:child_process";
+import { execFileSync, spawn, type ChildProcess } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -166,6 +166,38 @@ function filesUnder(root: string, into: string, files: Record<string, Buffer>): 
 }
 
 /**
+ * A kitchen's own skin package from a folder of this repo (`skins/fernlight`),
+ * as an owner uploads it: every file under it, changed by `change` first (a
+ * hostile copy, another kitchen's renamed one).
+ */
+export function skinBundle(dir: string, change: (files: Record<string, Buffer>) => void = () => undefined): Bundle & { key: string; version: string } {
+  const files: Record<string, Buffer> = {};
+  filesUnder(join(REPO, dir), "", files);
+  change(files);
+  const manifest = JSON.parse((files["manifest.json"] ?? Buffer.from("{}")).toString("utf8")) as { key: string; version: string };
+  return { ...bundle(files), key: manifest.key, version: manifest.version };
+}
+
+/**
+ * A released version, packed from its own commit (`git show <commit>:…`): its
+ * manifest and its samples, with a stand-in page for each side (a server hands
+ * every install the newest build of an app's pages anyway). For where the
+ * published tarball is not at hand; `releasedBundle` reads that one.
+ */
+export function commitBundle(commit: string): Bundle & { key: string; version: string; manifest: string } {
+  const show = (path: string) => execFileSync("git", ["-C", REPO, "show", `${commit}:${path}`], { maxBuffer: 64_000_000 });
+  const text = show("manifest.json").toString("utf8");
+  const manifest = JSON.parse(text) as { key: string; version: string; sampleData?: { file: string; addOns?: Record<string, { file: string }> } };
+  const files: Record<string, Buffer> = {
+    "package.json": Buffer.from(JSON.stringify({ name: `@adminiumjs/app-${manifest.key}`, version: manifest.version })),
+    "manifest.json": Buffer.from(text),
+  };
+  for (const side of ["staff", "customer"]) files[`${side}/index.html`] = Buffer.from(`<!doctype html><html><body data-app="${manifest.key}-${side}"></body></html>`);
+  for (const file of [manifest.sampleData?.file, ...Object.values(manifest.sampleData?.addOns ?? {}).map((one) => one.file)]) if (file !== undefined) files[file] = show(file);
+  return { ...bundle(files), key: manifest.key, version: manifest.version, manifest: text };
+}
+
+/**
  * An app package: this repo's manifest and sample (or another app's, given),
  * and a page for each side — a placeholder page, or with `built: true` the
  * surfaces `npm run build:surface` made (`dist-surface/<key>/<side>`), as a
@@ -236,7 +268,7 @@ export async function boot(engine: Engine, port: number, now: number, options: B
     // a developer's server runs it by name. Ignored in production. Every add-on
     // a contract packs is here: one left out never loads its server half, so
     // Invoices' receipt is never made at install (FEATURE_OFF).
-    ADMINIUM_ADD_ON_DEV_TRUST: "inventory,offers,invoices,holiday-calendars",
+    ADMINIUM_ADD_ON_DEV_TRUST: "inventory,offers,invoices,holiday-calendars,pages",
     E2E_ENGINE: engine,
     E2E_PORT: String(port),
     E2E_SMTP_PORT: String(port + 1),

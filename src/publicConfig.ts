@@ -28,6 +28,8 @@
  * normalized here, in the one synced place, so no splice re-derives it.
  */
 
+import { surfaceOf, type ServedSurface } from "./app/gate.ts";
+import { pagesOf, type PagesAt } from "./app/pages.ts";
 import { setAppName } from "./i18n/ambient.ts";
 import { HOSTED, SURFACE_SIDE } from "./surface.ts";
 // The mount-path math lives with the staff resolver because that is the one
@@ -56,6 +58,23 @@ export interface SurfaceConfig {
    * address: their writes carry it. Absent for everyone else.
    */
   csrfToken?: string;
+  /**
+   * This install's own skin package, as the config's `skin` entry hands it
+   * (Adminium 0.3.82+, only to an install whose build speaks a skin
+   * contract): the skin kit checks it before anything is drawn. Absent when
+   * the install wears none.
+   */
+  skin?: unknown;
+  /**
+   * Where this install's live Landing pages are read (`_pages/`), while Adminium serves any to it (the config's
+   * `pages`, the Landing pages add-on attached): two paths on the page's host. Absent: the order page shows none.
+   */
+  pages?: PagesAt;
+  /**
+   * The customer surface the page was served for (Adminium 0.3.83+): who may open it, and whether it is open
+   * (`app/gate.ts`). Absent: one surface, open to all, as the order page always was.
+   */
+  surface?: ServedSurface;
 }
 
 /** Test seams only — production call sites pass nothing. */
@@ -74,7 +93,7 @@ export interface ResolveSurfaceConfigOptions {
 
 export async function resolveSurfaceConfig(
   opts: ResolveSurfaceConfigOptions = {},
-): Promise<SurfaceConfig | null> {
+): Promise<SurfaceConfig | "closed" | null> {
   const baked = opts.baked ?? {
     baseUrl: import.meta.env.VITE_ADMINIUM_API_BASE_URL,
     publishableKey: import.meta.env.VITE_ADMINIUM_PUBLISHABLE_KEY,
@@ -106,7 +125,8 @@ export async function resolveSurfaceConfig(
     // `no-store` end to end: the server marks the reply uncacheable and the
     // request must not resurrect one — a rotated key must land on reload.
     const res = await doFetch(`${base}surface-config.json`, { cache: "no-store" });
-    if (!res.ok) return null;
+    // A surface Adminium closed with nothing to serve (its key taken back, its host's surface gone): said, not a failure.
+    if (!res.ok) return (await closedAnswer(res)) ? "closed" : null;
     const doc: unknown = await res.json();
     if (doc === null || typeof doc !== "object") return null;
     // Carried on the customer document too: a mapped storefront domain renders
@@ -123,12 +143,18 @@ export async function resolveSurfaceConfig(
     const publicKeys = tablesOf((doc as { publicKeys?: unknown }).publicKeys);
     const rehearsal = (doc as { rehearsal?: { csrfToken?: unknown } | null }).rehearsal;
     const csrfToken = typeof rehearsal?.csrfToken === "string" && rehearsal.csrfToken !== "" ? rehearsal.csrfToken : null;
+    const skin = (doc as { skin?: unknown }).skin;
+    const pages = pagesOf((doc as { pages?: unknown }).pages);
+    const surface = surfaceOf((doc as { surface?: unknown }).surface);
     return {
       baseUrl,
       publishableKey: key,
       ...(tables === null ? {} : { tables }),
       ...(publicKeys === null ? {} : { publicKeys }),
       ...(csrfToken === null ? {} : { csrfToken }),
+      ...(skin === undefined || skin === null ? {} : { skin }),
+      ...(pages === null ? {} : { pages }),
+      ...(surface === null ? {} : { surface }),
     };
   } catch {
     // Network failure, or the SPA fallback answered with HTML (an instance
@@ -145,4 +171,15 @@ function tablesOf(value: unknown): Record<string, string> | null {
     if (typeof real === "string" && real !== "") out[short] = real;
   }
   return Object.keys(out).length === 0 ? null : out;
+}
+
+/** Is this the config's answer for a surface Adminium closed with nothing to serve (`503 SURFACE_CLOSED`)? */
+async function closedAnswer(res: Response): Promise<boolean> {
+  if (res.status !== 503) return false;
+  try {
+    const body = (await res.json()) as { error?: { code?: unknown } } | null;
+    return body?.error?.code === "SURFACE_CLOSED";
+  } catch {
+    return false;
+  }
 }

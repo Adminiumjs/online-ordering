@@ -19,6 +19,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useState,
   type ReactNode,
@@ -35,8 +36,10 @@ import {
   type LocaleTag,
 } from "./locales.ts";
 import { MESSAGES, type MessageKey } from "./messages/index.ts";
+import { mountKey } from "../lib/mountKey.ts";
 
-const STORAGE_KEY = "online-ordering-locale";
+/** This install's own (`mountKey`): two installs on one host keep their own language. */
+const STORAGE_KEY = mountKey("online-ordering-locale");
 
 /** CLDR cardinal categories, in the order translators write `|` variants. */
 const PLURAL_ORDER: Record<LocaleTag, Intl.LDMLPluralRule[]> = {
@@ -104,7 +107,8 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   const dir = dirFor(locale);
 
   // Stamp <html> so CSS logical properties resolve and screen readers announce
-  // the right language. This is the single switch that turns RTL on.
+  // the right language. This is the single switch that turns RTL on: before
+  // the paint, so the first frame is laid out in its direction.
   // Register the un-persisted setter for `setHostLocale`, so a language flip in
   // the dashboard restyles this frame live rather than on next load.
   useEffect(() => {
@@ -114,7 +118,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = document.documentElement;
     el.setAttribute("lang", LOCALES[locale].tag);
     el.setAttribute("dir", dir);

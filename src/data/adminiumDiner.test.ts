@@ -137,3 +137,50 @@ describe("signing in", () => {
     expect([storage.getItem("ordering.session.customer"), storage.getItem("ordering.session.link")]).toEqual([null, null]);
   });
 });
+
+describe("the kitchen's legal texts", () => {
+  const LEGAL = { data: { version: 3, publishedAt: "2026-12-02T09:30:00.000Z", texts: { terms: { body: "## Terms\nOurs.", source: "own" }, privacy: { body: "  ", source: "own" }, withdrawal_info: { body: "Not ours", source: "own" } }, identity: { name: "Juniper Kitchen", address: "112 Junction Ave" } } };
+  const config = (legal: unknown) => ({ body: { data: { refs: {}, timezone: "America/Los_Angeles", currency: "USD", ...(legal === undefined ? {} : { legal }) } } });
+  const body = { values: { pickup_at: "2026-07-28T19:00:00.000Z" }, children: { order_items: [{ values: { menu_item_id: 3, qty: 1 } }] }, expect: { total: "23.27" }, legalVersion: 3 };
+
+  it("reads the newest version, its written texts of the three kinds and the business; a refusal reads as none", async () => {
+    const api = fakeApi((s) => (s.path === "/legal" ? { body: LEGAL } : undefined));
+    expect(await new AdminiumDiner(served, { fetch: api.fetch, storage: tab() }).legal()).toEqual({ version: 3, texts: { terms: "## Terms\nOurs." }, business: { name: "Juniper Kitchen", address: "112 Junction Ave" } });
+    const none = fakeApi(() => undefined);
+    expect(await new AdminiumDiner(served, { fetch: none.fetch, storage: tab() }).legal()).toEqual({ version: null, texts: {}, business: null });
+  });
+
+  it("sends the version shown only where the install's config names the column for the door it places through", async () => {
+    const taking = fakeApi((s) => (s.path === "/config" ? config({ scope: "i1", version: 3, legalVersion: { ordering_orders_verified_2: "legal_version" } }) : s.method === "POST" ? { status: 201, body: PLACED } : undefined));
+    const diner = new AdminiumDiner(served, { fetch: taking.fetch, storage: tab() });
+    await diner.place(body, "k".repeat(32));
+    expect(taking.seen.find((s) => s.method === "POST")!.body).toMatchObject({ values: { legal_version: "3" } });
+    // Paying now goes through the other door, which this config does not name: nothing is sent there.
+    await diner.place(body, "p".repeat(32), { payNow: true });
+    const toPay = taking.seen.filter((s) => s.method === "POST").at(-1)!;
+    expect(toPay.path).toBe("/records/ordering_orders_verified_3");
+    expect((toPay.body as { values: Record<string, unknown> }).values).not.toHaveProperty("legal_version");
+    // An install still on 0.3.4: its config has no `legal`, and its door takes no version.
+    const old = fakeApi((s) => (s.path === "/config" ? config(undefined) : s.method === "POST" ? { status: 201, body: PLACED } : undefined));
+    await new AdminiumDiner(served, { fetch: old.fetch, storage: tab() }).place(body, "k".repeat(32));
+    expect((old.seen.find((s) => s.method === "POST")!.body as { values: Record<string, unknown> }).values).not.toHaveProperty("legal_version");
+    // Nothing shown, nothing asked: the config is not even read for it.
+    const shown = fakeApi((s) => (s.method === "POST" ? { status: 201, body: PLACED } : undefined));
+    const { legalVersion: _none, ...plain } = body;
+    await new AdminiumDiner(served, { fetch: shown.fetch, storage: tab() }).place(plain, "k".repeat(32));
+    expect(shown.seen.map((s) => s.path)).not.toContain("/config");
+  });
+
+  it("hands on a moved version as LEGAL_VERSION_MOVED with the newest number", async () => {
+    const api = fakeApi((s) =>
+      s.path === "/config"
+        ? config({ scope: "i1", version: 4, legalVersion: { ordering_orders_verified_2: "legal_version" } })
+        : s.method === "POST"
+          ? { status: 409, body: { error: { code: "LEGAL_VERSION_MOVED", message: "moved", params: { latest: 4 } } } }
+          : undefined,
+    );
+    const error = await new AdminiumDiner(served, { fetch: api.fetch, storage: tab() }).place(body, "k".repeat(32)).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ApiError);
+    expect([(error as ApiError).status, (error as ApiError).code, (error as ApiError).params["latest"]]).toEqual([409, "LEGAL_VERSION_MOVED", 4]);
+  });
+});

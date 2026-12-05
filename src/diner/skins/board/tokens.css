@@ -1,0 +1,155 @@
+/*
+ * MENU BOARD: THE SKIN'S TOKENS, Online Ordering's own: the comp's values
+ * (`Juniper Kitchen Looks`, its `[data-skin=board]` block and Tokens screen),
+ * unchanged. Cream card stock, bottle green, mustard; six-pixel corners and no
+ * shadow anywhere. What is the kitchen's own: the accent is set as the kitchen
+ * names it (`--jn-accent`, `--jn-accent-fg`, so `--accent`, its words, its
+ * tint and the order button follow it); the scrims (the comp sets none) and
+ * the specials board's headline sizes (`--sk-board-t*`).
+ *
+ * Scoped to the skin, loaded only while it is worn (`board.css` imports this):
+ * light on `:root[data-skin="board"]`, dark twice (the device's preference and
+ * the diner's own choice), each dark block one step more specific than the
+ * light one so a dark page never reads a light value. The figures stay in the
+ * kitchen's mono face: nothing here touches `--app-font-mono` or
+ * `--app-font-text`. `tokens.test.ts` beside this file measures every pair a
+ * skin is held to, in both themes.
+ */
+:root[data-skin="board"] {
+  color-scheme: light;
+
+  --bg: #f4ecda;
+  --surface: #fbf6ea;
+  --surface-2: #f8f1e2;
+  --surface-3: #ece2cb;
+  --border: #d9cdb0;
+  --border-strong: #b3a585;
+  --border-control: #776a50;
+  --fg: #1b1f17;
+  --fg-muted: #40463a;
+  --fg-subtle: #51574a;
+
+  /* Bottle green, the board's ground and the accent, as the kitchen names it (an owner's held accent still wins); mustard the second. */
+  --jn-accent: #1e4a33;
+  --jn-accent-fg: #fbf6ea;
+  --accent-soft: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  --accent-2: #e0ac2e;
+  --accent-2-fg: #1b1f17;
+
+  --pos: #25652f;
+  --pos-soft: color-mix(in srgb, var(--pos) 12%, var(--surface));
+  --warn: #874600;
+  --warn-soft: color-mix(in srgb, var(--warn) 12%, var(--surface));
+  --danger: #a3271c;
+  --danger-soft: color-mix(in srgb, var(--danger) 12%, var(--surface));
+  --info: #1f5590;
+  --info-soft: color-mix(in srgb, var(--info) 12%, var(--surface));
+
+  /* Printed on card stock: no shadow anywhere. */
+  --shadow-color: transparent;
+  --shadow: none;
+  --shadow-md: none;
+  --shadow-lg: none;
+
+  /* Words over a photo sit on a deep green scrim (the comp sets none): white on it, over a white photo, is 5.8:1. */
+  --scrim-photo: rgba(16, 24, 18, 0.62);
+  --scrim: rgba(16, 24, 18, 0.55);
+  --scrim-fg: #ffffff;
+
+  /* Six pixels everywhere: cut card, no pills. */
+  --radius-card: 6px;
+  --radius-control: 6px;
+  --radius-chip: 6px;
+  --radius-pill: 6px;
+
+  /*
+   * Oswald in capitals for the name, the headings and the presses; Work Sans
+   * for the words; Arabic in Cairo, which the sheet loads for Arabic letters
+   * only (`unicode-range`). The figures stay in the kitchen's mono face.
+   */
+  --font-display: "Oswald", "Cairo", Impact, sans-serif;
+  --font-heading: "Oswald", "Cairo", Impact, sans-serif;
+  --font-text: "Work Sans", "Cairo", system-ui, sans-serif;
+
+  /* The specials board's headline: 44 px on a phone, 80 px wide, as the comp draws it. */
+  --sk-board-t: 80px;
+  --sk-board-t-phone: 44px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-skin="board"]:not([data-theme="light"]) {
+    color-scheme: dark;
+
+    --bg: #13160f;
+    --surface: #1a1e16;
+    --surface-2: #20251c;
+    --surface-3: #292f24;
+    --border: #363c2f;
+    --border-strong: #4f5745;
+    --border-control: #8e9680;
+    --fg: #f2ecda;
+    --fg-muted: #d0c9b4;
+    --fg-subtle: #b7b09b;
+
+    --jn-accent: #93cfa6;
+    --jn-accent-fg: #10170f;
+    --accent-soft: color-mix(in srgb, var(--accent) 12%, var(--surface));
+    --accent-2: #e8bd4a;
+    --accent-2-fg: #13160f;
+
+    --pos: #72d08e;
+    --pos-soft: color-mix(in srgb, var(--pos) 12%, var(--surface));
+    --warn: #e7ab5b;
+    --warn-soft: color-mix(in srgb, var(--warn) 12%, var(--surface));
+    --danger: #ff7c6c;
+    --danger-soft: color-mix(in srgb, var(--danger) 12%, var(--surface));
+    --info: #86b6ee;
+    --info-soft: color-mix(in srgb, var(--info) 12%, var(--surface));
+
+    --shadow-color: transparent;
+    --shadow: none;
+    --shadow-md: none;
+    --shadow-lg: none;
+
+    --scrim-photo: rgba(6, 8, 5, 0.62);
+    --scrim: rgba(6, 8, 5, 0.62);
+  }
+}
+
+:root[data-skin="board"][data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #13160f;
+  --surface: #1a1e16;
+  --surface-2: #20251c;
+  --surface-3: #292f24;
+  --border: #363c2f;
+  --border-strong: #4f5745;
+  --border-control: #8e9680;
+  --fg: #f2ecda;
+  --fg-muted: #d0c9b4;
+  --fg-subtle: #b7b09b;
+
+  --jn-accent: #93cfa6;
+  --jn-accent-fg: #10170f;
+  --accent-soft: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  --accent-2: #e8bd4a;
+  --accent-2-fg: #13160f;
+
+  --pos: #72d08e;
+  --pos-soft: color-mix(in srgb, var(--pos) 12%, var(--surface));
+  --warn: #e7ab5b;
+  --warn-soft: color-mix(in srgb, var(--warn) 12%, var(--surface));
+  --danger: #ff7c6c;
+  --danger-soft: color-mix(in srgb, var(--danger) 12%, var(--surface));
+  --info: #86b6ee;
+  --info-soft: color-mix(in srgb, var(--info) 12%, var(--surface));
+
+  --shadow-color: transparent;
+  --shadow: none;
+  --shadow-md: none;
+  --shadow-lg: none;
+
+  --scrim-photo: rgba(6, 8, 5, 0.62);
+  --scrim: rgba(6, 8, 5, 0.62);
+}

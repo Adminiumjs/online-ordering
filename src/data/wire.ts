@@ -83,7 +83,37 @@ export interface OrderBody {
   children: { order_items: TreeRow[]; order_codes?: { values: { typed: string } }[]; payments?: { values: { card_code: string } }[] };
   /** The total the diner was shown, as a decimal string: a different one writes nothing. */
   expect?: { total: string };
+  /**
+   * The version of the kitchen's legal texts the diner was shown (`LegalTexts.version`). The door sends it only where
+   * the install's own config names the column for the door it places through: an install still on 0.3.4 takes none.
+   */
+  legalVersion?: number;
 }
+
+/** The kinds of legal text the order page shows (food prepared for a set time carries no withdrawal information). */
+export const LEGAL_KINDS = ["legal_notice", "privacy", "terms"] as const;
+export type LegalKind = (typeof LEGAL_KINDS)[number];
+
+/** The business the kitchen's legal texts name, as Adminium keeps it for this install. */
+export interface LegalBusiness {
+  name?: string;
+  address?: string;
+  email?: string;
+  phone?: string;
+}
+
+/**
+ * The kitchen's legal texts as its diners read them: the newest version Adminium keeps for this install, its texts by
+ * kind (the kitchen's own small Markdown) and the business. `version` null and no texts while nothing is published, on
+ * an Adminium from before 0.3.86 and for an install still on 0.3.4.
+ */
+export interface LegalTexts {
+  version: number | null;
+  texts: Partial<Record<LegalKind, string>>;
+  business: LegalBusiness | null;
+}
+
+export const NO_LEGAL: LegalTexts = { version: null, texts: {}, business: null };
 
 /** A written row of a tree, and its own rows below. */
 export interface TreeReplyRow {
