@@ -156,6 +156,12 @@ band and the lines above the button are always the page's own, as are a dish's s
 - The page's theme, language and your accent are set before it first paints.
 - The kitchen screen's tabs sit in one main landmark for screen readers.
 
+### Fixed
+
+- **Two copies of the app on the dashboard's host no longer share a diner's theme and language, or the kitchen
+  screen's sound switch.** At `/apps/ordering/<name>/…` each copy keeps its own, as it already kept its own cart and
+  last order. The page at its bare address or on its own domain keeps what people had.
+
 ### For skin authors
 
 The order page's skin contract is **1.2** (`public/skin-contract.json`; packages written for 1.0 and 1.1 keep
