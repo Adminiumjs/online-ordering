@@ -18,7 +18,7 @@ function ClosedAlone() {
     document.title = title;
   }, [title]);
   return (
-    <main className="jn-closed" data-closed="">
+    <main className="jn-alone-closed" data-closed="">
       <h1>{title}</h1>
       <p>{t("gate.closed.alone")}</p>
     </main>
