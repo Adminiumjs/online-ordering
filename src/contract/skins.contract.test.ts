@@ -327,6 +327,8 @@ describe.skipIf(why !== null)(`a kitchen's own skin on a built Adminium${why ===
           expect(await press.evaluate((el) => getComputedStyle(el).fontFamily)).toContain("Manrope");
           expect(await press.evaluate((el) => el.classList.contains("kit-contract") && !(el as HTMLButtonElement).disabled)).toBe(true);
           expect(await press.textContent()).not.toMatch(/[$€£]|\d/);
+          // Once its colour has eased from the greyed "not yet" to the press (the page's own transition).
+          await page.waitForFunction(() => getComputedStyle(document.querySelector("[data-kit-contract]")!).backgroundColor === "rgb(31, 75, 54)", null, { timeout: 10_000 }).catch(() => undefined);
           expect(await press.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(31, 75, 54)");
 
           // The cart, finding an order, the diner's orders, large orders and the gift card are rules screens too.
