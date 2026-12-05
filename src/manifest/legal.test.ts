@@ -7,7 +7,9 @@
  */
 import { describe, expect, it } from "vitest";
 
+import { NO_WITHDRAWAL } from "../legal/texts.ts";
 import { buildManifest, LEGAL } from "./build.ts";
+import { MUST_CARRY } from "./emails.ts";
 import { ROLES } from "./roles.ts";
 import { TABLES } from "./tables.ts";
 
@@ -77,6 +79,40 @@ describe("the legal texts in the manifest", () => {
         expect(limits?.creatable ?? [], `${role.key} ${ref}`).not.toContain(ref);
       }
       expect([role.key, role.permissions.includes("legal:@:edit")]).toEqual([role.key, role.key === "manager"]);
+    }
+  });
+
+  it("prints in each confirmation the terms its order was placed under, the no-withdrawal line, the guarantee, the version and its acceptance, kept in an edited copy", () => {
+    type Tpl = { key: string; mustCarry?: string[]; locales: Record<string, { blocks: { id: string; data: Record<string, unknown> }[]; footer: string }> };
+    const templates = manifest["emailTemplates"] as Tpl[];
+    const confirmations = templates.filter((t) => t.mustCarry !== undefined).map((t) => t.key);
+    expect(confirmations).toEqual(["ordering-order-confirmation", "ordering-order-confirmation-phone", "ordering-order-confirmation-prepaid", "ordering-order-confirmation-paid"]);
+    for (const t of templates) {
+      for (const [tag, locale] of Object.entries(t.locales)) {
+        // Every e-mail names the kitchen as Adminium keeps it for this install, never another's.
+        expect(locale.footer, `${t.key} ${tag}`).toContain("{{appName}} · {{legal.business.address|}} · {{legal.business.phone|}}");
+        expect(locale.footer, `${t.key} ${tag}`).not.toContain("practice.address");
+        const ids = locale.blocks.map((b) => b.id);
+        if (!confirmations.includes(t.key)) {
+          for (const id of MUST_CARRY) expect(ids, `${t.key} ${tag}`).not.toContain(id);
+          continue;
+        }
+        for (const id of MUST_CARRY) expect(ids, `${t.key} ${tag}`).toContain(id);
+        expect(t.mustCarry).toEqual([...MUST_CARRY]);
+        const block = (id: string) => locale.blocks.find((b) => b.id === id)!;
+        expect(block("keep-it").data["onlyWith"]).toBe("practice.eu_on");
+        expect(block("terms").data).toEqual({ paras: ["{{order.legal.terms}}"], onlyWith: "order.legal.terms" });
+        expect(block("no-withdrawal").data).toEqual({ paras: [NO_WITHDRAWAL[tag as keyof typeof NO_WITHDRAWAL]], onlyWith: "practice.eu_on" });
+        expect(block("guarantee").data["onlyWith"]).toBe("practice.eu_on");
+        expect(block("legal-version").data["onlyWith"]).toBe("order.legal.version");
+        expect(JSON.stringify(block("legal-version").data)).toContain("{{order.legal.version}}");
+        expect(block("legal-accepted").data["onlyWith"]).toBe("order.legal.accepted_at");
+        // "Keep this e-mail" right under the heading; the legal parts after the order's figures and where to pick it up.
+        expect(ids.indexOf("keep-it")).toBeLessThan(ids.indexOf("body"));
+        expect(ids.indexOf("terms")).toBeGreaterThan(ids.indexOf("directions"));
+        // No withdrawal information, model form or "Cancel a contract": food prepared for a set time carries no right of withdrawal.
+        for (const id of ["withdraw", "withdraw-title", "form"]) expect(ids).not.toContain(id);
+      }
     }
   });
 });
