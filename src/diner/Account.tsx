@@ -88,19 +88,19 @@ export function FindPage() {
     <div className="jn-view jk-shell">
       <div style={{ maxWidth: 540, marginInline: "auto", paddingBlock: "clamp(30px,5vw,64px) clamp(34px,5vw,64px)", display: "flex", flexDirection: "column", gap: 14 }}>
         {noticeText !== null && (
-          <div role="status" className="jk-notice" style={{ background: "var(--info-soft)", color: "var(--info)", fontSize: "calc(var(--text-sm) + 0.5px)", borderRadius: "calc(var(--radius-control) + 1px)" }}>
+          <div role="status" className="jk-notice" style={{ background: "var(--info-soft)", color: "var(--info)", fontSize: "calc(var(--text-sm) + 0.5px)", borderRadius: "calc(var(--radius-block) + 1px)" }}>
             <Icon name="info" size={15} style={{ marginBlockStart: 2 }} />
             <span>{noticeText}</span>
           </div>
         )}
         {find.linkExpired && find.step === "email" && (
-          <div role="alert" className="jk-notice" style={{ background: "var(--danger-soft)", color: "var(--danger)", fontSize: "calc(var(--text-sm) + 0.5px)", borderRadius: "calc(var(--radius-control) + 1px)" }}>
+          <div role="alert" className="jk-notice" style={{ background: "var(--danger-soft)", color: "var(--danger)", fontSize: "calc(var(--text-sm) + 0.5px)", borderRadius: "calc(var(--radius-block) + 1px)" }}>
             <Icon name="link-2-off" size={15} style={{ marginBlockStart: 2 }} />
             <span>{t("find.linkExpired")}</span>
           </div>
         )}
         <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "clamp(22px,3vw,30px)", borderRadius: "var(--radius-card)", background: "var(--surface)", border: "1px solid var(--border)" }}>
-          <span style={{ width: 50, height: 50, borderRadius: "calc(var(--radius-control) + 3px)", background: "var(--accent-soft)", color: "var(--accent-ink)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <span style={{ width: 50, height: 50, borderRadius: "calc(var(--radius-block) + 3px)", background: "var(--accent-soft)", color: "var(--accent-ink)", display: "flex", alignItems: "center", justifyContent: "center" }}>
             <Icon name="mail-search" size={22} />
           </span>
           {find.step === "signing" && (
@@ -149,7 +149,7 @@ export function FindPage() {
               <div>
                 <h1 style={{ margin: 0, fontSize: "clamp(var(--text-2xl), 3.4vw, calc(var(--text-3xl) - 6px))", fontWeight: "var(--weight-heavy)", letterSpacing: "-.035em" }}>{t("find.checkEmail")}</h1>
                 <p style={{ margin: "9px 0 0", fontSize: "calc(var(--text-md) + 0.5px)", lineHeight: 1.6, color: "var(--fg-muted)", textWrap: "pretty" }}>{t("find.sentBody", { minutes: fmt.number(LINK_MINUTES) })}</p>
-                <span className="jk-mono" style={{ display: "inline-flex", marginBlockStart: 12, padding: "6px 11px", borderRadius: "calc(var(--radius-control) - 3px)", background: "var(--surface-3)", fontSize: "calc(var(--text-xs) + 0.5px)", fontWeight: "var(--weight-semibold)" }}>
+                <span className="jk-mono" style={{ display: "inline-flex", marginBlockStart: 12, padding: "6px 11px", borderRadius: "calc(var(--radius-block) - 3px)", background: "var(--surface-3)", fontSize: "calc(var(--text-xs) + 0.5px)", fontWeight: "var(--weight-semibold)" }}>
                   {find.email}
                 </span>
               </div>
@@ -160,7 +160,7 @@ export function FindPage() {
                     e.preventDefault();
                     void go();
                   }}
-                  style={{ display: "flex", flexDirection: "column", gap: 10, padding: 16, borderRadius: "calc(var(--radius-control) + 2px)", background: "var(--surface-2)", border: "1px solid var(--border)" }}
+                  style={{ display: "flex", flexDirection: "column", gap: 10, padding: 16, borderRadius: "calc(var(--radius-block) + 2px)", background: "var(--surface-2)", border: "1px solid var(--border)" }}
                 >
                   <label htmlFor={codeId} style={{ display: "block", fontSize: "calc(var(--text-xs) + 0.5px)", fontWeight: "var(--weight-bold)", margin: 0 }}>
                     {t("find.code.label")}
@@ -292,7 +292,7 @@ function AccountMenu() {
         <Icon name="chevron-down" size={13} />
       </button>
       {open && (
-        <div ref={box} role="menu" aria-label={t("orders.account")} style={{ position: "absolute", insetInlineEnd: 8, insetBlockStart: 50, zIndex: 20, width: 240, padding: 5, borderRadius: "calc(var(--radius-control) + 1px)", background: "var(--surface)", border: "1px solid var(--border)", boxShadow: "var(--jn-shadow-menu)", display: "flex", flexDirection: "column", gap: 2 }}>
+        <div ref={box} role="menu" aria-label={t("orders.account")} style={{ position: "absolute", insetInlineEnd: 8, insetBlockStart: 50, zIndex: 20, width: 240, padding: 5, borderRadius: "calc(var(--radius-block) + 1px)", background: "var(--surface)", border: "1px solid var(--border)", boxShadow: "var(--jn-shadow-menu)", display: "flex", flexDirection: "column", gap: 2 }}>
           {item("log-out", t("orders.signOut"), () => {
             void signOut().then(() => toast(t("orders.signedOut")));
           })}
@@ -346,7 +346,7 @@ function Orders() {
   return (
     <div className="jn-view jk-shell">
       <div style={{ maxWidth: 760, paddingBlock: "clamp(22px,4vw,40px) clamp(34px,5vw,62px)" }}>
-        <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", padding: "9px 9px 9px 14px", paddingInlineStart: 14, borderRadius: "calc(var(--radius-control) + 2px)", background: "var(--surface)", border: "1px solid var(--border)", marginBlockEnd: 22 }}>
+        <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", padding: "9px 9px 9px 14px", paddingInlineStart: 14, borderRadius: "calc(var(--radius-block) + 2px)", background: "var(--surface)", border: "1px solid var(--border)", marginBlockEnd: 22 }}>
           <Icon name="user-round" size={15} style={{ color: "var(--fg-subtle)" }} />
           <span style={{ fontSize: "var(--text-sm)", color: "var(--fg-muted)" }}>
             <Rich text={t("orders.signedInAs")} parts={{ email: <span className="jk-mono" style={{ fontWeight: "var(--weight-semibold)", color: "var(--fg)" }}>{person.email}</span> }} />
@@ -354,7 +354,7 @@ function Orders() {
           <AccountMenu />
         </div>
         {deletePending && (
-          <div role="status" className="jk-notice" style={{ marginBlockEnd: 18, background: "var(--info-soft)", color: "var(--info)", fontSize: "calc(var(--text-sm) + 0.5px)", borderRadius: "calc(var(--radius-control) + 1px)" }}>
+          <div role="status" className="jk-notice" style={{ marginBlockEnd: 18, background: "var(--info-soft)", color: "var(--info)", fontSize: "calc(var(--text-sm) + 0.5px)", borderRadius: "calc(var(--radius-block) + 1px)" }}>
             <Icon name="mail" size={15} style={{ marginBlockStart: 2 }} />
             <span>{t("orders.deletePending")}</span>
           </div>
@@ -399,7 +399,7 @@ function Orders() {
                     const mods = storedOptionsText(menu, l.options);
                     return (
                       <div key={l.id} style={{ position: "relative", paddingInlineStart: 34 }}>
-                        <span className="jk-mono" style={{ position: "absolute", insetInlineStart: 0, insetBlockStart: 0, minWidth: 26, height: 22, paddingInline: 6, borderRadius: "calc(var(--radius-control) - 5px)", background: "var(--surface-3)", color: "var(--fg-muted)", fontSize: "calc(var(--text-2xs) + 0.5px)", fontWeight: "var(--weight-semibold)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                        <span className="jk-mono" style={{ position: "absolute", insetInlineStart: 0, insetBlockStart: 0, minWidth: 26, height: 22, paddingInline: 6, borderRadius: "calc(var(--radius-block) - 5px)", background: "var(--surface-3)", color: "var(--fg-muted)", fontSize: "calc(var(--text-2xs) + 0.5px)", fontWeight: "var(--weight-semibold)", display: "flex", alignItems: "center", justifyContent: "center" }}>
                           {t("co.qty", { qty: fmt.number(Number(l["qty"])) })}
                         </span>
                         <span style={{ display: "block", fontSize: "var(--text-md)", fontWeight: "var(--weight-bold)", letterSpacing: "-.015em" }}>{String(l["name"])}</span>

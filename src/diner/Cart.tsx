@@ -16,7 +16,7 @@ import { CartLineRow, EmptyCart, PickupPicker, Totals, useCheckoutBlock, useLine
 export function PickupCard({ compact }: { compact: boolean }) {
   const { t } = useI18n();
   return (
-    <div style={compact ? { marginBlockStart: 16, padding: 15, borderRadius: "calc(var(--radius-control) + 3px)", background: "var(--surface-2)", border: "1px solid var(--border)" } : { padding: 20, borderRadius: "calc(var(--radius-card) - 2px)", background: "var(--surface)", border: "1px solid var(--border)" }}>
+    <div style={compact ? { marginBlockStart: 16, padding: 15, borderRadius: "calc(var(--radius-block) + 3px)", background: "var(--surface-2)", border: "1px solid var(--border)" } : { padding: 20, borderRadius: "calc(var(--radius-card) - 2px)", background: "var(--surface)", border: "1px solid var(--border)" }}>
       <span className="jk-cardlabel" style={compact ? { fontSize: "calc(var(--text-2xs) - 0.5px)", gap: 8 } : { gap: 8 }}>
         <Icon name="timer" size={compact ? 13 : 14} style={{ color: "var(--accent-ink)" }} />
         {t("pick.title")}
@@ -72,7 +72,7 @@ function DrawerBody() {
         <div style={{ flex: "none", display: "flex", alignItems: "center", gap: 11, padding: "18px 20px", borderBlockEnd: "1px solid var(--border)" }}>
           <span style={{ fontSize: "calc(var(--text-lg) - 0.5px)", fontWeight: "var(--weight-heavy)", letterSpacing: "-.03em" }}>{t("cart.title")}</span>
           {count > 0 && (
-            <span className="jk-mono" style={{ minWidth: 22, height: 22, paddingInline: 7, borderRadius: "calc(var(--radius-control) - 5px)", background: "var(--accent-soft)", color: "var(--accent-ink)", fontSize: "var(--text-xs)", fontWeight: "var(--weight-semibold)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <span className="jk-mono" style={{ minWidth: 22, height: 22, paddingInline: 7, borderRadius: "calc(var(--radius-block) - 5px)", background: "var(--accent-soft)", color: "var(--accent-ink)", fontSize: "var(--text-xs)", fontWeight: "var(--weight-semibold)", display: "flex", alignItems: "center", justifyContent: "center" }}>
               {fmt.number(count)}
             </span>
           )}

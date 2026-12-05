@@ -178,7 +178,7 @@ export function LanguagePicker({ up = true }: { up?: boolean }) {
         <Icon name={up ? "chevron-up" : "chevron-down"} size={12} />
       </button>
       {open && (
-        <div role="menu" aria-label={t("shell.language")} style={{ position: "absolute", insetInlineStart: 0, ...(up ? { insetBlockEnd: 40 } : { insetBlockStart: 40 }), zIndex: 20, width: 190, padding: 5, borderRadius: "var(--radius-control)", background: "var(--surface)", border: "1px solid var(--border)", boxShadow: "var(--jn-shadow-menu)", display: "flex", flexDirection: "column", gap: 2 }}>
+        <div role="menu" aria-label={t("shell.language")} style={{ position: "absolute", insetInlineStart: 0, ...(up ? { insetBlockEnd: 40 } : { insetBlockStart: 40 }), zIndex: 20, width: 190, padding: 5, borderRadius: "var(--radius-block)", background: "var(--surface)", border: "1px solid var(--border)", boxShadow: "var(--jn-shadow-menu)", display: "flex", flexDirection: "column", gap: 2 }}>
           {LOCALE_TAGS.map((tag: LocaleTag) => {
             const on = tag === locale;
             return (

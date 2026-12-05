@@ -74,7 +74,7 @@ function Loading() {
   return (
     <div className="jn-view jk-shell">
       <div role="status" aria-busy="true" aria-label={t("shell.loading")} style={{ maxWidth: 980, marginInline: "auto", paddingBlock: "clamp(24px,4vw,44px)", display: "flex", flexDirection: "column", gap: 16 }}>
-        <div className="jn-skel" style={{ height: 40, width: 180, borderRadius: "calc(var(--radius-control) - 2px)" }} />
+        <div className="jn-skel" style={{ height: 40, width: 180, borderRadius: "calc(var(--radius-block) - 2px)" }} />
         <div className="jn-skel" style={{ height: 260, borderRadius: "var(--radius-card)" }} />
       </div>
     </div>
@@ -104,7 +104,7 @@ function Expired() {
     <div className="jn-view jk-shell">
       <div style={{ maxWidth: 980, marginInline: "auto", paddingBlock: "clamp(24px,4vw,44px) clamp(34px,5vw,64px)" }}>
         <div style={{ maxWidth: 540, marginInline: "auto", display: "flex", flexDirection: "column", gap: 14, padding: "clamp(22px,3vw,30px)", borderRadius: "var(--radius-card)", background: "var(--surface)", border: "1px solid var(--border)" }}>
-          <span style={{ width: 50, height: 50, borderRadius: "calc(var(--radius-control) + 3px)", background: "var(--surface-3)", color: "var(--fg-muted)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <span style={{ width: 50, height: 50, borderRadius: "calc(var(--radius-block) + 3px)", background: "var(--surface-3)", color: "var(--fg-muted)", display: "flex", alignItems: "center", justifyContent: "center" }}>
             <Icon name="link-2-off" size={22} />
           </span>
           <h1 style={{ margin: 0, fontSize: "clamp(calc(var(--text-xl) + 2px), 3.2vw, calc(var(--text-2xl) + 4px))", fontWeight: "var(--weight-heavy)", letterSpacing: "-.034em", textWrap: "pretty" }}>{t("track.expired.title")}</h1>
@@ -178,7 +178,7 @@ function Confirmation() {
         )}
         <div style={{ width: "100%", display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(140px,1fr))", gap: 12, marginBlockStart: 10 }}>
           {facts.map((f) => (
-            <div key={f.label} style={{ display: "flex", flexDirection: "column", gap: 5, padding: "17px 18px", borderRadius: "calc(var(--radius-control) + 4px)", background: "var(--surface)", border: "1px solid var(--border)", textAlign: "start" }}>
+            <div key={f.label} style={{ display: "flex", flexDirection: "column", gap: 5, padding: "17px 18px", borderRadius: "calc(var(--radius-block) + 4px)", background: "var(--surface)", border: "1px solid var(--border)", textAlign: "start" }}>
               <span className="jk-kicker">{f.label}</span>
               <span style={f.style}>
                 <bdi>{f.value}</bdi>
@@ -308,7 +308,7 @@ function Tracking({ order }: { order: OrderWithLines }) {
 
         {status === "cancelled" && (
           <div style={{ display: "flex", flexDirection: "column", gap: 13, padding: "24px clamp(18px,3vw,26px)", borderRadius: "var(--radius-card)", background: "var(--surface)", border: "1px solid var(--danger-soft)" }}>
-            <span style={{ width: 54, height: 54, borderRadius: "calc(var(--radius-control) + 4px)", background: "var(--danger-soft)", color: "var(--danger)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <span style={{ width: 54, height: 54, borderRadius: "calc(var(--radius-block) + 4px)", background: "var(--danger-soft)", color: "var(--danger)", display: "flex", alignItems: "center", justifyContent: "center" }}>
               <Icon name="circle-slash" size={26} />
             </span>
             <span style={{ fontSize: "calc(var(--text-xl) - 1px)", fontWeight: "var(--weight-heavy)", letterSpacing: "-.028em", textWrap: "pretty" }}>
@@ -317,7 +317,7 @@ function Tracking({ order }: { order: OrderWithLines }) {
             {reason !== null && <p style={{ margin: 0, fontSize: "calc(var(--text-md) + 0.5px)", fontWeight: "var(--weight-bold)", lineHeight: 1.6 }}>{reason}</p>}
             <p style={{ margin: 0, maxWidth: "48ch", fontSize: "var(--text-md)", lineHeight: 1.6, color: "var(--fg-muted)", textWrap: "pretty" }}>{unpaid ? t("pay.timeout.body") : (moneyBack ?? t("track.cancelled.nothing"))}</p>
             {cancelledAt !== "" && (
-              <span className="jk-mono" style={{ alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 7, padding: "6px 11px", borderRadius: "calc(var(--radius-control) - 3px)", background: "var(--surface-3)", fontSize: "var(--text-xs)", fontWeight: "var(--weight-medium)", color: "var(--fg-muted)" }}>
+              <span className="jk-mono" style={{ alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 7, padding: "6px 11px", borderRadius: "calc(var(--radius-block) - 3px)", background: "var(--surface-3)", fontSize: "var(--text-xs)", fontWeight: "var(--weight-medium)", color: "var(--fg-muted)" }}>
                 <Icon name="clock" size={13} />
                 {t("track.cancelledAt", { time: cancelledAt })}
               </span>
@@ -337,7 +337,7 @@ function Tracking({ order }: { order: OrderWithLines }) {
 
         {status === "not_collected" && (
           <div style={{ display: "flex", flexDirection: "column", gap: 13, padding: "24px clamp(18px,3vw,26px)", borderRadius: "var(--radius-card)", background: "var(--surface)", border: "1px solid var(--border)" }}>
-            <span style={{ width: 54, height: 54, borderRadius: "calc(var(--radius-control) + 4px)", background: "var(--warn-soft)", color: "var(--warn)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <span style={{ width: 54, height: 54, borderRadius: "calc(var(--radius-block) + 4px)", background: "var(--warn-soft)", color: "var(--warn)", display: "flex", alignItems: "center", justifyContent: "center" }}>
               <Icon name="package-x" size={26} />
             </span>
             <span style={{ fontSize: "calc(var(--text-xl) - 1px)", fontWeight: "var(--weight-heavy)", letterSpacing: "-.028em" }}>{t("track.badge.notCollected")}</span>
@@ -348,7 +348,7 @@ function Tracking({ order }: { order: OrderWithLines }) {
               {(["confirmed_at", "preparing_at", "ready_at", "not_collected_at"] as const)
                 .filter((k) => o[k] !== null && o[k] !== undefined)
                 .map((k) => (
-                  <span key={k} style={{ display: "inline-flex", alignItems: "center", gap: 7, padding: "6px 11px", borderRadius: "calc(var(--radius-control) - 3px)", background: "var(--surface-2)", border: "1px solid var(--border)", fontSize: "var(--text-xs)", fontWeight: "var(--weight-bold)", color: "var(--fg-muted)" }}>
+                  <span key={k} style={{ display: "inline-flex", alignItems: "center", gap: 7, padding: "6px 11px", borderRadius: "calc(var(--radius-block) - 3px)", background: "var(--surface-2)", border: "1px solid var(--border)", fontSize: "var(--text-xs)", fontWeight: "var(--weight-bold)", color: "var(--fg-muted)" }}>
                     {t(`track.stamp.${k}`)}
                     <span className="jk-mono" style={{ fontWeight: "var(--weight-semibold)", color: "var(--fg)" }}>{fmt.time(String(o[k]))}</span>
                   </span>
@@ -408,14 +408,14 @@ function Tracking({ order }: { order: OrderWithLines }) {
         )}
 
         <div style={{ display: "grid", gridTemplateColumns: narrow ? "1fr" : "minmax(0,1.35fr) minmax(0,1fr)", gap: 16, marginBlockStart: 16, alignItems: "start" }}>
-          <div style={{ padding: "18px 20px", borderRadius: "calc(var(--radius-control) + 4px)", background: "var(--surface)", border: "1px solid var(--border)", minWidth: 0 }}>
+          <div style={{ padding: "18px 20px", borderRadius: "calc(var(--radius-block) + 4px)", background: "var(--surface)", border: "1px solid var(--border)", minWidth: 0 }}>
             <span className="jk-kicker" style={{ display: "block", fontSize: "var(--text-2xs)" }}>{t("track.inOrder")}</span>
             <div style={{ display: "flex", flexDirection: "column", gap: 11, marginBlockStart: 13 }}>
               {order.lines.map((line) => {
                 const mods = storedOptionsText(menu, line.options);
                 return (
                   <div key={line.id} style={{ position: "relative", display: "flex", gap: 10, paddingInlineStart: 34 }}>
-                    <span className="jk-mono" style={{ position: "absolute", insetInlineStart: 0, insetBlockStart: 0, minWidth: 26, height: 22, paddingInline: 6, borderRadius: "calc(var(--radius-control) - 5px)", background: "var(--surface-3)", color: "var(--fg-muted)", fontSize: "calc(var(--text-2xs) + 0.5px)", fontWeight: "var(--weight-semibold)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                    <span className="jk-mono" style={{ position: "absolute", insetInlineStart: 0, insetBlockStart: 0, minWidth: 26, height: 22, paddingInline: 6, borderRadius: "calc(var(--radius-block) - 5px)", background: "var(--surface-3)", color: "var(--fg-muted)", fontSize: "calc(var(--text-2xs) + 0.5px)", fontWeight: "var(--weight-semibold)", display: "flex", alignItems: "center", justifyContent: "center" }}>
                       {t("co.qty", { qty: fmt.number(Number(line["qty"])) })}
                     </span>
                     <span style={{ flex: 1, minWidth: 0 }}>
@@ -434,7 +434,7 @@ function Tracking({ order }: { order: OrderWithLines }) {
               })}
             </div>
             {o["note"] ? (
-              <div style={{ display: "flex", alignItems: "flex-start", gap: 8, marginBlockStart: 14, padding: "10px 12px", borderRadius: "calc(var(--radius-control) - 2px)", background: "var(--warn-soft)", color: "var(--warn)", fontSize: "calc(var(--text-xs) + 0.5px)", fontWeight: "var(--weight-bold)", lineHeight: 1.45 }}>
+              <div style={{ display: "flex", alignItems: "flex-start", gap: 8, marginBlockStart: 14, padding: "10px 12px", borderRadius: "calc(var(--radius-block) - 2px)", background: "var(--warn-soft)", color: "var(--warn)", fontSize: "calc(var(--text-xs) + 0.5px)", fontWeight: "var(--weight-bold)", lineHeight: 1.45 }}>
                 <Icon name="message-square" size={13} style={{ marginBlockStart: 2 }} />
                 {String(o["note"])}
               </div>
@@ -471,12 +471,12 @@ function Tracking({ order }: { order: OrderWithLines }) {
             </div>
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 12, minWidth: 0 }}>
-            <div style={{ display: "flex", flexDirection: "column", gap: 5, padding: "17px 18px", borderRadius: "calc(var(--radius-control) + 4px)", background: "var(--surface)", border: "1px solid var(--border)" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 5, padding: "17px 18px", borderRadius: "calc(var(--radius-block) + 4px)", background: "var(--surface)", border: "1px solid var(--border)" }}>
               <span className="jk-kicker">{t("pick.title")}</span>
               <span className="jk-mono" style={{ fontSize: "calc(var(--text-xl) - 1px)", fontWeight: "var(--weight-semibold)" }}>{fmt.time(pickup)}</span>
               <span style={{ fontSize: "var(--text-xs)", color: "var(--fg-muted)" }}>{dayWord(pickup)}</span>
             </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 5, padding: "17px 18px", borderRadius: "calc(var(--radius-control) + 4px)", background: "var(--surface)", border: "1px solid var(--border)" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 5, padding: "17px 18px", borderRadius: "calc(var(--radius-block) + 4px)", background: "var(--surface)", border: "1px solid var(--border)" }}>
               <span className="jk-kicker">{t("track.pickUpAt")}</span>
               <span style={{ fontSize: "var(--text-base)", fontWeight: "var(--weight-heavy)", letterSpacing: "-.02em" }}>
                 <bdi>{venue.street !== "" ? venue.street : venue.name}</bdi>
@@ -484,13 +484,13 @@ function Tracking({ order }: { order: OrderWithLines }) {
               {venue.area !== null && <span className="jk-own" style={{ fontSize: "var(--text-xs)", color: "var(--fg-muted)" }}>{venue.area}</span>}
             </div>
             {paidOnline ? (
-              <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "15px 18px", borderRadius: "calc(var(--radius-control) + 4px)", background: "var(--pos-soft)", border: "1px solid var(--pos-soft)", color: "var(--pos)" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "15px 18px", borderRadius: "calc(var(--radius-block) + 4px)", background: "var(--pos-soft)", border: "1px solid var(--pos-soft)", color: "var(--pos)" }}>
                 <Icon name="check-circle-2" size={16} />
                 <span style={{ fontSize: "calc(var(--text-sm) + 0.5px)", fontWeight: "var(--weight-bold)", lineHeight: 1.45 }}>{t("pay.paidOnline")}</span>
                 <span className="jk-mono" style={{ marginInlineStart: "auto", fontSize: "var(--text-base)", fontWeight: "var(--weight-semibold)" }}>{fmt.money(o["online_paid"])}</span>
               </div>
             ) : (
-              <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "15px 18px", borderRadius: "calc(var(--radius-control) + 4px)", background: "var(--surface-2)", border: "1px solid var(--border)" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "15px 18px", borderRadius: "calc(var(--radius-block) + 4px)", background: "var(--surface-2)", border: "1px solid var(--border)" }}>
                 <Icon name="wallet" size={16} style={{ color: "var(--fg-muted)" }} />
                 <span style={{ fontSize: "calc(var(--text-sm) + 0.5px)", fontWeight: "var(--weight-bold)" }}>{t("confirm.pay")}</span>
                 <span className="jk-mono" style={{ marginInlineStart: "auto", fontSize: "var(--text-base)", fontWeight: "var(--weight-semibold)" }}>{fmt.money(toPay)}</span>
@@ -543,7 +543,7 @@ function Paying({ order }: { order: OrderWithLines }) {
   }
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 13, padding: "24px clamp(18px,3vw,26px)", borderRadius: "var(--radius-card)", background: "var(--surface)", border: "1px solid var(--border)" }}>
-      <span style={{ width: 54, height: 54, borderRadius: "calc(var(--radius-control) + 4px)", background: failed ? "var(--warn-soft)" : "var(--surface-3)", color: failed ? "var(--warn)" : "var(--fg-muted)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <span style={{ width: 54, height: 54, borderRadius: "calc(var(--radius-block) + 4px)", background: failed ? "var(--warn-soft)" : "var(--surface-3)", color: failed ? "var(--warn)" : "var(--fg-muted)", display: "flex", alignItems: "center", justifyContent: "center" }}>
         <Icon name={failed ? "alert-circle" : "hourglass"} size={26} />
       </span>
       <span style={{ fontSize: "calc(var(--text-xl) - 1px)", fontWeight: "var(--weight-heavy)", letterSpacing: "-.028em", textWrap: "pretty" }}>

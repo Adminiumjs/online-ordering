@@ -145,7 +145,7 @@ select.jn-fld { appearance: none; -webkit-appearance: none; }
 .jk-input::placeholder { color: var(--fg-subtle); font-weight: var(--weight-medium); opacity: 0.8; }
 textarea.jk-input { resize: vertical; min-height: 84px; line-height: 1.5; }
 
-.jk-notice { display: flex; align-items: flex-start; gap: 10px; padding: 13px 15px; border-radius: var(--radius-control); font-size: var(--text-sm); font-weight: var(--weight-bold); line-height: 1.5; }
+.jk-notice { display: flex; align-items: flex-start; gap: 10px; padding: 13px 15px; border-radius: var(--radius-block); font-size: var(--text-sm); font-weight: var(--weight-bold); line-height: 1.5; }
 
 .jk-tile { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; flex: none; }
 .jk-tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -176,7 +176,7 @@ textarea.jk-input { resize: vertical; min-height: 84px; line-height: 1.5; }
  */
 .kit-contract.jn-order { width: 100%; display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 52px; padding: 8px 14px; border: none; font-size: var(--text-base); font-weight: var(--weight-heavy); text-align: center; cursor: pointer; }
 .kit-contract.jn-order--full { margin-block-start: 16px; }
-.kit-contract.jn-order--again { --app-contract-radius: var(--radius-control); min-height: 48px; font-size: calc(var(--text-md) + 0.5px); }
+.kit-contract.jn-order--again { --app-contract-radius: var(--jn-contract-radius-again); min-height: 48px; font-size: calc(var(--text-md) + 0.5px); }
 .kit-contract.jn-order.is-off { --app-contract-bg: var(--surface-3); --app-contract-fg: var(--fg-subtle); }
 .kit-contract.jn-order[aria-disabled="true"] { opacity: 0.62; cursor: not-allowed; filter: none; transform: none; }
 .kit-contract.jn-order .kit-contract-icon { display: contents; }

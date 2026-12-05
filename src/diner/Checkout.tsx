@@ -261,7 +261,7 @@ export function Checkout() {
                       {t("sheet.count", { n: fmt.number(f.note.length), max: fmt.number(ORDER_NOTE_MAX) })}
                     </span>
                   </div>
-                  <textarea id="jn-co-note" className="jn-fld" value={f.note} onChange={(e) => setField("note", e.target.value.slice(0, ORDER_NOTE_MAX))} maxLength={ORDER_NOTE_MAX} rows={2} placeholder={t("co.note.placeholder")} style={{ width: "100%", padding: "12px 14px", borderRadius: "var(--radius-control)", border: "1px solid var(--border-control)", background: "var(--surface-2)", color: "var(--fg)", fontSize: "calc(var(--text-md) + 0.5px)", lineHeight: 1.5, resize: "none" }} />
+                  <textarea id="jn-co-note" className="jn-fld" value={f.note} onChange={(e) => setField("note", e.target.value.slice(0, ORDER_NOTE_MAX))} maxLength={ORDER_NOTE_MAX} rows={2} placeholder={t("co.note.placeholder")} style={{ width: "100%", padding: "12px 14px", borderRadius: "var(--radius-block)", border: "1px solid var(--border-control)", background: "var(--surface-2)", color: "var(--fg)", fontSize: "calc(var(--text-md) + 0.5px)", lineHeight: 1.5, resize: "none" }} />
                 </div>
                 {/* The newsletter's yes: the diner's own, off until they tick it. These two sentences are the wording the consent log keeps. */}
                 <div style={{ gridColumn: "1/-1", display: "flex", flexDirection: "column", gap: 4 }}>
@@ -280,7 +280,7 @@ export function Checkout() {
               <PayChoice due={due ?? ""} locked={s.clientKey !== null || s.placing || taking} />
             ) : (
             <div style={{ display: "flex", alignItems: "flex-start", gap: 14, padding: "20px 22px", borderRadius: "calc(var(--radius-card) - 2px)", background: "var(--surface-2)", border: "1px solid var(--border)" }}>
-              <span style={{ flex: "none", width: 38, height: 38, borderRadius: "calc(var(--radius-control) - 1px)", background: "var(--surface)", border: "1px solid var(--border)", color: "var(--fg-muted)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <span style={{ flex: "none", width: 38, height: 38, borderRadius: "calc(var(--radius-block) - 1px)", background: "var(--surface)", border: "1px solid var(--border)", color: "var(--fg-muted)", display: "flex", alignItems: "center", justifyContent: "center" }}>
                 <Icon name="wallet" size={17} />
               </span>
               <span style={{ display: "flex", flexDirection: "column", gap: 4 }}>
@@ -308,7 +308,7 @@ export function Checkout() {
                   const mods = st.dish === undefined ? "" : optionsText(st.dish, line.options);
                   return (
                     <div key={line.key} style={{ display: "flex", gap: 10, paddingInlineStart: 34, position: "relative" }}>
-                      <span className="jk-mono" style={{ position: "absolute", insetInlineStart: 0, insetBlockStart: 1, minWidth: 26, height: 22, paddingInline: 6, borderRadius: "calc(var(--radius-control) - 5px)", background: "var(--surface-3)", color: "var(--fg-muted)", fontSize: "calc(var(--text-2xs) + 0.5px)", fontWeight: "var(--weight-semibold)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                      <span className="jk-mono" style={{ position: "absolute", insetInlineStart: 0, insetBlockStart: 1, minWidth: 26, height: 22, paddingInline: 6, borderRadius: "calc(var(--radius-block) - 5px)", background: "var(--surface-3)", color: "var(--fg-muted)", fontSize: "calc(var(--text-2xs) + 0.5px)", fontWeight: "var(--weight-semibold)", display: "flex", alignItems: "center", justifyContent: "center" }}>
                         {t("co.qty", { qty: fmt.number(line.qty) })}
                       </span>
                       <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }}>
@@ -333,7 +333,7 @@ export function Checkout() {
                 <Totals gap={10} removable />
                 <OfferFields />
               </div>
-              <div style={{ display: "flex", alignItems: "center", gap: 9, marginBlockStart: 16, padding: "12px 14px", borderRadius: "var(--radius-control)", background: "var(--surface-2)", border: "1px solid var(--border)" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 9, marginBlockStart: 16, padding: "12px 14px", borderRadius: "var(--radius-block)", background: "var(--surface-2)", border: "1px solid var(--border)" }}>
                 <Icon name="map-pin" size={15} style={{ color: "var(--accent-ink)" }} />
                 <span style={{ fontSize: "calc(var(--text-xs) + 0.5px)", lineHeight: 1.45, color: "var(--fg-muted)" }}>
                   <Rich
@@ -363,7 +363,7 @@ export function Checkout() {
                 <ReadFirst />
               </BeforeOrder>
               {taking ? (
-                <div role="status" style={{ width: "100%", marginBlockStart: 16, display: "flex", alignItems: "center", justifyContent: "center", gap: 10, minHeight: 52, padding: "8px 14px", borderRadius: "calc(var(--radius-control) + 1px)", background: "var(--surface-3)", color: "var(--fg)", fontSize: "var(--text-md)", fontWeight: "var(--weight-bold)", textAlign: "center" }}>
+                <div role="status" style={{ width: "100%", marginBlockStart: 16, display: "flex", alignItems: "center", justifyContent: "center", gap: 10, minHeight: 52, padding: "8px 14px", borderRadius: "calc(var(--radius-block) + 1px)", background: "var(--surface-3)", color: "var(--fg)", fontSize: "var(--text-md)", fontWeight: "var(--weight-bold)", textAlign: "center" }}>
                   <span aria-hidden="true" style={{ flex: "none", width: 14, height: 14, borderRadius: "var(--radius-pill)", border: "2px solid currentColor", borderInlineEndColor: "transparent", animation: "jn-spin .75s linear infinite" }} />
                   {t("pay.taking")}
                 </div>
@@ -505,7 +505,7 @@ function PlaceError() {
               ? t("co.err.limit")
               : t("co.err.failed");
   return (
-    <div role="alert" style={{ display: "flex", alignItems: "flex-start", gap: 10, marginBlockStart: 14, padding: "13px 15px", borderRadius: "var(--radius-control)", background: warn ? "var(--warn-soft)" : "var(--danger-soft)", color: warn ? "var(--warn)" : "var(--danger)", fontSize: "var(--text-sm)", fontWeight: "var(--weight-bold)", lineHeight: 1.5 }}>
+    <div role="alert" style={{ display: "flex", alignItems: "flex-start", gap: 10, marginBlockStart: 14, padding: "13px 15px", borderRadius: "var(--radius-block)", background: warn ? "var(--warn-soft)" : "var(--danger-soft)", color: warn ? "var(--warn)" : "var(--danger)", fontSize: "var(--text-sm)", fontWeight: "var(--weight-bold)", lineHeight: 1.5 }}>
       <Icon name="alert-circle" size={15} style={{ marginBlockStart: 2 }} />
       <span style={{ display: "flex", flexDirection: "column", gap: 6 }}>
         <span>{text}</span>
@@ -543,7 +543,7 @@ function PriceChanged() {
           {t("price.title")}
         </h2>
         {changed.lines.map((l, i) => (
-          <div key={`${String(i)}-${l.name}`} style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap", marginBlockStart: 16, padding: "13px 15px", borderRadius: "calc(var(--radius-control) + 1px)", background: "var(--surface-2)", border: "1px solid var(--border)" }}>
+          <div key={`${String(i)}-${l.name}`} style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap", marginBlockStart: 16, padding: "13px 15px", borderRadius: "calc(var(--radius-block) + 1px)", background: "var(--surface-2)", border: "1px solid var(--border)" }}>
             <span style={{ fontSize: "var(--text-md)", fontWeight: "var(--weight-bold)" }}>{l.name}</span>
             <span className="jk-mono" style={{ marginInlineStart: "auto", fontSize: "calc(var(--text-sm) + 0.5px)", fontWeight: "var(--weight-semibold)" }}>
               <span style={{ color: "var(--fg-subtle)", textDecoration: "line-through" }}>{fmt.money(l.from)}</span> → {fmt.money(l.to)}

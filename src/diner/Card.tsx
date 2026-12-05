@@ -90,7 +90,7 @@ export function CardPage() {
             </span>
           )}
           {answer.kind === "card" && (
-            <div role="status" style={{ display: "flex", flexDirection: "column", gap: 4, marginBlockStart: 16, padding: "16px 18px", borderRadius: "calc(var(--radius-control) + 2px)", background: "var(--pos-soft)", border: "1px solid var(--border)" }}>
+            <div role="status" style={{ display: "flex", flexDirection: "column", gap: 4, marginBlockStart: 16, padding: "16px 18px", borderRadius: "calc(var(--radius-block) + 2px)", background: "var(--pos-soft)", border: "1px solid var(--border)" }}>
               <span className="jk-kicker" style={{ color: "var(--pos)" }}>{t("card.balance")}</span>
               <span className="jk-mono" style={{ fontSize: "calc(var(--text-3xl) - 6px)", fontWeight: "var(--weight-semibold)", letterSpacing: "-.02em", color: "var(--fg)" }}>{fmt.money(answer.balance)}</span>
               <span style={{ fontSize: "var(--text-sm)", color: "var(--fg-muted)" }}>{answer.expiresOn === null ? t("card.noExpiry") : t("card.useBy", { date: fmt.dayLong(answer.expiresOn) })}</span>

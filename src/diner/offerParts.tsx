@@ -265,7 +265,7 @@ export function PriceMoved() {
   const moved = useDiner((s) => s.priceMoved);
   if (!moved) return null;
   return (
-    <div role="alert" style={{ display: "flex", alignItems: "center", gap: 9, marginBlockStart: 14, padding: "12px 14px", borderRadius: "var(--radius-control)", background: "var(--warn-soft, var(--surface-2))", border: "1px solid var(--border)", color: "var(--warn)", fontSize: "var(--text-sm)", fontWeight: "var(--weight-bold)" }}>
+    <div role="alert" style={{ display: "flex", alignItems: "center", gap: 9, marginBlockStart: 14, padding: "12px 14px", borderRadius: "var(--radius-block)", background: "var(--warn-soft, var(--surface-2))", border: "1px solid var(--border)", color: "var(--warn)", fontSize: "var(--text-sm)", fontWeight: "var(--weight-bold)" }}>
       <Icon name="triangle-alert" size={15} />
       {t("offers.priceMoved")}
     </div>

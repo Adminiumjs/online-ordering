@@ -28,6 +28,9 @@
 .jn-head-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: calc(var(--text-lg) + 0.5px); font-weight: var(--weight-heavy); letter-spacing: -.035em; white-space: nowrap; }
 .jn-head-nav { display: flex; align-items: center; gap: 4px; margin-inline-start: 12px; }
 .jn-head-link { display: inline-flex; align-items: center; border: none; padding: 8px 12px; border-radius: calc(var(--radius-control) - 2px); cursor: pointer; font-size: calc(var(--text-sm) + 0.5px); font-weight: var(--weight-bold); }
+/* The current place in the accent's words on its tint (a built-in skin restyles both). */
+.jn-head-link { color: var(--fg-muted); background: transparent; }
+.jn-head-link[aria-current="page"] { color: var(--accent-ink); background: var(--accent-soft); }
 .jn-head-end { flex: none; margin-inline-start: auto; display: flex; align-items: center; }
 .jn-head-cart { position: relative; display: inline-flex; align-items: center; gap: 8px; height: 38px; padding-inline: 15px; border-radius: calc(var(--radius-control) - 1px); border: none; background: var(--accent); color: var(--accent-fg); font-size: calc(var(--text-sm) + 0.5px); font-weight: var(--weight-heavy); cursor: pointer; }
 .jn-head-count { min-width: 20px; height: 20px; padding-inline: 5px; border-radius: var(--radius-pill); background: var(--accent-fg); color: var(--accent-ink); font-size: var(--text-2xs); font-weight: var(--weight-bold); display: inline-flex; align-items: center; justify-content: center; }
@@ -143,7 +146,7 @@
 .jn-menu { padding-block: clamp(24px,4vw,42px) clamp(34px,5vw,62px); }
 .jn-menu-title { margin: 0; font-size: clamp(calc(var(--text-2xl) + 4px), 4vw, calc(var(--text-3xl) + 6px)); font-weight: var(--weight-heavy); letter-spacing: -.038em; }
 .jn-menu-intro { margin: 10px 0 0; max-width: 52ch; font-size: var(--text-base); line-height: 1.6; color: var(--fg-muted); text-wrap: pretty; }
-.jn-menu-preorder { display: flex; align-items: flex-start; gap: 11px; margin-block-start: 18px; padding: 14px 16px; border-radius: calc(var(--radius-control) + 2px); background: var(--accent-soft); border: 1px solid var(--border); }
+.jn-menu-preorder { display: flex; align-items: flex-start; gap: 11px; margin-block-start: 18px; padding: 14px 16px; border-radius: calc(var(--radius-block) + 2px); background: var(--accent-soft); border: 1px solid var(--border); }
 .jn-menu-preorder-words { font-size: calc(var(--text-sm) + 0.5px); line-height: 1.55; color: var(--fg-muted); }
 .jn-menu-day { color: var(--fg); }
 .jn-menu-time { font-weight: var(--weight-semibold); color: var(--fg); }
@@ -198,12 +201,12 @@
 .jn-legal-none { margin: 0; font-size: var(--text-base); line-height: 1.6; color: var(--fg-muted); }
 .jn-legal-page .jn-steps { margin-block-start: 34px; padding-block-start: 24px; border-block-start: 1px solid var(--border); }
 .jn-steps-title { margin: 0 0 14px; font-size: var(--text-lg); font-weight: var(--weight-heavy); letter-spacing: -.02em; }
-.jn-steps--fold { padding: 10px 14px; border-radius: var(--radius-control); background: var(--surface-2); border: 1px solid var(--border); }
+.jn-steps--fold { padding: 10px 14px; border-radius: var(--radius-block); background: var(--surface-2); border: 1px solid var(--border); }
 .jn-steps--fold .jn-legal-text { gap: 8px; margin-block-start: 8px; font-size: var(--text-xs); line-height: 1.55; color: var(--fg-muted); }
 .jn-steps--fold .jn-legal-h { font-size: calc(var(--text-xs) + 0.5px); }
 .jn-steps-sum { display: flex; align-items: center; min-height: 24px; cursor: pointer; font-size: calc(var(--text-xs) + 0.5px); font-weight: var(--weight-bold); color: var(--fg); }
 .jn-legal-read { margin: 0; font-size: var(--text-xs); line-height: 1.55; color: var(--fg-muted); }
-.jn-terms-moved { display: flex; align-items: flex-start; gap: 10px; margin-block-start: 14px; padding: 13px 15px; border-radius: var(--radius-control); background: var(--warn-soft); color: var(--warn); font-size: var(--text-sm); font-weight: var(--weight-bold); line-height: 1.5; }
+.jn-terms-moved { display: flex; align-items: flex-start; gap: 10px; margin-block-start: 14px; padding: 13px 15px; border-radius: var(--radius-block); background: var(--warn-soft); color: var(--warn); font-size: var(--text-sm); font-weight: var(--weight-bold); line-height: 1.5; }
 .jn-terms-moved-icon { flex: none; margin-block-start: 2px; }
 .jn-terms-moved-words { display: flex; flex-direction: column; gap: 6px; }
 .jn-terms-moved .jn-legal-a, .jn-terms-moved .jn-legal-a:hover { color: inherit; }

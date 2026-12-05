@@ -74,7 +74,7 @@ function LargeForm() {
               {t("large.heads")}
             </label>
             <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap", marginBlockStart: 16 }}>
-              <div style={{ flex: "none", display: "flex", alignItems: "center", border: "1px solid var(--border-control)", borderRadius: "var(--radius-control)", overflow: "hidden", background: "var(--surface-2)" }}>
+              <div style={{ flex: "none", display: "flex", alignItems: "center", border: "1px solid var(--border-control)", borderRadius: "var(--radius-block)", overflow: "hidden", background: "var(--surface-2)" }}>
                 <button className="jn-gi" onClick={() => stepHeads(-1)} disabled={f.heads <= HEADS_MIN} aria-label={t("large.heads.less")} style={{ width: 46, height: 50, border: "none", background: "transparent", color: "var(--fg-muted)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
                   <Icon name="minus" size={16} />
                 </button>
@@ -128,7 +128,7 @@ function LargeForm() {
                 {t("sheet.count", { n: fmt.number(f.notes.length), max: fmt.number(NOTES_MAX) })}
               </span>
             </div>
-            <textarea id={ids.notes} className="jn-fld" value={f.notes} onChange={(e) => setLarge({ notes: e.target.value.slice(0, NOTES_MAX) })} maxLength={NOTES_MAX} rows={3} placeholder={t("large.notes.placeholder")} style={{ width: "100%", marginBlockStart: 14, padding: "13px 15px", borderRadius: "var(--radius-control)", border: "1px solid var(--border-control)", background: "var(--surface-2)", color: "var(--fg)", fontSize: "calc(var(--text-md) + 0.5px)", lineHeight: 1.55, resize: "none" }} />
+            <textarea id={ids.notes} className="jn-fld" value={f.notes} onChange={(e) => setLarge({ notes: e.target.value.slice(0, NOTES_MAX) })} maxLength={NOTES_MAX} rows={3} placeholder={t("large.notes.placeholder")} style={{ width: "100%", marginBlockStart: 14, padding: "13px 15px", borderRadius: "var(--radius-block)", border: "1px solid var(--border-control)", background: "var(--surface-2)", color: "var(--fg)", fontSize: "calc(var(--text-md) + 0.5px)", lineHeight: 1.55, resize: "none" }} />
           </div>
           <div className="jk-card" style={{ gap: 0 }}>
             <span className="jk-cardlabel" style={{ gap: 8 }}>
@@ -151,7 +151,7 @@ function LargeForm() {
           </div>
         </fieldset>
         {failed !== false && (
-          <div role="alert" className="jk-notice" style={{ marginBlockStart: 16, background: "var(--danger-soft)", color: "var(--danger)", fontSize: "calc(var(--text-sm) + 0.5px)", borderRadius: "var(--radius-control)" }}>
+          <div role="alert" className="jk-notice" style={{ marginBlockStart: 16, background: "var(--danger-soft)", color: "var(--danger)", fontSize: "calc(var(--text-sm) + 0.5px)", borderRadius: "var(--radius-block)" }}>
             <Icon name="wifi-off" size={15} style={{ marginBlockStart: 2 }} />
             <span>{failed === "limit" ? (venue.phone === null ? t("large.limitNoPhone") : t("large.limit", { phone: `\u2066${venue.phone}\u2069` })) : failed === "notes" ? t("large.notes.digits") : t("large.failed")}</span>
           </div>
@@ -219,13 +219,13 @@ function LargeSent() {
             {t("large.sent.body", { phone: `\u2066${phone}\u2069` })}
           </p>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(160px,1fr))", gap: 12, width: "100%", maxWidth: 460, marginBlockStart: 8 }}>
-            <div style={{ display: "flex", flexDirection: "column", gap: 5, padding: "17px 18px", borderRadius: "calc(var(--radius-control) + 4px)", background: "var(--surface)", border: "1px solid var(--border)", textAlign: "start" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 5, padding: "17px 18px", borderRadius: "calc(var(--radius-block) + 4px)", background: "var(--surface)", border: "1px solid var(--border)", textAlign: "start" }}>
               <span className="jk-kicker">{t("large.sent.ref")}</span>
               <span className="jk-mono" style={{ fontSize: "calc(var(--text-xl) - 1px)", fontWeight: "var(--weight-semibold)" }}>
                 <Bdi>{String(sent["ref"] ?? "")}</Bdi>
               </span>
             </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 5, padding: "17px 18px", borderRadius: "calc(var(--radius-control) + 4px)", background: "var(--surface)", border: "1px solid var(--border)", textAlign: "start" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 5, padding: "17px 18px", borderRadius: "calc(var(--radius-block) + 4px)", background: "var(--surface)", border: "1px solid var(--border)", textAlign: "start" }}>
               <span className="jk-kicker">{t("large.sent.enquiry")}</span>
               <span style={{ fontSize: "var(--text-md)", fontWeight: "var(--weight-bold)", letterSpacing: "-.015em" }}>{t("large.sent.summary", { heads: fmt.number(heads), day: wanted === "" ? "" : fmt.dayShort(wanted) }, heads)}</span>
             </div>

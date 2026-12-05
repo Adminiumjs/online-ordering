@@ -132,7 +132,7 @@ function SheetBody() {
               maxLength={NOTE_MAX}
               rows={2}
               placeholder={t("sheet.notePlaceholder")}
-              style={{ width: "100%", marginBlockStart: 12, padding: "12px 14px", borderRadius: "var(--radius-control)", border: "1px solid var(--border-control)", background: "var(--surface-2)", color: "var(--fg)", fontSize: "var(--text-md)", lineHeight: 1.5, resize: "none" }}
+              style={{ width: "100%", marginBlockStart: 12, padding: "12px 14px", borderRadius: "var(--radius-block)", border: "1px solid var(--border-control)", background: "var(--surface-2)", color: "var(--fg)", fontSize: "var(--text-md)", lineHeight: 1.5, resize: "none" }}
             />
             <span id={noteHintId} style={{ display: "flex", alignItems: "center", gap: 6, marginBlockStart: 8, fontSize: "calc(var(--text-xs) + 0.5px)", color: "var(--fg-subtle)" }}>
               <Icon name="shield-alert" size={13} />

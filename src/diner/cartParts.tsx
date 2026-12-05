@@ -149,7 +149,7 @@ export function CartLineRow({ line, index, state, size }: { line: CartLine; inde
         {state.options && chip("warn", "alert-circle", t("cart.optionsAgain"))}
         {state.note && chip("warn", "alert-circle", t("co.name.plain"))}
         {state.gone !== null && (
-          <div role="alert" style={{ alignSelf: "stretch", display: "flex", flexDirection: "column", gap: 8, padding: "10px 12px", borderRadius: "calc(var(--radius-control) - 2px)", background: "var(--danger-soft)", color: "var(--danger)", fontSize: "calc(var(--text-xs) + 0.5px)", fontWeight: "var(--weight-bold)", lineHeight: 1.45 }}>
+          <div role="alert" style={{ alignSelf: "stretch", display: "flex", flexDirection: "column", gap: 8, padding: "10px 12px", borderRadius: "calc(var(--radius-block) - 2px)", background: "var(--danger-soft)", color: "var(--danger)", fontSize: "calc(var(--text-xs) + 0.5px)", fontWeight: "var(--weight-bold)", lineHeight: 1.45 }}>
             <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
               <Icon name="circle-slash" size={13} />
               {state.gone.name === "" ? t("cart.goneAny") : t("cart.gone", { name: state.gone.name })}
@@ -237,7 +237,7 @@ export function PickupPicker({ compact }: { compact: boolean }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 12, marginBlockStart: compact ? 12 : 14 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-        <div role="group" aria-label={t("pick.day")} style={{ display: "flex", gap: 3, background: compact ? "var(--surface)" : "var(--surface-2)", border: "1px solid var(--border)", borderRadius: "calc(var(--radius-control) - 2px)", padding: 3 }}>
+        <div role="group" aria-label={t("pick.day")} style={{ display: "flex", gap: 3, background: compact ? "var(--surface)" : "var(--surface-2)", border: "1px solid var(--border)", borderRadius: "calc(var(--radius-block) - 2px)", padding: 3 }}>
           {days.map((d) => (
             <button key={d.id} className="jn-chip jk-segbtn" onClick={() => choosePickDay(d.id)} disabled={d.off} aria-pressed={d.on} aria-describedby={d.off && dayNote !== null ? noteId : undefined}>
               {d.label}
@@ -249,13 +249,13 @@ export function PickupPicker({ compact }: { compact: boolean }) {
         </span>
       </div>
       {lapsed !== null && (
-        <div role="alert" style={{ display: "flex", alignItems: "flex-start", gap: 9, padding: compact ? "10px 12px" : "11px 13px", borderRadius: "calc(var(--radius-control) - 1px)", background: "var(--warn-soft)", color: "var(--warn)", fontSize: compact ? "calc(var(--text-xs) + 0.5px)" : "var(--text-sm)", fontWeight: "var(--weight-bold)", lineHeight: 1.5 }}>
+        <div role="alert" style={{ display: "flex", alignItems: "flex-start", gap: 9, padding: compact ? "10px 12px" : "11px 13px", borderRadius: "calc(var(--radius-block) - 1px)", background: "var(--warn-soft)", color: "var(--warn)", fontSize: compact ? "calc(var(--text-xs) + 0.5px)" : "var(--text-sm)", fontWeight: "var(--weight-bold)", lineHeight: 1.5 }}>
           <Icon name="timer-off" size={14} style={{ marginBlockStart: 2 }} />
           <span>{t(lapsedKey(slotNotice?.reason), { time: fmt.wall(lapsed.day, lapsed.time) })}</span>
         </div>
       )}
       {dayNote !== null && (
-        <div id={noteId} style={{ display: "flex", alignItems: "flex-start", gap: 9, padding: compact ? "10px 12px" : "11px 13px", borderRadius: "calc(var(--radius-control) - 1px)", background: "var(--info-soft)", color: "var(--info)", fontSize: compact ? "calc(var(--text-xs) + 0.5px)" : "var(--text-sm)", fontWeight: "var(--weight-bold)", lineHeight: 1.5 }}>
+        <div id={noteId} style={{ display: "flex", alignItems: "flex-start", gap: 9, padding: compact ? "10px 12px" : "11px 13px", borderRadius: "calc(var(--radius-block) - 1px)", background: "var(--info-soft)", color: "var(--info)", fontSize: compact ? "calc(var(--text-xs) + 0.5px)" : "var(--text-sm)", fontWeight: "var(--weight-bold)", lineHeight: 1.5 }}>
           <Icon name="sunrise" size={14} style={{ marginBlockStart: 2 }} />
           <span>{dayNote}</span>
         </div>

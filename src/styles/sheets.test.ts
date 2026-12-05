@@ -50,7 +50,7 @@ interface Allowed {
 const ALLOWED: Allowed[] = [];
 
 const STEP = {
-  radius: "--radius-(?:card|control|chip|pill)",
+  radius: "--radius-(?:card|control|chip|pill|block)",
   size: "--text-(?:2xs|xs|sm|md|base|lg|xl|2xl|3xl|4xl)",
 };
 const exact = (step: string) => new RegExp(`^var\\(${step}\\)$`);
@@ -59,9 +59,11 @@ const offset = (step: string, max: number) => (v: string) => {
   const m = new RegExp(`^calc\\(var\\(${step}\\) [+-] (\\d+(?:\\.5)?)px\\)$`).exec(v);
   return m !== null && Number(m[1]) <= max;
 };
-const onSize = (v: string) => exact(STEP.size).test(v) || offset(STEP.size, 6)(v) || /^var\(--jn-(404-max|mark-text)\)$/.test(v);
+/** A built-in skin's own size or corner, named in its `tokens.css` (`--sk-*`: Poster's huge name, Soft's largest corners). */
+const SKIN_OWN = /^var\(--sk-[\w-]+\)$/;
+const onSize = (v: string) => exact(STEP.size).test(v) || offset(STEP.size, 6)(v) || /^var\(--jn-(404-max|mark-text)\)$/.test(v) || SKIN_OWN.test(v);
 const TOKEN = {
-  radius: (v: string) => exact(STEP.radius).test(v) || offset(STEP.radius, 6)(v) || v === "var(--jn-mark-radius)",
+  radius: (v: string) => exact(STEP.radius).test(v) || offset(STEP.radius, 6)(v) || v === "var(--jn-mark-radius)" || SKIN_OWN.test(v),
   size: (v: string) => {
     const clamp = /^clamp\((.+), (\d+(?:\.\d+)?vw), (.+)\)$/.exec(v);
     return onSize(v) || (clamp !== null && onSize(clamp[1]!) && onSize(clamp[3]!));
@@ -200,7 +202,8 @@ function problem(d: Declaration): string | null {
   const { prop, value } = d;
   if (prop === "a string") return "a colour typed in: give it a token in src/styles/tokens.css";
   // The contract button's own tokens, which the kit's guard reads, set per state: on tokens too.
-  if (prop === "--app-contract-radius") return TOKEN.radius(value) ? null : "the contract button's corner not on --radius-*";
+  // Its corners are locked: the kitchen's own (`--jn-contract-radius*`), which no skin sets.
+  if (prop === "--app-contract-radius") return TOKEN.radius(value) || /^var\(--jn-contract-radius(-again)?\)$/.test(value) ? null : "the contract button's corner not on --radius-*";
   if (/^--app-contract-(bg|fg|edge|ring)$/.test(prop)) return COLOUR.test(value) ? "a colour not on a token" : null;
   // A custom property set on an element: the dish's own hues, a number each.
   if (prop.startsWith("--")) return /^--jn-hue(-2|-3)?$/.test(prop) && !COLOUR.test(value) ? null : "a custom property: give it its value in src/styles/tokens.css";

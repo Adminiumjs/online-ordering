@@ -59,6 +59,12 @@
   --shadow-lg: var(--shadow-md);
 
   --radius-card: 20px; --radius-control: 12px; --radius-chip: 999px; --radius-pill: 999px;
+  /*
+   * A block that is no control (a note, a box, the summary's rows, a text box): the control's corner, but never rounder
+   * than 14 px (the comp's `--radius-block`), so a skin whose controls are pills keeps its boxes boxes. The kitchen's
+   * own control corner is under it: nothing of the kitchen's own look moves.
+   */
+  --radius-block: min(var(--radius-control), 14px);
 
   --text-2xs: 11px; --text-xs: 12px; --text-sm: 13px; --text-md: 14px; --text-base: 15px;
   --text-lg: 17px; --text-xl: 20px; --text-2xl: 24px; --text-3xl: 38px; --text-4xl: 56px;
@@ -73,7 +79,9 @@
 
   /* The contract button ("Order and pay"): in the accent in force (a worn skin's too); its face, shape and words locked. */
   --app-contract-bg: var(--accent); --app-contract-fg: var(--accent-fg); --app-contract-edge: transparent;
-  --app-contract-ring: var(--accent); --app-contract-radius: calc(var(--radius-control) + 1px);
+  --app-contract-ring: var(--accent); --app-contract-radius: var(--jn-contract-radius);
+  /* Its corners, locked: the kitchen's own (12 px control + 1), never a skin's; 12 px when it asks again after prices moved. */
+  --jn-contract-radius: 13px; --jn-contract-radius-again: 12px;
 
   /* The kitchen's own: shadows of the menus, the toast, the hero's floating card and a dialog; the switch's knob. */
   --jn-shadow-menu: 0 14px 34px rgba(20, 20, 35, 0.2);
@@ -116,20 +124,23 @@
 }
 
 /*
- * UNDER A WORN SKIN (`data-kit-skin` on `<html>`, set by the skin kit): the kitchen's own names that were drawn from
+ * UNDER A WORN SKIN (`data-kit-skin` on `<html>`, set by the skin kit for a skin package; `data-skin`, set by the page
+ * for a built-in skin, `../diner/skins/`): the kitchen's own names that were drawn from
  * its red and its grounds follow the skin's instead. The accent as words is the skin's accent (the kit holds it to
  * 4.5:1 on every ground; the kitchen's darker ink is its own red's), its tint is mixed from it (the kit derives
  * `--accent-soft` at the contract's share), and the header's glass and the soft scrim are the skin's grounds. The
  * danger and done buttons' words stay fixed. Each line names a token, never a value: nothing here moves the
  * kitchen's own look.
  */
-:root[data-kit-skin] {
+:root[data-kit-skin],
+:root[data-skin] {
   --accent-ink: var(--accent);
   --jn-tint: var(--accent);
   --surface-header: color-mix(in srgb, var(--surface) 84%, transparent);
   --scrim-soft: color-mix(in srgb, var(--bg) 72%, transparent);
 }
-:root[data-kit-skin][data-theme="dark"] {
+:root[data-kit-skin][data-theme="dark"],
+:root[data-skin][data-theme="dark"] {
   --jn-tint: var(--accent);
   --surface-header: color-mix(in srgb, var(--surface) 82%, transparent);
   --scrim-soft: color-mix(in srgb, var(--bg) 62%, transparent);

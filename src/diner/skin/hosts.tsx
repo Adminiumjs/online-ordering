@@ -39,7 +39,7 @@ function NavHost() {
   return (
     <nav className="jn-head-nav" aria-label={t("shell.nav.label")}>
       {links.map((l) => (
-        <button key={l.id} className="jn-nav jn-head-link" onClick={l.go} aria-current={l.current ? "page" : undefined} style={{ color: l.current ? "var(--accent-ink)" : "var(--fg-muted)", background: l.current ? "var(--accent-soft)" : "transparent" }}>
+        <button key={l.id} className="jn-nav jn-head-link" onClick={l.go} aria-current={l.current ? "page" : undefined}>
           {l.label}
         </button>
       ))}
