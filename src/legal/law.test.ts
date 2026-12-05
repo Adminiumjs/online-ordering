@@ -5,6 +5,7 @@
  * confirmations' lines in every language; and the order page sending nothing
  * an install still on 0.3.3 cannot take.
  */
+import { BUTTON_WORDS, GUARANTEE as KIT_GUARANTEE, NO_WITHDRAWAL as KIT_NO_WITHDRAWAL } from "@adminiumjs/legal-kit";
 import { describe, expect, it } from "vitest";
 
 import MANIFEST from "../../manifest.json" with { type: "json" };
@@ -27,6 +28,21 @@ describe("the locked words", () => {
     for (const words of Object.values(ORDER_BUTTON)) expect(words).not.toMatch(/[\d$€£¥{}]/);
     expect(ORDER_BUTTON["de-DE"]).toBe("Zahlungspflichtig bestellen");
     expect(ORDER_BUTTON["en-US"]).toBe("Order and pay");
+  });
+
+  it("are legal-kit's lines, the same words 0.3.4 showed as its own copy", () => {
+    for (const tag of LOCALES) {
+      expect(ORDER_BUTTON[tag]).toBe(BUTTON_WORDS[tag].order);
+      expect(NO_WITHDRAWAL[tag]).toBe(KIT_NO_WITHDRAWAL[tag].foodForSetTime);
+      expect(GUARANTEE[tag]).toEqual(KIT_GUARANTEE[tag]);
+    }
+    // 0.3.4's own words, held literally: the move to the kit changed none.
+    expect(NO_WITHDRAWAL["en-US"]).toBe("No right of withdrawal: food prepared for a set time");
+    expect(NO_WITHDRAWAL["de-DE"]).toBe("Kein Widerrufsrecht: Speisen, die für einen festen Zeitpunkt zubereitet werden");
+    expect(GUARANTEE["de-DE"].title).toBe("Gesetzliche Gewährleistung");
+    // The country as 0.3.4 read it: trimmed and upper-cased (the kit compares the code as given).
+    expect(euOn(null, " de ")).toBe(true);
+    expect(euOn(null, "us")).toBe(false);
   });
 
   it("say there is no right of withdrawal, never that an order cannot be returned", () => {
