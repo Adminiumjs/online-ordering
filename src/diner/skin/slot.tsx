@@ -22,6 +22,7 @@ import type { SlotId, SlotProps } from "./props.ts";
 
 /** Each slot's own words, from the page's messages. */
 export const WORDS: { [K in SlotId]: (t: TFunction) => SlotProps[K]["t"] } = {
+  announcement: (t) => ({ label: t("skin.announcement") }),
   header: () => ({}),
   footer: (t) => ({ order: t("shell.footer.order"), pickupOnly: t("shell.footer.pickupOnly") }),
   "home.hero": () => ({}),

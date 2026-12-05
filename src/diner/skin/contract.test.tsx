@@ -62,7 +62,7 @@ describe("the order page's skin contract", () => {
   it("is a contract the kit reads", () => {
     expect(contractProblems(contract)).toEqual([]);
     const parsed = parseContract(contract);
-    expect([parsed.app, parsed.contract, parsed.kit, parsed.container]).toEqual(["ordering", "1.1", "1.1", "kitchen"]);
+    expect([parsed.app, parsed.contract, parsed.kit, parsed.container]).toEqual(["ordering", "1.2", "1.1", "kitchen"]);
   });
 
   it("names what the page's own code draws (the kit's conformance check)", () => {
@@ -167,10 +167,25 @@ describe("the order page's skin contract", () => {
     expect(contract.guards).toEqual(["[data-kit-band]", "main#main"]);
     expect(Object.keys(contract.slots)).not.toContain("legal");
     expect(Object.keys(contract.hosts)).not.toContain("legal");
-    // Nothing to announce and no landing page yet: A4 and A5 add them, each as a minor.
-    expect(Object.keys(contract.slots)).not.toContain("announcement");
+    // No landing page slot: a page is drawn by the kit inside the header and footer.
     expect(Object.keys(contract.slots)).not.toContain("page.text");
+    // The announcement (1.2) is no rules slot: on a rules screen a package's drawing of it gives way to the page's.
     expect(contract.rulesSlots).toEqual(["header", "footer"]);
+  });
+
+  it("adds the owner's announcement and the footer's own lines as 1.2, each optional or new, so 1.0 and 1.1 skins fit", () => {
+    const target = { kind: "object", props: { label: { kind: "text" }, to: { kind: "target" } } };
+    expect(contract.slots["announcement"]).toEqual({ props: { text: { kind: "text" }, link: { ...target, optional: true } }, words: ["label"] });
+    expect(contract.slots["footer"]!.props["lines"]).toEqual({ kind: "list", of: { kind: "text" }, optional: true });
+    expect(contract.slots["footer"]!.props["social"]).toEqual({ kind: "list", of: target, optional: true });
+    // A skin package drawing the announcement fits 1.2, never 1.1 (a minor only adds).
+    const older = read("skin-contracts/1.1.json") as SkinContract;
+    expect(Object.keys(older.slots)).not.toContain("announcement");
+    const fern = read("skins/fernlight/skin.json") as Record<string, unknown>;
+    const files = (read("skins/fernlight/manifest.json") as { addOn: { skin: { assets: string[] } } }).addOn.skin.assets;
+    const announcing = { ...structuredClone(fern), of: { app: "ordering", contract: "1.2" }, slots: { ...(fern["slots"] as Record<string, unknown>), announcement: { t: "stack", c: [{ t: "text", text: "{text}" }] } } };
+    expect(checkSkin(contract, announcing, files)).toEqual({ ok: true, problems: [] });
+    expect(checkSkin(older, announcing, files).ok).toBe(false);
   });
 
   it("reserves every face the page's own stacks name, and draws its accent on its tint at AA in both themes", () => {
@@ -198,7 +213,7 @@ describe("the order page's skin contract", () => {
     const manifest = read("skins/fernlight/manifest.json") as { key: string; addOn: { attaches: { app: string }[]; skin: { of: unknown; data: string; assets: string[] } } };
     expect(manifest.key).toMatch(/^local-/);
     expect(manifest.addOn.attaches).toEqual([{ app: "ordering" }]);
-    // Written for 1.0, it fits 1.1 unchanged: a minor only adds.
+    // Written for 1.0, it fits 1.2 unchanged: a minor only adds.
     expect(manifest.addOn.skin.of).toEqual({ app: "ordering", contract: "1.0" });
     const files = manifest.addOn.skin.assets;
     expect(checkSkin(contract, fern, files)).toEqual({ ok: true, problems: [] });
@@ -239,6 +254,6 @@ describe("the order page's skin contract", () => {
     expect(SKIN_CONTRACT).toBe(contract.contract);
     expect(manifest.frontends.find((f) => f.side === "customer")?.skin).toEqual({ contract: contract.contract });
     expect(manifest.frontends.find((f) => f.side === "staff")?.skin).toBeUndefined();
-    expect((read("manifest.json") as typeof manifest).frontends.find((f) => f.side === "customer")?.skin).toEqual({ contract: "1.1" });
+    expect((read("manifest.json") as typeof manifest).frontends.find((f) => f.side === "customer")?.skin).toEqual({ contract: "1.2" });
   });
 });

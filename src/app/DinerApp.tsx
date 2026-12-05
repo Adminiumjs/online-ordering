@@ -3,7 +3,7 @@
  * shares — the overlays, the first reads, the clock's refreshes. Loaded only
  * by a build that carries the diner's side.
  */
-import { useEffect, useLayoutEffect, type ComponentType } from "react";
+import { useEffect, useLayoutEffect, useSyncExternalStore, type ComponentType } from "react";
 
 import type { BootLink } from "./App.tsx";
 import { useI18n } from "../i18n/index.tsx";
@@ -24,10 +24,11 @@ import { LargePage } from "../diner/Large.tsx";
 import { CardPage } from "../diner/Card.tsx";
 import { LegalPage } from "../diner/Legal.tsx";
 import { ReorderAsk } from "../diner/Reorder.tsx";
-import { KitchenSkin } from "../diner/skin/kit.tsx";
+import { KitchenSkin, SKIN } from "../diner/skin/kit.tsx";
+import { PreviewBand } from "../diner/PreviewBand.tsx";
 import { skinFor, useWornSkin, WornSkin } from "../diner/skins/index.ts";
 import { skinOf } from "../diner/skins/choose.ts";
-import { applyBrand } from "./brand.ts";
+import { applyBrand, packageLook } from "./brand.ts";
 import { useVenue } from "./venue.ts";
 // The order button's own sheet (the kit's), then the free screens' classes.
 import "@adminiumjs/skin-kit/contract.css";
@@ -84,13 +85,19 @@ export default function DinerApp({ link }: { link: BootLink | null }) {
     if (window.location.hash !== `#${token}`) window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}#${token}`);
   }, [view, token]);
 
-  // The built-in skin the kitchen chose (the demo's `?skin=` too), worn on the order page only: the kitchen's staff
-  // screens keep the page's own. Then the kitchen's own accent, held to AA over the skin worn: before the paint, so the
-  // first frame is drawn in both.
+  // The built-in skin the kitchen chose (the demo's `?skin=` too; a preview's while this tab is one), worn on the order
+  // page only: the kitchen's staff screens keep the page's own. Then the owner's theme (`theme.ts`), every colour held
+  // to AA in both themes over the look worn, a skin package's own colours where one is loaded: before the paint, so
+  // the first frame is drawn in both.
   const venue = useVenue();
   const skin = skinOf(venue.skin);
   useWornSkin(skin);
-  useLayoutEffect(() => applyBrand({ accent: venue.accent, accentDark: venue.accentDark }, skinFor(skin).look), [venue.accent, venue.accentDark, skin]);
+  const worn = useSyncExternalStore(SKIN.subscribe, () => SKIN.getState().skin, () => null);
+  const themeKey = JSON.stringify(venue.theme);
+  useLayoutEffect(
+    () => applyBrand(JSON.parse(themeKey) as typeof venue.theme, packageLook(skinFor(skin).look, worn?.tokens ?? null), { packageWorn: worn !== null }),
+    [themeKey, skin, worn],
+  );
 
   const Screen = DINER_SCREENS[view] ?? NotFound;
   return (
@@ -100,6 +107,7 @@ export default function DinerApp({ link }: { link: BootLink | null }) {
       <a className="jn-sr jk-skip" href="#main">
         {t("shell.skip")}
       </a>
+      <PreviewBand />
       <TestBand />
       {/* A worn skin's slots (`skin/kit.tsx`): none in the demo, where no skin is ever booted. */}
       <KitchenSkin view={view}>

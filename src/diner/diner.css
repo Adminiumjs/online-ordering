@@ -215,3 +215,28 @@
 @layer jn-skin-base {
   .jn-skin-icon { display: inline-flex; }
 }
+
+/* ── The owner's theme (contract 1.2, Kitchen settings › Skin) ────────────────────────────────────────────────────── */
+/* The headings the kitchen's own look draws take the owner's heading face (`--font-heading`: the page's own face until
+   one is chosen, so nothing moves). A rules screen's headings keep the page's. */
+.jn-slot :is(.jk-h1, .jk-h2), .jn-head-name, .jn-foot-name, .jn-cats-title, .jn-menu-title, .jn-404-title { font-family: var(--font-heading); }
+/* The owner's one line above the header, on the kitchen's tint: the page's words, its link in the accent's ink. */
+.jn-ann { background: var(--accent-soft); color: var(--fg); }
+.jn-ann-in { margin-block: 0; padding-block: 10px; font-size: calc(var(--text-sm) + 0.5px); font-weight: var(--weight-bold); line-height: 1.5; text-align: center; }
+.jn-ann-link, .jn-ann-link:hover { color: var(--accent-ink); font-weight: var(--weight-heavy); text-decoration: underline; text-underline-offset: 3px; }
+/* The owner's own footer lines, in the © line's place, and their pages elsewhere. */
+.jn-own-lines { margin: 0; display: flex; flex-direction: column; gap: 2px; font-size: calc(var(--text-xs) + 0.5px); font-weight: var(--weight-semibold); color: var(--fg-subtle); }
+.jn-foot-own { padding-block-end: 16px; }
+.jn-social { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.jn-social-link, .jn-social-link:hover { display: inline-flex; align-items: center; min-block-size: 24px; color: var(--fg-muted); font-size: var(--text-sm); font-weight: var(--weight-semibold); text-decoration: underline; text-underline-offset: 3px; }
+
+/* ── The owner's skin preview (`../app/preview.ts`): a band across the top of a tab the kitchen's Skin pane opened,
+   never on the live page and never in a slot. On the page's own words' colour, so it reads in every skin and theme. */
+.jn-preview { background: var(--fg); color: var(--bg); padding-block: 10px; }
+.jn-preview-in { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font-size: var(--text-sm); }
+.jn-preview-badge { display: inline-flex; align-items: center; gap: 6px; font-weight: var(--weight-heavy); }
+.jn-preview-line { flex: 1 1 240px; min-inline-size: 0; }
+.jn-preview-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.jn-preview-btn { min-block-size: 36px; padding: 7px 14px; border: 1px solid var(--bg); border-radius: var(--radius-block); background: transparent; color: var(--bg); font: inherit; font-weight: var(--weight-bold); cursor: pointer; }
+.jn-preview-btn[data-primary] { background: var(--bg); color: var(--fg); }
+.jn-preview-btn:focus-visible { outline: 2px solid var(--bg); outline-offset: 2px; }

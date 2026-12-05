@@ -195,3 +195,6 @@
 :root[data-skin="board"]:lang(ar) .jn-menu-tabs .jk-chip,
 :root[data-skin="board"]:lang(ar) .sk-hdr .jn-head-link,
 :root[data-skin="board"]:lang(ar) .sk-hdr .jn-head-cart { letter-spacing: 0; }
+
+/* The owner's announcement in the board's capitals (the comp's). */
+:root[data-skin="board"] .sk-ann-in { font-family: var(--font-heading); font-weight: var(--weight-semibold); letter-spacing: 0.06em; text-transform: uppercase; }

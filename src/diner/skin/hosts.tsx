@@ -23,19 +23,23 @@ import { lawOf } from "../../lib/vat.ts";
 import { VatNote } from "../law.tsx";
 import { LanguagePicker, OpenPill } from "../Shell.tsx";
 import { useDay } from "../useDay.ts";
+import { useVenue } from "../../app/venue.ts";
 import type { HostId } from "./props.ts";
 import { toSection, trackAnOrder } from "./routes.ts";
 
 function NavHost() {
   const { t } = useI18n();
   const view = useUi((s) => s.dinerView);
-  const links: { id: string; label: string; current: boolean; go: () => void }[] = [
+  const shown = useVenue().sections;
+  const all: { id: string; label: string; current: boolean; go: () => void }[] = [
     { id: "menu", label: t("shell.nav.menu"), current: view === "menu", go: () => goDiner("menu") },
     { id: "hours", label: t("shell.nav.hours"), current: false, go: () => toSection("jn-hours") },
     { id: "findus", label: t("shell.nav.findUs"), current: false, go: () => toSection("jn-findus") },
     { id: "orders", label: t("shell.nav.orders"), current: view === "orders", go: () => goDiner("orders") },
     { id: "track", label: t("shell.nav.track"), current: view === "track" || view === "find", go: trackAnOrder },
   ];
+  // A home page section the owner hid is no place to go to.
+  const links = all.filter((l) => (l.id === "hours" || l.id === "findus" ? shown.includes(l.id) : true));
   return (
     <nav className="jn-head-nav" aria-label={t("shell.nav.label")}>
       {links.map((l) => (

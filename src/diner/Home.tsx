@@ -1,17 +1,20 @@
 /**
  * Home: the open hero (or the closed one, and why), today's card, how pickup
  * works, where to find the kitchen, the featured dishes, the sections, the
- * week's hours and the way in. Every word about this kitchen is its own
+ * week's hours and the way in, in the owner's order. Every word about this kitchen is its own
  * settings; every time is on its clock. Each part is a slot (`skin/`): this
  * screen makes its props, the look in force draws it (the kitchen's own,
  * `skin/kitchen.tsx`, unless a skin is worn).
  */
+import { Fragment, type ReactNode } from "react";
+
 import { Icon } from "../components/Icon.tsx";
 import { useI18n } from "../i18n/index.tsx";
 import { addDays, minutesOf, WEEKDAY_KEYS } from "../lib/venueTime.ts";
 import type { Row } from "../data/wire.ts";
 import { loadDiner, useDiner } from "../state/diner.ts";
 import { useFmt, useVenue } from "../app/venue.ts";
+import type { HomeSection } from "../app/theme.ts";
 import { A_MONDAY, pictureOf, useDishItem, useHoursRows } from "./skin/build.ts";
 import { FeaturedHead } from "./skin/kitchen.tsx";
 import type { SlotInput } from "./skin/props.ts";
@@ -21,29 +24,55 @@ import { useDay, type DayFacts } from "./useDay.ts";
 
 const NO_ROWS: readonly Row[] = [];
 
+/**
+ * The home page's sections in the owner's order (Kitchen settings › Skin), each shown or hidden; the kitchen's own
+ * order while none is set. While the kitchen is closed the page draws only its hero, its hours and finding it. A
+ * hidden hero leaves an unseen heading naming the kitchen, so the page still starts with its name.
+ */
 export function Home() {
+  const { t } = useI18n();
   const day = useDay();
+  const venue = useVenue();
+  const load = useDiner((s) => s.load);
   const openHero = day.state === "open" || day.state === "later";
-  return (
-    <div className="jn-view">
-      {openHero ? <OpenHome day={day} /> : <ClosedHero day={day} />}
-      {/* The anchors the nav and the footer scroll to are the page's, round the slot: a look's drawing never has to carry them. */}
+  const parts: Partial<Record<HomeSection, ReactNode>> = {
+    hero: openHero ? <OpenHero day={day} /> : <ClosedHero day={day} />,
+    ...(openHero ? { strip: <StripPart day={day} />, featured: <Featured load={load} />, sections: <Sections /> } : {}),
+    // The anchors the nav and the footer scroll to are the page's, round the slot: a look's drawing never has to carry them.
+    hours: (
       <div id="jn-hours" className="jn-anchor">
         <Hours day={day} />
       </div>
+    ),
+    findus: (
       <div id="jn-findus" className="jn-anchor">
         <FindUs day={day} />
       </div>
+    ),
+  };
+  return (
+    <div className="jn-view">
+      {venue.sections.includes("hero") ? null : <h1 className="jn-sr">{venue.name === "" ? t("shell.nav.home") : venue.name}</h1>}
+      {venue.sections.map((section) => (parts[section] === undefined ? null : <Fragment key={section}>{parts[section]}</Fragment>))}
     </div>
   );
 }
 
-function OpenHome({ day }: { day: DayFacts }) {
+/** The hero's second press: today's hours, or where the kitchen is while the hours are hidden, or ordering again. */
+function useSecond(): SlotInput<"home.hero">["second"] {
+  const { t } = useI18n();
+  const shown = useVenue().sections;
+  if (shown.includes("hours")) return { label: t("home.todayHours"), to: "hours" };
+  if (shown.includes("findus")) return { label: t("shell.nav.findUs"), to: "find-us" };
+  return { label: t("shell.nav.orders"), to: "orders" };
+}
+
+function OpenHero({ day }: { day: DayFacts }) {
   const { t } = useI18n();
   const venue = useVenue();
   const fmt = useFmt();
   const menu = useDiner((s) => s.data?.menu ?? null);
-  const load = useDiner((s) => s.load);
+  const second = useSecond();
   const dishes = menu?.dishes.filter((d) => d.online) ?? [];
   const plants = dishes.length > 0 && dishes.filter((d) => d.tags.includes("V")).length * 4 >= dishes.length;
   const facts: SlotInput<"home.hero">["facts"] = [
@@ -53,7 +82,6 @@ function OpenHome({ day }: { day: DayFacts }) {
   ];
   const cta = !day.online ? t("home.cta.menu") : day.state === "later" ? t("home.cta.today") : t("home.cta.build");
   const next = day.firstFreeToday !== null ? fmt.wall(day.today, day.firstFreeToday) : day.nextOpen !== null && day.nextFirst !== null ? fmt.wall(day.nextOpen, day.nextFirst) : "";
-  const hours = day.hours;
   const hero: SlotInput<"home.hero"> = {
     open: true,
     eyebrow: t("home.eyebrow"),
@@ -61,12 +89,20 @@ function OpenHome({ day }: { day: DayFacts }) {
     text: venue.intro ?? t("home.intro"),
     own: { title: venue.headline !== null, text: venue.intro !== null },
     first: { label: cta, to: "menu" },
-    second: { label: t("home.todayHours"), to: "hours" },
+    second,
     badge: day.online ? { label: t("home.badge.next"), value: next, phone: false } : { label: t("home.badge.paused"), value: venue.phone ?? "", phone: true },
     facts,
     next: null,
     picture: pictureOf(venue.photos.hero),
   };
+  return <Slot id="home.hero" props={hero} />;
+}
+
+function StripPart({ day }: { day: DayFacts }) {
+  const { t } = useI18n();
+  const venue = useVenue();
+  const fmt = useFmt();
+  const hours = day.hours;
   const strip: SlotInput<"home.strip"> = {
     today: {
       label: t("home.today", { date: fmt.dayLong(day.today) }),
@@ -78,14 +114,7 @@ function OpenHome({ day }: { day: DayFacts }) {
     steps: [t("home.how.1"), t("home.how.2"), t("home.how.3")],
     start: { label: t("home.how.start"), to: "menu" },
   };
-  return (
-    <div>
-      <Slot id="home.hero" props={hero} />
-      <Slot id="home.strip" props={strip} />
-      <Featured load={load} />
-      <Sections />
-    </div>
-  );
+  return <Slot id="home.strip" props={strip} />;
 }
 
 function Featured({ load }: { load: "busy" | "ok" | "err" }) {

@@ -32,7 +32,7 @@ import { Host } from "../../skin/hosts.tsx";
 import type { SlotId, SlotProps } from "../../skin/props.ts";
 import { follow } from "../../skin/routes.ts";
 import { Slot } from "../../skin/slot.tsx";
-import { FindUs, Footer, Header, Hours, Strip } from "../family.tsx";
+import { Announcement, FindUs, Footer, Header, Hours, Strip } from "../family.tsx";
 import { Pic, Press } from "../parts.tsx";
 
 /** A tag's stamp: its key's first letters, in capitals ("V", "SP"). */
@@ -155,6 +155,7 @@ function Categories({ items, t }: SlotProps["home.categories"]) {
 
 /** Every slot, as Menu Board draws it. */
 export const BOARD: { readonly [K in SlotId]: ComponentType<SlotProps[K]> } = {
+  announcement: Announcement,
   header: Header,
   footer: Footer,
   "home.hero": Hero,

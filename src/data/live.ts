@@ -88,6 +88,14 @@ export async function liveSources(): Promise<Sources | Error> {
     };
   }
 
+  /** An address's origin; the page's own for a same-origin config (`baseUrl: ""`) or anything that is no address. */
+  const originOf = (base: string): string => {
+    try {
+      return new URL(base === "" ? window.location.href : base, window.location.href).origin;
+    } catch {
+      return window.location.origin;
+    }
+  };
   const [{ resolveSurfaceConfig }, { AdminiumDiner }] = await Promise.all([import("../publicConfig.ts"), import("./adminiumDiner.ts")]);
   const served = await resolveSurfaceConfig();
   if (served === null) {
@@ -101,6 +109,13 @@ export async function liveSources(): Promise<Sources | Error> {
   const diner = new AdminiumDiner({ ...served, ...(linkKey === undefined || linkKey === "" ? {} : { publicKeys: { ...served.publicKeys, link: linkKey } }) });
   try {
     const config = await diner.config();
+    // A tab the kitchen's Skin pane opened as its preview takes the unsaved skin from it, and only from it: the order
+    // page's own origin and the Adminium's it talks to, from the served config (`../app/preview.ts`). Never inside
+    // Adminium's frame.
+    if (SURFACE_SIDE !== "staff" && typeof window !== "undefined" && window.parent === window) {
+      const { startSkinPreview } = await import("../app/preview.ts");
+      startSkinPreview([window.location.origin, originOf(served.baseUrl)]);
+    }
     // The install's own skin, when it has one: loaded within the kit's budget or not at all, before the first paint.
     // An open tab asks the config again when it is shown: a skin taken away drops at once.
     if (SURFACE_SIDE !== "staff" && served.skin !== undefined) {

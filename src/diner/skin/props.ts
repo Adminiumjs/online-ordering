@@ -26,9 +26,11 @@
  *     loading states): the page's, restyled through tokens; its dish cards are
  *     the `dish.card` slot.
  *
- * Not yet a slot: the announcement (the kitchen has none to show today; it
- * comes with the owner's setting for it) and a text page (no text pages until
- * the legal wiring), each a minor of the contract when it comes.
+ * The announcement (contract 1.2): one line of the owner's words and a link,
+ * drawn above the header on every screen; not a rules slot, so a skin
+ * package's drawing of it shows on a free screen only (the page's own on a
+ * rules screen). The footer's own contact lines (in place of the © line) and
+ * links elsewhere came with it, optional, so a 1.0 or 1.1 skin fits 1.2.
  *
  * Prop kinds, as the kit names them (`@adminiumjs/skin-kit`'s `Image`,
  * `Figure`, `Link`), and as the contract writes them:
@@ -38,6 +40,8 @@
  *   enum    one of a few words (where a dish's card is)
  *   image   `{ url, alt } | null`, only ever drawn through `src`
  *   route   a route id of the page's (`routes.ts`: `menu`, `dish:<id>`)
+ *   target  a link the owner typed: a route id, or an `https:` or `mailto:`
+ *           address the theme layer checked (`../../app/theme.ts`)
  *   icon    one of the page's own icons (`../../components/Icon.tsx`), never
  *           another name
  * A slot's own words come as `t`, each already in the diner's language. The
@@ -75,6 +79,9 @@ export type Brand = {
   /** The line under its name; null while it has none. */
   tagline: string | null;
 };
+
+/** A link the owner typed (the announcement, the footer's links elsewhere): a route id of the page's, or a checked address. */
+export type Target = { label: string; to: string };
 
 /** One day, or a run of days with the same hours, as the week shows it. */
 export type HoursRow = {
@@ -122,6 +129,8 @@ export const HOSTS = ["nav", "menu", "open", "theme", "cart", "language", "vat"]
 export type HostId = (typeof HOSTS)[number];
 
 export type SlotProps = {
+  /** The owner's one line (contract 1.2): its words, and a link to one of the page's routes or a checked address. */
+  announcement: { text: string; link: Target | null; t: Words<"label"> };
   header: { brand: Brand; t: NoWords };
   footer: {
     brand: Brand;
@@ -135,8 +144,12 @@ export type SlotProps = {
     hours: HoursRow[];
     /** The © line. */
     line: string;
-    /** The legal pages' links, read-only: a skin may repeat them, never replace them (none until the legal wiring). */
+    /** The legal pages' links, read-only: a skin may repeat them, never replace them. */
     legal: Link[];
+    /** The owner's own contact lines (contract 1.2), drawn in place of the © line where set; empty while none. */
+    lines: string[];
+    /** The owner's pages elsewhere (contract 1.2): a network's name and its `https:` address. */
+    social: Target[];
     t: Words<"order" | "pickupOnly">;
   };
   "home.hero": {
@@ -213,8 +226,9 @@ type PropName<K extends SlotId> = Exclude<keyof SlotProps[K], "t">;
 
 /** Each slot's props by name, as the contract lists them (`contract.test.ts` holds the two together). */
 export const SLOT_PROPS = {
+  announcement: ["text", "link"],
   header: ["brand"],
-  footer: ["brand", "about", "order", "kitchen", "hours", "line", "legal"],
+  footer: ["brand", "about", "order", "kitchen", "hours", "line", "legal", "lines", "social"],
   "home.hero": ["open", "eyebrow", "title", "text", "own", "first", "second", "badge", "facts", "next", "picture"],
   "home.strip": ["today", "place", "steps", "start"],
   "home.featured": ["items", "all"],
@@ -233,6 +247,7 @@ export type SlotInput<K extends SlotId> = Omit<SlotProps[K], "t">;
 
 /** The hosts each slot may place; the kitchen's own look places the ones it always drew. */
 export const SLOT_HOSTS: { readonly [K in SlotId]: readonly HostId[] } = {
+  announcement: [],
   header: ["nav", "menu", "open", "theme", "cart"],
   footer: ["language", "theme"],
   "home.hero": [],

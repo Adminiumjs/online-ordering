@@ -14,7 +14,7 @@ import { goDiner, setTheme, useUi, type DinerView } from "../state/ui.ts";
 import { useFmt, useVenue } from "../app/venue.ts";
 import { useDay, type DayFacts } from "./useDay.ts";
 import { Toaster } from "../components/Toaster.tsx";
-import { useBrand, useFooter } from "./skin/build.ts";
+import { useAnnouncement, useBrand, useFooter } from "./skin/build.ts";
 import { FREE_DINER_VIEWS } from "./skin/props.ts";
 import { toSection, trackAnOrder } from "./skin/routes.ts";
 import { LegalBand } from "./Legal.tsx";
@@ -108,7 +108,7 @@ function MobileMenu({ day }: { day: DayFacts }) {
   }, [open]);
   if (!open) return null;
   const close = () => useUi.setState({ mobileMenu: false });
-  const links: { id: string; label: string; icon: Parameters<typeof Icon>[0]["name"]; go: () => void }[] = [
+  const all: { id: string; label: string; icon: Parameters<typeof Icon>[0]["name"]; go: () => void }[] = [
     { id: "home", label: t("shell.nav.home"), icon: "house", go: () => goDiner("home") },
     { id: "menu", label: t("shell.nav.menu"), icon: "utensils", go: () => goDiner("menu") },
     { id: "orders", label: t("shell.nav.orders"), icon: "rotate-ccw", go: () => goDiner("orders") },
@@ -117,6 +117,8 @@ function MobileMenu({ day }: { day: DayFacts }) {
     { id: "large", label: t("shell.nav.large"), icon: "users", go: () => goDiner("large") },
     { id: "track", label: t("shell.nav.track"), icon: "radar", go: trackAnOrder },
   ];
+  // A home page section the owner hid is no place to go to.
+  const links = all.filter((l) => (l.id === "hours" || l.id === "findus" ? venue.sections.includes(l.id) : true));
   return (
     <div className="jn-pmenu-scrim" onClick={close}>
       <nav className="jn-pmenu"
@@ -214,8 +216,11 @@ export function DinerShell({ children }: { children: ReactNode }) {
   const sheetUp = useDiner((s) => s.drawer || s.sheet !== null);
   const brand = useBrand();
   const footer = useFooter(day);
+  const announcement = useAnnouncement();
   return (
     <div className="jn-page">
+      {/* The owner's one line above the header, on every screen (contract 1.2): never inside the header's slot. */}
+      {announcement === null ? null : <Slot id="announcement" props={announcement} />}
       <Slot id="header" props={{ brand }} />
       <OffBanner day={day} />
       {/* A rules screen's main is the kit's too (`data-kit-rules-main`): no slot inside it, and under a skin the page's own faces. */}

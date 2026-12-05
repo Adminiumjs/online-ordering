@@ -57,7 +57,22 @@ export function useHoursRows(day: DayFacts): HoursRow[] {
   });
 }
 
-/** The footer: the kitchen's name and words, its two columns of links, the © line, the legal pages' links. */
+/**
+ * The owner's one line above the header (contract 1.2), or null while none is set. A link to a home page section the
+ * owner hid is left out: it would scroll to nothing.
+ */
+export function useAnnouncement(): SlotInput<"announcement"> | null {
+  const venue = useVenue();
+  const a = venue.announcement;
+  if (a === null) return null;
+  const hidden = (a.link?.to === "hours" && !venue.sections.includes("hours")) || (a.link?.to === "find-us" && !venue.sections.includes("findus"));
+  return { text: a.text, link: hidden ? null : a.link };
+}
+
+/**
+ * The footer: the kitchen's name and words, its two columns of links (a home page section the owner hid left out),
+ * the © line, the legal pages' links, and the owner's own lines and links elsewhere (contract 1.2).
+ */
 export function useFooter(day: DayFacts): SlotInput<"footer"> {
   const { t, locale } = useI18n();
   const legal = useLegal((s) => s.legal);
@@ -78,11 +93,17 @@ export function useFooter(day: DayFacts): SlotInput<"footer"> {
       // Only where gift cards are taken.
       ...(offers ? [link(t("card.title"), "gift-card")] : []),
     ],
-    kitchen: [link(t("shell.nav.hours"), "hours"), link(t("shell.nav.findUs"), "find-us"), link(t("shell.nav.large"), "large")],
+    kitchen: [
+      ...(venue.sections.includes("hours") ? [link(t("shell.nav.hours"), "hours")] : []),
+      ...(venue.sections.includes("findus") ? [link(t("shell.nav.findUs"), "find-us")] : []),
+      link(t("shell.nav.large"), "large"),
+    ],
     hours,
     line: t("shell.footer.copyright", { year: fmt.year(day.now), name: venue.name }),
     // The legal pages the kitchen has written, as the band after the footer links them (read-only for a skin).
     legal: writtenPages(legal).map((page) => link(pageName(page, locale), page)),
+    lines: venue.contact,
+    social: venue.social.map((l) => ({ label: l.network, to: l.to })),
   };
 }
 

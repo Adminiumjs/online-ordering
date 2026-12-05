@@ -38,6 +38,7 @@ import { telHref } from "../../lib/format.ts";
 import { useFmt } from "../../app/venue.ts";
 import { useWideHeader } from "../skin/kitchen.tsx";
 import { Host } from "../skin/hosts.tsx";
+import { AnnouncementLine, OwnLines } from "../skin/owner.tsx";
 import type { SlotId, SlotProps } from "../skin/props.ts";
 import { follow } from "../skin/routes.ts";
 import { Slot } from "../skin/slot.tsx";
@@ -75,7 +76,16 @@ export function Header({ brand }: SlotProps["header"]) {
   );
 }
 
-export function Footer({ brand, about, order, kitchen, hours, line, t }: SlotProps["footer"]) {
+/**
+ * The owner's one line above the header: Soft on its sage (the second accent), Poster and Menu Board on the accent,
+ * each marked with its ground so the focus ring reads on it.
+ */
+export function Announcement(props: SlotProps["announcement"]) {
+  const worn = useWorn();
+  return <AnnouncementLine {...props} prefix="sk" on={worn === "soft" ? "accent-2" : "accent"} />;
+}
+
+export function Footer({ brand, about, order, kitchen, hours, line, lines, social, t }: SlotProps["footer"]) {
   const columns = [
     { title: t.order, links: order },
     { title: brand.name, links: kitchen },
@@ -105,8 +115,14 @@ export function Footer({ brand, about, order, kitchen, hours, line, t }: SlotPro
             ))}
           </nav>
         ))}
+        {social.length === 0 ? null : (
+          <div className="sk-foot-own">
+            <OwnLines lines={[]} social={social} prefix="sk" />
+          </div>
+        )}
         <div className="sk-foot-bottom">
-          <span className="sk-foot-line">{line}</span>
+          {/* The owner's own lines take the © line's place. */}
+          {lines.length === 0 ? <span className="sk-foot-line">{line}</span> : <OwnLines lines={lines} social={[]} prefix="sk" />}
           <Host id="language" />
           <Host id="theme" />
           <span className="sk-foot-pickup">
@@ -361,6 +377,7 @@ export function FindUs({ directions, address, openLine, phone, picture, t }: Slo
 
 /** Every slot, as the family draws it. */
 export const FAMILY: { readonly [K in SlotId]: ComponentType<SlotProps[K]> } = {
+  announcement: Announcement,
   header: Header,
   footer: Footer,
   "home.hero": Hero,

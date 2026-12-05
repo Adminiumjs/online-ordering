@@ -20,6 +20,7 @@ import { Mark } from "../Shell.tsx";
 import { TagRow, Tile } from "../dish.tsx";
 import { Host } from "./hosts.tsx";
 import type { Brand, DishItem, SlotId, SlotProps } from "./props.ts";
+import { AnnouncementLine, OwnLines } from "./owner.tsx";
 import { follow, hrefOf } from "./routes.ts";
 import { Slot } from "./slot.tsx";
 
@@ -83,7 +84,12 @@ function Header({ brand }: SlotProps["header"]) {
   );
 }
 
-function Footer({ brand, about, order, kitchen, line, t }: SlotProps["footer"]) {
+/** The owner's one line above the header, on the kitchen's tint: its words in the page's own, its link in the accent's ink. */
+function Announcement(props: SlotProps["announcement"]) {
+  return <AnnouncementLine {...props} prefix="jn" />;
+}
+
+function Footer({ brand, about, order, kitchen, line, lines, social, t }: SlotProps["footer"]) {
   const columns = [
     { title: t.order, links: order },
     { title: brand.name, links: kitchen },
@@ -120,8 +126,14 @@ function Footer({ brand, about, order, kitchen, line, t }: SlotProps["footer"]) 
             ))}
           </div>
         </div>
+        {social.length === 0 ? null : (
+          <div className="jn-foot-own">
+            <OwnLines lines={[]} social={social} prefix="jn" />
+          </div>
+        )}
         <div className="jn-foot-end">
-          <span className="jn-foot-line">{line}</span>
+          {/* The owner's own lines take the © line's place. */}
+          {lines.length === 0 ? <span className="jn-foot-line">{line}</span> : <OwnLines lines={lines} social={[]} prefix="jn" />}
           <Host id="language" />
           <span className="jn-foot-pickup">
             <Icon name="shopping-bag" size={13} />
@@ -455,6 +467,7 @@ function FindUs({ directions, address, openLine, phone, picture, t }: SlotProps[
 
 /** The kitchen's drawing of every slot. */
 export const KITCHEN: { readonly [K in SlotId]: ComponentType<SlotProps[K]> } = {
+  announcement: Announcement,
   header: Header,
   footer: Footer,
   "home.hero": Hero,
