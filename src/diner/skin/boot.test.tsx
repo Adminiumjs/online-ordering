@@ -171,15 +171,15 @@ describe("the skin start-up", () => {
     expect(document.documentElement.hasAttribute("data-kit-skin")).toBe(false);
   });
 
-  it("calls every diner screen but home, the menu and not-found a rules screen, and one nobody names too", () => {
-    expect(DINER_VIEWS.filter((v) => !isRulesScreen(v))).toEqual(["home", "menu", "notfound"]);
+  it("calls every diner screen but home, the menu, the kitchen's pages and not-found a rules screen, and one nobody names too", () => {
+    expect(DINER_VIEWS.filter((v) => !isRulesScreen(v))).toEqual(["home", "menu", "page", "notfound"]);
     expect(isRulesScreen("somethingNew")).toBe(true);
     expect(["cart", "checkout", "track", "find", "orders", "large", "giftCard"].every((v) => isRulesScreen(v))).toBe(true);
   });
 
-  it("opens a skin's route at the screen's own address: a section, a dish and ordering ahead at the menu's, the hours on the home page", () => {
-    expect(["home", "menu", "cart", "orders", "track", "large", "gift-card", "hours", "find-us", "preorder", "menu:3", "dish:12"].map(pathOfRoute)).toEqual(["", "menu", "cart", "orders", "find", "large", "gift-card", "", "", "menu", "menu", "menu"]);
-    for (const to of ["checkout", "kitchen", "https://evil.example", "", "dish:", "menu:x"]) expect(pathOfRoute(to), to).toBeNull();
+  it("opens a skin's route at the screen's own address: a section, a dish and ordering ahead at the menu's, the hours on the home page, a page its own", () => {
+    expect(["home", "menu", "cart", "orders", "track", "large", "gift-card", "hours", "find-us", "preorder", "menu:3", "dish:12", "page:our-story"].map(pathOfRoute)).toEqual(["", "menu", "cart", "orders", "find", "large", "gift-card", "", "", "menu", "menu", "menu", "pages/our-story"]);
+    for (const to of ["checkout", "kitchen", "https://evil.example", "", "dish:", "menu:x", "page:", "page:Our Story"]) expect(pathOfRoute(to), to).toBeNull();
   });
 });
 

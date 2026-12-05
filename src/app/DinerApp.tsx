@@ -23,6 +23,8 @@ import { FindPage, OrdersPage } from "../diner/Account.tsx";
 import { LargePage } from "../diner/Large.tsx";
 import { CardPage } from "../diner/Card.tsx";
 import { LegalPage } from "../diner/Legal.tsx";
+import { OwnerPage } from "../diner/OwnerPage.tsx";
+import { forgetPages, readPageList } from "../state/pages.ts";
 import { ReorderAsk } from "../diner/Reorder.tsx";
 import { KitchenSkin, SKIN } from "../diner/skin/kit.tsx";
 import { PreviewBand } from "../diner/PreviewBand.tsx";
@@ -30,8 +32,9 @@ import { skinFor, useWornSkin, WornSkin } from "../diner/skins/index.ts";
 import { skinOf } from "../diner/skins/choose.ts";
 import { applyBrand, packageLook } from "./brand.ts";
 import { useVenue } from "./venue.ts";
-// The order button's own sheet (the kit's), then the free screens' classes.
+// The order button's own sheet (the kit's), a Landing page's (the kit's), then the free screens' classes.
 import "@adminiumjs/skin-kit/contract.css";
+import "@adminiumjs/skin-kit/page.css";
 import "../diner/diner.css";
 
 const DINER_SCREENS: Record<DinerView, ComponentType> = {
@@ -45,6 +48,7 @@ const DINER_SCREENS: Record<DinerView, ComponentType> = {
   large: LargePage,
   giftCard: CardPage,
   legal: LegalPage,
+  page: OwnerPage,
   notfound: NotFound,
 };
 
@@ -55,6 +59,19 @@ export default function DinerApp({ link }: { link: BootLink | null }) {
   const loaded = useDiner((s) => s.load === "ok");
   const now = useNow();
   const minute = Math.floor(now / 60_000);
+
+  // The kitchen's live Landing pages (`../state/pages.ts`), and again when the tab is shown again: a page switched on or
+  // off meanwhile shows.
+  useEffect(() => {
+    void readPageList();
+    const again = () => {
+      if (document.visibilityState !== "visible") return;
+      forgetPages();
+      void readPageList();
+    };
+    document.addEventListener("visibilitychange", again);
+    return () => document.removeEventListener("visibilitychange", again);
+  }, []);
 
   useEffect(() => {
     void loadDiner();

@@ -17,6 +17,7 @@
  */
 import { createPublicClient, pictureUrl, PublicApiError, type HeldSession, type PublicClient, type PublicConfig as ClientConfig } from "@adminiumjs/public-client";
 
+import { readPages, type PageEntry, type PagesAt, type ServedPage } from "../app/pages.ts";
 import { mountKey } from "../lib/mountKey.ts";
 import { withYesNo } from "./columnKinds.ts";
 import type { DinerPort, Menu, OrderWithLines } from "./ports.ts";
@@ -32,6 +33,8 @@ export interface DinerServed {
   publicKeys?: Record<string, string>;
   /** A rehearsal's staff token (see `publicConfig.ts`): only for someone who manages payments, rehearsing. */
   csrfToken?: string;
+  /** Where this install's live Landing pages are read (the config's `pages`); absent: the order page shows none. */
+  pages?: PagesAt;
 }
 
 export interface DinerDoorOptions {
@@ -95,9 +98,12 @@ export class AdminiumDiner implements DinerPort {
   private readonly customer: PublicClient;
   private readonly link: PublicClient | null;
   private config$: Promise<ClientConfig> | null = null;
+  /** The kitchen's live Landing pages, read beside the order page as plain data (`../app/pages.ts`); null: none served. */
+  private readonly pagesRead: ReturnType<typeof readPages> | null;
 
   constructor(served: DinerServed, options: DinerDoorOptions = {}) {
     this.served = served;
+    this.pagesRead = served.pages === undefined ? null : readPages(served.pages, options.fetch ?? globalThis.fetch.bind(globalThis));
     this.refs = publicRefs(served.tables);
     this.storage = options.storage === undefined ? tabStorage() : options.storage;
     this.clock = options.clock ?? Date.now;
@@ -177,6 +183,16 @@ export class AdminiumDiner implements DinerPort {
   }
 
   // ── reading ─────────────────────────────────────────────────────────────────
+
+  /** The kitchen's live Landing pages, in Adminium's order; none while Adminium serves none to this install. */
+  landingPages(): Promise<PageEntry[]> {
+    return this.pagesRead === null ? Promise.resolve([]) : this.pagesRead.list();
+  }
+
+  /** One live Landing page by its address; null for any that isn't (a draft, switched off, never made). */
+  landingPage(address: string): Promise<ServedPage | null> {
+    return this.pagesRead === null ? Promise.resolve(null) : this.pagesRead.page(address);
+  }
 
   private async list(client: PublicClient, ref: string): Promise<Row[]> {
     const rows: Row[] = [];

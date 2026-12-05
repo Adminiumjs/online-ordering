@@ -14,6 +14,7 @@
  *
  * DEMO BUILD ONLY — nothing in a real build imports it.
  */
+import type { PageEntry, ServedPage } from "../app/pages.ts";
 import type { DinerPort, Menu, OrderDoor, OrderWithLines } from "../data/ports.ts";
 import { ApiError, type ClaimReply, type DishState, type Id, type LegalTexts, type OnlinePayments, type OrderBody, type PaymentState, type OrderReply, type QuoteReply, type Row, type SlotTime, type StockWord } from "../data/wire.ts";
 import { DemoLegal } from "./legal.ts";
@@ -23,6 +24,7 @@ import { columnOf, LINE_NOTE_RULE, linkFreeText, ruleOf, type PlainTextColumn } 
 import { DemoCards, priceDemoOrder, type DemoPriced } from "./offers.ts";
 import { YES_NO_NAMES } from "../data/columnKinds.ts";
 import { MANIFEST_RULES } from "./rules.ts";
+import { demoPage, demoPageList, pagesAsked } from "./pages.ts";
 
 type Entry = (typeof MANIFEST_RULES.publicAccess)[number] & Record<string, unknown>;
 const ENTRIES = MANIFEST_RULES.publicAccess as readonly Entry[];
@@ -322,6 +324,17 @@ export class DemoDiner implements DinerPort {
       payment: tree.priced.payment,
       ...(opts.payNow === true ? { payUrl: this.payOnline ? DEMO_PAY_URL : null } : {}),
     };
+  }
+
+  /** The demo's Landing pages (`pages.ts`): served only with `?pages=on` (or a preset's), "Our story" live. */
+  async landingPages(): Promise<PageEntry[]> {
+    await this.wait(this.latency.read);
+    return pagesAsked() ? demoPageList() : [];
+  }
+
+  async landingPage(address: string): Promise<ServedPage | null> {
+    await this.wait(this.latency.read);
+    return pagesAsked() ? demoPage(address) : null;
   }
 
   /** The kitchen's legal texts as the order page reads them (`GET /public/legal`). */

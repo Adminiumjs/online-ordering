@@ -240,3 +240,7 @@
 .jn-preview-btn { min-block-size: 36px; padding: 7px 14px; border: 1px solid var(--bg); border-radius: var(--radius-block); background: transparent; color: var(--bg); font: inherit; font-weight: var(--weight-bold); cursor: pointer; }
 .jn-preview-btn[data-primary] { background: var(--bg); color: var(--fg); }
 .jn-preview-btn:focus-visible { outline: 2px solid var(--bg); outline-offset: 2px; }
+
+/* ── One of the kitchen's pages at /pages/<address> (`OwnerPage.tsx`): the kit draws the page, the order page its width. */
+.jn-owner-page { animation: jn-fade 0.22s ease-out; max-inline-size: 880px; margin-inline: auto; padding-block: clamp(24px, 4vw, 48px); }
+.jn-owner-page-wait { block-size: 220px; border-radius: var(--radius-card); background: var(--surface-2); }

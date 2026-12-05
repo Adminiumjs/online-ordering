@@ -15,6 +15,8 @@
  */
 import type { LegalNeedsFacts } from "@adminiumjs/legal-kit";
 
+import type { PageEntry, ServedPage } from "../app/pages.ts";
+
 import type { Applied, CardPayment, ClaimReply, DishState, Id, KitchenStock, LegalTexts, LiveFrame, OnlinePayments, OrderBody, OrderReply, PaymentState, PublicConfig, QuoteReply, Row, SlotCount, SlotTime, StockWord } from "./wire.ts";
 
 /** The menu as the order page reads it: only what is on, and sold online. */
@@ -57,6 +59,13 @@ export type PaidBy = "cash" | "card" | "gift_card" | "mixed" | "online";
 export type OrderDoor = "link" | "account";
 
 export interface DinerPort {
+  /**
+   * The kitchen's live Landing pages (`../app/pages.ts`), while Adminium serves any to this install (the Landing pages
+   * add-on attached): the list, and one by its address (null for a draft, a page switched off or one never made).
+   * Absent from a door that serves none: the order page names no pages and `/pages/<address>` is the not-found page.
+   */
+  landingPages?(): Promise<PageEntry[]>;
+  landingPage?(address: string): Promise<ServedPage | null>;
   config(): Promise<PublicConfig>;
   settings(): Promise<Row>;
   menu(): Promise<Menu>;

@@ -17,6 +17,7 @@ import { kitchen } from "../strings/kitchen.ts";
 import { payments } from "../strings/payments.ts";
 import { law } from "../strings/law.ts";
 import { skin } from "../strings/skin.ts";
+import { surface } from "../strings/surface.ts";
 
 /**
  * Parity guard. `en-US` defines the keys; the other seven must each carry a
@@ -29,11 +30,11 @@ type Area<EN extends Record<string, string>> = { "en-US": EN } & Record<
   Translated<EN>
 >;
 
-const AREAS: [Area<(typeof shell)["en-US"]>, Area<(typeof diner)["en-US"]>, Area<(typeof kitchen)["en-US"]>, Area<(typeof payments)["en-US"]>, Area<(typeof law)["en-US"]>, Area<(typeof skin)["en-US"]>] = [shell, diner, kitchen, payments, law, skin];
+const AREAS: [Area<(typeof shell)["en-US"]>, Area<(typeof diner)["en-US"]>, Area<(typeof kitchen)["en-US"]>, Area<(typeof payments)["en-US"]>, Area<(typeof law)["en-US"]>, Area<(typeof skin)["en-US"]>, Area<(typeof surface)["en-US"]>] = [shell, diner, kitchen, payments, law, skin, surface];
 
 export const MESSAGES = Object.fromEntries(
   LOCALE_TAGS.map((t) => [t, Object.assign({}, ...AREAS.map((a) => a[t] ?? {}))]),
 ) as Record<LocaleTag, Record<string, string>>;
 
 /** Keys are typed off English — the source of truth — so a typo is a compile error. */
-export type MessageKey = keyof (typeof shell)["en-US"] | keyof (typeof diner)["en-US"] | keyof (typeof kitchen)["en-US"] | keyof (typeof payments)["en-US"] | keyof (typeof law)["en-US"] | keyof (typeof skin)["en-US"];
+export type MessageKey = keyof (typeof shell)["en-US"] | keyof (typeof diner)["en-US"] | keyof (typeof kitchen)["en-US"] | keyof (typeof payments)["en-US"] | keyof (typeof law)["en-US"] | keyof (typeof skin)["en-US"] | keyof (typeof surface)["en-US"];

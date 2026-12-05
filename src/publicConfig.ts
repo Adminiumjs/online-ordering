@@ -28,6 +28,7 @@
  * normalized here, in the one synced place, so no splice re-derives it.
  */
 
+import { pagesOf, type PagesAt } from "./app/pages.ts";
 import { setAppName } from "./i18n/ambient.ts";
 import { HOSTED, SURFACE_SIDE } from "./surface.ts";
 // The mount-path math lives with the staff resolver because that is the one
@@ -63,6 +64,11 @@ export interface SurfaceConfig {
    * the install wears none.
    */
   skin?: unknown;
+  /**
+   * Where this install's live Landing pages are read (`_pages/`), while Adminium serves any to it (the config's
+   * `pages`, the Landing pages add-on attached): two paths on the page's host. Absent: the order page shows none.
+   */
+  pages?: PagesAt;
 }
 
 /** Test seams only — production call sites pass nothing. */
@@ -131,6 +137,7 @@ export async function resolveSurfaceConfig(
     const rehearsal = (doc as { rehearsal?: { csrfToken?: unknown } | null }).rehearsal;
     const csrfToken = typeof rehearsal?.csrfToken === "string" && rehearsal.csrfToken !== "" ? rehearsal.csrfToken : null;
     const skin = (doc as { skin?: unknown }).skin;
+    const pages = pagesOf((doc as { pages?: unknown }).pages);
     return {
       baseUrl,
       publishableKey: key,
@@ -138,6 +145,7 @@ export async function resolveSurfaceConfig(
       ...(publicKeys === null ? {} : { publicKeys }),
       ...(csrfToken === null ? {} : { csrfToken }),
       ...(skin === undefined || skin === null ? {} : { skin }),
+      ...(pages === null ? {} : { pages }),
     };
   } catch {
     // Network failure, or the SPA fallback answered with HTML (an instance

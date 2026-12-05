@@ -24,13 +24,17 @@ import { VatNote } from "../law.tsx";
 import { LanguagePicker, OpenPill } from "../Shell.tsx";
 import { useDay } from "../useDay.ts";
 import { useVenue } from "../../app/venue.ts";
+import { useOwnerPages } from "../OwnerPage.tsx";
+import { usePages } from "../../state/pages.ts";
 import type { HostId } from "./props.ts";
 import { toSection, trackAnOrder } from "./routes.ts";
 
 function NavHost() {
   const { t } = useI18n();
   const view = useUi((s) => s.dinerView);
+  const page = useUi((s) => s.page);
   const shown = useVenue().sections;
+  const pages = useOwnerPages(usePages((s) => s.list));
   const all: { id: string; label: string; current: boolean; go: () => void }[] = [
     { id: "menu", label: t("shell.nav.menu"), current: view === "menu", go: () => goDiner("menu") },
     { id: "hours", label: t("shell.nav.hours"), current: false, go: () => toSection("jn-hours") },
@@ -40,9 +44,11 @@ function NavHost() {
   ];
   // A home page section the owner hid is no place to go to.
   const links = all.filter((l) => (l.id === "hours" || l.id === "findus" ? shown.includes(l.id) : true));
+  // The kitchen's pages after its own places: the live Landing pages, then the worn skin package's own.
+  const owned = pages.map((p) => ({ id: `page:${p.address}`, label: p.title, current: view === "page" && page === p.address, go: () => goDiner("page", { page: p.address }) }));
   return (
     <nav className="jn-head-nav" aria-label={t("shell.nav.label")}>
-      {links.map((l) => (
+      {[...links, ...owned].map((l) => (
         <button key={l.id} className="jn-nav jn-head-link" onClick={l.go} aria-current={l.current ? "page" : undefined}>
           {l.label}
         </button>

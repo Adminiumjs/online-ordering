@@ -110,7 +110,7 @@ describe("the slots", () => {
   });
 
   it("name the free screens; every other diner screen is a rules screen", () => {
-    expect([...FREE_VIEWS]).toEqual(["home", "menu", "notfound"]);
+    expect([...FREE_VIEWS]).toEqual(["home", "menu", "page", "notfound"]);
   });
 });
 

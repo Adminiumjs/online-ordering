@@ -6,14 +6,17 @@
  * section of it or a dish, but nowhere the page does not go. The page routes
  * by state (`goDiner(view)`); these are the diner's screens a link may open,
  * the home page's two sections (`hours`, `find-us`), ordering ahead for
- * tomorrow (`preorder`), and two parametrised kinds: a menu section
- * (`menu:<id>`) and a dish's sheet (`dish:<id>`). From contract 1.1 the
- * kitchen's legal pages too (`legal-notice`, `terms`, `privacy`): a page the
- * kitchen has not written is never linked, by the page or a skin.
+ * tomorrow (`preorder`), and three parametrised kinds: a menu section
+ * (`menu:<id>`), a dish's sheet (`dish:<id>`) and one of the kitchen's pages
+ * at `/pages/<address>` (`page:<address>`, the kit's own kind: a live Landing
+ * page, or the worn skin package's own). From contract 1.1 the kitchen's
+ * legal pages too (`legal-notice`, `terms`, `privacy`): a page the kitchen has
+ * not written is never linked, by the page or a skin.
  */
 import { choosePickDay, openSheet } from "../../state/diner.ts";
 import { lastLink, openTrack, useTrack } from "../../state/track.ts";
 import { openLegal } from "../../state/legal.ts";
+import { PAGE_ADDRESS } from "../../surface-nav.ts";
 import { goDiner, useUi } from "../../state/ui.ts";
 
 /** Scrolls to a section of Home, from any view. */
@@ -43,13 +46,29 @@ export type Route = (typeof ROUTES)[number];
 /** A section of the menu, and a dish's sheet. */
 export const MENU_PREFIX = "menu:";
 export const DISH_PREFIX = "dish:";
-export type RouteId = Route | `menu:${string}` | `dish:${string}`;
+/** One of the kitchen's pages at `/pages/<address>` (a live Landing page, or the worn skin package's own). */
+export const PAGE_PREFIX = "page:";
+export type RouteId = Route | `menu:${string}` | `dish:${string}` | `page:${string}`;
+
+/** A page's route id, by its address. */
+export const pageRoute = (address: string): `page:${string}` => `${PAGE_PREFIX}${address}`;
+
+/** A page's address from its route id, or null for none of the kitchen's (`PAGE_ADDRESS`, the kit's rule). */
+export function pageOf(to: string): string | null {
+  if (!to.startsWith(PAGE_PREFIX)) return null;
+  const address = to.slice(PAGE_PREFIX.length);
+  return PAGE_ADDRESS.test(address) ? address : null;
+}
 
 /** A row's id as a route carries it: whole digits only. */
 const idOf = (s: string): number | null => (/^\d{1,15}$/.test(s) ? Number(s) : null);
 
 /** What following a route id does; null for no route of the page's. */
 export function routeOf(to: string): (() => void) | null {
+  if (to.startsWith(PAGE_PREFIX)) {
+    const address = pageOf(to);
+    return address === null ? null : () => goDiner("page", { page: address });
+  }
   if (to.startsWith(MENU_PREFIX)) {
     const id = idOf(to.slice(MENU_PREFIX.length));
     return id === null ? null : () => goDiner("menu", { category: id });
@@ -94,6 +113,8 @@ export function follow(to: string): void {
 
 /** The address a link shows for a route id (it is followed by `follow`, never by the browser). */
 export function hrefOf(to: RouteId): string {
+  const page = pageOf(to);
+  if (page !== null) return `pages/${page}`;
   switch (to) {
     case "track":
       return "find";

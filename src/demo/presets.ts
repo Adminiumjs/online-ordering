@@ -23,6 +23,8 @@ import { DEMO_CARD } from "./offers.ts";
 import { DEMO_LEGAL_TEXTS } from "./legal.ts";
 import { openLegal } from "../state/legal.ts";
 import { showPreview } from "../app/preview.ts";
+import { servePages } from "./pages.ts";
+import { readPage, readPageList, usePages } from "../state/pages.ts";
 
 const demo = () => demoAdminium();
 const zone = () => demo().world.zone;
@@ -351,6 +353,9 @@ const PRESETS: Record<string, Preset> = {
   "skin-preview": {
     ui: () => showPreview({ accent: "#0f766e", announcement_text: "New on the menu: the summer bowl.", announcement_link: "menu", announcement_link_label: "See the menu" }, { makeLive: () => Promise.resolve(true), close: () => undefined }),
   },
+  // The kitchen's Landing pages (the demo's `?pages=on`): "Our story" live inside the order page, "Catering" a draft.
+  "owner-page": { world: () => servePages(), ui: () => ownerPage("our-story") },
+  "owner-page-draft": { world: () => servePages(), ui: () => ownerPage("catering") },
   // The kitchen's Skin tab: a manager's pane, and what a cook is told.
   "k-skin": { kitchen: true, ui: () => useKitchen.setState({ tab: "skin" }) },
   "k-skin-owner": { kitchen: true, world: ownerTheme, ui: () => useKitchen.setState({ tab: "skin" }) },
@@ -393,6 +398,14 @@ const PRESETS: Record<string, Preset> = {
 };
 
 export const PRESET_NAMES = Object.keys(PRESETS);
+
+/** One of the kitchen's pages at its address, once the list and the page are read. */
+async function ownerPage(address: string): Promise<void> {
+  await readPageList();
+  goDiner("page", { page: address });
+  await readPage(address);
+  await until(() => usePages.getState().read[address] !== undefined);
+}
 
 /** The preset the address names, if it is one. */
 export function presetFromHash(): string | null {

@@ -17,7 +17,9 @@ import { pageName, useLegal, writtenPages } from "../../state/legal.ts";
 import { needsBuilding, useDishTags, usePortions, usePriceLabel, useSoldOutWords } from "../dish.tsx";
 import type { DayFacts } from "../useDay.ts";
 import type { Brand, DishItem, HoursRow, Image, Link, SlotInput } from "./props.ts";
-import type { RouteId } from "./routes.ts";
+import { pageRoute, type RouteId } from "./routes.ts";
+import { useOwnerPages } from "../OwnerPage.tsx";
+import { usePages } from "../../state/pages.ts";
 
 const NO_ROWS: readonly Row[] = [];
 
@@ -70,8 +72,9 @@ export function useAnnouncement(): SlotInput<"announcement"> | null {
 }
 
 /**
- * The footer: the kitchen's name and words, its two columns of links (a home page section the owner hid left out),
- * the © line, the legal pages' links, and the owner's own lines and links elsewhere (contract 1.2).
+ * The footer: the kitchen's name and words, its two columns of links (a home page section the owner hid left out; the
+ * kitchen's pages after its own places), the © line, the legal pages' links, and the owner's own lines and links
+ * elsewhere (contract 1.2).
  */
 export function useFooter(day: DayFacts): SlotInput<"footer"> {
   const { t, locale } = useI18n();
@@ -81,6 +84,7 @@ export function useFooter(day: DayFacts): SlotInput<"footer"> {
   const brand = useBrand();
   const offers = useDiner((d) => d.data?.offers === true);
   const hours = useHoursRows(day);
+  const pages = useOwnerPages(usePages((s) => s.list));
   const link = (label: string, to: RouteId): Link => ({ label, to });
   return {
     brand,
@@ -97,6 +101,7 @@ export function useFooter(day: DayFacts): SlotInput<"footer"> {
       ...(venue.sections.includes("hours") ? [link(t("shell.nav.hours"), "hours")] : []),
       ...(venue.sections.includes("findus") ? [link(t("shell.nav.findUs"), "find-us")] : []),
       link(t("shell.nav.large"), "large"),
+      ...pages.map((p) => link(p.title, pageRoute(p.address))),
     ],
     hours,
     line: t("shell.footer.copyright", { year: fmt.year(day.now), name: venue.name }),

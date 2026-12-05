@@ -286,7 +286,7 @@ export const REUSABLE: readonly SlotId[] = ["dish.card"];
 export const RULES_SLOTS: readonly SlotId[] = ["header", "footer"];
 
 /** The free diner screens, where every slot may draw; every other diner screen is a rules screen (the header and footer only). */
-export const FREE_DINER_VIEWS = ["home", "menu", "notfound"] as const;
+export const FREE_DINER_VIEWS = ["home", "menu", "page", "notfound"] as const;
 
 /**
  * A view's name as the contract writes screens: kebab-case (`giftCard` →

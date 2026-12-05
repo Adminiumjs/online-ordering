@@ -63,12 +63,12 @@ export const PAGES_PREFIX = "pages";
  * The screens a path with ONE parameter reaches, with no sidebar row:
  * `pages/<address>` and the legal pages at `legal/<page>`. The order page
  * routes by state, so the address is the screen's own value (`page` in the
- * page's state), kept in the URL and read back on a reload. Until the order
- * page draws pages, `pages/` is the not-found screen, holding the address it
- * was asked for.
+ * page's state), kept in the URL and read back on a reload. A page of the
+ * kitchen's (`diner/OwnerPage.tsx`): a live Landing page, or the worn skin
+ * package's own; any other address is the not-found page.
  */
 export const SURFACE_PARAMS = [
-  { id: "page", path: PAGES_PREFIX, view: "notfound", side: "customer", rest: PAGE_ADDRESS },
+  { id: "page", path: PAGES_PREFIX, view: "page", side: "customer", rest: PAGE_ADDRESS },
   // The kitchen's legal texts: `legal/legal-notice`, `legal/terms`, `legal/privacy` (a page is linked once it is written).
   { id: "legal", path: "legal", view: "legal", side: "customer", rest: LEGAL_PAGE },
 ] as const satisfies readonly SurfaceParamEntry<View>[];

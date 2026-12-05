@@ -21,6 +21,8 @@ import { LegalBand } from "./Legal.tsx";
 import { Slot } from "./skin/slot.tsx";
 import { THEME_BEHIND_MENU } from "./skins/behind.ts";
 import { useWorn } from "./skins/worn.ts";
+import { useOwnerPages } from "./OwnerPage.tsx";
+import { usePages } from "../state/pages.ts";
 
 /** The open pill's words and tone. */
 export function useOpenPill(day: DayFacts): { label: string; tone: "pos" | "warn" | "info" | "neutral" } {
@@ -88,6 +90,8 @@ function MobileMenu({ day }: { day: DayFacts }) {
   const venue = useVenue();
   const open = useUi((s) => s.mobileMenu);
   const view = useUi((s) => s.dinerView);
+  const page = useUi((s) => s.page);
+  const pages = useOwnerPages(usePages((s) => s.list));
   const count = useDiner((s) => cartCount(s.cart));
   const theme = useUi((s) => s.theme);
   // A skin whose header has no room for the theme switch on a phone (Soft, CD44) has it here instead.
@@ -119,6 +123,8 @@ function MobileMenu({ day }: { day: DayFacts }) {
   ];
   // A home page section the owner hid is no place to go to.
   const links = all.filter((l) => (l.id === "hours" || l.id === "findus" ? venue.sections.includes(l.id) : true));
+  // The kitchen's pages after its own places, as the header's nav names them.
+  const owned = pages.map((p) => ({ id: `page:${p.address}`, label: p.title, icon: "layout-list" as const, go: () => goDiner("page", { page: p.address }) }));
   return (
     <div className="jn-pmenu-scrim" onClick={close}>
       <nav className="jn-pmenu"
@@ -138,8 +144,8 @@ function MobileMenu({ day }: { day: DayFacts }) {
         </div>
         <OpenPill day={day} />
         <div className="jn-pmenu-links">
-          {links.map((l) => {
-            const on = view === l.id;
+          {[...links, ...owned].map((l) => {
+            const on = view === l.id || (view === "page" && l.id === `page:${page ?? ""}`);
             return (
               <button key={l.id} className="jn-gi jn-pmenu-link" onClick={l.go} aria-current={on ? "page" : undefined} style={{ borderRadius: "var(--radius-control)", border: `1px solid ${on ? "var(--border)" : "transparent"}`, background: on ? "var(--accent-soft)" : "transparent", color: on ? "var(--accent-ink)" : "var(--fg)" }}>
                 <Icon name={l.icon} size={16} />

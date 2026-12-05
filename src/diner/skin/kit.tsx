@@ -36,8 +36,8 @@ import { useI18n } from "../../i18n/index.tsx";
 import { SURFACE_NAV, SURFACE_PARAMS } from "../../surface-nav.ts";
 import { pathForParam, surfaceBase } from "../../urlSync.ts";
 import { HOST_DRAWERS } from "./hosts.tsx";
-import { FREE_DINER_VIEWS, screenName, type SlotId } from "./props.ts";
-import { DISH_PREFIX, follow, MENU_PREFIX, routeOf } from "./routes.ts";
+import { FREE_DINER_VIEWS, HOSTS, screenName, type HostId, type SlotId } from "./props.ts";
+import { DISH_PREFIX, follow, MENU_PREFIX, pageOf, routeOf } from "./routes.ts";
 import { WORDS } from "./slot.tsx";
 
 /** The contract this build speaks: the same file is served beside `index.html`, where Adminium reads it. */
@@ -55,10 +55,13 @@ export function renderIcon(name: string, className: string | undefined): ReactNo
 /**
  * The path under the page's mount a route id opens, or null for none of the page's: its screen's own path; a menu
  * section, a dish and ordering ahead the menu's; the hours and finding the kitchen the home page's; following an
- * order the page that finds one (this device's last order is not an address).
+ * order the page that finds one (this device's last order is not an address); a page of the kitchen's its own,
+ * `pages/<address>`.
  */
 export function pathOfRoute(to: string): string | null {
   if (routeOf(to) === null) return null;
+  const page = pageOf(to);
+  if (page !== null) return pathForParam(SURFACE_PARAMS, "page", page);
   // A legal page has its own address, `legal/<page>` (contract 1.1).
   if (to === "legal-notice" || to === "terms" || to === "privacy") return pathForParam(SURFACE_PARAMS, "legal", to);
   const view = to.startsWith(MENU_PREFIX) || to.startsWith(DISH_PREFIX) || to === "preorder" ? "menu" : to === "hours" || to === "find-us" ? "home" : to === "track" ? "find" : to === "gift-card" ? "giftCard" : to;
@@ -106,7 +109,9 @@ export function SkinLink({ to, external, className, label, children }: SkinLinkP
  */
 export function makeSkinBoot(more: Pick<SkinBootOptions, "loadOptions" | "log" | "onNewer" | "rereadMs"> = {}): SkinBoot {
   return createSkinBoot(CONTRACT, {
-    hosts: HOST_DRAWERS,
+    // Each host read as it draws, not as this module loads: the nav host names the kitchen's pages (`../OwnerPage.tsx`,
+    // which wears this module's `SKIN`), so the two load in either order.
+    hosts: Object.fromEntries(HOSTS.map((id: HostId) => [id, () => HOST_DRAWERS[id]()])) as typeof HOST_DRAWERS,
     icon: renderIcon,
     free: FREE_DINER_VIEWS.map(screenName),
     viewName: screenName,
