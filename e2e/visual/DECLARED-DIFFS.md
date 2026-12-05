@@ -162,3 +162,45 @@ states had no baseline), `--update-snapshots=missing` (252 passed; 111 files
 written, none of the 141 touched), then a compare against them: 252 passed.
 The Mac's own set: 111 written, then 252 passed. The Linux folder holds 252
 PNGs, 28 MB (was 141, 18 MB).
+
+## 11. The owner's theme and the kitchen's Skin tab: 21 states added, none moved
+
+What a kitchen's manager sets in the kitchen screen's Skin tab (`src/kitchen/Skin.tsx`), over the skin the order page
+wears: the line under the name, the accent, second accent, page and surface colours (each held to AA over the worn
+skin, `src/app/brand.ts`), the heading and text faces from the skin's own list, the corners, the home page's sections
+in the owner's order each shown or hidden, the announcement (one line and a link, above the header on every screen,
+skin contract 1.2) and the footer's own lines in place of the © line with the links elsewhere. The demo opens it with
+its own presets (`owner-theme`, `owner-theme-rules`, `skin-preview`, `k-skin`, `k-skin-owner`, `k-skin-cook`).
+
+| State | Looks | What it shows |
+|---|---|---|
+| `owner-theme` | 1280 light (whole), 1280 dark, 390 Arabic | a teal accent with its own dark, a cream page, a serif for headings, round corners, the featured dishes before the strip and the hours last, the announcement with its link, the line under the name |
+| `owner-theme-footer` | 1280 | the footer's own two lines in the © line's place and the Instagram link |
+| `owner-theme-rules` | 1280 | checkout under the announcement (the page's own drawing on a rules screen), the order button in the held teal |
+| `skin-preview` | 1280, 390 | a tab the pane opened: the band "Preview: not live" with Make it live and Close preview, the unsaved accent and announcement under it |
+| `k-skin` | 1280 light and dark | the pane as it opens: everything live, four thumbnails, the line, the colours |
+| `k-skin-changed` | 1280 | Menu Board picked and a line typed: the bar says what is not live yet |
+| `k-skin-invalid` | 1280 | "navy" typed as the accent: the field marked, the bar naming it, Make it live off |
+| `k-skin-owner` | 1280 | the owner's saved colours, each with what the page shows ("Shown as … so text stays readable", the dark theme's own) |
+| `k-skin-sections` | 1280 | a section moved up with its button, the focus kept on it |
+| `k-skin-cook` | 1280 | a cook who opened the tab's address: "The skin is a manager's to set." |
+| `k-skin-preview` | 1280 | the demo's Preview: Soft picked, the demo's own order page in it under the band |
+| `<skin>-owner-theme` | 1280, dark 390 (Soft, Poster, Menu Board) | the owner's theme over each built-in skin: its colours held to the skin's grounds, its faces, the announcement on the skin's own ground (Soft's sage, Poster's and Menu Board's accent) |
+
+No state of the kitchen's own look or of a skin moved: every one of the 252 earlier states matched on the Mac. The
+changes beside them draw nothing until an owner sets something: the headings the kitchen's own look draws read
+`--font-heading` (the page's face until one is chosen); the home page's sections are drawn from a list in their own
+order (the same order while none is set); the strip's street picture and the closed home's next-day card take the
+block corner (`--radius-block`, 12 px under the kitchen's 14 px cap, as before) so round corners chosen by an owner
+keep them boxes. The kitchen screen's tab panel now sits inside one `<main>` (a main may not be a tab panel: axe's
+`aria-allowed-role`, `landmark-one-main` and `region` on the kitchen screen, seen now that it is shot); no allow-list
+entry was added.
+
+Every shot axe-green with contrast and target size on; `ALLOWED` unchanged.
+
+## 12. The Linux baselines for section 11
+
+On the PC in the Playwright image (`offload-runner:pw1.62.1`): a compare before (273 tests: the 252 earlier states
+passed, the 21 new had no baseline), `--update-snapshots=missing` (273 passed; 21 files written, none of the 252
+touched, byte for byte), then a compare against them: 273 passed. The Mac's own set: 273 passed. The Linux folder holds
+273 PNGs, 32 MB (was 252, 28 MB).
