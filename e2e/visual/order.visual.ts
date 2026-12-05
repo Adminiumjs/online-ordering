@@ -65,7 +65,13 @@
  * where they are.
  *
  * The kitchen's screens are staff screens (no skin reaches them) and are not
- * in this table.
+ * in this table, but for its Skin tab (a manager's): the pane as it opens, a
+ * change marked, a field it refuses named in its bar, the owner's colours
+ * shown as held, a section moved with the focus kept, what a cook is told,
+ * and its Preview drawn on the demo's own order page. The owner's theme on
+ * the order page is shot too: the home page in the owner's order with the
+ * announcement, its footer lines, a rules screen under the announcement, and
+ * a preview tab's band.
  *
  * ─── THE AXE ALLOW-LIST ────────────────────────────────────────────────────
  *
@@ -122,7 +128,7 @@ const SKIN_ACCENT: Record<Skin, Record<Theme, string>> = {
 };
 
 /** A fresh Juniper Kitchen in a look, opened as the website opens it, on a States preset or on the home page, in a built-in skin. */
-async function open(page: Page, l: Look, preset: string | undefined, skin?: Skin): Promise<void> {
+async function open(page: Page, l: Look, preset: string | undefined, skin?: Skin, staff = false): Promise<void> {
   await page.setViewportSize({ width: l.width, height: HEIGHT[l.width] });
   await page.emulateMedia({ colorScheme: l.theme, reducedMotion: "reduce" });
   await page.clock.setFixedTime(DEMO_START);
@@ -134,7 +140,8 @@ async function open(page: Page, l: Look, preset: string | undefined, skin?: Skin
   const query = skin === undefined ? "" : `?skin=${skin}`;
   await page.goto(preset === undefined ? `./${query}` : `./${query}#state=${preset}`);
   if (preset !== undefined) await expect(page.locator(`html[data-preset="${preset}"]`)).toHaveCount(1, { timeout: 20_000 });
-  await expect(page.locator("#main")).toBeVisible();
+  // The kitchen's screens (staff) have their tab panel where the order page has its main.
+  await expect(page.locator(staff ? "#jn-kpanel" : "#main")).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("data-theme", l.theme);
   await expect(page.locator("html")).toHaveAttribute("lang", l.lang);
   await expect(page.locator("html")).toHaveAttribute("dir", l.lang === "ar-EG" ? "rtl" : "ltr");
@@ -143,10 +150,11 @@ async function open(page: Page, l: Look, preset: string | undefined, skin?: Skin
 }
 
 /** Everything drawn and still: no toast passing, nothing loading (unless the state is the loading), fonts in, then placed and two frames painted. */
-async function still(page: Page, place: "top" | "here" | string, busy: boolean): Promise<void> {
+async function still(page: Page, place: "top" | "here" | string, busy: boolean, staff = false): Promise<void> {
   await page.mouse.move(0, 0);
-  // The toast is the shell's live region after the main (`src/components/Toaster.tsx`).
-  await expect(page.locator('#main ~ [role="status"][aria-live="polite"] > *')).toHaveCount(0, { timeout: 10_000 });
+  // The toast is the shell's live region after the main (`src/components/Toaster.tsx`); in the kitchen, the new
+  // orders the demo's kitchen hears say so in one for ten seconds.
+  await expect(page.locator(staff ? '[role="status"][aria-live="polite"] > *' : '#main ~ [role="status"][aria-live="polite"] > *')).toHaveCount(0, { timeout: 15_000 });
   if (!busy) await expect(page.locator('[aria-busy="true"]')).toHaveCount(0, { timeout: 10_000 });
   await page.waitForLoadState("networkidle");
   await page.evaluate(async (place) => {
@@ -220,6 +228,8 @@ interface State {
   overlay?: boolean;
   /** A loading state: something on it stays busy. */
   busy?: boolean;
+  /** A kitchen screen (staff): no skin reaches it. */
+  staff?: boolean;
 }
 
 const SHEET = '[role="dialog"][aria-modal="true"]';
@@ -438,6 +448,64 @@ const STATES: State[] = [
   { id: "legal-notice", preset: "legal-notice", proof: '[data-legal-page="legal-notice"]' },
   { id: "legal-missing", preset: "legal-missing", proof: ".jn-legal-none" },
 
+  // ── The owner's theme (Kitchen settings › Skin): held colours, faces, corners, sections, announcement, footer ──
+  { id: "owner-theme", preset: "owner-theme", proof: '[data-slot="announcement"] [role="region"]', more: [DARK, PHONE_AR] },
+  { id: "owner-theme-footer", preset: "owner-theme", proof: 'footer [class$="-own-lines"]', at: 'footer [class$="-own-lines"]' },
+  // A rules screen under the announcement: the page's own drawing of it, the order button in the owner's held accent.
+  { id: "owner-theme-rules", preset: "owner-theme-rules", proof: ORDER },
+  // A tab the kitchen's Skin pane opened as its preview: the band across the top, the unsaved skin under it.
+  { id: "skin-preview", preset: "skin-preview", proof: ".jn-preview", more: [PHONE] },
+
+  // ── The kitchen's Skin tab (a manager's; staff, no skin reaches it) ──
+  { id: "k-skin", preset: "k-skin", proof: "#jn-sk-h", staff: true, looks: [BASE, DARK] },
+  {
+    id: "k-skin-changed",
+    preset: "k-skin",
+    staff: true,
+    drive: async (p) => {
+      await p.locator(".jn-sk-thumb input").nth(3).check();
+      await p.locator("#jn-sk-tag").fill("Bowls and pizza by the station");
+      await expect(p.locator('.jn-sk-bar[data-tone="accent"]')).toBeVisible();
+    },
+    proof: '.jn-sk-bar[data-tone="accent"]',
+  },
+  {
+    id: "k-skin-invalid",
+    preset: "k-skin",
+    staff: true,
+    drive: async (p) => {
+      await p.locator("#jn-sk-c-accent-light").fill("navy");
+      await expect(p.locator('.jn-sk-bar[data-tone="danger"]')).toBeVisible();
+    },
+    proof: '.jn-sk-bar[data-tone="danger"]',
+    at: "#jn-sk-c-accent-light",
+  },
+  { id: "k-skin-owner", preset: "k-skin-owner", proof: "#jn-sk-c-accent-light-msg", staff: true, at: "#jn-sk-col-h" },
+  {
+    id: "k-skin-sections",
+    preset: "k-skin-owner",
+    staff: true,
+    drive: async (p) => {
+      await p.locator("#jn-sk-sec-strip-up").click();
+      await expect(p.locator("#jn-sk-sec-strip-up")).toBeFocused();
+    },
+    proof: "#jn-sk-sec-h",
+    at: "#jn-sk-sec-h",
+  },
+  { id: "k-skin-cook", preset: "k-skin-cook", proof: "#jn-sk-h", staff: true },
+  {
+    id: "k-skin-preview",
+    preset: "k-skin-owner",
+    staff: true,
+    drive: async (p) => {
+      await p.locator(".jn-sk-thumb input").nth(1).check();
+      await p.locator(".jn-sk-bar").getByRole("button", { name: await say(p, "kskin.preview"), exact: true }).click();
+      await expect(p.locator(".jn-preview")).toBeVisible();
+      await expect(p.locator("html")).toHaveAttribute("data-skin", "soft");
+    },
+    proof: ".jn-preview",
+  },
+
   // ── What no page is ──
   {
     id: "not-found",
@@ -501,12 +569,12 @@ async function shoot(page: Page, info: TestInfo, state: State, l: Look, name: st
     if (url.protocol !== "data:" && url.protocol !== "blob:" && url.host !== new URL(info.project.use.baseURL!).host) outside.push(r.url());
   });
 
-  await open(page, l, state.preset, skin);
+  await open(page, l, state.preset, skin, state.staff === true);
   await state.drive?.(page);
   await expect(page.locator(state.proof).first(), `never reached ${state.proof}`).toBeVisible({ timeout: 15_000 });
-  await still(page, state.overlay === true ? "here" : (state.at ?? "top"), state.busy === true);
+  await still(page, state.overlay === true ? "here" : (state.at ?? "top"), state.busy === true, state.staff === true);
 
-  const whole = state.id === "home" && l.width === 1280;
+  const whole = (state.id === "home" || state.id === "owner-theme") && l.width === 1280;
   await expect(page).toHaveScreenshot(`${name}.png`, { fullPage: whole });
 
   // A rules screen (its main marked `jk-rules`) and every dialog carry no slot: only the header and the footer are a look's there.
@@ -603,6 +671,8 @@ const SKIN_TABLE: Record<string, Look[]> = {
   "legal-band": [BASE],
   "legal-terms": [BASE, PHONE_DARK],
   "not-found": [BASE],
+  // The owner's theme over the skin: held to the skin's grounds, its faces and corners, the announcement on its ground.
+  "owner-theme": [BASE, PHONE_DARK],
 };
 
 for (const skin of SKINS) {
