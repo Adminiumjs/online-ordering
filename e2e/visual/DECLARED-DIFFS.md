@@ -155,3 +155,10 @@ Three changes made that so, each drawing the kitchen's own pixels as before:
 | The nav's current place moved from an inline style to `.jn-head-link[aria-current="page"]` | a skin restyles it | the same colours |
 
 ## 10. The Linux baselines for section 9
+
+On the PC in the Playwright image (`offload-runner:pw1.62.1`): a compare before
+(252 tests: the 141 states of the kitchen's own look passed, the 111 skin
+states had no baseline), `--update-snapshots=missing` (252 passed; 111 files
+written, none of the 141 touched), then a compare against them: 252 passed.
+The Mac's own set: 111 written, then 252 passed. The Linux folder holds 252
+PNGs, 28 MB (was 141, 18 MB).
