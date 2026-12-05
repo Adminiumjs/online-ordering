@@ -8,6 +8,7 @@
  * and the page reads that table's queries again, gathered for half a second
  * so a burst of changes costs one read.
  */
+import type { LegalNeedsFacts } from "@adminiumjs/legal-kit";
 import { create } from "zustand";
 
 import type { KitchenPayments, KitchenPerson, Menu, OrderWithLines, PaidBy } from "../data/ports.ts";
@@ -100,6 +101,11 @@ interface KitchenState {
   giftCards: boolean;
   /** Whether a text can go at all (Adminium has texts set up): the board speaks of ready texts only then. */
   textsReady: boolean;
+  /**
+   * What the kitchen's legal texts still need, as Adminium tells a person who may write them; null where it tells this
+   * person nothing (the kitchen role), reads none (an install still on 0.3.4), or does not answer.
+   */
+  legalNeeds: LegalNeedsFacts | null;
   /** Whether the kitchen takes payments online, and whether this person may give money back. */
   payments: KitchenPayments;
   /** Giving back what a diner paid online: the amount and why (step 1), then the one sentence (step 2). */
@@ -158,6 +164,7 @@ export const useKitchen = create<KitchenState>(() => ({
   handoff: null,
   giftCards: false,
   textsReady: false,
+  legalNeeds: null,
   payments: { on: false, refund: false },
   refund: null,
   tomorrow: false,
@@ -210,6 +217,7 @@ export async function loadKitchen(): Promise<void> {
     const [person, config, settings, hours, closures, menu, holidays, receipts, menuShared] = await Promise.all([p.me(), p.config(), p.settings(), p.hours(), p.closures(), p.menu(), p.holidays(), p.receipts(), p.menuShared()]);
     // Whether gift cards are taken here; a door that cannot say takes none. Likewise payments, and the right to refund them.
     set({ giftCards: await p.giftCards().catch(() => false), payments: await p.payments().catch(() => ({ on: false, refund: false })), textsReady: await p.textsReady().catch(() => false) });
+    void readLegalNeeds();
     set({ person, zoneUnset: config.zoneSet === false, zone: config.timezone ?? sources().zone, currency: config.currency ?? sources().currency, settings, hours, closures, menuRows: menu, menu: menuModel(menu), holidays, receipts, menuShared, signedOut: false });
     await Promise.all([readOrders(true), readSlots(), readCounts()]);
     set({ load: "ok" });
@@ -318,9 +326,17 @@ export async function refreshAll(): Promise<void> {
     const p = port();
     const [settings, hours, closures, textsReady] = await Promise.all([p.settings(), p.hours(), p.closures(), p.textsReady().catch(() => false), readOrders(), readSlots(), readCounts(), readMenu()]);
     set({ settings, hours, closures, textsReady });
+    void readLegalNeeds();
   } catch (error) {
     signedOutBy(error);
   }
+}
+
+/** What the kitchen's legal texts still need, asked of Adminium (a door that cannot ask, or no answer: nothing). */
+export async function readLegalNeeds(): Promise<void> {
+  const p = port();
+  const needs = p.legalNeeds === undefined ? null : await p.legalNeeds().catch(() => null);
+  set({ legalNeeds: needs });
 }
 
 /**

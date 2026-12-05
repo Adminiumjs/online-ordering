@@ -4,10 +4,11 @@
  * the band after the footer with only the pages written, the footer's read-only links, a legal page as a rules screen
  * through the small Markdown (text, never markup), "How your contract is made" folded above the total before the order
  * button and open on the terms page, the version shown sent with the order, and a moved version: nothing ordered, the
- * texts read again, the diner told, the next press sending the new number.
+ * texts read again, the diner told, the next press sending the new number. And the kitchen's "texts still needed".
  */
 import { act } from "react";
 import { createRoot, type Root as ReactRoot } from "react-dom/client";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import DinerApp from "../app/DinerApp.tsx";
@@ -15,8 +16,10 @@ import { setSources } from "../data/sources.ts";
 import type { OrderBody } from "../data/wire.ts";
 import { DemoAdminium } from "../demo/adminium.ts";
 import { I18nProvider, setHostLocale } from "../i18n/index.tsx";
+import { LawCards } from "../kitchen/Law.tsx";
 import { ORDER_BUTTON } from "../legal/texts.ts";
 import { lineKey, loadDiner, placeOrder, replaceCart, runQuote, setField, useDiner } from "../state/diner.ts";
+import { useKitchen } from "../state/kitchen.ts";
 import { openLegal, useLegal } from "../state/legal.ts";
 import { goDiner, useUi, type DinerView } from "../state/ui.ts";
 import { at, likeABrowser } from "./skin/testing.ts";
@@ -220,5 +223,43 @@ describe("checkout", () => {
     });
     expect(await placeOrder("en-US")).not.toBeNull();
     expect(sent[0]).not.toHaveProperty("legalVersion");
+  });
+});
+
+describe("the kitchen screen", () => {
+  // A page drawn on the server reads a store's first state: the state set here is made the first.
+  const draw = () =>
+    Object.assign(useKitchen.getInitialState(), useKitchen.getState()) &&
+    renderToStaticMarkup(
+      <I18nProvider>
+        <LawCards />
+      </I18nProvider>,
+    );
+
+  it("tells a manager the texts still needed in the legal kit's words, and where to write them; nothing when none are", () => {
+    useKitchen.setState({ person: { name: "Sam", roles: ["manager"] }, settings: { id: 1, eu_on: null, home_country: "US", sells_eu: null, tax_mode: "added", set_up_at: null }, legalNeeds: { missing: ["legal_notice", "terms"], identityMissing: true } });
+    const html = draw();
+    expect(html).toContain('data-law="legal-needs"');
+    expect(html).toContain("Legal texts this app still needs");
+    expect(html).toContain("no legal notice");
+    expect(html).toContain("no terms");
+    expect(html).toContain("no business identity");
+    expect(html).toContain("Write them in Adminium: Studio › Legal texts.");
+    setHostLocale("de-DE");
+    expect(draw()).toContain("kein Impressum");
+    setHostLocale("en-US");
+    useKitchen.setState({ legalNeeds: { missing: [], identityMissing: false } });
+    expect(draw()).not.toContain('data-law="legal-needs"');
+    useKitchen.setState({ legalNeeds: null });
+    expect(draw()).not.toContain('data-law="legal-needs"');
+    // Nothing for the kitchen role.
+    useKitchen.setState({ person: { name: "Ana", roles: ["kitchen"] }, legalNeeds: { missing: ["privacy"], identityMissing: false } });
+    expect(draw()).not.toContain('data-law="legal-needs"');
+  });
+
+  it("asks the demo's Adminium, which tells a manager what its sample still lacks", async () => {
+    expect(await demo.kitchen.legalNeeds()).toEqual({ missing: [], identityMissing: false, importFailed: false });
+    demo.diner.legalTexts.publish({ terms: "Ours." });
+    expect(await demo.kitchen.legalNeeds()).toEqual({ missing: ["legal_notice", "privacy"], identityMissing: false, importFailed: false });
   });
 });

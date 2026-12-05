@@ -8,7 +8,10 @@
  */
 import { DEMO_HOLIDAYS } from "../data/demo.ts";
 import type { KitchenPayments, KitchenPerson, KitchenPort, Menu, OrderWithLines, PaidBy } from "../data/ports.ts";
+import type { LegalNeedsFacts } from "@adminiumjs/legal-kit";
+
 import { DemoCards } from "./offers.ts";
+import { DemoLegal } from "./legal.ts";
 import { ApiError, type CardPayment, type Id, type KitchenStock, type LiveFrame, type OrderBody, type OrderReply, type QuoteReply, type Row } from "../data/wire.ts";
 import { venueDay } from "../lib/venueTime.ts";
 import { Engine, type Writer } from "./engine.ts";
@@ -27,9 +30,12 @@ export class DemoKitchen implements KitchenPort {
   readonly engine: Engine;
   /** The demo's gift cards, shared with the order page's door: a card spent there is spent here. */
   private readonly cards: DemoCards;
-  constructor(engine: Engine, cards: DemoCards = new DemoCards()) {
+  /** The kitchen's legal texts, shared with the order page's door. */
+  private readonly legalTexts: DemoLegal;
+  constructor(engine: Engine, cards: DemoCards = new DemoCards(), legal: DemoLegal = new DemoLegal(() => engine.now)) {
     this.engine = engine;
     this.cards = cards;
+    this.legalTexts = legal;
   }
 
   private get world() {
@@ -156,6 +162,12 @@ export class DemoKitchen implements KitchenPort {
 
   async payments(): Promise<KitchenPayments> {
     return { ...this.paymentsOn };
+  }
+
+  /** What Studio says the kitchen's legal texts still need, told to a manager only (the terms while the EU parts show). */
+  async legalNeeds(): Promise<LegalNeedsFacts | null> {
+    if (!this.person.roles.includes("manager")) return null;
+    return this.legalTexts.needs(this.world.settings()["eu_on"] === 1);
   }
 
   /** The demo's kitchen has texts set up (the demo's own provider). */
