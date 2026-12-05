@@ -15,6 +15,9 @@
 #                  on; `multi-install.contract.test.ts`: two installs, one on
 #                  the last release (its published tarball), each offered only
 #                  what its install can take (the legal version too).
+#   the pages      `pages.contract.test.ts`: the kitchen's Landing pages drawn
+#                  inside the order page at /pages/ (the Landing pages add-on
+#                  attached; a draft is the order page's own 404).
 #   the legal texts `legal-texts.contract.test.ts`: the kitchen's texts kept by
 #                  Adminium, the version on each order (moved, assumed, from a
 #                  phone order), the confirmations, the update from the last

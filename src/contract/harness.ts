@@ -268,7 +268,7 @@ export async function boot(engine: Engine, port: number, now: number, options: B
     // a developer's server runs it by name. Ignored in production. Every add-on
     // a contract packs is here: one left out never loads its server half, so
     // Invoices' receipt is never made at install (FEATURE_OFF).
-    ADMINIUM_ADD_ON_DEV_TRUST: "inventory,offers,invoices,holiday-calendars",
+    ADMINIUM_ADD_ON_DEV_TRUST: "inventory,offers,invoices,holiday-calendars,pages",
     E2E_ENGINE: engine,
     E2E_PORT: String(port),
     E2E_SMTP_PORT: String(port + 1),
