@@ -91,6 +91,7 @@ export const SURFACE_STAFF_ONLY = [
   "src/kitchen/Board.tsx",
   "src/kitchen/Phone.tsx",
   "src/kitchen/Hours.tsx",
+  "src/kitchen/Skin.tsx",
   "src/state/kitchen.ts",
   "src/data/adminiumKitchen.ts",
   "src/data/sessionSource.ts",
