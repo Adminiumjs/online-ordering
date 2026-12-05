@@ -64,6 +64,12 @@
  * until that part is in the middle of the viewport first. Overlays are shot
  * where they are.
  *
+ * The kitchen's Landing pages at /pages/<address> (the demo's `?pages=on`) are
+ * shot too: a live page inside the header and footer, the nav and the phone
+ * menu naming it, a draft's 404 (the order page's own); and the customer
+ * surface's gate: closed, a legal page open behind it, the sign-in with its
+ * why, and a diner the kitchen did not invite.
+ *
  * The kitchen's screens are staff screens (no skin reaches them) and are not
  * in this table, but for its Skin tab (a manager's): the pane as it opens, a
  * change marked, a field it refuses named in its bar, the owner's colours
@@ -128,7 +134,7 @@ const SKIN_ACCENT: Record<Skin, Record<Theme, string>> = {
 };
 
 /** A fresh Juniper Kitchen in a look, opened as the website opens it, on a States preset or on the home page, in a built-in skin. */
-async function open(page: Page, l: Look, preset: string | undefined, skin?: Skin, staff = false): Promise<void> {
+async function open(page: Page, l: Look, preset: string | undefined, skin?: Skin, staff = false, more?: string): Promise<void> {
   await page.setViewportSize({ width: l.width, height: HEIGHT[l.width] });
   await page.emulateMedia({ colorScheme: l.theme, reducedMotion: "reduce" });
   await page.clock.setFixedTime(DEMO_START);
@@ -137,7 +143,10 @@ async function open(page: Page, l: Look, preset: string | undefined, skin?: Skin
     localStorage.setItem("online-ordering-theme", theme);
     localStorage.setItem("online-ordering-locale", lang);
   }, [l.theme, l.lang] as const);
-  const query = skin === undefined ? "" : `?skin=${skin}`;
+  // A built-in skin (`?skin=`), and the demo's own flags a state asks for (`?pages=on`: the kitchen's Landing pages).
+  const q = new URLSearchParams(more ?? "");
+  if (skin !== undefined) q.set("skin", skin);
+  const query = q.toString() === "" ? "" : `?${q.toString()}`;
   await page.goto(preset === undefined ? `./${query}` : `./${query}#state=${preset}`);
   if (preset !== undefined) await expect(page.locator(`html[data-preset="${preset}"]`)).toHaveCount(1, { timeout: 20_000 });
   // The kitchen's screens (staff) have their tab panel where the order page has its main.
@@ -230,6 +239,8 @@ interface State {
   busy?: boolean;
   /** A kitchen screen (staff): no skin reaches it. */
   staff?: boolean;
+  /** The demo's own flags in the address (`pages=on`). */
+  query?: string;
 }
 
 const SHEET = '[role="dialog"][aria-modal="true"]';
@@ -506,6 +517,36 @@ const STATES: State[] = [
     proof: ".jn-preview",
   },
 
+  // ── The kitchen's Landing pages at /pages/<address> (the demo's `?pages=on`): "Our story" live, "Catering" a draft ──
+  { id: "owner-page", preset: "owner-page", proof: "main#main .kit-page h1", more: [DARK, PHONE] },
+  {
+    id: "owner-page-nav",
+    query: "pages=on",
+    drive: async (p) => {
+      await p.locator("header .jn-head-nav").getByRole("button", { name: "Our story", exact: true }).click();
+      await expect(p.locator("main#main .kit-page h1")).toBeVisible();
+    },
+    proof: '.jn-head-nav [aria-current="page"]',
+  },
+  {
+    id: "owner-page-menu",
+    query: "pages=on",
+    drive: async (p) => {
+      await press(p, "shell.nav.open", p.locator("header"));
+      await expect(p.getByRole("dialog").getByRole("button", { name: "Our story", exact: true })).toBeVisible();
+    },
+    proof: "nav[role=dialog]",
+    overlay: true,
+    looks: [PHONE],
+  },
+  { id: "owner-page-draft", preset: "owner-page-draft", proof: "#main h1" },
+
+  // ── A customer surface's gate (the demo's `?surface=`): closed, a legal page behind it, sign in, not invited ──
+  { id: "gate-closed", preset: "gate-closed", proof: '.jn-gate[data-gate="closed"]', more: [DARK, PHONE_AR] },
+  { id: "gate-terms", preset: "gate-terms", proof: '[data-legal-page="terms"]' },
+  { id: "gate-sign-in", preset: "gate-sign-in", proof: ".jn-gate-why", more: [PHONE_AR] },
+  { id: "gate-not-member", preset: "gate-not-member", proof: '.jn-gate[data-gate="not-member"]' },
+
   // ── What no page is ──
   {
     id: "not-found",
@@ -541,7 +582,7 @@ interface Allowed {
 const ALLOWED: Allowed[] = [
   // Not a look: the phone menu is a `<nav role="dialog" aria-modal="true">` (Shell.tsx `MobileMenu`), and a nav may not
   // take the dialog role. It is read as a dialog all the same.
-  { rule: "aria-allowed-role", target: /^(nav\[role="dialog"\]|\.jn-pmenu)$/, states: ["phone-menu"], why: "the phone menu is a <nav> with role=dialog (Shell.tsx MobileMenu); not a look" },
+  { rule: "aria-allowed-role", target: /^(nav\[role="dialog"\]|\.jn-pmenu)$/, states: ["phone-menu", "owner-page-menu"], why: "the phone menu is a <nav> with role=dialog (Shell.tsx MobileMenu); not a look" },
   // Not a look: the cart drawer is an `<aside role="dialog" aria-modal="true">` (Cart.tsx `CartDrawer`), and an aside may
   // not take the dialog role.
   { rule: "aria-allowed-role", target: /^aside$/, states: ["drawer"], why: "the cart drawer is an <aside> with role=dialog (Cart.tsx CartDrawer); not a look" },
@@ -569,7 +610,7 @@ async function shoot(page: Page, info: TestInfo, state: State, l: Look, name: st
     if (url.protocol !== "data:" && url.protocol !== "blob:" && url.host !== new URL(info.project.use.baseURL!).host) outside.push(r.url());
   });
 
-  await open(page, l, state.preset, skin, state.staff === true);
+  await open(page, l, state.preset, skin, state.staff === true, state.query);
   await state.drive?.(page);
   await expect(page.locator(state.proof).first(), `never reached ${state.proof}`).toBeVisible({ timeout: 15_000 });
   await still(page, state.overlay === true ? "here" : (state.at ?? "top"), state.busy === true, state.staff === true);
@@ -673,6 +714,8 @@ const SKIN_TABLE: Record<string, Look[]> = {
   "not-found": [BASE],
   // The owner's theme over the skin: held to the skin's grounds, its faces and corners, the announcement on its ground.
   "owner-theme": [BASE, PHONE_DARK],
+  // A Landing page inside the skin's header and footer, the nav naming it.
+  "owner-page": [BASE],
 };
 
 for (const skin of SKINS) {

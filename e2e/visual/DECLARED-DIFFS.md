@@ -204,3 +204,23 @@ On the PC in the Playwright image (`offload-runner:pw1.62.1`): a compare before 
 passed, the 21 new had no baseline), `--update-snapshots=missing` (273 passed; 21 files written, none of the 252
 touched, byte for byte), then a compare against them: 273 passed. The Mac's own set: 273 passed. The Linux folder holds
 273 PNGs, 32 MB (was 252, 28 MB).
+
+## 13. The kitchen's Landing pages and the customer surface's gate: 16 states added, none moved
+
+| State | Looks | What it shows |
+|---|---|---|
+| `owner-page` | 1280 light and dark, 390 | "Our story", a live Landing page (the demo's `?pages=on`), drawn by the kit inside the order page's header and footer, the nav naming it as the page showing |
+| `owner-page-nav` | 1280 | the home page with pages served, "Our story" opened from the header's nav |
+| `owner-page-menu` | 390 | the phone menu naming "Our story" after the kitchen's own places |
+| `owner-page-draft` | 1280 | "Catering", a draft: the order page's own "That page isn't on the menu." |
+| `<skin>-owner-page` | 1280 (Soft, Poster, Menu Board) | the same page inside each built-in skin's header and footer |
+| `gate-closed` | 1280 light and dark, 390 Arabic | a surface switched off: "This page is closed" in the kitchen's name, no place named in the header or footer, the legal band after it |
+| `gate-terms` | 1280 | the terms page opened behind the closed gate |
+| `gate-sign-in` | 1280, 390 Arabic | a surface for signed-in diners: the order page's own sign-in, the why above it |
+| `gate-not-member` | 1280 | a diner the kitchen did not invite: who is signed in, "Call Juniper Kitchen" and "Sign in with another address" |
+
+No earlier state moved: the nav, the phone menu and the footer name pages only while the Landing pages add-on serves
+some (the demo serves none unless asked), and a footer column is left out only when it has no link, which happens only
+behind a gate. One `ALLOWED` entry widened: `aria-allowed-role` on the phone menu's `<nav role="dialog">` (already
+allowed for `phone-menu`) also for `owner-page-menu`, the same element. Every shot axe-green with contrast and target
+size on otherwise.
