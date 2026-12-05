@@ -113,6 +113,9 @@ async function boot(): Promise<void> {
     const presets = await import("./demo/presets.ts");
     preset = presets.presetFromHash();
     if (preset !== null) await presets.prepareWorld(preset);
+    // `?skin=<id>`: a built-in skin, worn before the first paint (its sheet and faces in), as the order page wears it.
+    const [{ skinOf }, { wearSkin }] = await Promise.all([import("./diner/skins/choose.ts"), import("./diner/skins/index.ts")]);
+    if (useUi.getState().persona !== "kitchen") await wearSkin(skinOf(null));
   } else {
     const live = await liveSources();
     if (live instanceof Error) {

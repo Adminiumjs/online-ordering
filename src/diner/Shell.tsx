@@ -10,7 +10,7 @@ import { Bdi } from "../components/Bdi.tsx";
 import { useI18n, LOCALES, LOCALE_TAGS, type LocaleTag } from "../i18n/index.tsx";
 import { telHref } from "../lib/format.ts";
 import { cartCount, setDrawer, useDiner } from "../state/diner.ts";
-import { goDiner, useUi, type DinerView } from "../state/ui.ts";
+import { goDiner, setTheme, useUi, type DinerView } from "../state/ui.ts";
 import { useFmt, useVenue } from "../app/venue.ts";
 import { useDay, type DayFacts } from "./useDay.ts";
 import { Toaster } from "../components/Toaster.tsx";
@@ -19,6 +19,8 @@ import { FREE_DINER_VIEWS } from "./skin/props.ts";
 import { toSection, trackAnOrder } from "./skin/routes.ts";
 import { LegalBand } from "./Legal.tsx";
 import { Slot } from "./skin/slot.tsx";
+import { THEME_BEHIND_MENU } from "./skins/behind.ts";
+import { useWorn } from "./skins/worn.ts";
 
 /** The open pill's words and tone. */
 export function useOpenPill(day: DayFacts): { label: string; tone: "pos" | "warn" | "info" | "neutral" } {
@@ -87,6 +89,9 @@ function MobileMenu({ day }: { day: DayFacts }) {
   const open = useUi((s) => s.mobileMenu);
   const view = useUi((s) => s.dinerView);
   const count = useDiner((s) => cartCount(s.cart));
+  const theme = useUi((s) => s.theme);
+  // A skin whose header has no room for the theme switch on a phone (Soft, CD44) has it here instead.
+  const themeHere = THEME_BEHIND_MENU.has(useWorn()) && typeof window !== "undefined" && window.innerWidth < 560;
   const panel = useRef<HTMLElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -140,6 +145,12 @@ function MobileMenu({ day }: { day: DayFacts }) {
               </button>
             );
           })}
+          {themeHere && (
+            <button className="jn-gi jn-pmenu-link" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} style={{ borderRadius: "var(--radius-control)", border: "1px solid transparent", background: "transparent", color: "var(--fg)" }}>
+              <Icon name={theme === "dark" ? "sun" : "moon"} size={16} />
+              {t("shell.theme")}
+            </button>
+          )}
         </div>
         <button className="jn-btn jn-pmenu-cart" onClick={() => { close(); setDrawer(true); }}>
           <Icon name="shopping-bag" size={17} />

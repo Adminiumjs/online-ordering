@@ -25,6 +25,8 @@ import { CardPage } from "../diner/Card.tsx";
 import { LegalPage } from "../diner/Legal.tsx";
 import { ReorderAsk } from "../diner/Reorder.tsx";
 import { KitchenSkin } from "../diner/skin/kit.tsx";
+import { skinFor, useWornSkin, WornSkin } from "../diner/skins/index.ts";
+import { skinOf } from "../diner/skins/choose.ts";
 import { applyBrand } from "./brand.ts";
 import { useVenue } from "./venue.ts";
 // The order button's own sheet (the kit's), then the free screens' classes.
@@ -82,14 +84,18 @@ export default function DinerApp({ link }: { link: BootLink | null }) {
     if (window.location.hash !== `#${token}`) window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}#${token}`);
   }, [view, token]);
 
-  // The kitchen's own accent, held to AA, on the order page only (the kitchen's staff screens keep the page's own):
-  // before the paint, so the first frame is drawn in it.
+  // The built-in skin the kitchen chose (the demo's `?skin=` too), worn on the order page only: the kitchen's staff
+  // screens keep the page's own. Then the kitchen's own accent, held to AA over the skin worn: before the paint, so the
+  // first frame is drawn in both.
   const venue = useVenue();
-  useLayoutEffect(() => applyBrand({ accent: venue.accent, accentDark: venue.accentDark }), [venue.accent, venue.accentDark]);
+  const skin = skinOf(venue.skin);
+  useWornSkin(skin);
+  useLayoutEffect(() => applyBrand({ accent: venue.accent, accentDark: venue.accentDark }, skinFor(skin).look), [venue.accent, venue.accentDark, skin]);
 
   const Screen = DINER_SCREENS[view] ?? NotFound;
   return (
     // The diner's side, as a sheet names it (`.jn-diner`): draws no box.
+    <WornSkin.Provider value={skin}>
     <div className="jn-diner">
       <a className="jn-sr jk-skip" href="#main">
         {t("shell.skip")}
@@ -105,5 +111,6 @@ export default function DinerApp({ link }: { link: BootLink | null }) {
       <CartDrawer />
       <ReorderAsk />
     </div>
+    </WornSkin.Provider>
   );
 }

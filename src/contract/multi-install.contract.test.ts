@@ -40,6 +40,7 @@ import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { venueOf } from "../app/venue.ts";
+import { skinOf } from "../diner/skins/choose.ts";
 import { AdminiumDiner } from "../data/adminiumDiner.ts";
 import type { OrderBody } from "../data/wire.ts";
 import { DEMO_CURRENCY, DEMO_START, DEMO_ZONE } from "../demo/world.ts";
@@ -73,8 +74,8 @@ const thisBuild = (): { text: string; version: string } => {
   return { text: `${JSON.stringify({ ...doc, version }, null, 2)}\n`, version };
 };
 const NEXT = thisBuild().version;
-/** The settings' columns this build adds (the kitchen's own look) and the dishes' (their popular mark): the release behind has none. */
-const NEW_READS: Record<string, string[]> = { ordering_settings: ["tagline", "accent", "accent_dark"], ordering_menu_items: ["popular"] };
+/** The settings' columns this build adds (the kitchen's own look, its built-in skin) and the dishes' (their popular mark): the release behind has none. */
+const NEW_READS: Record<string, string[]> = { ordering_settings: ["tagline", "accent", "accent_dark", "skin"], ordering_menu_items: ["popular"] };
 
 type Row = Record<string, unknown> & { id: number };
 type Which = "next" | "last";
@@ -252,6 +253,12 @@ describe.skipIf(why !== null)(`two kitchens on one server, one a release behind$
         const fresh = await doorOn("next");
         const look = venueOf(await fresh.settings());
         expect([look.tagline, look.accent, look.accentDark]).toEqual(["Bowls by the station", "#0f5132", null]);
+        // The owner chooses a built-in skin: its page wears it. (Chosen back to the kitchen's own, so the skin package
+        // the browser test attaches below draws over the kitchen's look alone.)
+        ok(await staff.patch(`${settings}/${String(row.id)}`, { values: { skin: "board" } }));
+        expect(skinOf(venueOf(await (await doorOn("next")).settings()).skin, "")).toBe("board");
+        ok(await staff.patch(`${settings}/${String(row.id)}`, { values: { skin: null } }));
+        expect(venueOf(await (await doorOn("next")).settings()).skin).toBeNull();
         // Its sample came with 0.3.4, which marked nothing: the update adds the column as a no on every dish, so only the
         // owner's own mark is served.
         expect(menuModel(await fresh.menu()).dishes.filter((d) => d.popular).map((d) => d.name)).toEqual(["Margherita"]);
@@ -261,7 +268,8 @@ describe.skipIf(why !== null)(`two kitchens on one server, one a release behind$
         expect(raw["venue_name"]).toBe("Juniper Kitchen");
         for (const column of NEW_READS["ordering_settings"]!) expect(column in raw, column).toBe(false);
         const plain = venueOf(raw);
-        expect([plain.tagline, plain.accent, plain.accentDark]).toEqual([null, null, null]);
+        expect([plain.tagline, plain.accent, plain.accentDark, plain.skin]).toEqual([null, null, null, null]);
+        expect(skinOf(plain.skin, "")).toBe("kitchen");
         const menu = await old.menu();
         for (const item of menu.items) expect("popular" in item, String(item["name"])).toBe(false);
         const model = menuModel(menu);
