@@ -284,9 +284,9 @@ export async function loadDiner(): Promise<void> {
     set({ data: { zone: config.timezone, currency: config.currency ?? sources().currency, offers: config.offers === true, settings, menu: menuModel(menu), hours, closures } });
     void readPayments();
     void readTextsReady();
-    // The kitchen's legal texts: the band, the pages and the version an order sends. Never in the way of the menu.
-    void readLegal();
-    await refreshAvailability(sources().clock.now());
+    // The kitchen's legal texts beside the free times: the band, the pages and the version an order sends. Their read
+    // never throws (no answer is no texts), so it never stops the menu.
+    await Promise.all([refreshAvailability(sources().clock.now()), readLegal()]);
     set({ load: "ok" });
   } catch {
     set({ load: "err" });
