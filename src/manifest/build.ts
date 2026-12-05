@@ -49,7 +49,12 @@ export const VERSION = "0.3.4";
  * and (0.3.89) the order page's skin contract (`frontends[].skin`, read from
  * 0.3.82; a kitchen's own skin package served beside it, a second one
  * attaching while the first is worn from 0.3.83), the skin and legal kits this
- * build bundles at their 0.3.89, and the stricter skin fallback of 0.3.86.
+ * build bundles at their 0.3.89, and the stricter skin fallback of 0.3.86;
+ * and (0.3.89) the kitchen's legal texts kept per install (`legal`, read from
+ * 0.3.86), the terms needed only while the EU parts show (an empty worked-out
+ * `eu_on` read as off from 0.3.87), the version a diner was shown kept on the
+ * order (`legalVersion`) and printed in its confirmation, the blocks an edited
+ * confirmation must keep (`mustCarry`) and the manager's `legal:@:edit`.
  * Written from the version that first reads each word, never guessed.
  */
 export const MIN_ADMINIUM = "0.3.89";
@@ -60,6 +65,24 @@ export const MIN_ADMINIUM = "0.3.89";
  * served to this install's order page. Adminium reads it from 0.3.82.
  */
 export const SKIN_CONTRACT = "1.0";
+
+/**
+ * The legal texts the order page shows (Adminium 0.3.86+, kept per install, written in Studio › Legal texts): a legal
+ * notice and a privacy notice, needed wherever the kitchen is, and the kitchen's terms, needed only while the order page
+ * shows the EU's consumer parts (`eu_on`, the legal kit's formula; owner 2026-12-04, as Print Shop and Hotel). Food
+ * prepared for a set time carries no right of withdrawal, so there is no withdrawal information to write and no
+ * "Cancel a contract". The business is the kitchen's own settings while the owner has named none in Studio, never
+ * another install's: its name, its address line (`area` is a landmark, not part of the address) and its phone; the
+ * settings keep no e-mail. 0.3.4 kept no legal text of its own (the order button's words and the locked lines are the
+ * kit's, never the owner's), so there is nothing to import: an updated kitchen starts with no version, and Studio and
+ * the kitchen screen say what it still needs.
+ */
+export const LEGAL = {
+  kinds: ["legal_notice", "privacy", "terms"],
+  whenEu: ["terms"],
+  eu: { table: "settings", column: "eu_on" },
+  identity: { table: "settings", name: "venue_name", address: ["address"], phone: "phone" },
+};
 
 const ENV = {
   VITE_ADMINIUM_API_BASE_URL: { required: false, example: "https://admin.example.com" },
@@ -127,6 +150,9 @@ export function buildManifest(): Record<string, unknown> {
     // Texts page. The owner can switch it off.
     textReplies: "on",
     payments: PAYMENTS,
+    // The kitchen's legal texts, kept by Adminium per install (0.3.86+): written in Studio, numbered, shown on the order
+    // page, the version a diner was shown kept with their order, and printed in its confirmation.
+    legal: LEGAL,
     // Over a menu shared with Point of Sale that already holds real dishes,
     // the sample's menu and every order of it are left out.
     sampleData: {

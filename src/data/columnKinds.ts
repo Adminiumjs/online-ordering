@@ -9,7 +9,7 @@ export const MOMENTS: Readonly<Record<string, readonly string[]>> = {
   settings: ["set_up_at"],
   slot_pauses: ["slot_at", "paused_at"],
   customers: ["forgotten_at", "created_at"],
-  orders: ["pickup_at", "hold_until", "placed_at", "confirmed_at", "preparing_at", "ready_at", "picked_up_at", "cancelled_at", "not_collected_at", "link_expires"],
+  orders: ["pickup_at", "hold_until", "placed_at", "confirmed_at", "preparing_at", "ready_at", "picked_up_at", "cancelled_at", "not_collected_at", "link_expires", "terms_accepted_at"],
   order_codes: ["removed_at"],
   payments: ["made_at", "paid_at"],
   payment_refunds: ["made_at"],
@@ -25,7 +25,7 @@ export const YES_NO: Readonly<Record<string, readonly string[]>> = {
   closures: ["active"],
   slot_pauses: ["active"],
   customers: ["opt_in"],
-  orders: ["customer_proved", "link_stopped", "opt_in", "texts_ok"],
+  orders: ["customer_proved", "link_stopped", "opt_in", "texts_ok", "legal_assumed"],
   payment_refunds: ["automatic"],
 };
 

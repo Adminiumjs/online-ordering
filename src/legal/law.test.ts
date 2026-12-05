@@ -141,15 +141,15 @@ describe("the order page", () => {
     expect(ORDER_SELECT).toContain("vat_in_prices");
   });
 
-  it("sends nothing an install still on 0.3.3 cannot take: what it writes is 0.3.3's, column for column", () => {
+  it("sends nothing an install still on 0.3.3 cannot take: what it writes is 0.3.3's, column for column, and the legal version only where the install's config names it", () => {
     const writes = PUBLIC_ACCESS.filter((entry) => "writable" in entry).map((entry) => [entry.table, [...((entry as { writable: string[] }).writable ?? [])].sort()]);
     expect(writes).toEqual([
       ["customers", ["name"]],
       ["orders", ["cancel_code", "status"]],
-      ["orders", ["client_key", "email", "language", "name", "note", "opt_in", "phone", "pickup_at", "texts_ok"]],
+      ["orders", ["client_key", "email", "language", "legal_version", "name", "note", "opt_in", "phone", "pickup_at", "texts_ok"]],
       ["enquiries", ["client_key", "email", "heads", "language", "name", "notes", "phone", "wanted_on"]],
       ["orders", ["cancel_code", "status"]],
-      ["orders", ["client_key", "email", "language", "name", "note", "opt_in", "phone", "pickup_at", "texts_ok"]],
+      ["orders", ["client_key", "email", "language", "legal_version", "name", "note", "opt_in", "phone", "pickup_at", "texts_ok"]],
     ]);
   });
 });

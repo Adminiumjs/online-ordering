@@ -311,4 +311,8 @@ export const WORDS: Record<string, Translation> = {
   "Price conversion in progress": { "de-DE": "Preisumstellung läuft", "fr-FR": "Conversion des prix en cours", "da-DK": "Prisomregning i gang", "cs-CZ": "Převod cen probíhá", "ar-EG": "تحويل الأسعار جارٍ", "zh-CN": "价格转换进行中", "zh-TW": "價格轉換進行中" },
   "Before tax": { "de-DE": "Vor Steuern", "fr-FR": "Hors taxes", "da-DK": "Før skat", "cs-CZ": "Před zdaněním", "ar-EG": "قبل الضريبة", "zh-CN": "税前", "zh-TW": "稅前" },
   "Shown with VAT inside": { "de-DE": "Mit enthaltener MwSt. angezeigt", "fr-FR": "Affiché TVA comprise", "da-DK": "Vist inkl. moms", "cs-CZ": "Zobrazeno s DPH", "ar-EG": "معروض شاملًا ضريبة القيمة المضافة", "zh-CN": "按含增值税显示", "zh-TW": "按含增值稅顯示" },
+  // Adminium's legal texts store (0.3.86): the version an order was placed under, and when it was accepted.
+  "Legal texts version": { "de-DE": "Version der Rechtstexte", "fr-FR": "Version des textes juridiques", "da-DK": "Version af de juridiske tekster", "cs-CZ": "Verze právních textů", "ar-EG": "إصدار النصوص القانونية", "zh-CN": "法律文本版本", "zh-TW": "法律文本版本" },
+  "Terms accepted": { "de-DE": "AGB angenommen", "fr-FR": "Conditions acceptées", "da-DK": "Betingelser accepteret", "cs-CZ": "Podmínky přijaty", "ar-EG": "تم قبول الشروط", "zh-CN": "已接受条款", "zh-TW": "已接受條款" },
+  "Legal texts version assumed": { "de-DE": "Version der Rechtstexte angenommen", "fr-FR": "Version des textes juridiques supposée", "da-DK": "Version af de juridiske tekster antaget", "cs-CZ": "Verze právních textů předpokládána", "ar-EG": "إصدار النصوص القانونية مفترض", "zh-CN": "法律文本版本为推定", "zh-TW": "法律文本版本為推定" },
 };

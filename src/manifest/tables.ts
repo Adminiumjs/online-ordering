@@ -663,6 +663,14 @@ export const TABLES: Table[] = [
       // "Text me when my order is ready": the diner's own box at checkout, beside the newsletter's and never the same.
       // Off until they tick it, never needed to order, and written by nobody else.
       bool("texts_ok", "Text when ready", false),
+      // ── the legal texts (Adminium 0.3.86+) ──
+      // The version of the kitchen's legal texts the diner was shown when they ordered: the page sends its number, and
+      // Adminium keeps that version's own id here (only the newest, or the one before it for two hours after a
+      // publish), stamps when the diner accepted it, and marks an order sent with none as assumed. Written by nobody
+      // but Adminium; a phone order the kitchen takes is given the newest, never accepted.
+      { ref: "legal_version", type: "text", nullable: true, maxLength: 30, label: l("Legal texts version"), rules: { personal: false, legalVersion: { acceptedAt: "terms_accepted_at", assumed: "legal_assumed" } } },
+      { ref: "terms_accepted_at", type: "timestamptz", nullable: true, label: l("Terms accepted") },
+      { ref: "legal_assumed", type: "bool", nullable: true, label: l("Legal texts version assumed") },
     ],
   },
   {

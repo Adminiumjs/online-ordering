@@ -179,7 +179,9 @@ const PLACE = {
   humanCheck: true,
   level: "verified",
   select: PLACED_SELECT,
-  writable: ["name", "email", "phone", "language", "pickup_at", "note", "client_key", "opt_in", "texts_ok"],
+  // …and the version of the legal texts the page showed: the page sends it only where the install's config names the
+  // column for this door (an install still on 0.3.4 takes none), and Adminium keeps it (`tables.ts`).
+  writable: ["name", "email", "phone", "language", "pickup_at", "note", "client_key", "opt_in", "texts_ok", "legal_version"],
   requires: ["name", "email"],
   // The manager's switch in Hours; the kitchen's phone orders never pass here.
   requireSetting: [{ table: "settings", column: "online_on" }],

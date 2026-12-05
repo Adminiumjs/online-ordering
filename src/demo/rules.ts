@@ -1302,7 +1302,8 @@ export const MANIFEST_RULES = {
         "note",
         "client_key",
         "opt_in",
-        "texts_ok"
+        "texts_ok",
+        "legal_version"
       ],
       "requires": [
         "name",
@@ -1745,7 +1746,8 @@ export const MANIFEST_RULES = {
         "note",
         "client_key",
         "opt_in",
-        "texts_ok"
+        "texts_ok",
+        "legal_version"
       ],
       "requires": [
         "name",

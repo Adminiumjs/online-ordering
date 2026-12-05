@@ -29,7 +29,8 @@
  *      nothing an install still on 0.3.3 cannot take);
  *   6. updated to this build: the plan adds the settings' seven and the
  *      order's three columns, and the kitchen's own look on its order page
- *      (its tagline and accent pair, 0.3.5), nothing else; every order's subtotal, tax and
+ *      (its tagline and accent pair, 0.3.5) and the version of the legal texts
+ *      an order was placed under (0.3.5), nothing else; every order's subtotal, tax and
  *      total are the cents 0.3.3 stored, each marked as tax on top; the
  *      kitchen has no country, so its EU parts show, and its prices still have
  *      tax added on top until the manager says otherwise (the kitchen screen
@@ -326,7 +327,7 @@ describe.skipIf(updateWhy !== null)(updateTitle, () => {
         );
         expect(added).toEqual({
           settings: ["accent", "accent_dark", "eu_on", "home_country", "sells_eu", "set_up_at", "tagline", "tax_mode", "vat_convert", "vat_in_prices"],
-          orders: ["net_subtotal", "vat_in_prices", "vat_inside"],
+          orders: ["legal_assumed", "legal_version", "net_subtotal", "terms_accepted_at", "vat_in_prices", "vat_inside"],
           menu_items: ["popular"],
         });
         for (const t of plan.tables) expect([t.ref, t.action, t.blocked, t.edits.filter((e) => e.kind !== "add-column")]).toEqual([t.ref, "reuse", [], []]);
