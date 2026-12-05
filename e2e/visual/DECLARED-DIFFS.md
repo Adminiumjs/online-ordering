@@ -224,3 +224,10 @@ some (the demo serves none unless asked), and a footer column is left out only w
 behind a gate. One `ALLOWED` entry widened: `aria-allowed-role` on the phone menu's `<nav role="dialog">` (already
 allowed for `phone-menu`) also for `owner-page-menu`, the same element. Every shot axe-green with contrast and target
 size on otherwise.
+
+## 14. The Linux baselines for section 13
+
+On the PC in the Playwright image (`offload-runner:pw1.62.1`): a compare before (289 tests: the 273 earlier states
+passed, the 16 new had no baseline), `--update-snapshots=missing` (289 passed; 16 files written, none of the 273
+touched, byte for byte), then a compare against them. The Mac's own set: 289 passed. The Linux folder holds 289 PNGs,
+33 MB (was 273, 32 MB).
