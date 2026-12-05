@@ -79,7 +79,7 @@ import { join } from "node:path";
 
 import AxeBuilder from "@axe-core/playwright";
 import { contractLabelProblem } from "@adminiumjs/skin-kit";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type TestInfo } from "@playwright/test";
 
 import { MESSAGES, type MessageKey } from "../../src/i18n/messages/index.ts";
 import { ORDER_BUTTON } from "../../src/legal/texts.ts";
@@ -110,8 +110,19 @@ const PHONE_DE = look("light", 390, "de-DE");
 /** The demo's own "now" (`src/demo/world.ts` `DEMO_START`): Tue 28 Jul 2026, 11:40 in Riverside (Los Angeles). */
 const DEMO_START = Date.parse("2026-07-28T18:40:00Z");
 
-/** A fresh Juniper Kitchen in a look, opened as the website opens it, on a States preset or on the home page. */
-async function open(page: Page, l: Look, preset: string | undefined): Promise<void> {
+/** The built-in skins a kitchen may wear instead of its own (`src/diner/skins/`), opened with the demo's `?skin=`. */
+const SKINS = ["soft", "poster", "board"] as const;
+type Skin = (typeof SKINS)[number];
+
+/** Each skin's accent (its `tokens.css`): the order button wears it (the owner's rule), in its own face and words. */
+const SKIN_ACCENT: Record<Skin, Record<Theme, string>> = {
+  soft: { light: "rgb(168, 60, 98)", dark: "rgb(244, 169, 195)" },
+  poster: { light: "rgb(28, 61, 209)", dark: "rgb(147, 168, 255)" },
+  board: { light: "rgb(30, 74, 51)", dark: "rgb(147, 207, 166)" },
+};
+
+/** A fresh Juniper Kitchen in a look, opened as the website opens it, on a States preset or on the home page, in a built-in skin. */
+async function open(page: Page, l: Look, preset: string | undefined, skin?: Skin): Promise<void> {
   await page.setViewportSize({ width: l.width, height: HEIGHT[l.width] });
   await page.emulateMedia({ colorScheme: l.theme, reducedMotion: "reduce" });
   await page.clock.setFixedTime(DEMO_START);
@@ -120,12 +131,15 @@ async function open(page: Page, l: Look, preset: string | undefined): Promise<vo
     localStorage.setItem("online-ordering-theme", theme);
     localStorage.setItem("online-ordering-locale", lang);
   }, [l.theme, l.lang] as const);
-  await page.goto(preset === undefined ? "./" : `./#state=${preset}`);
+  const query = skin === undefined ? "" : `?skin=${skin}`;
+  await page.goto(preset === undefined ? `./${query}` : `./${query}#state=${preset}`);
   if (preset !== undefined) await expect(page.locator(`html[data-preset="${preset}"]`)).toHaveCount(1, { timeout: 20_000 });
   await expect(page.locator("#main")).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("data-theme", l.theme);
   await expect(page.locator("html")).toHaveAttribute("lang", l.lang);
   await expect(page.locator("html")).toHaveAttribute("dir", l.lang === "ar-EG" ? "rtl" : "ltr");
+  if (skin === undefined) await expect(page.locator("html")).not.toHaveAttribute("data-skin", /./);
+  else await expect(page.locator("html")).toHaveAttribute("data-skin", skin);
 }
 
 /** Everything drawn and still: no toast passing, nothing loading (unless the state is the loading), fonts in, then placed and two frames painted. */
@@ -477,65 +491,128 @@ const DUMP = process.env["VISUAL_AXE_DUMP"];
 
 // ── the run ─────────────────────────────────────────────────────────────────
 
+/** One state in one look (in a built-in skin, or the kitchen's own): its screenshot, the order button's locks, axe. */
+async function shoot(page: Page, info: TestInfo, state: State, l: Look, name: string, skin?: Skin): Promise<void> {
+  const outside: string[] = [];
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("request", (r) => {
+    const url = new URL(r.url());
+    if (url.protocol !== "data:" && url.protocol !== "blob:" && url.host !== new URL(info.project.use.baseURL!).host) outside.push(r.url());
+  });
+
+  await open(page, l, state.preset, skin);
+  await state.drive?.(page);
+  await expect(page.locator(state.proof).first(), `never reached ${state.proof}`).toBeVisible({ timeout: 15_000 });
+  await still(page, state.overlay === true ? "here" : (state.at ?? "top"), state.busy === true);
+
+  const whole = state.id === "home" && l.width === 1280;
+  await expect(page).toHaveScreenshot(`${name}.png`, { fullPage: whole });
+
+  // A rules screen (its main marked `jk-rules`) and every dialog carry no slot: only the header and the footer are a look's there.
+  expect(await page.locator("main.jk-rules [data-slot], [role=dialog] [data-slot]").count(), "a slot inside a rules screen").toBe(0);
+
+  // Every order button on the screen is the kit's locked one: its class and mark, outside every slot, never the
+  // amount, in the kitchen's own face and corners; under a skin, in the skin's accent (the owner's rule).
+  const contracts = await page.locator(ORDER).evaluateAll((els) =>
+    els.map((e) => {
+      const css = getComputedStyle(e);
+      return { kit: e.classList.contains("kit-contract"), inSlot: e.closest("[data-slot], [data-kit-slot]") !== null, words: (e.textContent ?? "").trim(), face: css.fontFamily, radius: css.borderTopLeftRadius, off: e.getAttribute("aria-disabled") === "true" };
+    }),
+  );
+  for (const c of contracts) {
+    expect(c.kit, `${c.words}: the kit's class`).toBe(true);
+    expect(c.inSlot, `${c.words}: inside a slot`).toBe(false);
+    expect(contractLabelProblem(c.words), c.words).toBeNull();
+    expect(c.face, `${c.words}: the kitchen's own face`).toMatch(/^"?Manrope/);
+    expect(["12px", "13px"], `${c.words}: the kitchen's own corners`).toContain(c.radius);
+  }
+  if (skin !== undefined) {
+    const live = page.locator(`${ORDER}:not([aria-disabled="true"])`);
+    for (let i = 0; i < (await live.count()); i++) await expect(live.nth(i), "the order button in the skin's accent").toHaveCSS("background-color", SKIN_ACCENT[skin][l.theme]);
+  }
+
+  const result = await new AxeBuilder({ page })
+    .withTags(TAGS)
+    .options({ rules: { "color-contrast": { enabled: true }, "target-size": { enabled: true } } })
+    .analyze();
+  const nodes = (rules: typeof result.violations) => rules.flatMap((v) => v.nodes.map((n) => ({ rule: v.id, impact: v.impact ?? "?", target: n.target.join(" "), summary: n.failureSummary ?? "" })));
+  const found = nodes(result.violations);
+  if (DUMP !== undefined) {
+    mkdirSync(DUMP, { recursive: true });
+    writeFileSync(join(DUMP, `${name}.json`), JSON.stringify(found, null, 1));
+  }
+  // What axe could not decide (text over a picture, a gradient) is kept for a reader, not failed on.
+  await info.attach("axe.json", { body: JSON.stringify({ violations: found, incomplete: nodes(result.incomplete) }, null, 2), contentType: "application/json" });
+  expect(result.passes.length, "axe examined nothing").toBeGreaterThan(0);
+  const looked = new Set([...result.passes, ...result.violations, ...result.incomplete].map((r) => r.id));
+  for (const rule of MUST_RUN) expect(looked.has(rule), `${rule} never ran`).toBe(true);
+  expect(
+    found.filter((f) => !allowed(f.rule, f.target, state.id, l.theme)).map((f) => `${f.rule} (${f.impact}): ${f.target}`),
+    `${name}: axe found violations not in ALLOWED`,
+  ).toEqual([]);
+
+  expect(outside, "the page reached outside the static server").toEqual([]);
+  expect(errors, "the page threw").toEqual([]);
+}
+
 for (const state of STATES) {
   test.describe(state.id, () => {
     for (const l of state.looks ?? [BASE, ...(state.more ?? [])]) {
       const name = `${state.id}--${l.theme}-${String(l.width)}-${l.lang}`;
-      test(name, async ({ page }, info) => {
-        const outside: string[] = [];
-        const errors: string[] = [];
-        page.on("pageerror", (e) => errors.push(e.message));
-        page.on("request", (r) => {
-          const url = new URL(r.url());
-          if (url.protocol !== "data:" && url.protocol !== "blob:" && url.host !== new URL(info.project.use.baseURL!).host) outside.push(r.url());
-        });
+      test(name, async ({ page }, info) => shoot(page, info, state, l, name));
+    }
+  });
+}
 
-        await open(page, l, state.preset);
-        await state.drive?.(page);
-        await expect(page.locator(state.proof).first(), `never reached ${state.proof}`).toBeVisible({ timeout: 15_000 });
-        await still(page, state.overlay === true ? "here" : (state.at ?? "top"), state.busy === true);
+// ── each built-in skin: the reduced table ───────────────────────────────────
 
-        const whole = state.id === "home" && l.width === 1280;
-        await expect(page).toHaveScreenshot(`${name}.png`, { fullPage: whole });
+/**
+ * Each built-in skin (Soft, Poster, Menu Board) over the states where a skin
+ * shows: every slot it draws (the home page, open, closed and paused; the
+ * menu; the 404; the header and footer over a rules screen), the free screens'
+ * own blocks it restyles (the menu's tabs and list), and the rules screens it
+ * reaches by its tokens only (a dish, the cart, checkout with the order button
+ * in the skin's accent, the order placed and followed, finding an order, the
+ * diner's orders, large orders, the gift card, the legal texts). The phone
+ * menu at 390 (Soft keeps the theme switch there, CD44) and in Arabic; the
+ * order button in German at 390 with the EU parts on. Every shot asserts the
+ * skin is worn, the order button's locks and its colour, and axe with contrast
+ * and target size on.
+ */
+const SKIN_TABLE: Record<string, Look[]> = {
+  home: [BASE, DARK, PHONE, PHONE_DARK, PHONE_AR],
+  "phone-menu": [PHONE, PHONE_AR],
+  "closed-tonight": [BASE, PHONE],
+  "online-off": [BASE],
+  "home-eu": [BASE],
+  menu: [BASE, DARK, PHONE, PHONE_AR],
+  "menu-eu": [BASE],
+  "sheet-bowl": [BASE, PHONE_DARK],
+  drawer: [BASE],
+  cart: [BASE, PHONE_DARK],
+  checkout: [BASE, PHONE_DARK],
+  "checkout-eu": [PHONE_DE],
+  price: [BASE],
+  confirm: [BASE, PHONE_DARK],
+  track: [BASE, PHONE_DARK],
+  find: [BASE],
+  history: [BASE],
+  large: [BASE],
+  "gift-balance": [BASE],
+  "legal-band": [BASE],
+  "legal-terms": [BASE, PHONE_DARK],
+  "not-found": [BASE],
+};
 
-        // A rules screen (its main marked `jk-rules`) and every dialog carry no slot: only the header and the footer are a look's there.
-        expect(await page.locator("main.jk-rules [data-slot], [role=dialog] [data-slot]").count(), "a slot inside a rules screen").toBe(0);
-
-        // Every order button on the screen is the kit's locked one: its class and mark, outside every slot, never the
-        // amount, in the kitchen's own face.
-        const contracts = await page.locator(ORDER).evaluateAll((els) =>
-          els.map((e) => ({ kit: e.classList.contains("kit-contract"), inSlot: e.closest("[data-slot], [data-kit-slot]") !== null, words: (e.textContent ?? "").trim(), face: getComputedStyle(e).fontFamily })),
-        );
-        for (const c of contracts) {
-          expect(c.kit, `${c.words}: the kit's class`).toBe(true);
-          expect(c.inSlot, `${c.words}: inside a slot`).toBe(false);
-          expect(contractLabelProblem(c.words), c.words).toBeNull();
-          expect(c.face, `${c.words}: the kitchen's own face`).toMatch(/^"?Manrope/);
-        }
-
-        const result = await new AxeBuilder({ page })
-          .withTags(TAGS)
-          .options({ rules: { "color-contrast": { enabled: true }, "target-size": { enabled: true } } })
-          .analyze();
-        const nodes = (rules: typeof result.violations) => rules.flatMap((v) => v.nodes.map((n) => ({ rule: v.id, impact: v.impact ?? "?", target: n.target.join(" "), summary: n.failureSummary ?? "" })));
-        const found = nodes(result.violations);
-        if (DUMP !== undefined) {
-          mkdirSync(DUMP, { recursive: true });
-          writeFileSync(join(DUMP, `${name}.json`), JSON.stringify(found, null, 1));
-        }
-        // What axe could not decide (text over a picture, a gradient) is kept for a reader, not failed on.
-        await info.attach("axe.json", { body: JSON.stringify({ violations: found, incomplete: nodes(result.incomplete) }, null, 2), contentType: "application/json" });
-        expect(result.passes.length, "axe examined nothing").toBeGreaterThan(0);
-        const looked = new Set([...result.passes, ...result.violations, ...result.incomplete].map((r) => r.id));
-        for (const rule of MUST_RUN) expect(looked.has(rule), `${rule} never ran`).toBe(true);
-        expect(
-          found.filter((f) => !allowed(f.rule, f.target, state.id, l.theme)).map((f) => `${f.rule} (${f.impact}): ${f.target}`),
-          `${name}: axe found violations not in ALLOWED`,
-        ).toEqual([]);
-
-        expect(outside, "the page reached outside the static server").toEqual([]);
-        expect(errors, "the page threw").toEqual([]);
-      });
+for (const skin of SKINS) {
+  test.describe(skin, () => {
+    for (const [id, looks] of Object.entries(SKIN_TABLE)) {
+      const state = STATES.find((s) => s.id === id)!;
+      for (const l of looks) {
+        const name = `${skin}-${id}--${l.theme}-${String(l.width)}-${l.lang}`;
+        test(name, async ({ page }, info) => shoot(page, info, state, l, name, skin));
+      }
     }
   });
 }

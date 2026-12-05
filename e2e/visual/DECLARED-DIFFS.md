@@ -126,3 +126,32 @@ On the PC in the Playwright image (`offload-runner:pw1.62.1`): a compare before
 passed), `--update-snapshots=all` (141 passed; 51 files changed, 14 added),
 then a compare against them: 141 passed. The Mac's own set: 141 remade, then
 141 passed.
+
+## 9. The built-in skins (Soft, Poster, Menu Board): 111 states added, none moved
+
+Three built-in skins a kitchen may wear instead of its own (Kitchen settings ›
+Skin; the demo's `?skin=<id>`): Soft and Poster, the family's, and Menu Board,
+Online Ordering's own. Each is shot over the same reduced table of 37 (the
+`SKIN_TABLE` in the spec): the home page (1280 light and dark, whole; 390 light,
+dark and Arabic), the phone menu (390, 390 Arabic: Soft keeps the theme switch
+there), the closed home (1280, 390), orders paused, the home page with the EU
+parts, the menu (1280 light and dark, 390, 390 Arabic), the menu with the EU
+parts, a dish (1280, dark 390), the cart drawer, the cart and checkout (1280,
+dark 390), the order button in German at 390 with the EU parts on, prices
+changed, the confirmation and following an order (1280, dark 390), finding an
+order, the diner's orders, large orders, the gift card's balance, the legal
+band and the terms page (1280, dark 390), the 404. Every shot also asserts the
+skin is worn (`html[data-skin]`), each order button is the kit's in the
+kitchen's face and corners (12 or 13 px), and, under a skin, in the skin's
+accent; axe with contrast and target size on, `ALLOWED` unchanged.
+
+No state of the kitchen's own look moved (141 compared on the Mac and the PC).
+Three changes made that so, each drawing the kitchen's own pixels as before:
+
+| Change | Why | The kitchen's own |
+|---|---|---|
+| A box's corner (a note, the guarantee box, the summary's rows, a text box, the steps' fold, the moved line: 51 corners) reads `--radius-block` = `min(var(--radius-control), 14px)` instead of `--radius-control` | Soft's controls are pills (999 px): a box on the control's corner drew as an ellipse | 12 px under 14: the same corners |
+| The order button's corners are the kitchen's own (`--jn-contract-radius` 13 px, 12 px when it asks again) | its shape is locked: a skin's corners never reach it | 13 / 12 px, as before |
+| The nav's current place moved from an inline style to `.jn-head-link[aria-current="page"]` | a skin restyles it | the same colours |
+
+## 10. The Linux baselines for section 9
