@@ -19,7 +19,7 @@ Junction Ave serving bowls and pizza, at 11:40 on a Tuesday lunch rush.
 
 ## What it needs
 
-- Adminium **0.3.89** or later, on SQLite, Postgres or MySQL.
+- Adminium **0.3.93** or later, on SQLite, Postgres or MySQL.
 - Nothing else. Four add-ons are offered at install, and the app is whole
   without any of them:
   - **Offers & gift cards** — diners type a code at checkout, automatic offers
@@ -157,9 +157,9 @@ product research, not legal advice.
 
 - **Skins.** Kitchen (the page's own), Soft, Poster and Menu Board, chosen in
   Kitchen settings or the kitchen screen's Skin tab. A kitchen's own skin
-  package, attached in Studio › Apps, is worn in place of a built-in one
+  package, chosen in Studio › Skins, is worn in place of a built-in one
   (`skins/fernlight/` is an example; the contract it fits is
-  `public/skin-contract.json`, 1.2). Pages that price or order are drawn by the
+  `public/skin-contract.json`, 1.3). Pages that price or order are drawn by the
   app under every skin: a package draws only their header and footer, and the
   order button keeps its words, face and shape.
 - **The Skin tab** (a manager's): the tagline, colours held readable over the
@@ -337,7 +337,7 @@ public/fonts/  self-hosted Manrope + JetBrains Mono and each skin's faces (woff2
 ## License
 
 [AGPL-3.0](LICENSE) © 2026 Online Ordering. An example app for Adminium.
-Skins that use only the published skin contract may be under any licence (an additional permission under AGPL § 7, in [LICENSE](LICENSE)); each built-in skin's token, face-list and word files are MIT.
+Skins that use only the published skin contract may be under any licence (an additional permission under AGPL section 7, in [LICENSE](LICENSE)); each built-in skin's token, face-list and word files are MIT.
 
 ## Building on this app with a coding agent
 
