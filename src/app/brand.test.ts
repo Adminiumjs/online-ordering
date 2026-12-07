@@ -114,10 +114,11 @@ describe("the owner's theme over the kitchen's own look and every built-in skin,
   });
 
   it("writes only the theme's own custom properties, the accent as the kitchen names it, never anyone else's", () => {
+    // The corners include the page's blocks (`--radius-block`): the skin kit writes them with the shape from 0.3.93.
     const css = brandCss(TYPED.at(-1)![1], LOOKS.poster)!;
     const declared = [...css.matchAll(/\{([^{}]*)\}/g)].flatMap((b) => [...b[1]!.matchAll(/([\w-]+)\s*:/g)].map((d) => d[1]!));
     expect(declared.length).toBeGreaterThan(0);
-    for (const name of declared) expect(name).toMatch(/^--(jn-accent(-fg|-ink)?|jn-tint|accent-(2|2-fg|soft)|bg|surface(-2|-3|-header)?|scrim-soft|font-(display|heading|text)|radius-(card|control|chip|pill))$/);
+    for (const name of declared) expect(name).toMatch(/^--(jn-accent(-fg|-ink)?|jn-tint|accent-(2|2-fg|soft)|bg|surface(-2|-3|-header)?|scrim-soft|font-(display|heading|text)|radius-(card|control|chip|pill|block))$/);
     expect(css).not.toMatch(/url\(|expression|javascript|@import|--app-/i);
     // The order button's own corners are a literal no theme writes.
     expect(css).not.toMatch(/--jn-contract-radius|--app-contract/);
