@@ -21,7 +21,7 @@
  */
 import type { LegalNeedsFacts } from "@adminiumjs/legal-kit";
 
-import type { KitchenPayments, KitchenPerson, KitchenPort, Menu, OrderWithLines, PaidBy } from "./ports.ts";
+import type { KitchenPayments, KitchenPerson, KitchenPort, Menu, OrderWithLines, PaidBy, SkinPackage } from "./ports.ts";
 import { SessionPortError, type SessionTransport } from "./sessionSource.ts";
 import type { StaffConfig } from "../staffConnection.ts";
 import { MOMENTS, YES_NO, yesNo } from "./columnKinds.ts";
@@ -581,18 +581,35 @@ export class AdminiumKitchen implements KitchenPort {
     return m === null ? null : `${window.location.origin}${m[1]!}customer/`;
   }
 
-  /** The install's own skin package the order page wears, by its name: what a diner's page reads (`surface-config.json`). */
-  async skinPackage(): Promise<string | null> {
+  /**
+   * The install's own skin package the order page wears, by its name: what a diner's page reads (`surface-config.json`),
+   * and whether the server's admin chose it for every install (its skin entry's `set: "server"`, Adminium 0.3.93).
+   */
+  async skinPackage(): Promise<SkinPackage | null> {
     const at = this.customerAddress();
     if (at === null) return null;
     try {
       const res = await fetch(`${at}surface-config.json`, { credentials: "same-origin", cache: "no-store" });
       if (!res.ok) return null;
-      const skin = ((await res.json()) as { skin?: { key?: unknown; name?: unknown } | null }).skin;
+      const skin = ((await res.json()) as { skin?: { key?: unknown; name?: unknown; set?: unknown } | null }).skin;
       const name = typeof skin?.name === "string" && skin.name !== "" ? skin.name : skin?.key;
-      return typeof name === "string" && name !== "" ? name : null;
+      return typeof name === "string" && name !== "" ? { name, server: skin?.set === "server" } : null;
     } catch {
       return null;
+    }
+  }
+
+  /**
+   * Whether this person may open Studio's Skins: the dashboard's bootstrap names `manifests.manage` among their system
+   * actions. Discovery only, for a link; a session that can't read the bootstrap (a screens-only one) may not.
+   */
+  async mayOpenStudioSkins(): Promise<boolean> {
+    try {
+      const boot = await this.t.get<{ data?: { systemActions?: unknown } }>("/api/v1/bootstrap");
+      const actions = boot.data?.systemActions;
+      return Array.isArray(actions) && actions.includes("manifests.manage");
+    } catch {
+      return false;
     }
   }
 

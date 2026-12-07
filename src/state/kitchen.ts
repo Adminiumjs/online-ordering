@@ -11,7 +11,7 @@
 import type { LegalNeedsFacts } from "@adminiumjs/legal-kit";
 import { create } from "zustand";
 
-import type { KitchenPayments, KitchenPerson, Menu, OrderWithLines, PaidBy } from "../data/ports.ts";
+import type { KitchenPayments, KitchenPerson, Menu, OrderWithLines, PaidBy, SkinPackage } from "../data/ports.ts";
 import type { ApiError, CardPayment, Id, KitchenStock, OrderBody, QuoteReply, Row, SlotCount } from "../data/wire.ts";
 import { isApiError } from "../data/wire.ts";
 import { sources } from "../data/sources.ts";
@@ -676,8 +676,10 @@ export const setAutoRefund = (on: boolean) => managerWrite(() => port().setAutoR
 export const saveLook = (values: Record<string, string | boolean | null>) => managerWrite(() => port().saveLook(values), ["settings"]);
 /** Where the order page is, for the Skin pane's Preview; null where it can't be told (the demo previews on its own page). */
 export const customerAddress = (): string | null => port().customerAddress();
-/** The install's own skin package the order page wears, by its name. */
-export const skinPackage = (): Promise<string | null> => port().skinPackage();
+/** The install's own skin package the order page wears, by its name, and whether the server's admin chose it. */
+export const skinPackage = (): Promise<SkinPackage | null> => port().skinPackage();
+/** Whether this person may open Studio's Skins, for the Skin pane's link. */
+export const mayOpenStudioSkins = (): Promise<boolean> => port().mayOpenStudioSkins();
 
 // ── the law in force (a manager's) ─────────────────────────────
 

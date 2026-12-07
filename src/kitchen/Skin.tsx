@@ -4,7 +4,9 @@
  *
  *   - The skin (Kitchen, Soft, Poster, Menu Board), each thumbnail drawn in
  *     the owner's own colours and corners, and the skin package worn over it,
- *     when one is (it is attached in Studio › Apps).
+ *     when one is (chosen in Studio › Skins), or the one the server's admin
+ *     chose for every kitchen; a link to Studio › Skins for whoever may open
+ *     it there.
  *   - The line under the kitchen's name.
  *   - The colours: the accent, a second accent, the page background and the
  *     surface, each a light value and an optional dark one. Hex values only:
@@ -45,6 +47,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { holdTheme } from "../app/brand.ts";
 import { changedParts, draftOf, hasProblems, ownerOf, previewOf, problemsOf, saveOf, takes, withSkin, type Part, type SkinDraft } from "../app/skinDraft.ts";
+import type { SkinPackage } from "../data/ports.ts";
 import { ANNOUNCEMENT_ROUTES, COLOUR_COLUMNS, COLOURS, hexOf, MAX, NETWORKS, PREVIEW_SHAPE, type Colour, type HomeSection, type Theme } from "../app/theme.ts";
 import { FACE_CATALOGUE, FACES, LOOKS, SKIN_IDS, type FaceId, type SkinId } from "../diner/skins/looks.ts";
 import { useI18n, type TFunction } from "../i18n/index.tsx";
@@ -62,8 +65,10 @@ export interface SkinPaneProps {
   save: (values: Record<string, string | boolean | null>) => Promise<boolean>;
   /** The order page beside the kitchen's screens, where Preview opens; null where it can't be told. */
   customerAt: string | null;
-  /** The install's own skin package, by its name; null for none. */
-  skinPackage: () => Promise<string | null>;
+  /** The install's own skin package, by its name, and whether the server's admin chose it for every kitchen; null for none. */
+  skinPackage: () => Promise<SkinPackage | null>;
+  /** Whether this person may open Studio's Skins (the link beside the package); none, no link. */
+  mayOpenStudioSkins?: () => Promise<boolean>;
   /** The demo only: its own order page shows the unsaved skin, with "Make it live" saving it here. */
   previewHere?: (values: PreviewValues, makeLive: () => Promise<boolean>) => void;
 }
@@ -93,6 +98,9 @@ const OWN_RADIUS: Record<SkinId, number> = { kitchen: 9, soft: 12, poster: 3, bo
 const DEVICE_FACE: Partial<Record<FaceId, MessageKey>> = { system: "kskin.face.system", serif: "kskin.face.serif", rounded: "kskin.face.rounded" };
 /** The page each announcement route names, in the order page's own words. */
 const PAGE_NAME: Record<(typeof ANNOUNCEMENT_ROUTES)[number], MessageKey> = { menu: "shell.nav.menu", orders: "shell.nav.orders", large: "shell.nav.large", hours: "shell.nav.hours", "find-us": "shell.nav.findUs" };
+
+/** Studio's Skins, where a skin package is chosen (Adminium serves the app beside its dashboard, on one origin). */
+const STUDIO_SKINS = "/studio/add-ons#skins";
 
 type Held = ReturnType<typeof holdTheme>;
 
@@ -262,7 +270,7 @@ export function SkinPane(props: SkinPaneProps) {
   );
 }
 
-function SkinForm({ settings, save, customerAt, skinPackage, previewHere }: SkinPaneProps & { settings: Readonly<Record<string, unknown>> }) {
+function SkinForm({ settings, save, customerAt, skinPackage, mayOpenStudioSkins, previewHere }: SkinPaneProps & { settings: Readonly<Record<string, unknown>> }) {
   const { t } = useI18n();
   const focusAfter = useFocusAfterMove();
   const columns = useMemo(() => takes(settings), [settings]);
@@ -279,14 +287,22 @@ function SkinForm({ settings, save, customerAt, skinPackage, previewHere }: Skin
   live.current = { draft, base };
   const [busy, setBusy] = useState(false);
 
-  const [pkg, setPkg] = useState<string | null>(null);
+  const [pkg, setPkg] = useState<SkinPackage | null>(null);
+  const [studio, setStudio] = useState(false);
   useEffect(() => {
     let on = true;
-    void skinPackage().then((name) => on && setPkg(name));
+    void skinPackage().then((worn) => on && setPkg(worn));
     return () => {
       on = false;
     };
   }, [skinPackage]);
+  useEffect(() => {
+    let on = true;
+    void mayOpenStudioSkins?.().then((may) => on && setStudio(may));
+    return () => {
+      on = false;
+    };
+  }, [mayOpenStudioSkins]);
 
   const makeLive = async (): Promise<boolean> => {
     const { draft: d, base: b } = live.current;
@@ -395,7 +411,18 @@ function SkinForm({ settings, save, customerAt, skinPackage, previewHere }: Skin
         {pkg === null ? null : (
           <p className="jn-sk-note">
             <Package size={16} aria-hidden="true" />
-            <span>{t("kskin.package", { skin: t(NAME[draft.skin]), name: pkg })}</span>
+            <span>
+              {t(pkg.server ? "kskin.package.server" : "kskin.package", { skin: t(NAME[draft.skin]), name: pkg.name })}
+              {studio ? (
+                <>
+                  {" "}
+                  <a className="jn-sk-note-link" href={STUDIO_SKINS} target="_blank" rel="noopener">
+                    {t("kskin.package.studio")}
+                    <ExternalLink size={12} aria-hidden="true" />
+                  </a>
+                </>
+              ) : null}
+            </span>
           </p>
         )}
       </div>

@@ -19,6 +19,12 @@ import type { PageEntry, ServedPage } from "../app/pages.ts";
 
 import type { Applied, CardPayment, ClaimReply, DishState, Id, KitchenStock, LegalTexts, LiveFrame, OnlinePayments, OrderBody, OrderReply, PaymentState, PublicConfig, QuoteReply, Row, SlotCount, SlotTime, StockWord } from "./wire.ts";
 
+/** The skin package the order page wears: its name, and whether the server's admin chose it for every install. */
+export interface SkinPackage {
+  name: string;
+  server: boolean;
+}
+
 /** The menu as the order page reads it: only what is on, and sold online. */
 export interface Menu {
   categories: Row[];
@@ -241,8 +247,13 @@ export interface KitchenPort {
   saveLook(values: Record<string, string | boolean | null>): Promise<Row>;
   /** The order page beside the kitchen's screens, where the Skin pane's Preview opens; null where it can't be told. */
   customerAddress(): string | null;
-  /** The install's own skin package the order page wears, by its name; null for none. */
-  skinPackage(): Promise<string | null>;
+  /**
+   * The install's own skin package the order page wears, by its name, and whether the server's admin chose it for
+   * every install (Studio's every-install switch: the served skin entry's `set: "server"`); null for none.
+   */
+  skinPackage(): Promise<SkinPackage | null>;
+  /** Whether this person may open Studio's Skins (the bootstrap's `manifests.manage`); false where it can't be read. */
+  mayOpenStudioSkins(): Promise<boolean>;
   /** A manager's: one price on the menu, as a price conversion writes it ("13.53"). */
   setPrice(table: "menu_items" | "modifiers", id: Id, column: "price" | "price_delta", value: string): Promise<Row>;
 

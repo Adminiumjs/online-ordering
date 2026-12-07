@@ -125,10 +125,40 @@ describe("the Skin pane", () => {
     expect(bar()).toBe("Not live yet: home page. Diners still see the live page.");
   });
 
-  it("names a skin package worn over the skin", async () => {
-    await draw({ skinPackage: () => Promise.resolve("Fernlight") });
+  it("says nothing of a package when none is worn", async () => {
+    await draw({ mayOpenStudioSkins: () => Promise.resolve(true) });
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+    expect(host.querySelector(".jn-sk-note")).toBeNull();
+    expect(host.querySelector(".jn-sk-note-link")).toBeNull();
+  });
+
+  it("names a skin package worn over the skin, with no link for who can't open Studio", async () => {
+    await draw({ skinPackage: () => Promise.resolve({ name: "Fernlight", server: false }), mayOpenStudioSkins: () => Promise.resolve(false) });
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+    expect(q(".jn-sk-note").textContent).toBe(
+      "Your own skin package is worn over Kitchen: Fernlight. Its layout is the package's; your colours and corners still apply, and its own faces stay. It is chosen in Studio › Skins.",
+    );
+    expect(host.querySelector(".jn-sk-note-link")).toBeNull();
+  });
+
+  it("links a worn package to Studio › Skins for who may open it", async () => {
+    await draw({ skinPackage: () => Promise.resolve({ name: "Fernlight", server: false }), mayOpenStudioSkins: () => Promise.resolve(true) });
     await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
     expect(q(".jn-sk-note").textContent).toContain("Your own skin package is worn over Kitchen: Fernlight.");
+    const link = q<HTMLAnchorElement>(".jn-sk-note-link");
+    expect(link.textContent).toBe("Open Studio › Skins");
+    expect(link.getAttribute("href")).toBe("/studio/add-ons#skins");
+    expect(link.target).toBe("_blank");
+    expect(link.rel).toBe("noopener");
+  });
+
+  it("says the server's admin chose a package for every kitchen", async () => {
+    await draw({ skinPackage: () => Promise.resolve({ name: "Fernlight", server: true }) });
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+    expect(q(".jn-sk-note").textContent).toBe(
+      "Fernlight was chosen by the server's admin for every kitchen, over Kitchen. Its layout is the package's; your colours and corners still apply. Only someone who manages Studio can change it.",
+    );
+    expect(host.querySelector(".jn-sk-note-link")).toBeNull();
   });
 
   it("tells an install a release behind to update", async () => {

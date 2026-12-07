@@ -2,7 +2,7 @@
  * The kitchen's door over a fake data API: every call it makes, and every
  * answer read back as the screens read it — whichever engine spelled it.
  */
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { StaffConfig } from "../staffConnection.ts";
 import { AdminiumKitchen, momentOf, type EventSourceLike } from "./adminiumKitchen.ts";
@@ -119,6 +119,42 @@ describe("the kitchen's reads", () => {
     expect(await new AdminiumKitchen(fakeTransport(() => null), config()).menuShared()).toBe(false);
     expect(await new AdminiumKitchen(fakeTransport(() => null), config({ sharedTables: { menu_items: ["pos"], menu_categories: ["pos"] } })).menuShared()).toBe(true);
     expect(await new AdminiumKitchen(fakeTransport(() => null), config({ sharedTables: { customers: ["clinic"] } })).menuShared()).toBe(false);
+  });
+});
+
+describe("the skin package and Studio", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  /** The staff side at its served address, its customer config answering `skin`. */
+  const served = (skin: unknown) => {
+    vi.stubGlobal("window", { location: { origin: "https://admin.example", pathname: "/apps/ordering/staff/kitchen" } });
+    const fetch = vi.fn(async () => new Response(JSON.stringify({ skin }), { status: 200 }));
+    vi.stubGlobal("fetch", fetch);
+    return fetch;
+  };
+
+  it("reads the worn package from the order page's config, and whether the server's admin chose it", async () => {
+    const k = new AdminiumKitchen(fakeTransport(() => null), config());
+    const fetch = served({ key: "fernlight", name: "Fernlight" });
+    expect(await k.skinPackage()).toEqual({ name: "Fernlight", server: false });
+    expect(fetch).toHaveBeenCalledWith("https://admin.example/apps/ordering/customer/surface-config.json", expect.anything());
+    served({ key: "fernlight", name: "Fernlight", set: "server" });
+    expect(await k.skinPackage()).toEqual({ name: "Fernlight", server: true });
+    served({ key: "fernlight" });
+    expect(await k.skinPackage()).toEqual({ name: "fernlight", server: false });
+    served(null);
+    expect(await k.skinPackage()).toBeNull();
+  });
+
+  it("offers Studio's Skins only to who the bootstrap says manages manifests", async () => {
+    const may = fakeTransport((call) => (call.path === "/api/v1/bootstrap" ? { data: { csrfToken: "t", systemActions: ["manifests.manage", "users.manage"] } } : null));
+    expect(await new AdminiumKitchen(may, config()).mayOpenStudioSkins()).toBe(true);
+    const not = fakeTransport(() => ({ data: { csrfToken: "t", systemActions: ["users.manage"] } }));
+    expect(await new AdminiumKitchen(not, config()).mayOpenStudioSkins()).toBe(false);
+    const older = fakeTransport(() => ({ data: { csrfToken: "t" } }));
+    expect(await new AdminiumKitchen(older, config()).mayOpenStudioSkins()).toBe(false);
+    const refused = fakeTransport(() => new SessionPortError("forbidden", 403, "FORBIDDEN"));
+    expect(await new AdminiumKitchen(refused, config()).mayOpenStudioSkins()).toBe(false);
   });
 });
 

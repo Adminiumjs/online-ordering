@@ -13,7 +13,7 @@ import { sources, useNow } from "../data/sources.ts";
 import { useI18n } from "../i18n/index.tsx";
 import { hoursOn } from "../lib/day.ts";
 import { addDays } from "../lib/venueTime.ts";
-import { checkSession, customerAddress, dayOf, freshPhone, goLive, isManager, kToday, loadKitchen, num, refreshAll, saveLook, signIn, signOut, skinPackage, useKitchen, whenOrderArrives, type KitchenTab } from "../state/kitchen.ts";
+import { checkSession, customerAddress, dayOf, freshPhone, goLive, isManager, kToday, loadKitchen, mayOpenStudioSkins, num, refreshAll, saveLook, signIn, signOut, skinPackage, useKitchen, whenOrderArrives, type KitchenTab } from "../state/kitchen.ts";
 import { setTheme, toast, useUi } from "../state/ui.ts";
 import { Board, useBoard } from "./Board.tsx";
 import { Hours } from "./Hours.tsx";
@@ -60,6 +60,7 @@ function SkinTab() {
       save={save}
       customerAt={customerAddress()}
       skinPackage={skinPackage}
+      mayOpenStudioSkins={mayOpenStudioSkins}
       // The demo's order page is on this page: the preview is drawn there, never in a tab.
       {...(DEMO ? { previewHere: (values, makeLive) => void import("../demo/skinPreview.ts").then((m) => m.previewHere(values, makeLive)) } : {})}
     />

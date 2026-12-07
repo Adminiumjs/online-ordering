@@ -7,7 +7,7 @@
  * DEMO BUILD ONLY — nothing in a real build imports it.
  */
 import { DEMO_HOLIDAYS } from "../data/demo.ts";
-import type { KitchenPayments, KitchenPerson, KitchenPort, Menu, OrderWithLines, PaidBy } from "../data/ports.ts";
+import type { KitchenPayments, KitchenPerson, KitchenPort, Menu, OrderWithLines, PaidBy, SkinPackage } from "../data/ports.ts";
 import type { LegalNeedsFacts } from "@adminiumjs/legal-kit";
 
 import { DemoCards } from "./offers.ts";
@@ -202,8 +202,13 @@ export class DemoKitchen implements KitchenPort {
     return null;
   }
 
-  async skinPackage(): Promise<string | null> {
+  async skinPackage(): Promise<SkinPackage | null> {
     return null;
+  }
+
+  /** The demo has no Studio. */
+  async mayOpenStudioSkins(): Promise<boolean> {
+    return false;
   }
 
   async setAutoRefund(on: boolean): Promise<Row> {

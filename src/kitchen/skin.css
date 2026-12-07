@@ -36,6 +36,8 @@
 .jn-sk-radio { inline-size: 18px; block-size: 18px; margin: 0; accent-color: var(--accent); flex: 0 0 auto; }
 .jn-sk-note { display: flex; gap: 8px; margin: 0; padding: 10px 12px; border-radius: var(--radius-control); background: var(--info-soft); color: var(--fg); font-size: var(--text-sm); line-height: 1.5; }
 .jn-sk-note svg { flex: 0 0 auto; margin-block-start: 2px; color: var(--info); }
+.jn-sk-note-link { display: inline-flex; align-items: center; gap: 4px; color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.jn-sk-note-link svg { margin: 0; color: inherit; }
 
 /* Fields. */
 .jn-sk-field { display: flex; flex-direction: column; gap: 6px; min-inline-size: 0; }
