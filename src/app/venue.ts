@@ -10,7 +10,7 @@ import { useI18n } from "../i18n/index.tsx";
 import { sources } from "../data/sources.ts";
 import { formatter, type Formatter } from "../lib/format.ts";
 import { useDiner } from "../state/diner.ts";
-import { servedLook } from "../diner/skins/choose.ts";
+import { servedLook } from "../diner/skins/served.ts";
 import { previewed, usePreview } from "./preview.ts";
 import { announcementOf, contactLinesOf, footerLinksOf, ownerThemeOf, shownSections, type Announcement, type FooterLink, type HomeSection } from "./theme.ts";
 

@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 /**
- * A SERVED LOOK (plan 86 K2): a preview or throwaway server names one of the
- * order page's built-in skins in the customer `surface-config.json` (`look`),
- * and the page wears it for that page load instead of the kitchen's choice:
+ * A SERVED LOOK: a preview or throwaway server names one of the order page's
+ * built-in skins in the customer `surface-config.json` (`look`), and the page
+ * wears it for that page load instead of the kitchen's choice:
  *
  *   - each of the page's skin ids is read from the config and worn (the
  *     page's `data-skin`, none for the kitchen's own);
@@ -28,7 +28,7 @@ import { resolveSurfaceConfig } from "../../publicConfig.ts";
 import { loadDiner, useDiner } from "../../state/diner.ts";
 import { goDiner, useUi } from "../../state/ui.ts";
 import { likeABrowser } from "../skin/testing.ts";
-import { servedLook, takeServedLook } from "./choose.ts";
+import { servedLook, takeServedLook } from "./served.ts";
 import { SKIN_IDS, type SkinId } from "./looks.ts";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -161,7 +161,7 @@ describe("the served config's look", () => {
 
   it("is taken from the config by the order page's start on a real Adminium, before a skin package boots", () => {
     const start = readFileSync(join(process.cwd(), "src/data/live.ts"), "utf8");
-    expect(start).toMatch(/if \(SURFACE_SIDE !== "staff"\) \{\s+const \{ takeServedLook \} = await import\("\.\.\/diner\/skins\/choose\.ts"\);\s+takeServedLook\(served\.look\);/);
+    expect(start).toMatch(/if \(SURFACE_SIDE !== "staff"\) \{\s+const \{ takeServedLook \} = await import\("\.\.\/diner\/skins\/served\.ts"\);\s+takeServedLook\(served\.look\);/);
     expect(start.indexOf("takeServedLook(served.look)")).toBeLessThan(start.indexOf("await bootSkin("));
   });
 });

@@ -67,7 +67,7 @@ export interface SurfaceConfig {
    */
   skin?: unknown;
   /**
-   * One of the order page's built-in skins, by id, as a preview or throwaway server names it (`look`, plan 86 K2):
+   * One of the order page's built-in skins, by id, as a preview or throwaway server names it (`look`):
    * worn for this page load instead of the kitchen's choice, stored nowhere. A skin package still draws over it.
    * Absent for an id the page does not know, a non-string or "".
    */
@@ -152,7 +152,7 @@ export async function resolveSurfaceConfig(
     const csrfToken = typeof rehearsal?.csrfToken === "string" && rehearsal.csrfToken !== "" ? rehearsal.csrfToken : null;
     const skin = (doc as { skin?: unknown }).skin;
     const pages = pagesOf((doc as { pages?: unknown }).pages);
-    // A preview or throwaway server's built-in skin (plan 86 K2): one of the page's own ids, or nothing.
+    // A preview or throwaway server's built-in skin: one of the page's own ids, or nothing.
     const look = (doc as { look?: unknown }).look;
     const surface = surfaceOf((doc as { surface?: unknown }).surface);
     return {

@@ -128,7 +128,7 @@ export async function liveSources(): Promise<Sources | Error> {
     // A preview or throwaway server's built-in skin, worn for this page load only (stored nowhere): it stands in for the
     // kitchen's saved choice; a preview tab's unsaved one and a skin package below still win.
     if (SURFACE_SIDE !== "staff") {
-      const { takeServedLook } = await import("../diner/skins/choose.ts");
+      const { takeServedLook } = await import("../diner/skins/served.ts");
       takeServedLook(served.look);
     }
     // The install's own skin, when it has one: loaded within the kit's budget or not at all, before the first paint.
