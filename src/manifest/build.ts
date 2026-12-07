@@ -57,20 +57,26 @@ export const VERSION = "0.3.5";
  * 0.3.86), the terms needed only while the EU parts show (an empty worked-out
  * `eu_on` read as off from 0.3.87), the version a diner was shown kept on the
  * order (`legalVersion`) and printed in its confirmation, the blocks an edited
- * confirmation must keep (`mustCarry`) and the manager's `legal:@:edit`.
+ * confirmation must keep (`mustCarry`) and the manager's `legal:@:edit`;
+ * and (0.3.93) the skin kit 1.2 the order page's contract 1.3 needs (the
+ * order button's pinned corner, a tint share per theme; a 0.3.92 kit refuses
+ * a kit 1.2 contract), bundled at its 0.3.93, and the served skin entry's
+ * `set: "server"` the Skin pane names.
  * Written from the version that first reads each word, never guessed.
  */
-export const MIN_ADMINIUM = "0.3.89";
+export const MIN_ADMINIUM = "0.3.93";
 
 /**
  * The skin contract the order page speaks (`public/skin-contract.json`, served
  * beside its `index.html`): a kitchen's own skin package written for it is
  * served to this install's order page. Adminium reads it from 0.3.82. 1.1
  * adds the kitchen's legal pages as routes and guards its legal band; 1.2 the
- * owner's announcement and the footer's own lines and links elsewhere. A skin
- * written for 1.0 or 1.1 fits 1.2 unchanged.
+ * owner's announcement and the footer's own lines and links elsewhere; 1.3
+ * (kit 1.2) pins the order button's corner and derives a package's tint per
+ * theme, as the kitchen's own. A skin written for 1.0, 1.1 or 1.2 fits 1.3
+ * unchanged.
  */
-export const SKIN_CONTRACT = "1.2";
+export const SKIN_CONTRACT = "1.3";
 
 /**
  * The legal texts the order page shows (Adminium 0.3.86+, kept per install, written in Studio › Legal texts): a legal

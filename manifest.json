@@ -18,7 +18,7 @@
     "hospitality"
   ],
   "compatibility": {
-    "minAdminiumVersion": "0.3.89",
+    "minAdminiumVersion": "0.3.93",
     "engines": [
       "sqlite",
       "postgres",
@@ -81,7 +81,7 @@
         "giftCard": "/gift-card"
       },
       "skin": {
-        "contract": "1.2"
+        "contract": "1.3"
       }
     }
   ],

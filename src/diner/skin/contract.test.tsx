@@ -62,7 +62,7 @@ describe("the order page's skin contract", () => {
   it("is a contract the kit reads", () => {
     expect(contractProblems(contract)).toEqual([]);
     const parsed = parseContract(contract);
-    expect([parsed.app, parsed.contract, parsed.kit, parsed.container]).toEqual(["ordering", "1.2", "1.1", "kitchen"]);
+    expect([parsed.app, parsed.contract, parsed.kit, parsed.container]).toEqual(["ordering", "1.3", "1.2", "kitchen"]);
   });
 
   it("names what the page's own code draws (the kit's conformance check)", () => {
@@ -192,12 +192,24 @@ describe("the order page's skin contract", () => {
     const tokens = readFileSync(join(root, "src", "styles", "tokens.css"), "utf8");
     const named = [...tokens.matchAll(/--app-font-(?:text|mono):\s*([^;]+);/g)].flatMap((m) => [...m[1]!.matchAll(/"([^"]+)"/g)].map((f) => f[1]!));
     expect([...new Set(named)].sort()).toEqual([...contract.reservedFaces].sort());
-    // The kitchen's own tint is 10% of its accent in light and 20% in dark; under a skin the kit derives it from the
-    // skin's accent at the family's one share (10%, as Print Shop, Bookings and Hotel), the share it checks.
+    // The kitchen's own tint is 10% of its accent in light and 20% in dark; under a package skin the kit derives it from
+    // the skin's accent at the same shares (1.3, kit 1.2; 1.2 said 10% in both), the shares it checks.
     expect(tokens).toMatch(/--accent-soft: color-mix\(in srgb, var\(--jn-tint\) 10%, transparent\)/);
     expect(tokens).toMatch(/--accent-soft: color-mix\(in srgb, var\(--jn-tint\) 20%, transparent\)/);
-    expect(contract.derived).toEqual({ "--accent-soft": ["--accent", "--surface", 10] });
+    expect(contract.derived).toEqual({ "--accent-soft": ["--accent", "--surface", { light: 10, dark: 20 }] });
     expect(contract.aaPairs).toEqual([{ fg: "--accent", on: "--accent-soft", need: 4.5 }]);
+  });
+
+  it("pins the order button's corner as the kitchen draws it (1.3), and adds nothing a skin draws", () => {
+    // The corner the page's own tokens give the order button (`--jn-contract-radius`), whatever skin is worn.
+    const tokens = readFileSync(join(root, "src", "styles", "tokens.css"), "utf8");
+    expect(tokens).toMatch(/--app-contract-radius: var\(--jn-contract-radius\);/);
+    expect(contract.contractRadius).toBe(/--jn-contract-radius: (\d+px);/.exec(tokens)?.[1]);
+    // 1.3 changes no slot, host, route or screen: 1.2 with the pinned corner and the per-theme tint is 1.3.
+    const older = read("skin-contracts/1.2.json") as Record<string, unknown>;
+    const drawn = (c: Record<string, unknown>) => Object.fromEntries(Object.entries(c).filter(([k]) => !["$comment", "contract", "kit", "contractRadius", "derived"].includes(k)));
+    expect(drawn(contract as unknown as Record<string, unknown>)).toEqual(drawn(older));
+    expect([older["contract"], older["kit"], older["contractRadius"]]).toEqual(["1.2", "1.1", undefined]);
   });
 
   it("shows pages at /pages/, the order page's one parameter path, held to the kit's address rule", () => {
@@ -213,7 +225,7 @@ describe("the order page's skin contract", () => {
     const manifest = read("skins/fernlight/manifest.json") as { key: string; addOn: { attaches: { app: string }[]; skin: { of: unknown; data: string; assets: string[] } } };
     expect(manifest.key).toMatch(/^local-/);
     expect(manifest.addOn.attaches).toEqual([{ app: "ordering" }]);
-    // Written for 1.0, it fits 1.2 unchanged: a minor only adds.
+    // Written for 1.0, it fits 1.3 unchanged: a minor only adds.
     expect(manifest.addOn.skin.of).toEqual({ app: "ordering", contract: "1.0" });
     const files = manifest.addOn.skin.assets;
     expect(checkSkin(contract, fern, files)).toEqual({ ok: true, problems: [] });
@@ -254,6 +266,6 @@ describe("the order page's skin contract", () => {
     expect(SKIN_CONTRACT).toBe(contract.contract);
     expect(manifest.frontends.find((f) => f.side === "customer")?.skin).toEqual({ contract: contract.contract });
     expect(manifest.frontends.find((f) => f.side === "staff")?.skin).toBeUndefined();
-    expect((read("manifest.json") as typeof manifest).frontends.find((f) => f.side === "customer")?.skin).toEqual({ contract: "1.2" });
+    expect((read("manifest.json") as typeof manifest).frontends.find((f) => f.side === "customer")?.skin).toEqual({ contract: "1.3" });
   });
 });
