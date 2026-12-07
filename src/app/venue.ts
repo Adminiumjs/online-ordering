@@ -10,6 +10,7 @@ import { useI18n } from "../i18n/index.tsx";
 import { sources } from "../data/sources.ts";
 import { formatter, type Formatter } from "../lib/format.ts";
 import { useDiner } from "../state/diner.ts";
+import { servedLook } from "../diner/skins/choose.ts";
 import { previewed, usePreview } from "./preview.ts";
 import { announcementOf, contactLinesOf, footerLinksOf, ownerThemeOf, shownSections, type Announcement, type FooterLink, type HomeSection } from "./theme.ts";
 
@@ -84,10 +85,16 @@ export function venueOf(settings: Record<string, unknown> | null | undefined): V
   };
 }
 
-/** The kitchen as the order page draws it now: its saved settings, or a skin preview's unsaved values over them. */
+/**
+ * The kitchen as the order page draws it now: its saved settings, or a skin preview's unsaved values over them. A
+ * served config's built-in skin (a preview or throwaway server's, `servedLook`) stands in for the saved choice for this
+ * page load; a preview tab's unsaved skin still wins over it.
+ */
 export function useVenue(): Venue {
-  const settings = useDiner((s) => s.data?.settings);
+  const stored = useDiner((s) => s.data?.settings);
   const preview = usePreview();
+  const look = servedLook();
+  const settings = look === null ? stored : { ...stored, skin: look };
   return venueOf(preview === null ? settings : previewed(settings ?? {}, preview));
 }
 

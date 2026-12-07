@@ -29,6 +29,7 @@
  */
 
 import { surfaceOf, type ServedSurface } from "./app/gate.ts";
+import { isSkinId, type SkinId } from "./diner/skins/looks.ts";
 import { pagesOf, type PagesAt } from "./app/pages.ts";
 import { setAppName } from "./i18n/ambient.ts";
 import { HOSTED, SURFACE_SIDE } from "./surface.ts";
@@ -65,6 +66,12 @@ export interface SurfaceConfig {
    * the install wears none.
    */
   skin?: unknown;
+  /**
+   * One of the order page's built-in skins, by id, as a preview or throwaway server names it (`look`, plan 86 K2):
+   * worn for this page load instead of the kitchen's choice, stored nowhere. A skin package still draws over it.
+   * Absent for an id the page does not know, a non-string or "".
+   */
+  look?: SkinId;
   /**
    * Where this install's live Landing pages are read (`_pages/`), while Adminium serves any to it (the config's
    * `pages`, the Landing pages add-on attached): two paths on the page's host. Absent: the order page shows none.
@@ -145,6 +152,8 @@ export async function resolveSurfaceConfig(
     const csrfToken = typeof rehearsal?.csrfToken === "string" && rehearsal.csrfToken !== "" ? rehearsal.csrfToken : null;
     const skin = (doc as { skin?: unknown }).skin;
     const pages = pagesOf((doc as { pages?: unknown }).pages);
+    // A preview or throwaway server's built-in skin (plan 86 K2): one of the page's own ids, or nothing.
+    const look = (doc as { look?: unknown }).look;
     const surface = surfaceOf((doc as { surface?: unknown }).surface);
     return {
       baseUrl,
@@ -153,6 +162,7 @@ export async function resolveSurfaceConfig(
       ...(publicKeys === null ? {} : { publicKeys }),
       ...(csrfToken === null ? {} : { csrfToken }),
       ...(skin === undefined || skin === null ? {} : { skin }),
+      ...(isSkinId(look) ? { look } : {}),
       ...(pages === null ? {} : { pages }),
       ...(surface === null ? {} : { surface }),
     };
