@@ -3,6 +3,19 @@
 What changed in each release of Online Ordering, for the kitchen that runs it. Earlier releases are described in the
 README.
 
+## 0.3.6
+
+It needs **Adminium 0.3.93 or later** (0.3.5 needed 0.3.89): update Adminium first. It updates a kitchen on 0.3.5 in
+place, changes no table and asks nothing new: orders, the legal texts, the skin and your words stay as they were.
+
+- **Skins that use only the published contract may be under any licence.** The licence says so now in plain words
+  (AGPL section 7 permission). The files of the skins built into Online Ordering are MIT, so a copy may reuse them.
+- **The Skin pane says who chose the skin.** When a skin package is worn, or was chosen by the server's admin for
+  every kitchen, the pane names it and, for people who may manage add-ons, links to Studio, Skins.
+- **The skin contract is 1.3.** The contract's button follows the order page's corner radius.
+- **The built-in looks are listed in the skin contract** (Kitchen, Soft, Poster, Menu Board), so a copy of Online
+  Ordering can be asked to wear one by name for a single visit. Nothing is stored by that.
+
 ## 0.3.5
 
 Your legal texts kept **in Adminium**, for this kitchen, as numbered versions, and an order page you can dress: three

@@ -211,6 +211,9 @@ Once installed, the kitchen's screens are served at `/apps/ordering/staff/`
 and the diners' side at `/apps/ordering/customer/`. A kitchen can also give
 the diners' side a domain of its own.
 
+**Moving from 0.3.5.** 0.3.6 needs Adminium 0.3.93: update Adminium first, then the app. It updates a 0.3.5 install in
+place, changes no table and asks nothing new; orders, legal texts and the skin stay as they were.
+
 **Moving from 0.3.4.** 0.3.5 updates a 0.3.4 install in place — update
 Adminium to 0.3.89 first, then the app, and every copy of it on the same
 server back to back (Adminium hands every copy the newest order page). The

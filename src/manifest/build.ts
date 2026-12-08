@@ -32,7 +32,7 @@ import { textTemplates } from "./texts.ts";
  * dresses: three built-in skins, its own skin package, the owner's theme over either, the home page's sections, an
  * announcement, a dish marked popular, its Landing pages at /pages/ and its customer surfaces (0.3.5).
  */
-export const VERSION = "0.3.5";
+export const VERSION = "0.3.6";
 
 /**
  * The Adminium release that first reads everything below: an add-on asked

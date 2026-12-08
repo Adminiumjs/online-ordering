@@ -1,7 +1,7 @@
 {
   "name": "online-ordering",
   "private": true,
-  "version": "0.3.5",
+  "version": "0.3.6",
   "type": "module",
   "description": "Online Ordering — an open-source order-ahead example app for Adminium.",
   "license": "AGPL-3.0-only",
@@ -24,9 +24,9 @@
     "visual:update": "playwright test -c e2e/visual/playwright.config.ts --update-snapshots"
   },
   "dependencies": {
-    "@adminiumjs/legal-kit": "^0.3.93-rc.1",
-    "@adminiumjs/public-client": "^0.3.93-rc.1",
-    "@adminiumjs/skin-kit": "^0.3.93-rc.1",
+    "@adminiumjs/legal-kit": "^0.3.93",
+    "@adminiumjs/public-client": "^0.3.93",
+    "@adminiumjs/skin-kit": "^0.3.93",
     "lucide-react": "^0.462.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
