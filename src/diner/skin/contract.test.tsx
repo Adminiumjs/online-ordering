@@ -207,7 +207,7 @@ describe("the order page's skin contract", () => {
     expect(contract.contractRadius).toBe(/--jn-contract-radius: (\d+px);/.exec(tokens)?.[1]);
     // 1.3 changes no slot, host, route or screen: 1.2 with the pinned corner and the per-theme tint is 1.3.
     const older = read("skin-contracts/1.2.json") as Record<string, unknown>;
-    const drawn = (c: Record<string, unknown>) => Object.fromEntries(Object.entries(c).filter(([k]) => !["$comment", "contract", "kit", "contractRadius", "derived"].includes(k)));
+    const drawn = (c: Record<string, unknown>) => Object.fromEntries(Object.entries(c).filter(([k]) => !["$comment", "contract", "kit", "contractRadius", "derived", "looks"].includes(k)));
     expect(drawn(contract as unknown as Record<string, unknown>)).toEqual(drawn(older));
     expect([older["contract"], older["kit"], older["contractRadius"]]).toEqual(["1.2", "1.1", undefined]);
   });

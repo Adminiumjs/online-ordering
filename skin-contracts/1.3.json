@@ -8,6 +8,28 @@
     "Manrope",
     "JetBrains Mono"
   ],
+  "looks": [
+    {
+      "id": "kitchen",
+      "name": "Kitchen",
+      "author": "the Online Ordering authors"
+    },
+    {
+      "id": "soft",
+      "name": "Soft",
+      "author": "the Online Ordering authors"
+    },
+    {
+      "id": "poster",
+      "name": "Poster",
+      "author": "the Online Ordering authors"
+    },
+    {
+      "id": "board",
+      "name": "Menu Board",
+      "author": "the Online Ordering authors"
+    }
+  ],
   "derived": {
     "--accent-soft": [
       "--accent",
