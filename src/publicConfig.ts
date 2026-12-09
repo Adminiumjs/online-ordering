@@ -131,7 +131,8 @@ export async function resolveSurfaceConfig(
   try {
     // `no-store` end to end: the server marks the reply uncacheable and the
     // request must not resurrect one — a rotated key must land on reload.
-    const res = await doFetch(`${base}surface-config.json`, { cache: "no-store" });
+    // `?pages=2`: the order page reads its Landing pages in the site format (kit 1.3), so a server with sites names them.
+    const res = await doFetch(`${base}surface-config.json?pages=2`, { cache: "no-store" });
     // A surface Adminium closed with nothing to serve (its key taken back, its host's surface gone): said, not a failure.
     if (!res.ok) return (await closedAnswer(res)) ? "closed" : null;
     const doc: unknown = await res.json();

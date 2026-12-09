@@ -32,7 +32,7 @@ describe("resolveSurfaceConfig", () => {
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 
-  it("a hosted customer build fetches the base-derived absolute path, uncached", async () => {
+  it("a hosted customer build fetches the base-derived absolute path, uncached, asking for its pages in the site format", async () => {
     const fetchImpl = vi.fn().mockResolvedValue(jsonRes(200, CONFIG));
     const config = await resolveSurfaceConfig({
       baked: {},
@@ -41,7 +41,7 @@ describe("resolveSurfaceConfig", () => {
       origin: "https://shop.example.com",
       fetchImpl: fetchImpl as unknown as typeof fetch,
     });
-    expect(fetchImpl).toHaveBeenCalledWith("/apps/clients/customer/surface-config.json", {
+    expect(fetchImpl).toHaveBeenCalledWith("/apps/clients/customer/surface-config.json?pages=2", {
       cache: "no-store",
     });
     // The served "" baseUrl means THIS origin, normalized here once.

@@ -7,10 +7,11 @@
  * in its nav, its phone menu and its footer.
  *
  * Read as plain data, with the page's own cookies only: the list of the live
- * pages, and a page by its address. A draft, a page switched off and a page
- * nobody made are one answer (none), so a diner can never tell them apart;
- * no answer at all is none too. The kit checks every page again before it
- * draws it.
+ * pages, and a page by its address, each asked for in the site page format
+ * (`?v=2`; a server without sites reads that as nothing and sends version 1).
+ * A draft, a page switched off and a page nobody made are one answer (none),
+ * so a diner can never tell them apart; no answer at all is none too. The kit
+ * checks every page again before it draws it.
  *
  * Pure: the order page's door and the demo both use it.
  */
@@ -24,10 +25,11 @@ export interface PageEntry {
 }
 
 /**
- * A live Landing page as the order page's own read serves it: the skin kit's served page document (`{ v: 1, title,
- * description, language?, picture?, blocks }`), each picture's `file` its address on the order page's host.
+ * A live Landing page as a server without sites serves it (and every Adminium before 0.3.96): the skin kit's version 1
+ * served page document (`{ v: 1, title, description, language?, picture?, blocks }`), each picture's `file` its
+ * address on the order page's host.
  */
-export interface ServedPage {
+export interface ServedPageV1 {
   v: 1;
   title: string;
   description: string;
@@ -37,6 +39,24 @@ export interface ServedPage {
   blocks: unknown[];
 }
 
+/**
+ * A live Landing page in the site page format (Adminium 0.3.96 with sites, kit 1.3): a one-page site document, its
+ * words by language, each picture's `src` its address on the order page's host and each link to another page that
+ * page's address. The kit reads the rest, and checks it, before drawing.
+ */
+export interface ServedSitePage {
+  v: 2;
+  rev?: number;
+  defaultLanguage: string;
+  languages: string[];
+  /** The one page. */
+  pages: unknown[];
+  words: Record<string, Record<string, string>>;
+}
+
+/** A live Landing page as the order page's own read serves it: the site format, or version 1 where the server still serves that. */
+export type ServedPage = ServedPageV1 | ServedSitePage;
+
 /** Where this install's live Landing pages are read, while Adminium serves any to it (the config's `pages`). */
 export interface PagesAt {
   base: string;
@@ -45,12 +65,17 @@ export interface PagesAt {
 
 /** A path on the order page's host (`/…`, never `//…`): the only place it reads its Landing pages from. */
 const SITE_PATH = /^\/(?!\/)[^\s?#]*$/;
+/** The list's path, which names the site format (`?v=2`) on a server with sites. */
+const LIST_PATH = /^\/(?!\/)[^\s?#]*(?:\?v=2)?$/;
 
-/** The config's `pages` entry: two paths on the page's host, the folder and its list; null for anything else. */
+/**
+ * The config's `pages` entry: two paths on the page's host, the folder and its list; null for anything else. The
+ * order page asks for it in the site format (`?pages=2`); a server with sites names it only then.
+ */
 export function pagesOf(value: unknown): PagesAt | null {
   if (value === null || typeof value !== "object" || Array.isArray(value)) return null;
   const { base, list } = value as Record<string, unknown>;
-  if (typeof base !== "string" || typeof list !== "string" || !SITE_PATH.test(base) || !base.endsWith("/") || !SITE_PATH.test(list)) return null;
+  if (typeof base !== "string" || typeof list !== "string" || !SITE_PATH.test(base) || !base.endsWith("/") || !LIST_PATH.test(list)) return null;
   return { base, list };
 }
 
@@ -62,16 +87,29 @@ export function pageEntry(value: unknown): PageEntry[] {
   return [{ address, title: title.trim(), language: typeof language === "string" ? language : "" }];
 }
 
-/** A served page as the order page reads it: the kit's document shape, or null for anything else. The kit checks the rest. */
+/**
+ * A served page as the order page reads it, or null for anything else: a one-page site document (the site format,
+ * asked for with `?v=2`), or the kit's version 1 document, which a server without sites still sends. The kit checks the
+ * rest.
+ */
 export function servedPage(value: unknown): ServedPage | null {
   if (value === null || typeof value !== "object" || Array.isArray(value)) return null;
   const doc = value as Record<string, unknown>;
+  if (doc["v"] === 2) {
+    const { defaultLanguage, languages, pages, words } = doc;
+    if (typeof defaultLanguage !== "string" || !Array.isArray(languages) || !Array.isArray(pages) || pages.length !== 1) return null;
+    if (words === null || typeof words !== "object" || Array.isArray(words)) return null;
+    return doc as unknown as ServedPage;
+  }
   if (doc["v"] !== 1 || typeof doc["title"] !== "string" || typeof doc["description"] !== "string" || !Array.isArray(doc["blocks"])) return null;
   if (doc["language"] !== undefined && typeof doc["language"] !== "string") return null;
   return doc as unknown as ServedPage;
 }
 
-/** The kitchen's pages the order page may show: read from where the config says, with its own cookies, never cached. */
+/**
+ * The kitchen's pages the order page may show: read from where the config says, with its own cookies, never cached. A
+ * page is asked for in the site format (`?v=2`).
+ */
 export function readPages(at: PagesAt, fetchImpl: typeof fetch): { list(): Promise<PageEntry[]>; page(address: string): Promise<ServedPage | null> } {
   const get = (url: string) => fetchImpl(url, { credentials: "same-origin", cache: "no-store" });
   return {
@@ -88,7 +126,7 @@ export function readPages(at: PagesAt, fetchImpl: typeof fetch): { list(): Promi
     page: async (address) => {
       if (!PAGE_ADDRESS.test(address)) return null;
       try {
-        const res = await get(`${at.base}${encodeURIComponent(address)}`);
+        const res = await get(`${at.base}${encodeURIComponent(address)}?v=2`);
         if (!res.ok) return null;
         return servedPage(await res.json());
       } catch {
