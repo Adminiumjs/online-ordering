@@ -159,7 +159,7 @@ product research, not legal advice.
   Kitchen settings or the kitchen screen's Skin tab. A kitchen's own skin
   package, chosen in Studio › Skins, is worn in place of a built-in one
   (`skins/fernlight/` is an example; the contract it fits is
-  `public/skin-contract.json`, 1.3). Pages that price or order are drawn by the
+  `public/skin-contract.json`, 1.4). Pages that price or order are drawn by the
   app under every skin: a package draws only their header and footer, and the
   order button keeps its words, face and shape.
 - **The Skin tab** (a manager's): the tagline, colours held readable over the

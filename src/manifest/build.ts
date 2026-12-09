@@ -73,10 +73,10 @@ export const MIN_ADMINIUM = "0.3.93";
  * adds the kitchen's legal pages as routes and guards its legal band; 1.2 the
  * owner's announcement and the footer's own lines and links elsewhere; 1.3
  * (kit 1.2) pins the order button's corner and derives a package's tint per
- * theme, as the kitchen's own. A skin written for 1.0, 1.1 or 1.2 fits 1.3
- * unchanged.
+ * theme, as the kitchen's own; 1.4 (kit 1.3) takes the owner's Landing pages
+ * in the site page format. A skin written for 1.0 to 1.3 fits 1.4 unchanged.
  */
-export const SKIN_CONTRACT = "1.3";
+export const SKIN_CONTRACT = "1.4";
 
 /**
  * The legal texts the order page shows (Adminium 0.3.86+, kept per install, written in Studio › Legal texts): a legal
