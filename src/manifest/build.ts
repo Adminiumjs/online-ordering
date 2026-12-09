@@ -30,9 +30,10 @@ import { textTemplates } from "./texts.ts";
  * country and prices with VAT inside (0.3.4); and the kitchen's legal texts kept in Adminium, a version on each order
  * and printed in its confirmation, "How your contract is made" before the order button, and an order page the kitchen
  * dresses: three built-in skins, its own skin package, the owner's theme over either, the home page's sections, an
- * announcement, a dish marked popular, its Landing pages at /pages/ and its customer surfaces (0.3.5).
+ * announcement, a dish marked popular, its Landing pages at /pages/ and its customer surfaces (0.3.5); and its Landing
+ * pages read in the site page format, version 1 still drawn (0.3.7).
  */
-export const VERSION = "0.3.6";
+export const VERSION = "0.3.7";
 
 /**
  * The Adminium release that first reads everything below: an add-on asked
