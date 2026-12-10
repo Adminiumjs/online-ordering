@@ -12122,7 +12122,8 @@
       ],
       "pictures": [
         "image"
-      ]
+      ],
+      "counted": "Dishes"
     },
     {
       "table": "modifier_groups",

@@ -92,6 +92,12 @@ export const PLACED_SELECT = ORDER_SELECT.filter((column) => !["name", "phone", 
 export const LINE_SELECT = ["id", "order_id", "position", "menu_item_id", "qty", "note", "name", "unit_price", "options_total", "unit_total", "line_total", "discount"];
 export const OPTION_SELECT = ["id", "order_item_id", "modifier_id", "name", "price_delta"];
 
+/**
+ * What the owner's Visitors tab shows a look at one dish under (Adminium 0.3.97): the menu's dishes, read one at a
+ * time when a diner opens a dish. Nothing else is counted: an order, a basket or an account is the diner's own.
+ */
+export const COUNTED_DISHES = "Dishes";
+
 /** The menu as a diner reads it: never the portions (only "N left", from availability). */
 const MENU_SELECT: Record<string, string[]> = {
   menu_categories: ["id", "slug", "name", "position", "icon", "tint"],
@@ -279,7 +285,8 @@ export const PUBLIC_ACCESS = [
     methods: ["GET"],
     select: MENU_SELECT[table],
     ...(MENU_FILTERS[table] === undefined ? {} : { filters: MENU_FILTERS[table] }),
-    ...(table === "menu_items" ? { pictures: ["image"] } : {}),
+    // A look at one dish (its sheet opened) is counted for the owner's Visitors tab, from Adminium 0.3.97.
+    ...(table === "menu_items" ? { pictures: ["image"], counted: COUNTED_DISHES } : {}),
   })),
   { table: "hours", methods: ["GET"], select: ["id", "weekday", "open", "opens", "closes"] },
   {
