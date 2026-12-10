@@ -1168,7 +1168,8 @@ export const MANIFEST_RULES = {
       ],
       "pictures": [
         "image"
-      ]
+      ],
+      "counted": "Dishes"
     },
     {
       "table": "modifier_groups",
