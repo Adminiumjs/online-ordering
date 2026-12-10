@@ -625,6 +625,10 @@ export class AdminiumDiner implements DinerPort {
     this.customer.pageSeen(screen);
   }
 
+  visits(): PublicClient {
+    return this.customer;
+  }
+
   looked(dishId: Id): void {
     // The dish's one row, read by its key: Adminium counts that as a look at it. What it answers is not needed.
     void this.customer.get(this.refs.dishes, String(dishId)).catch(() => undefined);

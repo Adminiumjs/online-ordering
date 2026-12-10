@@ -14,6 +14,7 @@
  * real server, or the demo's stand-in, which plays the same rules.
  */
 import type { LegalNeedsFacts } from "@adminiumjs/legal-kit";
+import type { VisitChoiceClient } from "@adminiumjs/skin-kit/visits";
 
 import type { PageEntry, ServedPage } from "../app/pages.ts";
 
@@ -165,6 +166,11 @@ export interface DinerPort {
    * is). Its answer is not needed; nothing throws. Absent (the demo): nothing is read.
    */
   looked?(dishId: Id): void;
+  /**
+   * The client the visit banner asks and answers (`VisitBanner`, Adminium 0.3.97): what this browser said and is
+   * asked here, in the server's words. The same one on every call. Absent (the demo): no banner is drawn.
+   */
+  visits?(): VisitChoiceClient;
 }
 
 /** Who is signed in to the kitchen, and what they may do. */

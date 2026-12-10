@@ -13,6 +13,7 @@ import { openSignInLink, resumeDelete, signedIn } from "../state/account.ts";
 import { openTrack, resumeFromPay, useTrack } from "../state/track.ts";
 import { goDiner, useUi, type DinerView } from "../state/ui.ts";
 import { DinerShell } from "../diner/Shell.tsx";
+import { DinerVisitBanner } from "../diner/Visits.tsx";
 import { Home } from "../diner/Home.tsx";
 import { MenuPage } from "../diner/Menu.tsx";
 import { CartDrawer, CartPage } from "../diner/Cart.tsx";
@@ -156,6 +157,8 @@ export default function DinerApp({ link }: { link: BootLink | null }) {
       <DishSheet />
       <CartDrawer />
       <ReorderAsk />
+      {/* The visit banner, the server's own words: outside every slot, so no skin reaches it. */}
+      <DinerVisitBanner />
     </div>
     </WornSkin.Provider>
   );

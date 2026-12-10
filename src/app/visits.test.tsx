@@ -7,8 +7,11 @@
  * the manifest's customer route, never again on a re-render; opening a dish
  * reads that dish's one row (the look Adminium counts); nothing is named
  * before the menu is read or for a closed page's gate. The real door hands the
- * name to the public client's `pageSeen` and reads the dish by its key.
+ * name to the public client's `pageSeen` and reads the dish by its key. The
+ * visit banner is mounted once, "Visit counting" sits in the legal band, and
+ * nothing is drawn where the server says nothing is counted, or in the demo.
  */
+import type { VisitChoiceClient, VisitChoiceRead, VisitWords } from "@adminiumjs/skin-kit/visits";
 import { act } from "react";
 import { createRoot, type Root as ReactRoot } from "react-dom/client";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -165,11 +168,75 @@ describe("the door", () => {
     expect(pageSeen).toHaveBeenCalledWith("cart");
     diner.looked(7);
     await vi.waitFor(() => expect(asked.filter((a) => a.includes("/records/"))).toEqual(["GET /api/v1/public/records/ordering_menu_items/7"]));
+     // The banner's client is the customer key's own, the same on every call: its store (and what it read) is the page's one.
+    expect(diner.visits()).toBe((diner as unknown as { customer: unknown }).customer);
+    expect(diner.visits()).toBe(diner.visits());
   });
 
   it("never throws when the read of a dish fails", async () => {
     const diner = new AdminiumDiner({ baseUrl: "https://kitchen.example", publishableKey: "adm_pub_customer" }, { fetch: (async () => { throw new TypeError("offline"); }) as typeof fetch, storage: null });
     expect(() => diner.looked(7)).not.toThrow();
     await new Promise((resolve) => setTimeout(resolve, 20));
+  });
+});
+
+/** The banner's words as the server would send them: each its own key, so a test can find it. */
+function words(): VisitWords {
+  const keys = ["title", "text", "acceptAll", "rejectAll", "choose", "save", "footerLink", "optOut", "deleteHistory", "lead", "withYes", "sheetTitle", "sheetText", "sheetFoot", "close", "panelText", "yes", "yesSince", "no", "panelHelp", "change", "noticeLine", "how", "sayNo", "saved", "optedOut", "deleted", "failed", "privacyNotice"] as const;
+  const group = (name: string) => ({ name: `${name}.name`, text: `${name}.text`, doing: `${name}.doing` });
+  return { ...(Object.fromEntries(keys.map((k) => [k, `w.${k}`])) as Omit<VisitWords, "groups">), groups: { measure: group("measure"), remember: group("remember"), link: group("link") } };
+}
+
+/** A public client's visit choice, answering every read with `read`; the languages it was asked in, kept. One per page, as the door holds it. */
+function visitClient(read: VisitChoiceRead): VisitChoiceClient & { languages: string[] } {
+  const languages: string[] = [];
+  return {
+    languages,
+    visitChoice: async (options) => {
+      languages.push(options?.language ?? "");
+      return read;
+    },
+    answerVisitChoice: async () => read,
+    dontMeasureMyVisits: async () => read,
+    deleteMyHistory: async () => true,
+  };
+}
+
+describe("the visit banner", () => {
+  const drawn = () => document.querySelectorAll("[data-kit-visits]").length;
+
+  it("asks the server in the page's language, and draws nothing where it says nothing is counted", async () => {
+    const client = visitClient({ state: "not-counted", reason: "no-door" });
+    Object.assign(demo.diner, { visits: () => client });
+    await draw();
+    expect(host.querySelector("nav[data-kit-band]")).not.toBeNull();
+    expect(client.languages.length).toBeGreaterThan(0);
+    expect(new Set(client.languages)).toEqual(new Set(["en-US"]));
+    expect(drawn()).toBe(0);
+  });
+
+  it("draws nothing when the read fails, nor in the demo, which has no client", async () => {
+    const failing = visitClient({ state: "failed" });
+    Object.assign(demo.diner, { visits: () => failing });
+    await draw();
+    expect(drawn()).toBe(0);
+    await act(async () => root?.unmount());
+    host.remove();
+    delete (demo.diner as { visits?: unknown }).visits;
+    await draw();
+    expect(drawn()).toBe(0);
+  });
+
+  it('is mounted once, with "Visit counting" in the legal band, where the server asks the diner first', async () => {
+    const client = visitClient({ state: "ok", ask: ["measure"], groups: ["measure"], said: {}, optOut: false, footer: true, notice: false, held: false, since: {}, words: words(), privacyNotice: null });
+    Object.assign(demo.diner, { visits: () => client });
+    await draw();
+    await vi.waitFor(() => expect(document.querySelectorAll('[data-kit-visits="band"]')).toHaveLength(1), { timeout: 5000 });
+    expect(document.body.textContent).toContain("w.acceptAll");
+    // The legal band holds the link, so the banner draws no second one under the page.
+    const links = document.querySelectorAll("[data-kit-visits-link]");
+    expect(links).toHaveLength(1);
+    expect(links[0]!.closest("nav[data-kit-band]")).not.toBeNull();
+    expect(links[0]!.textContent).toBe("w.footerLink");
   });
 });

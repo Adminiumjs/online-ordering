@@ -22,6 +22,7 @@ import { goDiner, useUi } from "../state/ui.ts";
 import { surfaceBase } from "../urlSync.ts";
 import { pathOfRoute } from "./skin/kit.tsx";
 import { NotFound } from "./Track.tsx";
+import { DinerVisitLink } from "./Visits.tsx";
 
 /** A line's words, its links as real links (a web address in a new tab). */
 function Words({ parts }: { parts: Inline[] }) {
@@ -106,7 +107,7 @@ export function StepsFold() {
 }
 
 /** A legal page's address under the order page's mount, for a new tab or a copied link. */
-function hrefOf(page: Page): string | undefined {
+export function legalHrefOf(page: Page): string | undefined {
   const path = pathOfRoute(page);
   return typeof window === "undefined" || path === null ? undefined : `${surfaceBase(window.location.pathname, import.meta.env.BASE_URL)}${path}`;
 }
@@ -120,7 +121,7 @@ export function LegalLink({ page, from = null, className = "jn-legal-a", current
     openLegal(page, from);
   };
   return (
-    <a href={hrefOf(page) ?? "#"} onClick={onClick} className={className} {...(current ? { "aria-current": "page" as const } : {})}>
+    <a href={legalHrefOf(page) ?? "#"} onClick={onClick} className={className} {...(current ? { "aria-current": "page" as const } : {})}>
       {pageName(page, locale)}
     </a>
   );
@@ -138,7 +139,8 @@ function PageLinks({ pages, from }: { pages: readonly Page[]; from: "checkout" |
 
 /**
  * After the footer on every screen, outside every slot (`data-kit-band`, guarded by the skin contract): the kitchen's
- * legal pages, only those it has written. Nothing written: no band at all.
+ * legal pages, only those it has written, and "Visit counting" wherever the server counts something here (Adminium
+ * 0.3.97). Nothing written: no band at all (the kit then draws "Visit counting" under the page itself).
  */
 export function LegalBand() {
   const { t } = useI18n();
@@ -153,6 +155,7 @@ export function LegalBand() {
         {pages.map((page) => (
           <LegalLink key={page} page={page} className="jn-band-link" current={view === "legal" && at === page} />
         ))}
+        <DinerVisitLink className="jn-band-link" />
       </div>
     </nav>
   );
