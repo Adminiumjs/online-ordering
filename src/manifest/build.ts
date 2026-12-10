@@ -124,6 +124,11 @@ export const CUSTOMER_ROUTES = {
   large: "/large",
   // A gift card's balance: the key Offers & gift cards' own email looks for.
   giftCard: "/gift-card",
+  // The screens the order page counts for the owner's Visitors tab by these names (Adminium 0.3.97), beside those
+  // above: a legal page (each at `/legal/<page>`) and one of the kitchen's pages (each at `/pages/<address>`); the
+  // prefix alone names none.
+  legal: "/legal",
+  page: "/pages",
 };
 
 export function buildManifest(): Record<string, unknown> {

@@ -35,6 +35,7 @@ import { skinFor, useWornSkin, WornSkin } from "../diner/skins/index.ts";
 import { skinOf } from "../diner/skins/choose.ts";
 import { applyBrand, packageLook } from "./brand.ts";
 import { useVenue } from "./venue.ts";
+import { useCountedVisits } from "./visits.ts";
 // The order button's own sheet (the kit's), a Landing page's (the kit's), then the free screens' classes.
 import "@adminiumjs/skin-kit/contract.css";
 import "@adminiumjs/skin-kit/page.css";
@@ -66,6 +67,9 @@ export default function DinerApp({ link }: { link: BootLink | null }) {
   const loaded = useDiner((s) => s.load === "ok");
   const now = useNow();
   const minute = Math.floor(now / 60_000);
+
+  // Each screen the diner is shown, and each dish they open, told to Adminium once a change (the Visitors tab).
+  useCountedVisits(view);
 
   // The kitchen's live Landing pages (`../state/pages.ts`), and again when the tab is shown again: a page switched on or
   // off meanwhile shows.

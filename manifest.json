@@ -78,7 +78,9 @@
         "find": "/find",
         "orders": "/orders",
         "large": "/large",
-        "giftCard": "/gift-card"
+        "giftCard": "/gift-card",
+        "legal": "/legal",
+        "page": "/pages"
       },
       "skin": {
         "contract": "1.4"

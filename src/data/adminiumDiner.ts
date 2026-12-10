@@ -618,6 +618,17 @@ export class AdminiumDiner implements DinerPort {
   enquire(values: Record<string, unknown>, clientKey: string): Promise<Row> {
     return answer(async () => (await this.customer.createTree<Row>(this.refs.enquire, { values: { ...values, client_key: clientKey } })).data);
   }
+
+  // ── what the owner's Visitors tab counts (Adminium 0.3.97) ──────────────────
+
+  seen(screen: string): void {
+    this.customer.pageSeen(screen);
+  }
+
+  looked(dishId: Id): void {
+    // The dish's one row, read by its key: Adminium counts that as a look at it. What it answers is not needed.
+    void this.customer.get(this.refs.dishes, String(dishId)).catch(() => undefined);
+  }
 }
 
 type PublicClientHumanCheck = boolean | { refs?: readonly string[]; claim?: boolean };

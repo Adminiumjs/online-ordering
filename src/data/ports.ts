@@ -153,6 +153,18 @@ export interface DinerPort {
 
   /** A large-order enquiry, sent. */
   enquire(values: Record<string, unknown>, clientKey: string): Promise<Row>;
+
+  /**
+   * The diner is shown one of the order page's screens, by the name the manifest's customer `routes` give it, for the
+   * owner's Visitors tab (Adminium 0.3.97). Adminium decides whether it is counted; nothing waits for it, nothing
+   * throws. Absent (the demo): nothing is sent.
+   */
+  seen?(screen: string): void;
+  /**
+   * The diner opened a dish: its one row is read, which is what Adminium counts as a look at it (the menu's list never
+   * is). Its answer is not needed; nothing throws. Absent (the demo): nothing is read.
+   */
+  looked?(dishId: Id): void;
 }
 
 /** Who is signed in to the kitchen, and what they may do. */
