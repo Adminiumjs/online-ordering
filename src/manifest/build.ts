@@ -65,10 +65,14 @@ export const VERSION = "0.3.7";
  * `set: "server"` the Skin pane names; and (0.3.96) the skin kit 1.3 the
  * order page's contract 1.4 needs, which on a server with sites serves the
  * owner's Landing pages in the site page format to an order page that asks
- * for it (`?pages=2`; an older one refuses a kit 1.3 contract).
+ * for it (`?pages=2`; an older one refuses a kit 1.3 contract); and (0.3.97)
+ * what diners look at, counted for the owner's Visitors tab: a look at one
+ * dish (`publicAccess[].counted`; an older one refuses the word), the order
+ * page's own screens by their route names (`pageSeen`), and the visit banner
+ * the skin kit draws from the server's own words.
  * Written from the version that first reads each word, never guessed.
  */
-export const MIN_ADMINIUM = "0.3.96";
+export const MIN_ADMINIUM = "0.3.97";
 
 /**
  * The skin contract the order page speaks (`public/skin-contract.json`, served
