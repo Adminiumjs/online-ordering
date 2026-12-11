@@ -619,7 +619,7 @@ export class AdminiumDiner implements DinerPort {
     return answer(async () => (await this.customer.createTree<Row>(this.refs.enquire, { values: { ...values, client_key: clientKey } })).data);
   }
 
-  // ── what the owner's Visitors tab counts (Adminium 0.3.97) ──────────────────
+  // ── what the owner's Visitors tab counts (Adminium 0.3.98) ──────────────────
 
   seen(screen: string): void {
     this.customer.pageSeen(screen);

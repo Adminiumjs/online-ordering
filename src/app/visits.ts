@@ -1,5 +1,5 @@
 /**
- * What the order page tells Adminium for the owner's Visitors tab (Adminium 0.3.97): the screen the diner is shown, by
+ * What the order page tells Adminium for the owner's Visitors tab (Adminium 0.3.98): the screen the diner is shown, by
  * the name the manifest's customer `routes` give it, and a look at one dish, by reading its row.
  *
  * Once a change, never a render: each is an effect keyed on a plain value (the screen's name and which page, the

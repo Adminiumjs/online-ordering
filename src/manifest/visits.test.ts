@@ -1,9 +1,9 @@
 /**
- * What the order page counts for the owner's Visitors tab (Adminium 0.3.97):
+ * What the order page counts for the owner's Visitors tab (Adminium 0.3.98):
  * a look at one dish, and nothing else. An order, its lines, a diner's own
  * account are the diner's; the menu's other tables, the hours and the
  * kitchen's settings are read as lists and never looked at one by one. The
- * word needs 0.3.97: the validator refuses it under an older floor.
+ * word needs 0.3.98: the validator refuses it under an older floor.
  */
 import { describe, expect, it } from "vitest";
 
@@ -21,8 +21,8 @@ describe("counted for the Visitors tab", () => {
     expect(COUNTED_DISHES).toBe("Dishes");
   });
 
-  it("is valid at 0.3.97, and an older floor refuses only the word", () => {
-    expect(MIN_ADMINIUM).toBe("0.3.97");
+  it("is valid at 0.3.98, and an older floor refuses only the word", () => {
+    expect(MIN_ADMINIUM).toBe("0.3.98");
     const now = validateManifest(manifest);
     expect(now.ok ? [] : now.issues).toEqual([]);
     const older = validateManifest({ ...manifest, compatibility: { ...manifest.compatibility, minAdminiumVersion: "0.3.96" } });

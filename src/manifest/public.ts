@@ -93,7 +93,7 @@ export const LINE_SELECT = ["id", "order_id", "position", "menu_item_id", "qty",
 export const OPTION_SELECT = ["id", "order_item_id", "modifier_id", "name", "price_delta"];
 
 /**
- * What the owner's Visitors tab shows a look at one dish under (Adminium 0.3.97): the menu's dishes, read one at a
+ * What the owner's Visitors tab shows a look at one dish under (Adminium 0.3.98): the menu's dishes, read one at a
  * time when a diner opens a dish. Nothing else is counted: an order, a basket or an account is the diner's own.
  */
 export const COUNTED_DISHES = "Dishes";
@@ -285,7 +285,7 @@ export const PUBLIC_ACCESS = [
     methods: ["GET"],
     select: MENU_SELECT[table],
     ...(MENU_FILTERS[table] === undefined ? {} : { filters: MENU_FILTERS[table] }),
-    // A look at one dish (its sheet opened) is counted for the owner's Visitors tab, from Adminium 0.3.97.
+    // A look at one dish (its sheet opened) is counted for the owner's Visitors tab, from Adminium 0.3.98.
     ...(table === "menu_items" ? { pictures: ["image"], counted: COUNTED_DISHES } : {}),
   })),
   { table: "hours", methods: ["GET"], select: ["id", "weekday", "open", "opens", "closes"] },

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 /**
- * WHAT THE ORDER PAGE TELLS ADMINIUM FOR THE VISITORS TAB (Adminium 0.3.97).
+ * WHAT THE ORDER PAGE TELLS ADMINIUM FOR THE VISITORS TAB (Adminium 0.3.98).
  *
  * The order page is drawn over the demo's kitchen, its door told to keep what
  * it is handed, and walked: each screen the diner is shown is named once, by

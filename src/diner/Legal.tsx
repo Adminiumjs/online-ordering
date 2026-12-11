@@ -140,7 +140,7 @@ function PageLinks({ pages, from }: { pages: readonly Page[]; from: "checkout" |
 /**
  * After the footer on every screen, outside every slot (`data-kit-band`, guarded by the skin contract): the kitchen's
  * legal pages, only those it has written, and "Visit counting" wherever the server counts something here (Adminium
- * 0.3.97). Nothing written: no band at all (the kit then draws "Visit counting" under the page itself).
+ * 0.3.98). Nothing written: no band at all (the kit then draws "Visit counting" under the page itself).
  */
 export function LegalBand() {
   const { t } = useI18n();
