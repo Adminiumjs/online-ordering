@@ -3,6 +3,19 @@
 What changed in each release of Online Ordering, for the kitchen that runs it. Earlier releases are described in the
 README.
 
+## 0.3.8 (December 2026)
+
+It needs **Adminium 0.3.98 or later** (0.3.7 needed 0.3.96): update Adminium first. It updates a kitchen on 0.3.7 in
+place, changes no table and asks nothing new: orders, your Landing pages, the legal texts and the skin stay as they
+were.
+
+- **Dishes in the Visitors tab.** Opening a dish's sheet on the order page counts as a look at that dish, so Adminium's
+  Visitors tab can show which dishes diners look at. Lists such as the menu itself are not counted.
+- **The order page's screens by name.** The order page tells Adminium which screen a diner is shown (home, menu, cart,
+  checkout and the rest), with a legal page and one of your Landing pages as screens of their own.
+- **The visit banner and "Visit counting".** Where Adminium asks diners before counting, the order page shows its
+  banner in Adminium's own words, and "Visit counting" sits beside the legal pages so a diner can change or stop it.
+
 ## 0.3.7
 
 It needs **Adminium 0.3.96 or later** (0.3.6 needed 0.3.93): update Adminium first. It updates a kitchen on 0.3.6 in

@@ -31,9 +31,10 @@ import { textTemplates } from "./texts.ts";
  * and printed in its confirmation, "How your contract is made" before the order button, and an order page the kitchen
  * dresses: three built-in skins, its own skin package, the owner's theme over either, the home page's sections, an
  * announcement, a dish marked popular, its Landing pages at /pages/ and its customer surfaces (0.3.5); and its Landing
- * pages read in the site page format, version 1 still drawn (0.3.7).
+ * pages read in the site page format, version 1 still drawn (0.3.7); and what diners look at counted for the owner's
+ * Visitors tab: a dish opened, the order page's screens by name, and the visit banner (0.3.8).
  */
-export const VERSION = "0.3.7";
+export const VERSION = "0.3.8";
 
 /**
  * The Adminium release that first reads everything below: an add-on asked
