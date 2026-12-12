@@ -1,0 +1,30 @@
+{
+  "note": "Every translation is a draft until a native speaker has read it. The release review flips `reviewed` per language and surface, and names who read it.",
+  "surfaces": {
+    "screens": {
+      "what": "translations/staff, customer and shared — the order page and the kitchen",
+      "reviewed": false,
+      "by": null
+    },
+    "emails": {
+      "what": "src/manifest/emails-i18n.ts — the kitchen's emails",
+      "reviewed": false,
+      "by": null
+    },
+    "manifest": {
+      "what": "translations/manifest — the dashboard's labels for this app",
+      "reviewed": false,
+      "by": null
+    },
+    "card": {
+      "what": "src/demo/card.ts — the website's demo card",
+      "reviewed": false,
+      "by": null
+    },
+    "legal": {
+      "what": "@adminiumjs/legal-kit, placed by src/legal/texts.ts — the locked legal lines: the order button, no right of withdrawal, the legal guarantee",
+      "reviewed": false,
+      "by": null
+    }
+  }
+}
