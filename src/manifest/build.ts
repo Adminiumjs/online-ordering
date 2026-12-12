@@ -75,7 +75,8 @@ export const VERSION = "0.3.8";
  * own (the config's `translations: { v, base }` and `_words/<part>/<tag>.json`),
  * the server's own languages offered on both sides (the config's `languages`),
  * and the legal kit's words written there in a language the kit does not ship
- * (`_words/legal`, read through the kit's `kitWordsIn`, first in the 0.3.99 kit).
+ * (`_words/legal`, read through the kit's resolver, first in the 0.3.99 kit;
+ * the app's 0.4.0 kit hands it each set by name, `kitSetIn`).
  * Written from the version that first reads each word, never guessed.
  */
 export const MIN_ADMINIUM = "0.3.99";

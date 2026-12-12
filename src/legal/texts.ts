@@ -22,13 +22,22 @@
  *
  * Shared by the order page and the confirmation e-mails, so the two never disagree.
  *
- * Every line is read through the kit's resolver (`kitWordsIn`): in the kit's eight languages its own words, which
- * are locked there whatever anyone wrote; in a language the server added (Adminium 0.3.99), the kit's English with
+ * Every line is read through the kit's resolver (`kitSetIn`, handed each set by name, so the bundle carries only
+ * these three): in the kit's eight languages its own words, which are locked there whatever anyone wrote; in a language the server added (Adminium 0.3.99), the kit's English with
  * the words a person wrote on the server for every app laid over it, by the kit's ids (`buttons.order`,
  * `noWithdrawal.foodForSetTime`, `guarantee.title`), which the page reads from its config's `_words/legal`
  * (`useI18n().legal`). A line nobody wrote stays English, so none is ever missing.
  */
-import { EU_COUNTRIES as KIT_EU_COUNTRIES, euOn as kitEuOn, euOnFormula as kitEuOnFormula, kitWordsIn, type Guarantee } from "@adminiumjs/legal-kit";
+import {
+  BUTTON_WORDS,
+  EU_COUNTRIES as KIT_EU_COUNTRIES,
+  euOn as kitEuOn,
+  euOnFormula as kitEuOnFormula,
+  GUARANTEE as KIT_GUARANTEE,
+  kitSetIn,
+  NO_WITHDRAWAL as KIT_NO_WITHDRAWAL,
+  type Guarantee,
+} from "@adminiumjs/legal-kit";
 
 import { LOCALES, type Tag } from "../manifest/labels.ts";
 
@@ -38,16 +47,16 @@ export type WrittenKitWords = Readonly<Record<string, string>>;
 const each = <T,>(pick: (tag: Tag) => T): Record<Tag, T> => Object.fromEntries(LOCALES.map((tag) => [tag, pick(tag)])) as Record<Tag, T>;
 
 /** The order button's words in a language: "Order and pay", "Zahlungspflichtig bestellen". Never with the amount in them. */
-export const orderButton = (tag: string, written: WrittenKitWords = {}): string => kitWordsIn("buttons", tag, written).order;
+export const orderButton = (tag: string, written: WrittenKitWords = {}): string => kitSetIn(BUTTON_WORDS, "buttons", tag, written).order;
 
 /**
  * The locked line for food prepared for a set time (BGB 312g(2) nos. 2 and 9; Directive 2011/83/EU Art. 16(d) and
  * (l)), in a language. Shown while the EU parts are on: above the order button and in the order confirmations.
  */
-export const noWithdrawal = (tag: string, written: WrittenKitWords = {}): string => kitWordsIn("noWithdrawal", tag, written).foodForSetTime;
+export const noWithdrawal = (tag: string, written: WrittenKitWords = {}): string => kitSetIn(KIT_NO_WITHDRAWAL, "noWithdrawal", tag, written).foodForSetTime;
 
 /** The legal-guarantee box above the order button (EU only), in a language. */
-export const guarantee = (tag: string, written: WrittenKitWords = {}): Guarantee => kitWordsIn("guarantee", tag, written);
+export const guarantee = (tag: string, written: WrittenKitWords = {}): Guarantee => kitSetIn(KIT_GUARANTEE, "guarantee", tag, written);
 
 /** The three lines in the eight languages the app ships, for its e-mails (written at build) and its tests. */
 export const ORDER_BUTTON: Record<Tag, string> = each((tag) => orderButton(tag));
