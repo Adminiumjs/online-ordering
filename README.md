@@ -153,6 +153,48 @@ no right of withdrawal, so there is no withdrawal page. The order button's
 words and the fixed legal lines come from Adminium's legal kit. This is
 product research, not legal advice.
 
+## This app's words
+
+Every word the app shows is in `translations/`, the folder Adminium reads from
+0.3.99 (format `adminium-translations/1`), in eight languages: English (US),
+German, French, Danish, Czech, Arabic (Egypt) and Chinese (Simplified and
+Traditional). On a server, the people who run it can change any of these
+words, add a language of their own, and switch one off; the app reads what
+they wrote over its own words, offers the server's languages on both sides,
+and shows English for a word nobody wrote in a language. Adminium is updated
+first: an older one never names a change, and the app's own words stand.
+
+- **The parts.** `translations/customer/<tag>.json` holds the order page's
+  words, `staff/` the kitchen's, `shared/` the words both show (and any word
+  no screen names in its source), and `manifest/` the dashboard's labels for
+  this app, keyed by their English. A key is in one part only.
+- **Changing a word.** Edit it in every language's file and run `npm test`.
+  The build writes `manifest.json`'s labels from `translations/manifest`
+  (`npm run manifest`), and a test fails when the two differ.
+- **A new key.** Add it to every language's file of a part, then run
+  `npm run words`: it moves the key to the part its screens name (a key the
+  order page and the kitchen both name goes to `shared`), and `npm run words
+  -- --check` says whether a file would change.
+- **Plurals.** A word that counts is written `{count} item|{count} items`:
+  one form for each of the language's plural categories as `Intl` names them,
+  in the order zero, one, two, few, many, other. English, German and Danish
+  take two forms, French three, Czech four, Arabic six and Chinese one.
+- **The legal lines.** The order button's words, the no-withdrawal line and
+  the guarantee box are the legal kit's, locked in its eight languages. In a
+  language the server added they read the words written there for the kit,
+  else the English.
+- **Who has read them.** `translations/status/<tag>.json` says, for each
+  language and each surface (the screens, the e-mails, the labels, the
+  website's card, the legal lines), whether a native speaker has read it, and
+  who. The folder is not shipped with it.
+- **Checking it.** `adminium words check .` reads the folder as a server does;
+  `src/i18n/translations-folder.test.ts` runs a copy of the server's reader
+  over it.
+
+The scripts in `scripts/words/` are generic: `config.mjs` says where this
+app's words were kept before the folder and which source files are the order
+page's and which the kitchen's.
+
 ## Skins, the home page and your pages
 
 - **Skins.** Kitchen (the page's own), Soft, Poster and Menu Board, chosen in
@@ -316,6 +358,7 @@ those and run `npm run manifest`. A test fails when the two disagree.
 
 ```
 manifest.json  what Adminium installs (written from src/manifest/)
+translations/  every word the app shows, by part and language (see "This app's words")
 seeds/         the sample bundle Adminium adds on request (written from src/sample/)
 skin-contracts/ every released skin contract (the newest is public/skin-contract.json)
 skins/         fernlight, an example of a kitchen's own skin package
@@ -334,7 +377,7 @@ src/
   sample/      Juniper Kitchen's Tuesday, the sample both the bundle and the
                card are made from
   contract/    the contract with a built Adminium (`npm run contract`)
-  i18n/        the 8-locale runtime and the keyed strings
+  i18n/        the 8-locale runtime: the shipped words, the words changed in Adminium
   legal/       the order button's words and the fixed legal lines (Adminium's legal kit)
   lib/         formatting, the kitchen's clock, the order helpers
   components/  overlays, toasts, icons, primitives
