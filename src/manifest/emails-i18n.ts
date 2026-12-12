@@ -2,7 +2,7 @@
  * The kitchen's emails in the seven languages beside English. Each language
  * is one set of sentences; `wordsOf` puts them into the same shape as the
  * English words, so every language has every email and every block. Drafts
- * until a native speaker has read them (`src/i18n/review-status.json`).
+ * until a native speaker has read them (`translations/status/<tag>.json`).
  *
  * `{{…}}` are the outbox's variables, exactly as in English.
  */
