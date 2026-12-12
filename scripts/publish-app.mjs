@@ -144,6 +144,11 @@ if (sampleFile !== undefined && !existsSync(join(root, sampleFile))) {
   throw new Error(`manifest.json names sample data at ${sampleFile}, and there is no such file. Run \`npm run sample\`.`);
 }
 const seeds = sampleFile === undefined ? [] : ['seeds'];
+// The app's words ride in the package exactly when it has a `translations/`
+// folder (Adminium reads it by that name at the archive's root, from 0.3.99;
+// an older server keeps the entries and reads none). Generic, as the sample
+// is: `status/` is the repository's review ledger and stays out.
+const words = existsSync(join(root, 'translations', 'index.json')) ? ['translations'] : [];
 
 const staging = mkdtempSync(join(tmpdir(), `app-release-${key}-`));
 let released;
@@ -158,7 +163,7 @@ try {
         description: manifest.description?.fallback ?? `Built surfaces for the ${key} app.`,
         license: manifest.license ?? 'AGPL-3.0-only',
         repository: { type: 'git', url: `git+https://github.com/${repoSlug}.git` },
-        files: ['manifest.json', ...sides, ...seeds],
+        files: ['manifest.json', ...sides, ...seeds, ...words],
       },
       null,
       2,
@@ -167,6 +172,12 @@ try {
   cpSync(join(root, 'manifest.json'), join(staging, 'manifest.json'));
   for (const side of sides) cpSync(join(built, side), join(staging, side), { recursive: true });
   if (seeds.length > 0) cpSync(join(root, 'seeds'), join(staging, 'seeds'), { recursive: true });
+  if (words.length > 0) {
+    cpSync(join(root, 'translations'), join(staging, 'translations'), {
+      recursive: true,
+      filter: (source) => !source.startsWith(join(root, 'translations', 'status')),
+    });
+  }
 
   // X-RAY BEFORE UPLOADING ANYTHING. A released version is immutable, so a
   // defect found after the upload is in the bucket forever. `npm pack` is only
@@ -181,9 +192,9 @@ try {
   const listed = execFileSync('tar', ['-tzf', join(staging, packed)], { encoding: 'utf8' })
     .split('\n')
     .filter(Boolean);
-  const allowed = seeds.length > 0
-    ? /^package\/(manifest\.json|package\.json|staff\/|customer\/|seeds\/)/
-    : /^package\/(manifest\.json|package\.json|staff\/|customer\/)/;
+  const allowed = new RegExp(
+    `^package/(manifest\\.json|package\\.json|staff/|customer/${seeds.length > 0 ? '|seeds/' : ''}${words.length > 0 ? '|translations/' : ''})`,
+  );
   const stray = listed.filter((p) => !allowed.test(p));
   if (stray.length > 0) {
     throw new Error(`tarball carries files outside the surface set:\n  ${stray.join('\n  ')}`);
@@ -192,6 +203,7 @@ try {
   console.log(`${name}@${version}`);
   console.log(`  sides:     ${sides.join(', ')}`);
   if (sampleFile !== undefined) console.log(`  sample:    ${sampleFile}`);
+  if (words.length > 0) console.log(`  words:     translations/ (${listed.filter((p) => p.startsWith('package/translations/')).length} files)`);
   console.log(`  entries:   ${listed.length}`);
   console.log(`  bytes:     ${bytes.length}`);
   console.log(`  integrity: ${integrity}`);
