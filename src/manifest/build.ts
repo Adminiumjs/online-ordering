@@ -70,10 +70,15 @@ export const VERSION = "0.3.8";
  * what diners look at, counted for the owner's Visitors tab: a look at one
  * dish (`publicAccess[].counted`; an older one refuses the word), the order
  * page's own screens by their route names (`pageSeen`), and the visit banner
- * the skin kit draws from the server's own words.
+ * the skin kit draws from the server's own words; and (0.3.99) the
+ * words people changed in Adminium for this app, read by its screens over its
+ * own (the config's `translations: { v, base }` and `_words/<part>/<tag>.json`),
+ * the server's own languages offered on both sides (the config's `languages`),
+ * and the legal kit's words written there in a language the kit does not ship
+ * (`_words/legal`, read through the kit's `kitWordsIn`, first in the 0.3.99 kit).
  * Written from the version that first reads each word, never guessed.
  */
-export const MIN_ADMINIUM = "0.3.98";
+export const MIN_ADMINIUM = "0.3.99";
 
 /**
  * The skin contract the order page speaks (`public/skin-contract.json`, served

@@ -21,8 +21,8 @@ describe("counted for the Visitors tab", () => {
     expect(COUNTED_DISHES).toBe("Dishes");
   });
 
-  it("is valid at 0.3.98, and an older floor refuses only the word", () => {
-    expect(MIN_ADMINIUM).toBe("0.3.98");
+  it("is valid at the app's floor, and a floor older than 0.3.98 refuses only the word", () => {
+    expect(MIN_ADMINIUM).toBe("0.3.99");
     const now = validateManifest(manifest);
     expect(now.ok ? [] : now.issues).toEqual([]);
     const older = validateManifest({ ...manifest, compatibility: { ...manifest.compatibility, minAdminiumVersion: "0.3.96" } });
