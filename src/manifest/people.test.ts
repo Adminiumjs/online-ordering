@@ -10,7 +10,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { diner } from "../i18n/strings/diner.ts";
+import { MESSAGES } from "../i18n/messages/index.ts";
 import { mailClassOf } from "../testing/manifest/mail-class.ts";
 import { buildManifest } from "./build.ts";
 import { LOCALES } from "./labels.ts";
@@ -114,7 +114,7 @@ describe("the checkout's tick", () => {
     expect(wording.version).toBe(1);
     expect(Object.keys(wording.text).sort()).toEqual([...LOCALES].sort());
     for (const tag of LOCALES) {
-      const words = diner[tag] as Partial<Record<string, string>>;
+      const words = MESSAGES[tag] as Partial<Record<string, string>>;
       const shown = TICK_KEYS.map((key) => words[key]);
       expect(shown.every((s) => typeof s === "string" && s !== "" && !s.includes("\n"))).toBe(true);
       expect([tag, wording.text[tag]]).toEqual([tag, shown.join("\n")]);

@@ -1,40 +1,57 @@
 /**
- * The message registry.
+ * The message registry: the words this app ships, from `translations/`.
  *
- * The app's strings are split across area modules under `../strings/` so
- * they can be authored without one enormous file. This module is the only
- * place that knows they are separate: it flattens them into one bundle per
- * locale, which is what the runtime looks keys up in.
+ * The screens' words are in the folder Adminium reads (`translations/<part>/<tag>.json`):
+ * `staff` (the kitchen), `customer` (the order page) and `shared` (both), each
+ * key in one part only. This module is the only place that knows they are
+ * separate: it puts the three parts of a language together, which is what the
+ * runtime looks keys up in, under the words people changed in Adminium.
  *
- * Keys must be unique across areas — a later area silently wins a collision,
- * so namespace them (`shell.*`, `home.*`, `kitchen.*`).
+ * A word is changed in the folder, never here (see "This app's words" in the
+ * README); a new key goes into every language's file of its part, and
+ * `node scripts/words/convert.mjs` files it where its screen is.
  */
-import type { Translated } from "../untranslated.ts";
-import { LOCALE_TAGS, type LocaleTag } from "../locales.ts";
-import { shell } from "../strings/shell.ts";
-import { diner } from "../strings/diner.ts";
-import { kitchen } from "../strings/kitchen.ts";
-import { payments } from "../strings/payments.ts";
-import { law } from "../strings/law.ts";
-import { skin } from "../strings/skin.ts";
-import { surface } from "../strings/surface.ts";
+import customerAr from "../../../translations/customer/ar-EG.json" with { type: "json" };
+import customerCs from "../../../translations/customer/cs-CZ.json" with { type: "json" };
+import customerDa from "../../../translations/customer/da-DK.json" with { type: "json" };
+import customerDe from "../../../translations/customer/de-DE.json" with { type: "json" };
+import customerEn from "../../../translations/customer/en-US.json" with { type: "json" };
+import customerFr from "../../../translations/customer/fr-FR.json" with { type: "json" };
+import customerZhCn from "../../../translations/customer/zh-CN.json" with { type: "json" };
+import customerZhTw from "../../../translations/customer/zh-TW.json" with { type: "json" };
+import sharedAr from "../../../translations/shared/ar-EG.json" with { type: "json" };
+import sharedCs from "../../../translations/shared/cs-CZ.json" with { type: "json" };
+import sharedDa from "../../../translations/shared/da-DK.json" with { type: "json" };
+import sharedDe from "../../../translations/shared/de-DE.json" with { type: "json" };
+import sharedEn from "../../../translations/shared/en-US.json" with { type: "json" };
+import sharedFr from "../../../translations/shared/fr-FR.json" with { type: "json" };
+import sharedZhCn from "../../../translations/shared/zh-CN.json" with { type: "json" };
+import sharedZhTw from "../../../translations/shared/zh-TW.json" with { type: "json" };
+import staffAr from "../../../translations/staff/ar-EG.json" with { type: "json" };
+import staffCs from "../../../translations/staff/cs-CZ.json" with { type: "json" };
+import staffDa from "../../../translations/staff/da-DK.json" with { type: "json" };
+import staffDe from "../../../translations/staff/de-DE.json" with { type: "json" };
+import staffEn from "../../../translations/staff/en-US.json" with { type: "json" };
+import staffFr from "../../../translations/staff/fr-FR.json" with { type: "json" };
+import staffZhCn from "../../../translations/staff/zh-CN.json" with { type: "json" };
+import staffZhTw from "../../../translations/staff/zh-TW.json" with { type: "json" };
 
-/**
- * Parity guard. `en-US` defines the keys; the other seven must each carry a
- * string for every one of them. A translation module that is missing an English
- * key is a COMPILE error here rather than a silent per-key fallback to English
- * at runtime — which is the failure mode this whole layer exists to prevent.
- */
-type Area<EN extends Record<string, string>> = { "en-US": EN } & Record<
-  Exclude<LocaleTag, "en-US">,
-  Translated<EN>
->;
+type Words = Readonly<Record<string, string>>;
 
-const AREAS: [Area<(typeof shell)["en-US"]>, Area<(typeof diner)["en-US"]>, Area<(typeof kitchen)["en-US"]>, Area<(typeof payments)["en-US"]>, Area<(typeof law)["en-US"]>, Area<(typeof skin)["en-US"]>, Area<(typeof surface)["en-US"]>] = [shell, diner, kitchen, payments, law, skin, surface];
+/** One language's words: the shared part, then the order page's and the kitchen's (no key is in two). */
+const language = (shared: Words, customer: Words, staff: Words): Words => ({ ...shared, ...customer, ...staff });
 
-export const MESSAGES = Object.fromEntries(
-  LOCALE_TAGS.map((t) => [t, Object.assign({}, ...AREAS.map((a) => a[t] ?? {}))]),
-) as Record<LocaleTag, Record<string, string>>;
+/** The words of every language the app ships, by tag. A language the server added has none here: it reads English under its changed words. */
+export const MESSAGES = {
+  "en-US": language(sharedEn, customerEn, staffEn),
+  "de-DE": language(sharedDe, customerDe, staffDe),
+  "fr-FR": language(sharedFr, customerFr, staffFr),
+  "da-DK": language(sharedDa, customerDa, staffDa),
+  "cs-CZ": language(sharedCs, customerCs, staffCs),
+  "ar-EG": language(sharedAr, customerAr, staffAr),
+  "zh-CN": language(sharedZhCn, customerZhCn, staffZhCn),
+  "zh-TW": language(sharedZhTw, customerZhTw, staffZhTw),
+} as const satisfies Record<string, Words>;
 
 /** Keys are typed off English — the source of truth — so a typo is a compile error. */
-export type MessageKey = keyof (typeof shell)["en-US"] | keyof (typeof diner)["en-US"] | keyof (typeof kitchen)["en-US"] | keyof (typeof payments)["en-US"] | keyof (typeof law)["en-US"] | keyof (typeof skin)["en-US"] | keyof (typeof surface)["en-US"];
+export type MessageKey = keyof typeof sharedEn | keyof typeof customerEn | keyof typeof staffEn;

@@ -1,19 +1,26 @@
 /**
  * Every language says every string, and says it with the same pieces:
- * the same placeholders as English, plural forms in the language's own CLDR
- * order, and no string left in English unless it is the same word there too
- * (a cognate or a sample address, named below — a new one fails until named).
+ * the same placeholders as English, one plural form per plural category of the
+ * language (as `Intl` names them, in CLDR's order: what Adminium checks a `|`
+ * word against), and no string left in English unless it is the same word
+ * there too (a cognate or a sample address, named below — a new one fails
+ * until named).
  */
 import { describe, expect, it } from "vitest";
 
-import { LOCALE_TAGS, type LocaleTag } from "./locales.ts";
+import { pluralOrder } from "./index.tsx";
+import { LOCALE_TAGS, type ShippedTag } from "./locales.ts";
 import { MESSAGES } from "./messages/index.ts";
 
-/** How many `|` forms a language's plural strings carry (one form is always allowed). */
-const FORMS: Record<LocaleTag, number> = { "en-US": 2, "de-DE": 2, "fr-FR": 2, "da-DK": 2, "cs-CZ": 3, "zh-CN": 1, "zh-TW": 1, "ar-EG": 6 };
+/** How many `|` forms a language's plural strings carry: one per plural category `Intl` names for it. */
+const FORMS: Record<ShippedTag, number> = { "en-US": 2, "de-DE": 2, "fr-FR": 3, "da-DK": 2, "cs-CZ": 4, "zh-CN": 1, "zh-TW": 1, "ar-EG": 6 };
+
+it("names as many plural forms per language as Intl does", () => {
+  for (const tag of LOCALE_TAGS) expect(pluralOrder(tag).length, tag).toBe(FORMS[tag]);
+});
 
 /** Strings that are the same word in English and in the language (a skin's own name, "Skin", "Text", "Link", "Surface"). */
-const SAME_AS_ENGLISH: Partial<Record<LocaleTag, string[]>> = {
+const SAME_AS_ENGLISH: Partial<Record<ShippedTag, string[]>> = {
   "de-DE": ["shell.nav.dialog", "sheet.optional", "co.optional", "co.name", "kitchen.live", "kitchen.chip.start", "kpay.online", "kpay.chip", "kskin.tab", "kskin.name.soft", "kskin.name.poster", "kskin.text", "kskin.link"],
   "fr-FR": ["shell.nav.dialog", "totals.total", "co.phone", "kitchen.slots.pause", "kitchen.ticket.lines", "kitchen.phoneOrder.note", "kskin.name.soft", "kskin.name.poster", "kskin.c.surface"],
   "cs-CZ": ["shell.nav.menu", "kpay.online", "kpay.chip", "kskin.name.soft", "kskin.name.poster", "kskin.text"],
@@ -23,11 +30,11 @@ const SAME_AS_ENGLISH: Partial<Record<LocaleTag, string[]>> = {
   "ar-EG": ["co.email.placeholder", "kskin.name.soft", "kskin.name.poster"],
 };
 
-const EN = MESSAGES["en-US"];
+const EN: Readonly<Record<string, string>> = MESSAGES["en-US"];
 const params = (text: string) => new Set([...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]!));
 
 describe.each(LOCALE_TAGS.filter((t) => t !== "en-US"))("%s", (tag) => {
-  const bundle = MESSAGES[tag];
+  const bundle: Readonly<Record<string, string>> = MESSAGES[tag];
 
   it("carries every English key", () => {
     expect(Object.keys(EN).filter((k) => bundle[k] === undefined || bundle[k] === "")).toEqual([]);
@@ -46,13 +53,10 @@ describe.each(LOCALE_TAGS.filter((t) => t !== "en-US"))("%s", (tag) => {
     expect(wrong).toEqual([]);
   });
 
-  it("writes plural forms in the language's CLDR order", () => {
+  it("writes one plural form per plural category of the language", () => {
     const wrong = Object.keys(EN)
       .filter((key) => EN[key]!.includes("|"))
-      .filter((key) => {
-        const n = (bundle[key] ?? "").split("|").length;
-        return n !== 1 && n !== FORMS[tag];
-      });
+      .filter((key) => (bundle[key] ?? "").split("|").length !== FORMS[tag]);
     expect(wrong).toEqual([]);
   });
 
@@ -71,7 +75,7 @@ const SIDE_BY_SIDE = [
 describe.each(LOCALE_TAGS)("%s: side-by-side labels", (tag) => {
   it("are all different", () => {
     for (const group of SIDE_BY_SIDE) {
-      const words = group.map((key) => MESSAGES[tag][key]);
+      const words = group.map((key) => (MESSAGES[tag] as Readonly<Record<string, string>>)[key]);
       expect(new Set(words).size, group.join(", ")).toBe(group.length);
     }
   });

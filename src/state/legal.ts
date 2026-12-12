@@ -13,7 +13,7 @@
  *   - THE VERSION a diner was shown goes with their order (`state/diner.ts`), only where the install takes one; when the
  *     texts moved while they ordered, nothing is ordered, the texts are read again and the diner is told.
  */
-import { contractSteps, parse, type Block, type ContractSteps, type Locale } from "@adminiumjs/legal-kit";
+import { contractSteps, isLocale, parse, type Block, type ContractSteps, type Locale } from "@adminiumjs/legal-kit";
 import { labels } from "@adminiumjs/legal-kit/manifest";
 import { create } from "zustand";
 
@@ -53,7 +53,8 @@ export const blocksOf = (legal: LegalTexts, page: LegalPage): Block[] => parse(l
  * order was placed under); the kitchen keeps every order; the page's languages; no code of conduct.
  */
 export function orderSteps(locale: string): ContractSteps {
-  return contractSteps("order", locale as Locale, { stored: true, email: true, languages: LOCALE_TAGS as readonly Locale[], codes: [] });
+  // The kit builds the steps in its own eight languages; in a language the server added they are its English.
+  return contractSteps("order", isLocale(locale) ? locale : "en-US", { stored: true, email: true, languages: LOCALE_TAGS as readonly Locale[], codes: [] });
 }
 
 interface LegalState {

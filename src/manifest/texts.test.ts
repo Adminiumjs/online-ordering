@@ -11,7 +11,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { diner } from "../i18n/strings/diner.ts";
+import { MESSAGES } from "../i18n/messages/index.ts";
 import { HOLD_MS } from "../kitchen/textState.ts";
 import { checkTextTemplate } from "../testing/manifest/text-messages.ts";
 import { buildManifest } from "./build.ts";
@@ -138,7 +138,7 @@ describe("the checkout's box for texts", () => {
     expect(box.wording.version).toBe(1);
     expect(Object.keys(box.wording.text).sort()).toEqual([...LOCALES].sort());
     for (const tag of LOCALES) {
-      const words = diner[tag] as Partial<Record<string, string>>;
+      const words = MESSAGES[tag] as Partial<Record<string, string>>;
       const shown = TEXT_BOX_KEYS.map((key) => words[key]);
       expect(shown.every((s) => typeof s === "string" && s !== "" && !s.includes("\n") && !s.includes("{"))).toBe(true);
       expect([tag, box.wording.text[tag]]).toEqual([tag, shown.join("\n")]);
@@ -148,10 +148,10 @@ describe("the checkout's box for texts", () => {
   });
 
   it("says, in the languages the design names, exactly the design's words", () => {
-    const said = (tag: string, key: string) => (diner[tag as "de-DE"] as Record<string, string>)[key];
-    expect(diner["en-US"]["co.texts"]).toBe("Text me when my order is ready");
-    expect(diner["en-US"]["co.texts.note"]).toBe("One text when it's ready to collect.");
-    expect(diner["en-US"]["co.texts.optional"]).toBe("Optional. You can stop at any time; each text tells you how.");
+    const said = (tag: string, key: string) => (MESSAGES[tag as "de-DE"] as Record<string, string>)[key];
+    expect(MESSAGES["en-US"]["co.texts"]).toBe("Text me when my order is ready");
+    expect(MESSAGES["en-US"]["co.texts.note"]).toBe("One text when it's ready to collect.");
+    expect(MESSAGES["en-US"]["co.texts.optional"]).toBe("Optional. You can stop at any time; each text tells you how.");
     expect(said("ar-EG", "co.texts.optional")).toBe("اختياري. يمكنك الإيقاف في أي وقت، وكل رسالة توضح لك الطريقة.");
     expect(said("zh-CN", "co.texts.optional")).toBe("可选。您可随时退订，每条短信都会说明退订方式。");
     expect(said("zh-TW", "co.texts.optional")).toBe("可選。您可隨時退訂，每則簡訊都會說明退訂方式。");

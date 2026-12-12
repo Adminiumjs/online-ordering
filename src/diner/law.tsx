@@ -23,8 +23,7 @@ import type { CSSProperties, ReactNode } from "react";
 
 import { Icon } from "../components/Icon.tsx";
 import { useI18n } from "../i18n/index.tsx";
-import { GUARANTEE, NO_WITHDRAWAL, ORDER_BUTTON } from "../legal/texts.ts";
-import type { Tag } from "../manifest/labels.ts";
+import { guarantee, noWithdrawal, orderButton } from "../legal/texts.ts";
 import { lawOf, type Law } from "../lib/vat.ts";
 import { useDiner } from "../state/diner.ts";
 
@@ -35,9 +34,10 @@ export function useLaw(): Law {
   return lawOf(settings);
 }
 
-/** The page's language, as the locked lines are keyed. */
-export function useTag(): Tag {
-  return useI18n().locale as Tag;
+/** The page's language, and the kit's words written for it on the server: what the locked lines are read with. */
+function useKitLanguage(): { tag: string; written: Readonly<Record<string, string>> } {
+  const { locale, legal } = useI18n();
+  return { tag: locale, written: legal };
 }
 
 /** "Prices include VAT." (or "Prices plus VAT." before the kitchen says its prices include it), once per menu or sheet, in EU mode only. */
@@ -64,29 +64,29 @@ export function VatNote({ style }: { style?: CSSProperties }) {
  */
 export function ContractButton({ onClick, disabled, busy, payNow, describedBy, size }: { onClick: () => void; disabled: boolean; busy: boolean; payNow: boolean; describedBy?: string | undefined; size: "full" | "again" }) {
   const { t } = useI18n();
-  const tag = useTag();
+  const { tag, written } = useKitLanguage();
   return (
     <KitContractButton type="button" className={`jn-btn jn-order jn-order--${size}${disabled ? " is-off" : ""}`} onClick={onClick} unavailable={disabled} busy={busy} {...(describedBy === undefined ? {} : { "aria-describedby": describedBy })} {...(busy ? {} : { icon: <Icon name={payNow ? "lock" : "check"} size={17} /> })}>
-      {busy ? t("co.placing") : ORDER_BUTTON[tag]}
+      {busy ? t("co.placing") : orderButton(tag, written)}
     </KitContractButton>
   );
 }
 
 /** The line that a takeaway order has no right of withdrawal: locked, in the page's language. */
 export function NoWithdrawal() {
-  const tag = useTag();
+  const { tag, written } = useKitLanguage();
   return (
     <p data-legal="no-withdrawal" style={{ display: "flex", alignItems: "flex-start", gap: 8, margin: 0, fontSize: "calc(var(--text-xs) + 0.5px)", fontWeight: "var(--weight-bold)", lineHeight: 1.5, color: "var(--fg)" }}>
       <Icon name="info" size={14} style={{ flex: "none", marginBlockStart: 2, color: "var(--accent-ink)" }} />
-      <span>{NO_WITHDRAWAL[tag]}</span>
+      <span>{noWithdrawal(tag, written)}</span>
     </p>
   );
 }
 
 /** The legal-guarantee box: its title (and, where the language is not an official EU one, that it is a translation) and two paragraphs. */
 export function GuaranteeBox() {
-  const tag = useTag();
-  const box = GUARANTEE[tag];
+  const { tag, written } = useKitLanguage();
+  const box = guarantee(tag, written);
   return (
     <div data-legal="guarantee" role="note" style={{ display: "flex", flexDirection: "column", gap: 6, padding: "12px 14px", borderRadius: "var(--radius-block)", background: "var(--surface-2)", border: "1px solid var(--border-strong)", fontSize: "var(--text-xs)", lineHeight: 1.5, color: "var(--fg-muted)" }}>
       <strong style={{ fontSize: "calc(var(--text-xs) + 0.5px)", fontWeight: "var(--weight-heavy)", color: "var(--fg)" }}>

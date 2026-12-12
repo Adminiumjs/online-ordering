@@ -15,8 +15,7 @@ import { Icon } from "../components/Icon.tsx";
 import { useI18n } from "../i18n/index.tsx";
 import { Rich } from "../i18n/rich.tsx";
 import { useVenue } from "../app/venue.ts";
-import { ORDER_BUTTON } from "../legal/texts.ts";
-import type { Tag } from "../manifest/labels.ts";
+import { orderButton } from "../legal/texts.ts";
 import { blocksOf, isLegalPage, openLegal, orderSteps, pageName, useLegal, written, writtenPages, type LegalPage as Page } from "../state/legal.ts";
 import { goDiner, useUi } from "../state/ui.ts";
 import { surfaceBase } from "../urlSync.ts";
@@ -179,7 +178,7 @@ export function ReadFirst() {
  * to read; the next press sends the version shown now.
  */
 export function TermsMoved() {
-  const { t, locale } = useI18n();
+  const { t, locale, legal: written } = useI18n();
   const moved = useLegal((s) => s.moved);
   const legal = useLegal((s) => s.legal);
   if (!moved) return null;
@@ -188,7 +187,7 @@ export function TermsMoved() {
     <div id="jn-terms-moved" role="alert" className="jn-terms-moved" data-legal="terms-moved">
       <Icon name="info" size={15} className="jn-terms-moved-icon" />
       <span className="jn-terms-moved-words">
-        <span>{t("legal.moved", { button: ORDER_BUTTON[locale as Tag] })}</span>
+        <span>{t("legal.moved", { button: orderButton(locale, written) })}</span>
         {pages.length > 0 && (
           <span>
             <PageLinks pages={pages} from="checkout" />

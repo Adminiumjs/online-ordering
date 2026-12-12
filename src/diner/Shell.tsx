@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Icon } from "../components/Icon.tsx";
 import { Bdi } from "../components/Bdi.tsx";
-import { useI18n, LOCALES, LOCALE_TAGS, type LocaleTag } from "../i18n/index.tsx";
+import { useI18n, nativeName, offeredTags, type LocaleTag } from "../i18n/index.tsx";
 import { telHref } from "../lib/format.ts";
 import { cartCount, setDrawer, useDiner } from "../state/diner.ts";
 import { goDiner, setTheme, useUi, type DinerView } from "../state/ui.ts";
@@ -194,16 +194,16 @@ export function LanguagePicker({ up = true }: { up?: boolean }) {
     <div className="jn-lang" ref={box}>
       <button className="jn-gi jn-lang-btn" onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open} aria-label={t("shell.language")}>
         <Icon name="languages" size={14} />
-        <span lang={locale}>{LOCALES[locale].native}</span>
+        <span lang={locale}>{nativeName(locale)}</span>
         <Icon name={up ? "chevron-up" : "chevron-down"} size={12} />
       </button>
       {open && (
         <div role="menu" aria-label={t("shell.language")} style={{ position: "absolute", insetInlineStart: 0, ...(up ? { insetBlockEnd: 40 } : { insetBlockStart: 40 }), zIndex: 20, width: 190, padding: 5, borderRadius: "var(--radius-block)", background: "var(--surface)", border: "1px solid var(--border)", boxShadow: "var(--jn-shadow-menu)", display: "flex", flexDirection: "column", gap: 2 }}>
-          {LOCALE_TAGS.map((tag: LocaleTag) => {
+          {offeredTags().map((tag: LocaleTag) => {
             const on = tag === locale;
             return (
               <button key={tag} className="jn-gi jn-lang-item" role="menuitemradio" aria-checked={on} lang={tag} onClick={() => { setLocale(tag); setOpen(false); }} style={{ fontWeight: on ? "var(--weight-heavy)" : "var(--weight-semibold)", background: on ? "var(--accent-soft)" : "transparent", color: on ? "var(--accent-ink)" : "var(--fg)" }}>
-                <span>{LOCALES[tag].native}</span>
+                <span>{nativeName(tag)}</span>
                 {on && <Icon name="check" size={13} style={{ marginInlineStart: "auto" }} />}
               </button>
             );

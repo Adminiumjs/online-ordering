@@ -23,7 +23,7 @@
  * at checkout (`TEXT_BOX`), kept in Adminium's text consent log for that
  * number, apart from the newsletter's tick.
  */
-import { diner } from "../i18n/strings/diner.ts";
+import { MESSAGES } from "../i18n/messages/index.ts";
 import { LOCALES, type Tag } from "./labels.ts";
 
 /** The tick, and the line under it: what a diner is shown at checkout, by the order page's own keys. */
@@ -34,7 +34,7 @@ export const TEXT_BOX_KEYS = ["co.texts", "co.texts.note", "co.texts.optional"] 
 
 /** The sentences in one language, one a line, from the order page's own words. */
 function shown(tag: Tag, keys: readonly string[] = TICK_KEYS): string {
-  const words = diner[tag] as Partial<Record<string, string>>;
+  const words = MESSAGES[tag] as Partial<Record<string, string>>;
   return keys.map((key) => {
     const said = words[key];
     if (said === undefined) throw new Error(`the checkout's tick has no ${tag} words for "${key}"`);

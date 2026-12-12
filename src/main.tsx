@@ -11,7 +11,7 @@ import "./styles/fonts.css";
 import "./styles/tokens.css";
 import "./styles/juniper.css";
 
-import { I18nProvider, setHostLocale } from "./i18n/index.tsx";
+import { I18nProvider, preloadChangedWords, setHostLocale } from "./i18n/index.tsx";
 import { setSources } from "./data/sources.ts";
 import { liveSources } from "./data/live.ts";
 import { appName } from "./i18n/ambient.ts";
@@ -177,6 +177,10 @@ async function boot(): Promise<void> {
 
   const named = appName();
   if (named !== null) document.title = named;
+
+  // The words people changed in Adminium for the language the page opens in, before the first frame (none asked
+  // when the config names no folder).
+  await preloadChangedWords();
 
   const { default: App } = await import("./app/App.tsx");
   createRoot(container as HTMLElement).render(
