@@ -3,6 +3,23 @@
 What changed in each release of Online Ordering, for the kitchen that runs it. Earlier releases are described in the
 README.
 
+## 0.3.9 (December 2026)
+
+It needs **Adminium 0.3.99 or later** (0.3.8 needed 0.3.98): update Adminium first. It updates a kitchen on 0.3.8 in
+place, changes no table and asks nothing new: orders, your Landing pages, the legal texts and the skin stay as they
+were.
+
+- **Change the app's words in Adminium.** Every word on the order page and the kitchen's screens, and the app's labels
+  in the dashboard, can be changed in Studio › Translations, for this install or for every install on the server. A
+  word you change stays changed when the app is updated.
+- **The server's own languages.** A language added on the server is offered on the order page and in the kitchen, by
+  its own name. Until its words are written there, the screens show them in English.
+- **The legal lines stay locked.** The order button, the no-withdrawal line and the guarantee box keep the legal kit's
+  wording in its eight languages. In a language added on the server they show the wording written there, else the
+  English; "How your contract is made" is in English there.
+- **Counting words in French and Czech.** Words that count ("3 dishes", "2 left today") now carry a form for every
+  case French and Czech have, so each number reads as those languages say it.
+
 ## 0.3.8 (December 2026)
 
 It needs **Adminium 0.3.98 or later** (0.3.7 needed 0.3.96): update Adminium first. It updates a kitchen on 0.3.7 in

@@ -32,9 +32,11 @@ import { textTemplates } from "./texts.ts";
  * dresses: three built-in skins, its own skin package, the owner's theme over either, the home page's sections, an
  * announcement, a dish marked popular, its Landing pages at /pages/ and its customer surfaces (0.3.5); and its Landing
  * pages read in the site page format, version 1 still drawn (0.3.7); and what diners look at counted for the owner's
- * Visitors tab: a dish opened, the order page's screens by name, and the visit banner (0.3.8).
+ * Visitors tab: a dish opened, the order page's screens by name, and the visit banner (0.3.8); and its words read from
+ * its `translations/` folder, with the words changed in Adminium over them and the server's own languages offered
+ * (0.3.9).
  */
-export const VERSION = "0.3.8";
+export const VERSION = "0.3.9";
 
 /**
  * The Adminium release that first reads everything below: an add-on asked
