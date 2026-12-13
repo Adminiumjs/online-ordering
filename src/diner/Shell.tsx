@@ -217,6 +217,15 @@ export function LanguagePicker({ up = true }: { up?: boolean }) {
 /** The order page's free screens: what a look may restyle. Every other screen is a rules screen (prices, the order, the diner's own). */
 export const FREE_VIEWS: ReadonlySet<DinerView> = new Set<DinerView>(FREE_DINER_VIEWS);
 
+/** The page's main, or a plain box round a screen that draws its own. */
+function Main({ own, children, ...rest }: { own: boolean; children: ReactNode; className: string; "data-kit-rules-main"?: string }) {
+  return own ? <div {...rest}>{children}</div> : (
+    <main id="main" {...rest}>
+      {children}
+    </main>
+  );
+}
+
 export function DinerShell({ children }: { children: ReactNode }) {
   const day = useDay();
   // The screen drawn: behind a customer surface's gate, the gate's (a rules screen) or the sign-in.
@@ -232,9 +241,10 @@ export function DinerShell({ children }: { children: ReactNode }) {
       <Slot id="header" props={{ brand }} />
       <OffBanner day={day} />
       {/* A rules screen's main is the kit's too (`data-kit-rules-main`): no slot inside it, and under a skin the page's own faces. */}
-      <main id="main" className={FREE_VIEWS.has(view) ? "jn-page-main" : "jk-rules jn-page-main"} {...(FREE_VIEWS.has(view) ? {} : { "data-kit-rules-main": "" })}>
+      {/* The review e-mail's page draws its own <main id="main"> (the reviews module's): one main, the skip link's. */}
+      <Main own={view === "review"} className={FREE_VIEWS.has(view) ? "jn-page-main" : "jk-rules jn-page-main"} {...(FREE_VIEWS.has(view) ? {} : { "data-kit-rules-main": "" })}>
         {children}
-      </main>
+      </Main>
       <Slot id="footer" props={footer} />
       {/* The legal band: after the footer, outside every slot, so no look can hide it; only the pages the kitchen wrote. */}
       <LegalBand />

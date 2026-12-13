@@ -23,6 +23,7 @@ import { CancelSheet, HandOffSheet, Ticket, TomorrowSheet } from "./Sheets.tsx";
 import { Shelf } from "./Shelf.tsx";
 import { Slots } from "./Slots.tsx";
 import { SkinPane } from "./Skin.tsx";
+import { ReviewsTab } from "./Reviews.tsx";
 import { DEMO } from "../surface.ts";
 import { TodayMenu } from "./TodayMenu.tsx";
 import { useKFmt } from "./fmt.ts";
@@ -36,10 +37,12 @@ const TABS: { id: KitchenTab; key: string; icon: IconName }[] = [
   { id: "hours", key: "kitchen.tab.hours", icon: "clock" },
   // The order page's skin and the owner's theme over it: a manager's (shown to anyone else only when its address opened it).
   { id: "skin", key: "kskin.tab", icon: "wand-sparkles" },
+  // What diners said after a pickup, and the kitchen's switches for asking and showing: a manager's.
+  { id: "reviews", key: "krv.tab", icon: "message-square" },
 ];
 
 /** The tabs this person is offered: the Skin tab to a manager, or to anyone its own address opened it for. */
-const tabsFor = (manager: boolean, tab: KitchenTab) => TABS.filter((x) => x.id !== "skin" || manager || tab === "skin");
+const tabsFor = (manager: boolean, tab: KitchenTab) => TABS.filter((x) => (x.id !== "skin" && x.id !== "reviews") || manager || (x.id === "skin" && tab === "skin"));
 
 const WAIT_MS = 60_000;
 
@@ -146,7 +149,7 @@ function Header() {
   const tomorrow = k.orders.filter((o) => dayOf(o) === addDays(today, 1) && o.order["status"] !== "cancelled").length;
   const pausedAhead = (k.slots[today] ?? []).filter((s) => s.pause !== null && Date.parse(s.at) >= now).length;
   const ready = board.filter((o) => o.order["status"] === "ready").length;
-  const badges: Record<KitchenTab, number> = { queue: board.length, slots: pausedAhead, shelf: ready, menu: 0, hours: 0, skin: 0 };
+  const badges: Record<KitchenTab, number> = { queue: board.length, slots: pausedAhead, shelf: ready, menu: 0, hours: 0, skin: 0, reviews: 0 };
   const tabs = tabsFor(isManager(), k.tab);
   const venue = String(k.settings?.["venue_name"] ?? "");
   const tabKeys = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -346,7 +349,7 @@ export default function KitchenApp() {
     if (useUi.getState().staffScreen !== screen) useUi.setState({ staffScreen: screen });
   }, [k.tab]);
 
-  const Panel = { queue: Board, slots: Slots, shelf: Shelf, menu: TodayMenu, hours: Hours, skin: SkinTab }[k.tab];
+  const Panel = { queue: Board, slots: Slots, shelf: Shelf, menu: TodayMenu, hours: Hours, skin: SkinTab, reviews: ReviewsTab }[k.tab];
   return (
     <div
       // Any tap wakes the sound — on the click, never the press: the banner that asks for it

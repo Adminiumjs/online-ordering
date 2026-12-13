@@ -456,6 +456,10 @@ const STATES: State[] = [
   // ── The kitchen's legal texts: the band after the footer, a page, a page not written yet ──
   { id: "legal-band", proof: "nav[data-kit-band]", at: "nav[data-kit-band]", looks: [DARK, PHONE, PHONE_AR] },
   { id: "legal-terms", preset: "legal-terms", proof: '[data-legal-page="terms"]', more: [DARK, PHONE, PHONE_AR] },
+  // The kitchen's reviews: the full page (its average, bars and every published review), and the "How was it?" page a
+  // review e-mail's link opens, four stars chosen in the e-mail.
+  { id: "reviews", preset: "reviews", proof: ".rv-page .rv-avg", more: [DARK, PHONE, PHONE_DARK, PHONE_AR, look("light", 1280, "ar-EG")] },
+  { id: "review-link", preset: "review-link", proof: 'main.rv-review [role="radio"][aria-checked="true"]', more: [DARK, PHONE, PHONE_AR] },
   { id: "legal-notice", preset: "legal-notice", proof: '[data-legal-page="legal-notice"]' },
   { id: "legal-missing", preset: "legal-missing", proof: ".jn-legal-none" },
 
@@ -469,6 +473,8 @@ const STATES: State[] = [
 
   // ── The kitchen's Skin tab (a manager's; staff, no skin reaches it) ──
   { id: "k-skin", preset: "k-skin", proof: "#jn-sk-h", staff: true, looks: [BASE, DARK] },
+  // The kitchen's Reviews tab: what came in, and the two switches.
+  { id: "k-reviews", preset: "k-reviews", proof: "#jn-krv-settings", staff: true, looks: [BASE, DARK, PHONE_AR] },
   {
     id: "k-skin-changed",
     preset: "k-skin",
@@ -615,7 +621,7 @@ async function shoot(page: Page, info: TestInfo, state: State, l: Look, name: st
   await expect(page.locator(state.proof).first(), `never reached ${state.proof}`).toBeVisible({ timeout: 15_000 });
   await still(page, state.overlay === true ? "here" : (state.at ?? "top"), state.busy === true, state.staff === true);
 
-  const whole = (state.id === "home" || state.id === "owner-theme") && l.width === 1280;
+  const whole = (state.id === "home" || state.id === "owner-theme" || state.id === "reviews") && l.width === 1280;
   await expect(page).toHaveScreenshot(`${name}.png`, { fullPage: whole });
 
   // A rules screen (its main marked `jk-rules`) and every dialog carry no slot: only the header and the footer are a look's there.

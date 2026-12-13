@@ -22,7 +22,7 @@ it("names as many plural forms per language as Intl does", () => {
 /** Strings that are the same word in English and in the language (a skin's own name, "Skin", "Text", "Link", "Surface"). */
 const SAME_AS_ENGLISH: Partial<Record<ShippedTag, string[]>> = {
   "de-DE": ["shell.nav.dialog", "sheet.optional", "co.optional", "co.name", "kitchen.live", "kitchen.chip.start", "kpay.online", "kpay.chip", "kskin.tab", "kskin.name.soft", "kskin.name.poster", "kskin.text", "kskin.link"],
-  "fr-FR": ["shell.nav.dialog", "totals.total", "co.phone", "kitchen.slots.pause", "kitchen.ticket.lines", "kitchen.phoneOrder.note", "kskin.name.soft", "kskin.name.poster", "kskin.c.surface"],
+  "fr-FR": ["shell.nav.dialog", "totals.total", "co.phone", "kitchen.slots.pause", "kitchen.ticket.lines", "kitchen.phoneOrder.note", "kskin.name.soft", "kskin.name.poster", "kskin.c.surface", "rv.page.pageN"],
   "cs-CZ": ["shell.nav.menu", "kpay.online", "kpay.chip", "kskin.name.soft", "kskin.name.poster", "kskin.text"],
   "da-DK": ["shell.nav.dialog", "totals.subtotal", "large.sent.ref", "kitchen.live", "kitchen.btn.start", "kitchen.chip.start", "kitchen.slots.pause", "kitchen.phoneOrder.note", "kpay.online", "kpay.chip", "kskin.tab", "kskin.part.skin", "kskin.name.soft", "kskin.name.poster", "kskin.link"],
   "zh-CN": ["co.email.placeholder", "kskin.name.soft", "kskin.name.poster"],

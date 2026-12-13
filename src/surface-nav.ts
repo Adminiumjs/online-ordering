@@ -43,6 +43,9 @@ export const SURFACE_NAV = [
   { id: "large", path: "large", view: "large", side: "customer", labelKey: "shell.nav.large" },
   // A gift card's balance: where Offers & gift cards' own email sends its holder (the manifest's `giftCard` route).
   { id: "giftCard", path: "gift-card", view: "giftCard", side: "customer", labelKey: "card.title" },
+  // Every published review of the kitchen, and the page a review e-mail's link opens (`/review#<code>`).
+  { id: "reviews", path: "reviews", view: "reviews", side: "customer", labelKey: "rv.page.title" },
+  { id: "review", path: "review", view: "review", side: "customer", labelKey: "rv.form.title" },
   { id: "kitchen", path: "", view: "kitchen", side: "staff", icon: "chef-hat", labelKey: "shell.kitchen" },
   // What diners see of the order page: its skin and the owner's theme over it, the kitchen screen's Skin tab. A
   // manager's (owner 2026-12-04): Adminium 0.3.89 offers the row only to who may write the settings; the screen says
@@ -92,6 +95,7 @@ export const SURFACE_STAFF_ONLY = [
   "src/kitchen/Phone.tsx",
   "src/kitchen/Hours.tsx",
   "src/kitchen/Skin.tsx",
+  "src/kitchen/Reviews.tsx",
   "src/state/kitchen.ts",
   "src/data/adminiumKitchen.ts",
   "src/data/sessionSource.ts",

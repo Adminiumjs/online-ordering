@@ -28,6 +28,8 @@ export const SCREENS: Readonly<Record<DinerView, string | null>> = {
   page: "page",
   gate: null,
   notfound: null,
+  reviews: "reviews",
+  review: "review",
 };
 
 /** The screen drawn now and which page it shows (`page\nour-story`); null before the menu is first read, or for no screen. */

@@ -20,7 +20,7 @@ import { lineKey, menuModel, type MenuModel } from "../lib/menu.ts";
 import { addDays, instantOf, minutesOf, venueDay, venueMinutes, type Day } from "../lib/venueTime.ts";
 
 /** The kitchen screen's tabs; `skin` is a manager's (the order page's skin and the owner's theme over it). */
-export type KitchenTab = "queue" | "slots" | "shelf" | "menu" | "hours" | "skin";
+export type KitchenTab = "queue" | "slots" | "shelf" | "menu" | "hours" | "skin" | "reviews";
 export const BOARD = ["placed", "confirmed", "preparing", "ready"] as const;
 export type BoardState = (typeof BOARD)[number];
 

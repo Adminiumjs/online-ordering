@@ -25,6 +25,7 @@ import { LargePage } from "../diner/Large.tsx";
 import { CardPage } from "../diner/Card.tsx";
 import { LegalPage } from "../diner/Legal.tsx";
 import { OwnerPage } from "../diner/OwnerPage.tsx";
+import { ReviewLinkScreen, ReviewsScreen } from "../diner/reviews.tsx";
 import { GatePage, useDrawnView } from "../diner/Gate.tsx";
 import { gateNow, setGate } from "./gate.ts";
 import { useAccount } from "../state/account.ts";
@@ -56,6 +57,8 @@ const DINER_SCREENS: Record<DinerView, ComponentType> = {
   page: OwnerPage,
   gate: GatePage,
   notfound: NotFound,
+  reviews: ReviewsScreen,
+  review: ReviewLinkScreen,
 };
 
 export default function DinerApp({ link }: { link: BootLink | null }) {

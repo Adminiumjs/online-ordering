@@ -6,7 +6,7 @@
  *
  * Only the demo's world carries them: the sample an install adds has no review (Adminium's sample is the kitchen's
  * own data, and a review is a diner's). The demo sends no review e-mail, so one link stands for the e-mail's:
- * `DEMO_REVIEW_LINK` and an order's number (`/review#juniper-demo-review-link-for-order-2108`), which reviews that
+ * `DEMO_REVIEW_LINK` and an order's number (`/review#juniper-kitchen-demo-review-link-for-order-2108`), which reviews that
  * picked-up order, once.
  *
  * DEMO BUILD ONLY — nothing in a real build imports it.
@@ -17,7 +17,7 @@ import type { RvOpen, RvReview, RvSent, RvSource, RvTotals } from "../reviews-mo
 import type { Engine } from "./engine.ts";
 
 /** The demo's stand-in for a review e-mail's link: this, then a picked-up order's number. */
-export const DEMO_REVIEW_LINK = "juniper-demo-review-link-for-order-";
+export const DEMO_REVIEW_LINK = "juniper-kitchen-demo-review-link-for-order-";
 
 const DAY = 24 * 60 * 60_000;
 

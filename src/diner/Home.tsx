@@ -6,6 +6,7 @@
  * screen makes its props, the look in force draws it (the kitchen's own,
  * `skin/kitchen.tsx`, unless a skin is worn).
  */
+import { HomeReviews } from "./reviews.tsx";
 import { Fragment, type ReactNode } from "react";
 
 import { Icon } from "../components/Icon.tsx";
@@ -54,6 +55,8 @@ export function Home() {
     <div className="jn-view">
       {venue.sections.includes("hero") ? null : <h1 className="jn-sr">{venue.name === "" ? t("shell.nav.home") : venue.name}</h1>}
       {venue.sections.map((section) => (parts[section] === undefined ? null : <Fragment key={section}>{parts[section]}</Fragment>))}
+      {/* What diners said, once the kitchen has published a review: the page's own, outside every slot. */}
+      <HomeReviews />
     </div>
   );
 }

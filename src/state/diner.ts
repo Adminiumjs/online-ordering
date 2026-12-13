@@ -122,7 +122,7 @@ interface DinerState {
    * it, and off again when the number is emptied or is one no text can go to.
    * `pay`: how they pay, when the kitchen takes payments online: now (the default) or at pickup.
    */
-  form: { name: string; email: string; phone: string; note: string; optIn: boolean; textsOk: boolean; pay: "now" | "pickup" };
+  form: { name: string; email: string; phone: string; note: string; optIn: boolean; textsOk: boolean; pay: "now" | "pickup"; noReview: boolean };
   /** Whether the kitchen takes payments online right now; null until asked (and then "no" while unanswered). */
   payments: OnlinePayments | null;
   /** Placed to pay now: the moment's hand-off to the pay page ("Taking you to the secure payment page…"). */
@@ -180,7 +180,7 @@ export const useDiner = create<DinerState>(() => ({
   drawer: false,
   quote: null,
   alerts: {},
-  form: { name: "", email: "", phone: "", note: "", optIn: false, textsOk: false, pay: "now" },
+  form: { name: "", email: "", phone: "", note: "", optIn: false, textsOk: false, pay: "now", noReview: false },
   payments: null,
   taking: false,
   touched: {},
@@ -818,13 +818,25 @@ function freshQuoteLines(): number[] {
 
 // ── checkout ────────────────────────────────────────────────────────────────
 
-export function setField(name: Exclude<keyof DinerState["form"], "optIn" | "textsOk">, value: string): void {
+export function setField(name: Exclude<keyof DinerState["form"], "optIn" | "textsOk" | "noReview">, value: string): void {
   if (pendingRetry()) return;
   const { [name as "name"]: _was, ...fieldErrors } = get().fieldErrors;
   const form = { ...get().form, [name]: value };
   // The box for texts goes with the number it was for: emptied, or one no text can go to, it is off again.
   if (name === "phone" && !textBoxShown(value)) form.textsOk = false;
   set({ form, placeError: null, fieldErrors });
+}
+
+/** "Don't ask me to review this order": this order only, nothing kept for the diner. */
+export function setNoReview(on: boolean): void {
+  if (pendingRetry()) return;
+  set({ form: { ...get().form, noReview: on } });
+}
+
+/** Whether checkout says the kitchen will ask for a review, with its box: only while the kitchen asks for one. */
+export function reviewsAsked(data: Pick<Loaded, "settings"> | null | undefined = get().data): boolean {
+  const on = data?.settings["reviews_on"];
+  return on === true || on === 1;
 }
 
 /** The tick for the kitchen's news, given or taken off before the order goes. */
@@ -916,6 +928,9 @@ export async function placeOrder(language: string, shownTotal?: string): Promise
     opt_in: f.optIn,
     // The box for texts: a yes only for the number sent beside it, and only while the kitchen offers it.
     texts_ok: f.textsOk && textsOffered() && textBoxShown(f.phone),
+    // The diner's no to a review of this order: sent only ticked, and only to a kitchen that asks (its settings say so,
+    // so its install has the column).
+    ...(f.noReview && reviewsAsked() ? { no_review_request: true } : {}),
   };
   // The total the diner was shown, exactly as Adminium wrote it (a currency may have three places); and the version of
   // the kitchen's legal texts the page shows (the door sends it only where the install's config takes it).
@@ -938,7 +953,7 @@ export async function placeOrder(language: string, shownTotal?: string): Promise
         replayed: reply.replayed === true,
         ...(payNow ? { payUrl: reply.payUrl ?? null } : {}),
       };
-      set({ placing: false, placed, cart: [], clientKey: null, quote: null, alerts: {}, priceChanged: null, pick: null, form: { ...get().form, note: "", optIn: false, textsOk: false, pay: "now" }, touched: {}, code: null, card: null, codeDraft: "", cardDraft: "", codeError: null, cardError: null, priceMoved: false });
+      set({ placing: false, placed, cart: [], clientKey: null, quote: null, alerts: {}, priceChanged: null, pick: null, form: { ...get().form, note: "", optIn: false, textsOk: false, pay: "now", noReview: false }, touched: {}, code: null, card: null, codeDraft: "", cardDraft: "", codeError: null, cardError: null, priceMoved: false });
       // A signed-in diner's own list is read again: the new order was missing from "Order again" until a reload.
       void import("./account.ts").then((account) => account.ordersAfterPlacing()).catch(() => undefined);
       refreshAvailability(sources().clock.now()).catch(() => undefined);

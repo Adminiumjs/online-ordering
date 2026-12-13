@@ -1,0 +1,344 @@
+/**
+ * Reviews: what diners said after a pickup, as Forms & surveys keeps it, a manager's to read and move: waiting,
+ * published, hidden. Publish; hide with one of Forms' fixed reasons (never for its stars); answer with a reply shown
+ * under it as the kitchen's. Above them, the kitchen's two switches: asking diners for a review, and showing reviews
+ * on the order page.
+ *
+ * While the order page shows no reviews (`reviews_public` off) nothing is published, and a review sent before the
+ * switch last went on (`reviews_public_since`) was promised to stay with the kitchen: it is never offered Publish.
+ * While the kitchen asks nobody (`reviews_on` off, as every install starts: the settings row is the owner's own), a
+ * card says where to turn it on.
+ */
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import { Icon } from "../components/Icon.tsx";
+import { Switch } from "../components/Switch.tsx";
+import type { HideReason, ReviewChange } from "../data/ports.ts";
+import type { Row } from "../data/wire.ts";
+import { sources } from "../data/sources.ts";
+import { useI18n } from "../i18n/index.tsx";
+import type { MessageKey } from "../i18n/messages/index.ts";
+import { refreshAll, useKitchen } from "../state/kitchen.ts";
+import { toast } from "../state/ui.ts";
+import { useKFmt } from "./fmt.ts";
+
+export const HIDE_REASONS: Record<HideReason, MessageKey> = {
+  abusive: "krv.reason.abusive",
+  "names-someone": "krv.reason.namesSomeone",
+  "not-about-us": "krv.reason.notAboutUs",
+  "looks-fake": "krv.reason.looksFake",
+  // Forms 1.0.34: the diner asked to have it taken down (the review page names the kitchen's address for it).
+  "author-asked": "krv.reason.authorAsked",
+};
+
+type Tab = "waiting" | "published" | "hidden";
+
+const text = (value: unknown): string | null => (typeof value === "string" && value.trim() !== "" ? value.trim() : null);
+const yes = (value: unknown): boolean => value === true || value === 1 || value === "1";
+
+/**
+ * Whether a review may be published: the order page shows reviews, and it was sent after they last went on (an empty
+ * stamp: on since the install). The safe side: a review from an earlier "on" spell loses Publish too.
+ */
+export function mayPublish(settings: Row | null, review: Row): boolean {
+  if (settings === null || settings["reviews_public"] === false || settings["reviews_public"] === 0) return false;
+  const since = text(settings["reviews_public_since"]);
+  if (since === null) return true;
+  const at = text(review["submitted_at"]);
+  return at !== null && Date.parse(at) >= Date.parse(since);
+}
+
+/** A review's state, as the tab files it. */
+export const stateOf = (review: Row): Tab => (review["state"] === "published" ? "published" : review["state"] === "hidden" ? "hidden" : "waiting");
+
+const card = { padding: 20, borderRadius: 18, background: "var(--surface)", border: "1px solid var(--border)" } as const;
+const muted = { fontSize: 13, lineHeight: 1.55, color: "var(--fg-muted)" } as const;
+const button = (primary: boolean) =>
+  ({ display: "inline-flex", alignItems: "center", gap: 6, height: 32, paddingInline: 12, borderRadius: 9, border: primary ? "none" : "1px solid var(--border)", background: primary ? "var(--accent)" : "var(--surface)", color: primary ? "var(--accent-fg)" : "var(--fg)", fontSize: 12.5, fontWeight: 700, cursor: "pointer" }) as const;
+
+export function ReviewsTab() {
+  const { t } = useI18n();
+  const settings = useKitchen((s) => s.settings);
+  const [rows, setRows] = useState<Row[] | null | undefined>(undefined);
+  const [tab, setTab] = useState<Tab>("waiting");
+  const read = useCallback(async () => {
+    try {
+      setRows(await sources().kitchen.reviews());
+    } catch {
+      setRows(null);
+    }
+  }, []);
+  useEffect(() => {
+    void read();
+  }, [read]);
+  const change = async (review: Row, values: ReviewChange, done: MessageKey): Promise<boolean> => {
+    try {
+      await sources().kitchen.setReview(review.id, values);
+      toast(t(done), "ok");
+      await read();
+      return true;
+    } catch {
+      toast(t("krv.saveFailed"), "warn");
+      return false;
+    }
+  };
+  const list = (rows ?? []).filter((r) => stateOf(r) === tab);
+  const tabs: { key: Tab; label: MessageKey }[] = [
+    { key: "waiting", label: "krv.waiting" },
+    { key: "published", label: "krv.published" },
+    { key: "hidden", label: "krv.hidden" },
+  ];
+  return (
+    <div style={{ maxWidth: 820, display: "flex", flexDirection: "column", gap: 16 }}>
+      <div>
+        <h2 style={{ margin: 0, fontSize: "clamp(19px,2.4vw,24px)", fontWeight: 800, letterSpacing: "-.03em" }}>{t("krv.title")}</h2>
+        <p style={{ margin: "9px 0 0", maxWidth: "60ch", ...muted, fontSize: 13.5, textWrap: "pretty" }}>{t("krv.intro")}</p>
+      </div>
+      {settings !== null && !yes(settings["reviews_on"]) && (
+        <div role="note" style={{ ...card, display: "flex", gap: 12, background: "var(--accent-soft)", borderColor: "transparent" }}>
+          <Icon name="mail" size={16} />
+          <div>
+            <div style={{ fontWeight: 800 }}>{t("krv.askCard.title")}</div>
+            <p style={{ margin: "4px 0 0", ...muted, color: "var(--fg)" }}>
+              {t("krv.askCard.body")}{" "}
+              <a
+                href="#jn-krv-settings"
+                onClick={(e) => {
+                  e.preventDefault();
+                  document.getElementById("jn-krv-settings")?.scrollIntoView({ block: "start" });
+                  document.querySelector<HTMLElement>("#jn-krv-settings [role=switch]")?.focus();
+                }}
+              >
+                {t("krv.askCard.go")}
+              </a>
+            </p>
+          </div>
+        </div>
+      )}
+      {settings !== null && settings["reviews_public"] === false && (
+        <p role="note" style={{ margin: 0, display: "flex", gap: 8, ...muted }}>
+          <Icon name="info" size={15} />
+          {t("krv.private")}
+        </p>
+      )}
+      {rows === null ? (
+        <p style={{ margin: 0, ...muted }}>{t("krv.none")}</p>
+      ) : (
+        <>
+          <div role="tablist" aria-label={t("krv.title")} style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+            {tabs.map((b) => {
+              const on = tab === b.key;
+              return (
+                <button key={b.key} type="button" role="tab" aria-selected={on} className="jn-chip" onClick={() => setTab(b.key)} style={{ display: "inline-flex", alignItems: "center", gap: 7, height: 32, paddingInline: 12, borderRadius: 9, border: "none", cursor: "pointer", fontSize: 12.5, fontWeight: 700, background: on ? "var(--fg)" : "transparent", color: on ? "var(--bg)" : "var(--fg-muted)" }}>
+                  {t(b.label)}
+                  <span className="jk-mono">{(rows ?? []).filter((r) => stateOf(r) === b.key).length}</span>
+                </button>
+              );
+            })}
+          </div>
+          <div role="tabpanel" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            {rows !== undefined && list.length === 0 && <p style={{ margin: 0, ...muted }}>{t("krv.empty")}</p>}
+            {list.map((r) => (
+              <ReviewCard key={String(r.id)} review={r} settings={settings} change={change} />
+            ))}
+          </div>
+        </>
+      )}
+      <ReviewSettingsCard />
+    </div>
+  );
+}
+
+function ReviewCard({ review, settings, change }: { review: Row; settings: Row | null; change: (review: Row, values: ReviewChange, done: MessageKey) => Promise<boolean> }) {
+  const { t } = useI18n();
+  const fmt = useKFmt();
+  const [replying, setReplying] = useState(false);
+  const [hiding, setHiding] = useState(false);
+  const [reason, setReason] = useState<HideReason>("abusive");
+  const [draft, setDraft] = useState(text(review["reply"]) ?? "");
+  const [error, setError] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const replyButton = useRef<HTMLButtonElement>(null);
+  const stars = Math.max(0, Math.min(5, Math.round(Number(review["stars"] ?? 0))));
+  const state = stateOf(review);
+  const hidden = text(review["hide_reason"]) as HideReason | null;
+  const publishable = mayPublish(settings, review);
+  // Sent while the order page showed no reviews: promised to stay with the kitchen.
+  const keptPrivate = settings !== null && settings["reviews_public"] !== false && !publishable;
+  const rid = `jn-krv-reply-${String(review.id)}`;
+  const hid = `jn-krv-hide-${String(review.id)}`;
+  const venue = text(settings?.["venue_name"]) ?? "";
+  const run = async (work: () => Promise<boolean>) => {
+    setBusy(true);
+    try {
+      return await work();
+    } finally {
+      setBusy(false);
+    }
+  };
+  const close = () => {
+    setReplying(false);
+    setError(false);
+    replyButton.current?.focus();
+  };
+  return (
+    <article style={{ ...card, display: "flex", flexDirection: "column", gap: 8 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+        <span role="img" aria-label={t("krv.starsAria", { count: stars }, stars)} style={{ fontSize: 15, letterSpacing: 2, color: "var(--accent-ink)" }}>
+          <span aria-hidden="true">{"★".repeat(stars)}</span>
+          <span aria-hidden="true" style={{ color: "var(--fg-subtle)" }}>
+            {"☆".repeat(5 - stars)}
+          </span>
+        </span>
+        <span style={muted}>
+          {text(review["shown_name"]) ?? ""} · <span className="jk-mono">{fmt.dayShort(String(review["submitted_at"] ?? "").slice(0, 10))}</span>
+        </span>
+      </div>
+      {text(review["title"]) !== null && <div style={{ fontWeight: 800 }}>{text(review["title"])}</div>}
+      {text(review["body"]) !== null && <p style={{ margin: 0, lineHeight: 1.6 }}>{text(review["body"])}</p>}
+      {state === "hidden" && hidden !== null && (
+        <p style={{ margin: 0, display: "flex", gap: 8, ...muted }}>
+          <Icon name="circle-slash" size={15} />
+          {t("krv.hiddenWhy", { reason: t(HIDE_REASONS[hidden] ?? "krv.reason.abusive") })}
+        </p>
+      )}
+      {keptPrivate && state !== "published" && (
+        <p style={{ margin: 0, display: "flex", gap: 8, ...muted }}>
+          <Icon name="info" size={15} />
+          {t("krv.takenPrivate")}
+        </p>
+      )}
+      {text(review["reply"]) !== null && !replying && (
+        <div style={{ paddingInlineStart: 12, borderInlineStart: "3px solid var(--border)" }}>
+          <div className="jk-kicker">{t("krv.replyFrom", { venue })}</div>
+          {text(review["reply"])}
+        </div>
+      )}
+      {replying && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 6 }} onKeyDown={(e) => e.key === "Escape" && close()}>
+          <label htmlFor={rid} style={{ fontWeight: 700, fontSize: 13 }}>
+            {t("krv.yourReply")}
+          </label>
+          <textarea id={rid} className="jn-input" rows={3} autoFocus value={draft} aria-invalid={error} aria-describedby={error ? `${rid}-err` : undefined} onChange={(e) => setDraft(e.target.value)} />
+          {error && (
+            <span id={`${rid}-err`} role="alert" style={{ fontSize: 12.5, color: "var(--danger)" }}>
+              {t("krv.errReply")}
+            </span>
+          )}
+          <div style={{ display: "flex", gap: 8 }}>
+            <button
+              type="button"
+              disabled={busy}
+              style={button(true)}
+              onClick={() => {
+                if (draft.trim() === "") {
+                  setError(true);
+                  return;
+                }
+                void run(async () => {
+                  const ok = await change(review, { reply: draft.trim() }, "krv.toast.replied");
+                  if (ok) close();
+                  return ok;
+                });
+              }}
+            >
+              {t("krv.postReply")}
+            </button>
+            <button type="button" style={button(false)} onClick={close}>
+              {t("krv.cancel")}
+            </button>
+          </div>
+        </div>
+      )}
+      {hiding && (
+        <fieldset style={{ border: "1px solid var(--border)", borderRadius: 12, padding: 12, margin: 0, display: "flex", flexDirection: "column", gap: 6 }}>
+          <legend style={{ fontWeight: 700, fontSize: 13 }}>{t("krv.hideWhy")}</legend>
+          {(Object.keys(HIDE_REASONS) as HideReason[]).map((key) => (
+            <label key={key} style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 13.5 }}>
+              <input type="radio" name={hid} checked={reason === key} onChange={() => setReason(key)} />
+              {t(HIDE_REASONS[key])}
+            </label>
+          ))}
+          <p style={{ margin: 0, ...muted }}>{t("krv.hideNote")}</p>
+          <div style={{ display: "flex", gap: 8 }}>
+            <button type="button" disabled={busy} style={button(true)} onClick={() => void run(async () => change(review, { state: "hidden", hide_reason: reason }, "krv.toast.hidden"))}>
+              {t("krv.hide")}
+            </button>
+            <button type="button" style={button(false)} onClick={() => setHiding(false)}>
+              {t("krv.cancel")}
+            </button>
+          </div>
+        </fieldset>
+      )}
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        {state !== "published" && publishable && (
+          <button type="button" disabled={busy} style={button(true)} onClick={() => void run(async () => change(review, { state: "published" }, "krv.toast.published"))}>
+            <Icon name="check" size={14} />
+            {state === "hidden" ? t("krv.showAgain") : t("krv.publish")}
+          </button>
+        )}
+        {state !== "hidden" && !hiding && (
+          <button type="button" disabled={busy} style={button(false)} onClick={() => setHiding(true)}>
+            <Icon name="circle-slash" size={14} />
+            {t("krv.hide")}
+          </button>
+        )}
+        <button ref={replyButton} type="button" style={button(false)} aria-expanded={replying} aria-controls={replying ? rid : undefined} onClick={() => setReplying(true)}>
+          <Icon name="message-square" size={14} />
+          {t("krv.reply")}
+        </button>
+      </div>
+    </article>
+  );
+}
+
+/** The kitchen's two switches, and the warning that turning reviews off does not yet close the public key's list. */
+function ReviewSettingsCard() {
+  const { t } = useI18n();
+  const settings = useKitchen((s) => s.settings);
+  const on = yes(settings?.["reviews_on"]);
+  const shown = settings?.["reviews_public"] !== false && settings?.["reviews_public"] !== 0;
+  const save = async (values: { reviews_on?: boolean; reviews_public?: boolean }) => {
+    try {
+      await sources().kitchen.saveReviews(values);
+      toast(t("krv.saved"), "ok");
+    } catch {
+      toast(t("krv.saveFailed"), "warn");
+    } finally {
+      await refreshAll().catch(() => undefined);
+    }
+  };
+  return (
+    <section id="jn-krv-settings" aria-labelledby="jn-krv-settings-h" style={card}>
+      <h3 id="jn-krv-settings-h" className="jk-kicker" style={{ margin: 0 }}>
+        {t("krv.settings")}
+      </h3>
+      <div style={{ display: "flex", alignItems: "center", gap: 16, marginBlockStart: 14 }}>
+        <span style={{ flex: 1, display: "flex", flexDirection: "column", gap: 4 }}>
+          <span style={{ fontSize: 16, fontWeight: 800, letterSpacing: "-.022em" }}>{t("krv.ask")}</span>
+          <span style={muted}>{t("krv.askHint")}</span>
+        </span>
+        <Switch on={on} label={t("krv.ask")} onToggle={() => void save({ reviews_on: !on })} />
+      </div>
+      {on && text(settings?.["email"]) === null && (
+        <p role="note" style={{ margin: "10px 0 0", display: "flex", gap: 8, ...muted }}>
+          <Icon name="info" size={15} />
+          {t("krv.noEmail")}
+        </p>
+      )}
+      <div style={{ display: "flex", alignItems: "center", gap: 16, marginBlockStart: 18 }}>
+        <span style={{ flex: 1, display: "flex", flexDirection: "column", gap: 4 }}>
+          <span style={{ fontSize: 16, fontWeight: 800, letterSpacing: "-.022em" }}>{t("krv.public")}</span>
+          <span style={muted}>{t("krv.publicHint")}</span>
+        </span>
+        <Switch on={shown} label={t("krv.public")} onToggle={() => void save({ reviews_public: !shown })} />
+      </div>
+      {!shown && (
+        <p role="note" style={{ margin: "10px 0 0", display: "flex", gap: 8, ...muted }}>
+          <Icon name="triangle-alert" size={15} />
+          {t("krv.publicOff")}
+        </p>
+      )}
+    </section>
+  );
+}

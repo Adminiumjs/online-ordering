@@ -4,6 +4,7 @@
  * that frame has them. For looking and for screenshots; the card never uses
  * it. DEMO BUILD ONLY.
  */
+import { DEMO_REVIEW_LINK } from "./reviews.ts";
 import { demoAdminium } from "../data/demo.ts";
 import type { Id } from "../data/wire.ts";
 import { instantOf, venueDay, addDays } from "../lib/venueTime.ts";
@@ -227,6 +228,15 @@ const PRESETS: Record<string, Preset> = {
   // The kitchen's legal texts: a page of its sample texts, a page not written yet, and the press after the kitchen
   // published again three hours ago (past the two hours a version shown stays good): nothing ordered, the page says so.
   "legal-terms": { ui: () => openLegal("terms") },
+  // The kitchen's published reviews, and a review e-mail's page for this morning's #2108 with four stars chosen in the
+  // e-mail (the address's path is written first, then its code: the demo's link stands for the e-mail's).
+  reviews: { ui: () => goDiner("reviews") },
+  "review-link": {
+    ui: () => {
+      goDiner("review");
+      window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}#${DEMO_REVIEW_LINK}2108&star=4`);
+    },
+  },
   "legal-notice": { ui: () => openLegal("legal-notice") },
   "legal-missing": { world: () => demo().diner.legalTexts.publish({ terms: DEMO_LEGAL_TEXTS.terms }), ui: () => openLegal("privacy") },
   "terms-moved": {
@@ -388,6 +398,8 @@ const PRESETS: Record<string, Preset> = {
     ui: () => useKitchen.setState({ tab: "menu", menuOpen: { [String(dish("Signature grain bowl"))]: true } }),
   },
   "k-hours": { kitchen: true, ui: () => useKitchen.setState({ tab: "hours" }) },
+  // The Reviews tab: the waiting review, the switches below (asking still off, as every kitchen starts).
+  "k-reviews": { kitchen: true, ui: () => useKitchen.setState({ tab: "reviews" }) },
   "k-holiday": { kitchen: true, world: () => void demo().world.insert("closures", { from_date: "2026-09-07", to_date: "2026-09-07", reason: "Labor Day", active: true }), ui: () => useKitchen.setState({ tab: "hours" }) },
   "k-closure-warn": { kitchen: true, ui: () => { const tomorrow = addDays(today(), 1); useKitchen.setState({ tab: "hours", closureDraft: { from: tomorrow, to: tomorrow, reason: "Staff day" } }); } },
   "k-phone": {

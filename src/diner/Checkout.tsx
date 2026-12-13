@@ -30,6 +30,8 @@ import {
   rulesOf,
   setField,
   setOptIn,
+  setNoReview,
+  reviewsAsked,
   setPay,
   takeOff,
   textBoxShown,
@@ -273,6 +275,18 @@ export function Checkout() {
                     {t("co.optIn.note")}
                   </span>
                 </div>
+                {/* While the kitchen asks for reviews: the line that it will, and the diner's no for this order beside it. */}
+                {reviewsAsked() && (
+                  <div style={{ gridColumn: "1/-1", display: "flex", flexDirection: "column", gap: 4 }}>
+                    <label style={{ display: "flex", alignItems: "center", gap: 10, fontSize: "calc(var(--text-sm) + 0.5px)", fontWeight: "var(--weight-semibold)", cursor: "pointer" }}>
+                      <input id="jn-co-no-review" type="checkbox" checked={f.noReview} onChange={(e) => setNoReview(e.target.checked)} aria-describedby="jn-co-no-review-msg" style={{ inlineSize: 18, blockSize: 18, margin: 0, flexShrink: 0, accentColor: "var(--accent)", cursor: "pointer" }} />
+                      <span>{t("co.reviews.no")}</span>
+                    </label>
+                    <span id="jn-co-no-review-msg" style={{ paddingInlineStart: 28, fontSize: "var(--text-xs)", lineHeight: 1.45, color: "var(--fg-subtle)" }}>
+                      {venue.email === null ? t("co.reviews.lineNoEmail") : t("co.reviews.line", { email: venue.email })}
+                    </span>
+                  </div>
+                )}
               </div>
             </div>
             <PickupCard compact={false} />
