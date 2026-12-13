@@ -103,6 +103,7 @@ export function ReviewsTab() {
               {t("krv.askCard.body")}{" "}
               <a
                 href="#jn-krv-settings"
+                style={{ textDecoration: "underline" }}
                 onClick={(e) => {
                   e.preventDefault();
                   document.getElementById("jn-krv-settings")?.scrollIntoView({ block: "start" });

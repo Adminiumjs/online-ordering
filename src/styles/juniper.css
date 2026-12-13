@@ -30,6 +30,10 @@ a {
 a:hover {
   color: var(--fg);
 }
+/* The reviews module's "See all" link is words: drawn in the darker red, as every link on the page (the red reads 4.35:1). */
+.rv .rv-all {
+  color: var(--accent-ink);
+}
 input,
 textarea,
 select,
