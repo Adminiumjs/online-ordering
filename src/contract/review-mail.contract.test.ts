@@ -12,7 +12,7 @@
  *   - none for an order whose box said no; none for an order the kitchen made without the "told them" tick; a
  *     manager's order for a known diner with the tick is asked; a cook cannot tick it, nor a manager afterwards;
  *   - a pickup taken back drops both;
- *   - at the request's hour the e-mail goes out with its stars, its stop link and the "alike" line; its link names
+ *   - at the request's hour the e-mail goes out with its stars, its way to say no and the "alike" line; its link names
  *     the kitchen, refuses a review with an address in it, takes one review into Forms & surveys, waiting, stamps the
  *     order, and refuses a second;
  *   - a manager publishes it, and the order page's door reads it and the kitchen's totals;
@@ -79,9 +79,13 @@ describe.skipIf(why !== null)(`the review e-mail on a built Adminium${why === nu
       const setKitchen = async (values: Record<string, unknown>) => ok(await stand.staff.patch(`${stand.data("settings")}/${String((await settings()).id)}`, { values }));
       const order = async (id: unknown): Promise<Row> => (await stand.rows("orders")).find((o) => String(o.id) === String(id))!;
       const reviewMails = async (id: unknown): Promise<Row[]> => (await stand.messagesOf(id)).filter((m) => String(m["kind"]).startsWith("review-"));
+      /** Each order its own slot from 13:30 on: a slot takes six, and this file makes more than six. */
+      let slots = 0;
       const lemonade = async (): Promise<OrderBody> => {
         const menu = await diner.menu();
-        return { values: { pickup_at: at("13:30") }, children: { order_items: [{ values: { menu_item_id: menu.items.find((d) => d["name"] === "Lemonade")!.id, qty: 1 } }] } };
+        const minutes = 13 * 60 + 30 + 15 * (slots++ % 16);
+        const time = `${String(Math.floor(minutes / 60))}:${String(minutes % 60).padStart(2, "0")}`;
+        return { values: { pickup_at: at(time) }, children: { order_items: [{ values: { menu_item_id: menu.items.find((d) => d["name"] === "Lemonade")!.id, qty: 1 } }] } };
       };
       /** Placed on the order page's door, paid at pickup. */
       const online = async (who: string, values: Record<string, unknown> = {}): Promise<Row> => {
@@ -108,11 +112,18 @@ describe.skipIf(why !== null)(`the review e-mail on a built Adminium${why === nu
           return found.length === 2 ? found : undefined;
         }, "the review request and its reminder queued", 60_000);
 
-      /** Somebody holding one of the app's roles and no other: their address and password. */
-      const person = async (pattern: RegExp, email: string, name: string) => {
+      /**
+       * Somebody holding one of the app's roles: their address and password. Never Forms & surveys' own roles
+       * ("Forms manager" reads as /manager/). With `dashboard`, also Adminium's built-in Viewer, which opens the
+       * dashboard and writes nothing.
+       */
+      const person = async (pattern: RegExp, email: string, name: string, dashboard = false) => {
         const roles = ok(await stand.staff.get<{ roles: { id: string; name: string }[] }>("/api/v1/roles")).roles;
-        const role = roles.find((one) => pattern.test(one.name))!;
-        const invited = ok(await stand.staff.post<{ invite: { token: string } }>("/api/v1/users", { email, name, roleIds: [role.id] }), 201);
+        const role = roles.find((one) => pattern.test(one.name) && !/^forms/i.test(one.name));
+        const viewer = roles.find((one) => one.name === "Viewer");
+        expect([role, dashboard ? viewer : true], roles.map((one) => one.name).join(" | ")).not.toContain(undefined);
+        const roleIds = dashboard ? [role!.id, viewer!.id] : [role!.id];
+        const invited = ok(await stand.staff.post<{ invite: { token: string } }>("/api/v1/users", { email, name, roleIds }), 201);
         const password = `${randomBytes(18).toString("base64url")}Aa1!`;
         ok(await new Caller(stand.server.base, { origin: stand.server.base }).post("/api/v1/auth/password/reset", { token: invited.invite.token, newPassword: password }));
         return { email, password, name };
@@ -168,9 +179,11 @@ describe.skipIf(why !== null)(`the review e-mail on a built Adminium${why === nu
         await nothingFor(made.id);
       }, 240_000);
 
+      const KITCHEN_EMAIL = "kitchen@juniper-diners.dev";
       let asked: Row;
       it("asking, queues the request at 10:00 the next morning and the reminder four days on, about the kitchen", async () => {
-        await setKitchen({ reviews_on: true });
+        // The kitchen's own address: where a diner says no when the mail could carry no stop link.
+        await setKitchen({ reviews_on: true, email: KITCHEN_EMAIL });
         // The e-mails' "alike" mark, worked out by the save that turned asking on.
         expect(Number((await settings())["reviews_shown"])).toBe(1);
         const made = await online("Bea");
@@ -207,7 +220,7 @@ describe.skipIf(why !== null)(`the review e-mail on a built Adminium${why === nu
 
       it("asks no order the kitchen made without the tick, and a manager's with it for a known diner", async () => {
         const cook = await screensOf(await person(/kitchen/i, `cook.review.${engine}@juniper-kitchen.dev`, "Cook"));
-        const manager = await dashboardOf(await person(/manager/i, `lea.review.${engine}@juniper-kitchen.dev`, "Lea"));
+        const manager = await dashboardOf(await person(/manager/i, `lea.review.${engine}@juniper-kitchen.dev`, "Lea", true));
         const body = await lemonade();
         // Ada, who ordered online while the kitchen asked nobody: her account is known.
         const known = (await stand.rows("customers")).find((c) => c["email"] === address("ada"))!;
@@ -236,7 +249,7 @@ describe.skipIf(why !== null)(`the review e-mail on a built Adminium${why === nu
       }, 400_000);
 
       let token: string;
-      it("sends the request at its hour, with its stars, its stop link and the alike line; its link names the kitchen", async () => {
+      it("sends the request at its hour, with its stars, its way to say no and the alike line; its link names the kitchen", async () => {
         const before = await stand.mailCount();
         await stand.server.setClock(tenAfter(asked["picked_up_at"], 1) + 60_000);
         // A day on: the staff session has run out, as a person's would; signed in again.
@@ -248,7 +261,10 @@ describe.skipIf(why !== null)(`the review e-mail on a built Adminium${why === nu
         const words = flat(mail.text);
         expect(words).toContain(String(asked["number"]));
         expect(words).toContain(EMAIL_EN.review.alike);
-        expect(words).toContain(EMAIL_EN.review.stop);
+        // A stand's only address is http://127.0.0.1, so Adminium's mail door is shut and it makes no stop link:
+        // the mail says no the other way, by the kitchen's address (the stop link itself: src/manifest/reviews.test.ts).
+        expect(words).not.toContain(EMAIL_EN.review.stop);
+        expect(words).toContain(EMAIL_EN.review.noStop.replace("{{legal.business.email}}", KITCHEN_EMAIL));
         expect(words).toContain(String((await settings())["address"]));
         for (const star of [1, 2, 3, 4, 5]) expect(mail.html).toContain(`star=${String(star)}`);
         token = /\/review#([A-Za-z0-9_.-]{40,})/.exec(mail.html)?.[1] ?? "";
