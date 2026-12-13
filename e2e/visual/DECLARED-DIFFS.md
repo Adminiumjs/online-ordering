@@ -231,3 +231,38 @@ On the PC in the Playwright image (`offload-runner:pw1.62.1`): a compare before 
 passed, the 16 new had no baseline), `--update-snapshots=missing` (289 passed; 16 files written, none of the 273
 touched, byte for byte), then a compare against them. The Mac's own set: 289 passed. The Linux folder holds 289 PNGs,
 33 MB (was 273, 32 MB).
+
+## 15. The kitchen's reviews: 13 states added, 21 moved
+
+| State | Looks | What it shows |
+|---|---|---|
+| `reviews` | 1280 light and dark (the whole page), 390 light and dark, 390 and 1280 Arabic | every published review of the demo's kitchen at `/reviews` (the reviews module's page): the average, the star bars, the four published reviews with the kitchen's replies, how they were checked; no kitchen filter (one kitchen) |
+| `review-link` | 1280 light and dark, 390, 390 Arabic | the page a review e-mail's link opens (`/review#<code>&star=4`), for this morning's #2108: "How was it?", four stars chosen in the e-mail, the promise that a review is read first, the name it shows as |
+| `k-reviews` | 1280 light and dark, 390 Arabic | the kitchen's Reviews tab (a manager's): the card that says asking is off, the waiting review, the tabs with their counts, the two switches |
+
+Moved on purpose, each by the reviews block the home page now draws after its sections, outside every slot (the
+newest three published reviews, the average and "See all 4 reviews", in the page's width as every home section is),
+and nothing else:
+
+| State | Why it moved |
+|---|---|
+| `home` 1280 light and dark | the whole page is shot: the block sits between "Find us" and the footer |
+| `language-menu` 1280, `legal-band` 1280 dark, 390 and 390 Arabic, `owner-theme-footer` 1280 | scrolled to the footer: the block's last lines are above it in the frame |
+| `owner-theme` 1280 light and dark | the whole page under the owner's theme: the block in the owner's colours |
+| `<skin>-home` 1280 light and dark, `<skin>-legal-band` 1280, `<skin>-owner-theme` 1280 (Soft, Poster, Menu Board) | the same, inside each built-in skin (the block reads the skin's tokens) |
+
+No other state moved: checkout says the review line and shows its box only while the kitchen asks for reviews, and the
+demo's kitchen asks nobody (as every install starts), so the checkout states are as they were. Two contrast misses the
+first run found were fixed, not allowed: the module's "See all" link is drawn in the order page's darker red
+(`--accent-ink`, as every link on the page; the kitchen's red reads 4.35:1 as words), and the Reviews tab's "turn it on"
+link is underlined inside its sentence. No `ALLOWED` entry was added; every new shot is axe-green with contrast and target
+size on.
+
+## 16. The Linux baselines for section 15
+
+On the PC in the Playwright image: a compare before (302 tests: 268 passed, the 13 new had no baseline, the 21 above
+moved), `--update-snapshots` for those 34 only (`-g` naming them), the PNGs copied back, then a full compare.
+The first set drew the block out to both page edges (the block sits outside every slot, so no look gave it the page's
+width); it was put in the page's width (`.jk-shell`) and the 27 shots it touches were made again the same way (the
+review link and the Reviews tab did not move). The full compare after: 302 passed. The folder holds 302 PNGs (289
+before, 13 added), 34 MB.

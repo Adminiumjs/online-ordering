@@ -30,6 +30,8 @@ a {
 a:hover {
   color: var(--fg);
 }
+/* The reviews on the home page and their own page: in the page's width, spaced as a home section is. */
+.jn-reviews { padding-block: clamp(24px, 4vw, 48px); }
 /* The reviews module's "See all" link is words: drawn in the darker red, as every link on the page (the red reads 4.35:1). */
 .rv .rv-all {
   color: var(--accent-ink);

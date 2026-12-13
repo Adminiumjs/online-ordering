@@ -77,7 +77,12 @@ export function HomeReviews() {
   const venue = useVenue();
   const source = useSource();
   if (!venue.reviewsPublic) return null;
-  return <ReviewsBlock source={source} about={null} words={words} locale={locale} howChecked={t("rv.note")} fallbackName={t("rv.aDiner")} business={venue.name} allHref="reviews" go={goTo} />;
+  // In the page's own width, as every home section is: the block sits outside the looks' slots, so no look gives it one.
+  return (
+    <div className="jk-shell jn-reviews">
+      <ReviewsBlock source={source} about={null} words={words} locale={locale} howChecked={t("rv.note")} fallbackName={t("rv.aDiner")} business={venue.name} allHref="reviews" go={goTo} />
+    </div>
+  );
 }
 
 /** `/reviews`: every published review of the kitchen. */
@@ -86,7 +91,7 @@ export function ReviewsScreen() {
   const words = useRvWords();
   const venue = useVenue();
   const source = useSource();
-  return <div className="jn-view">{venue.reviewsPublic ? <ReviewsPage source={source} words={words} locale={locale} things={[]} howChecked={t("rv.note")} fallbackName={t("rv.aDiner")} business={venue.name} /> : null}</div>;
+  return <div className="jn-view jk-shell jn-reviews">{venue.reviewsPublic ? <ReviewsPage source={source} words={words} locale={locale} things={[]} howChecked={t("rv.note")} fallbackName={t("rv.aDiner")} business={venue.name} /> : null}</div>;
 }
 
 /** `/review#<code>&star=4`: the review e-mail's link. Nothing is saved until the review is sent (mail scanners follow links). */
