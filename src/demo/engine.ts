@@ -322,7 +322,11 @@ export class Engine {
       number_seq: this.world.nextNumber("orders", "number_seq"),
     };
     values["number"] = String(values["number_seq"]);
+    // What a review of it is about: the kitchen's one settings row, as the column's default fills it.
+    values["venue_id"] ??= this.world.settings().id;
     Object.assign(values, this.stampsFor("orders", null, values, writer));
+    // Worked out again over the stamps (whether it may be asked for a review reads when it was made, and how).
+    settleFormulas("orders", values);
     const order = this.world.insert("orders", values);
     const lines = tree.lines.map(({ line, options }) => {
       const written = this.world.insert("order_items", { ...line, order_id: order.id });
@@ -493,7 +497,12 @@ export class Engine {
     // A public write never stamps a person: a browser key is nobody.
     if (set === "user-name") return writer.origin === "public" ? null : writer.name;
     const object = set as Record<string, Record<string, unknown>>;
-    if (object["byOrigin"] !== undefined) return writer.origin === "public" ? object["byOrigin"]["public"] : writer.name;
+    // One value for a diner's page, another for staff: a word of its own ("phone"), or who they are (`user-name`).
+    if (object["byOrigin"] !== undefined) {
+      if (writer.origin === "public") return object["byOrigin"]["public"];
+      const staff = object["byOrigin"]["staff"];
+      return staff === undefined || staff === "user-name" ? writer.name : staff;
+    }
     if (object["moment"] !== undefined) {
       const moment = object["moment"] as { column: string; plus?: { days?: number } };
       const base = row[moment.column];

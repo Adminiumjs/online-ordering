@@ -7,11 +7,12 @@
  * DEMO BUILD ONLY — nothing in a real build imports it.
  */
 import { DEMO_HOLIDAYS } from "../data/demo.ts";
-import type { KitchenPayments, KitchenPerson, KitchenPort, Menu, OrderWithLines, PaidBy, SkinPackage } from "../data/ports.ts";
+import type { KitchenPayments, KitchenPerson, KitchenPort, Menu, OrderWithLines, PaidBy, ReviewChange, ReviewSettings, SkinPackage } from "../data/ports.ts";
 import type { LegalNeedsFacts } from "@adminiumjs/legal-kit";
 
 import { DemoCards } from "./offers.ts";
 import { DemoLegal } from "./legal.ts";
+import { DemoReviews } from "./reviews.ts";
 import { ApiError, type CardPayment, type Id, type KitchenStock, type LiveFrame, type OrderBody, type OrderReply, type QuoteReply, type Row } from "../data/wire.ts";
 import { venueDay } from "../lib/venueTime.ts";
 import { Engine, type Writer } from "./engine.ts";
@@ -33,10 +34,13 @@ export class DemoKitchen implements KitchenPort {
   private readonly cards: DemoCards;
   /** The kitchen's legal texts, shared with the order page's door. */
   private readonly legalTexts: DemoLegal;
-  constructor(engine: Engine, cards: DemoCards = new DemoCards(), legal: DemoLegal = new DemoLegal(() => engine.now)) {
+  /** The kitchen's reviews, shared with the order page's door. */
+  private readonly reviewStore: DemoReviews;
+  constructor(engine: Engine, cards: DemoCards = new DemoCards(), legal: DemoLegal = new DemoLegal(() => engine.now), reviews: DemoReviews = new DemoReviews(engine)) {
     this.engine = engine;
     this.cards = cards;
     this.legalTexts = legal;
+    this.reviewStore = reviews;
   }
 
   private get world() {
@@ -197,6 +201,28 @@ export class DemoKitchen implements KitchenPort {
     return { ...this.world.update("settings", settings.id, look) };
   }
 
+  /** The demo card's Forms & surveys: on, so the Reviews tab shows the demo's reviews. */
+  formsOn = true;
+
+  async reviews(): Promise<Row[] | null> {
+    this.signedIn();
+    if (!this.person.roles.includes("manager") || !this.formsOn) return null;
+    return this.reviewStore.all();
+  }
+
+  async setReview(id: Id, values: ReviewChange): Promise<Row> {
+    this.manager("settings");
+    return this.reviewStore.change(id, values);
+  }
+
+  async saveReviews(values: ReviewSettings): Promise<Row> {
+    this.manager("settings");
+    const settings = this.world.settings();
+    // Turned on again: shown since now (Adminium stamps it).
+    const since = values.reviews_public === true && settings["reviews_public"] !== true ? { reviews_public_since: new Date(this.engine.now).toISOString() } : {};
+    return { ...this.world.update("settings", settings.id, { ...values, ...since }) };
+  }
+
   /** The demo's order page is on the same page: the pane previews there (`previewHere`), never in a tab. */
   customerAddress(): string | null {
     return null;
@@ -298,6 +324,7 @@ export class DemoKitchen implements KitchenPort {
   }
 
   private phoneTree(body: OrderBody, dry: boolean) {
+    // A staff create is stamped a phone order (the engine plays the stamp too); its figures read it before the save.
     const values = { ...body.values, channel: "phone" };
     const lines = body.children.order_items.map((line) => ({ values: line.values, options: (line.children?.["order_item_modifiers"] ?? []).map((o) => o.values) }));
     // Staff may point at any dish or option: the phone screen offers only what is on.

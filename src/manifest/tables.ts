@@ -66,6 +66,8 @@ export interface Table {
   states?: Record<string, unknown>;
   /** The price question an add-on answers inside every save of this table. */
   adjust?: Record<string, unknown>;
+  /** What a review of a row is about, and who may write it: kept by an add-on. */
+  review?: Record<string, unknown>;
   /** What this table hands an add-on's ledger, and when. */
   postings?: Record<string, unknown>[];
   /** The law makes the kitchen keep these rows (an order is a sale, its money a record): an erasure leaves them as they are. */
@@ -169,6 +171,39 @@ const onStatus = (...values: string[]) => ({ column: "status", values });
 const setting = (column: string) => ({ table: "settings", column });
 /** Nothing: `div` by zero is empty. */
 const EMPTY = { div: [0, 0] };
+
+/**
+ * Whether an order is asked for a review (`orders.review_ask`): 1 only once it is picked up, made after the
+ * update (`review_ask_from`), about the kitchen (`venue_id`), a diner's own (`customer_id`: a phone order has none, and
+ * no review can be taken without one), not refused at checkout, and made online, or by staff who told the diner. Every
+ * condition nested, since a formula has no "not"; the pickup inside it, since the review word's `when` reads one path
+ * (an undone pickup reads 0, which drops a waiting request).
+ */
+const REVIEW_ASK = {
+  if: [
+    { isNull: "review_ask_from" },
+    0,
+    {
+      if: [
+        { isNull: "customer_id" },
+        0,
+        {
+          if: [
+            { isNull: "venue_id" },
+            0,
+            {
+              if: [
+                { eq: ["no_review_request", true] },
+                0,
+                { if: [{ and: [{ eq: ["status", "picked_up"] }, { or: [{ eq: ["channel", "online"] }, { eq: ["told_reviews", true] }] }] }, 1, 0] },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  ],
+};
 
 // ── prices with VAT inside (product research, not legal advice) ─
 //
@@ -285,6 +320,8 @@ const EMAIL_KINDS: Record<string, string> = {
   "order-cancelled-paid-by-you": "Cancelled by the customer after paying online",
   "order-refunded": "Money paid online refunded",
   "order-ready-text": "Order ready (text)",
+  "review-request": "Review request",
+  "review-reminder": "Review reminder",
 };
 
 const menuItems = posTable("menu_items");
@@ -420,6 +457,23 @@ export const TABLES: Table[] = [
           formula: { if: [{ eq: ["tax_mode", "included"] }, 1, { if: [{ eq: ["tax_mode", "added"] }, 0, { if: [{ isNull: "set_up_at" }, 0, { if: [{ isNull: "eu_on" }, 0, 1] }] }] }] },
         },
       },
+      // ── review requests ──
+      // The kitchen's own e-mail address, a business's and not a person's: where a diner writes to say no to review
+      // e-mails, or to have a review taken down. The order page and the review e-mails name it.
+      text("email", 254, "Kitchen e-mail", { ...opt, rules: { personal: false, validation: { format: "email" } } }),
+      // The kitchen's own page on a review site, offered to everyone who sends a review, whatever the stars.
+      text("review_link", 400, "Review us elsewhere (link)", { ...opt, rules: { personal: false, validation: { format: "url" } } }),
+      // Off until the manager turns it on, on a new kitchen and an updated one alike: the settings row is the owner's own
+      // (its formulas read the country the sample or the owner gives), so no starting row may make it.
+      bool("reviews_on", "Ask diners for a review", false),
+      // The order page shows the kitchen's published reviews.
+      bool("reviews_public", "Show reviews on the order page", true),
+      // When the switch was last turned on: a review sent before it was sent while the page showed none, and is never
+      // offered for publishing. Empty: on since the install.
+      at("reviews_public_since", "Reviews shown since", { ...opt, rules: { personal: false, ...stamp("now", { column: "reviews_public", values: [true] }) } }),
+      // The review e-mails' mark: 1 while the order page shows reviews ("We publish good and bad reviews alike"), empty
+      // while it does not (a block is sent only with a value, and a yes/no reads as one either way).
+      { ...flag("reviews_shown", "Reviews shown on the order page", null), rules: { personal: false, formula: { if: [{ eq: ["reviews_public", true] }, 1, EMPTY] } } },
     ],
   },
   posTable("menu_categories"),
@@ -532,6 +586,17 @@ export const TABLES: Table[] = [
       frozen: { to: ["picked_up", "cancelled", "not_collected"] },
       expect: "total",
     },
+    // An order may be reviewed once, by its diner, once it is picked up: kept by Forms & surveys, about the kitchen
+    //. The review's name is the diner's account's, cut to "Ava R.".
+    review: {
+      by: { addOn: "forms" },
+      needs: "reviews",
+      about: { link: "venue_id", name: ["venue_id", "venue_name"] },
+      when: { path: ["review_ask"], in: [1] },
+      person: ["customer_id"],
+      shownName: { full: "name" },
+      stamp: "reviewed_at",
+    },
     postings: [
       // A code's use is taken when the order is placed and given back when it is cancelled.
       { id: "uses", into: { addOn: "offers", ledger: "value", action: "redeem" }, needs: "codes", post: { on: { create: true } }, reverse: { on: { to: ["cancelled"] } }, map: {} },
@@ -603,7 +668,10 @@ export const TABLES: Table[] = [
       text("phone", 32, "Phone", { ...opt, rules: { validation: { format: "phone" } } }),
       // A phone order may have none; the diner's own order always has one.
       text("email", 254, "Email", { ...opt, semantic: "email", rules: { validation: { format: "email" } } }),
-      choice("channel", "Channel", { online: "Online", phone: "Phone" }, { default: "online" }),
+      // Where it was made: through the order page (online), or by staff, the kitchen's phone order or the dashboard
+      // (phone). Adminium's, stamped as it is made and never typed, so an order made on the dashboard never reads online
+      //. Orders from before keep theirs.
+      choice("channel", "Channel", { online: "Online", phone: "Phone" }, { default: "online", rules: { stamp: { set: { byOrigin: { public: "online", staff: "phone" } }, on: onCreate, strict: true } } }),
       text("note", 140, "Note for the kitchen", opt),
       int("item_count", "Items", { ...opt, rules: { rollup: { from: "order_items", via: "order_id", sum: "qty" } } }),
       money("subtotal", "Subtotal", { rollup: { from: "order_items", via: "order_id", sum: "line_total" } }),
@@ -718,6 +786,20 @@ export const TABLES: Table[] = [
       { ref: "legal_version", type: "text", nullable: true, maxLength: 30, label: l("Legal texts version"), rules: { personal: false, legalVersion: { acceptedAt: "terms_accepted_at", assumed: "legal_assumed" } } },
       { ref: "terms_accepted_at", type: "timestamptz", nullable: true, label: l("Terms accepted") },
       { ref: "legal_assumed", type: "bool", nullable: true, label: l("Legal texts version assumed") },
+      // ── the review request ──
+      // What a review of the order is about: the kitchen, its one settings row, filled as the order is made. Empty on an
+      // order from before the update, which is never asked.
+      fk("venue_id", "settings", "Kitchen", { ...opt, rules: { personal: false, default: { from: setting("id") } } }),
+      // Set as it is made, so an order from before the update (empty) is never asked for a review.
+      at("review_ask_from", "Review request possible from", { ...opt, rules: { personal: false, stamp: { set: "now", on: onCreate, strict: true } } }),
+      // An order staff make is asked only when they told the diner about the review e-mail, as they made it.
+      bool("told_reviews", "Told about the review e-mail", false),
+      // The diner's own box at checkout: "Don't ask me to review this order". This order only; no consent is kept.
+      bool("no_review_request", "No review request for this order", false),
+      // 1 when the order may be asked for a review: what both review e-mails and the review itself wait on.
+      { ref: "review_ask", type: "int", nullable: true, label: l("Asked for a review"), rules: { personal: false, formula: REVIEW_ASK } },
+      // Written by Adminium when the order's review is taken: an order is reviewed once.
+      at("reviewed_at", "Reviewed", { ...opt, rules: { personal: false } }),
     ],
   },
   {

@@ -47,6 +47,12 @@ export const PUBLIC_REFS = {
   linkPayments: ["payments", "_verified_2"],
 } as const satisfies Record<string, readonly [string, string]>;
 
+/**
+ * Forms & surveys' own entries on the order page's key, while it keeps reviews for the app: the kitchen's published
+ * reviews and their totals. The add-on names them, whatever the app's tables are called.
+ */
+export const REVIEW_REFS = { reviews: "forms_reviews", totals: "forms_review_totals" } as const;
+
 export type RefName = keyof typeof PUBLIC_REFS;
 export type Refs = Record<RefName, string>;
 

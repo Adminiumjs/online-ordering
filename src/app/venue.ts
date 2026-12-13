@@ -51,6 +51,15 @@ export interface Venue {
   taxRate: number;
   /** A paid order cancelled in time is refunded by itself (the kitchen's switch; on when it is not said). */
   autoRefund: boolean;
+  /**
+   * Review requests: whether the kitchen e-mails one after a pickup (`reviews_on`: the checkout's notice line and its
+   * box show with it), whether its reviews show on the order page (`reviews_public`; an install that serves no switch
+   * shows them), where a diner writes to say no (`email`), and its page on a review site (`review_link`).
+   */
+  reviewsOn: boolean;
+  reviewsPublic: boolean;
+  email: string | null;
+  reviewLink: string | null;
 }
 
 const text = (value: unknown): string | null => (typeof value === "string" && value.trim() !== "" ? value.trim() : null);
@@ -82,6 +91,10 @@ export function venueOf(settings: Record<string, unknown> | null | undefined): V
     social: footerLinksOf(s["footer_links"]),
     taxRate: Number(s["tax_rate"] ?? 0),
     autoRefund: s["auto_refund"] !== false && s["auto_refund"] !== 0,
+    reviewsOn: s["reviews_on"] === true || s["reviews_on"] === 1,
+    reviewsPublic: s["reviews_public"] !== false && s["reviews_public"] !== 0,
+    email: text(s["email"]),
+    reviewLink: text(s["review_link"]),
   };
 }
 

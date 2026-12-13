@@ -9,6 +9,15 @@ export const MANIFEST_RULES = {
       "set_up_at": {
         "set": "now",
         "on": "create"
+      },
+      "reviews_public_since": {
+        "set": "now",
+        "on": {
+          "column": "reviews_public",
+          "values": [
+            true
+          ]
+        }
       }
     },
     "slot_pauses": {
@@ -44,6 +53,16 @@ export const MANIFEST_RULES = {
       }
     },
     "orders": {
+      "channel": {
+        "set": {
+          "byOrigin": {
+            "public": "online",
+            "staff": "phone"
+          }
+        },
+        "on": "create",
+        "strict": true
+      },
       "hold_until": {
         "set": {
           "moment": {
@@ -175,6 +194,11 @@ export const MANIFEST_RULES = {
             "pickup_at"
           ]
         }
+      },
+      "review_ask_from": {
+        "set": "now",
+        "on": "create",
+        "strict": true
       }
     },
     "payments": {
@@ -377,7 +401,9 @@ export const MANIFEST_RULES = {
         "order-cancelled-paid",
         "order-cancelled-paid-by-you",
         "order-refunded",
-        "order-ready-text"
+        "order-ready-text",
+        "review-request",
+        "review-reminder"
       ],
       "status": [
         "queued",
@@ -433,6 +459,12 @@ export const MANIFEST_RULES = {
       },
       "first_order_number": {
         "min": 1
+      },
+      "email": {
+        "format": "email"
+      },
+      "review_link": {
+        "format": "url"
       }
     },
     "menu_items": {
@@ -527,6 +559,12 @@ export const MANIFEST_RULES = {
       "id": "ingredients",
       "requires": [
         "inventory"
+      ]
+    },
+    {
+      "id": "reviews",
+      "requires": [
+        "forms"
       ]
     }
   ],
@@ -1295,7 +1333,11 @@ export const MANIFEST_RULES = {
         "auto_refund",
         "ready_text_on",
         "eu_on",
-        "vat_in_prices"
+        "vat_in_prices",
+        "email",
+        "reviews_on",
+        "reviews_public",
+        "review_link"
       ],
       "pictures": [
         "photo_hero",
@@ -1357,7 +1399,8 @@ export const MANIFEST_RULES = {
         "client_key",
         "opt_in",
         "texts_ok",
-        "legal_version"
+        "legal_version",
+        "no_review_request"
       ],
       "requires": [
         "name",
@@ -1801,7 +1844,8 @@ export const MANIFEST_RULES = {
         "client_key",
         "opt_in",
         "texts_ok",
-        "legal_version"
+        "legal_version",
+        "no_review_request"
       ],
       "requires": [
         "name",
@@ -2044,14 +2088,8 @@ export const MANIFEST_RULES = {
             "phone",
             "email",
             "note",
-            "pickup_at",
-            "channel"
-          ],
-          "creatableValues": {
-            "channel": [
-              "phone"
-            ]
-          }
+            "pickup_at"
+          ]
         },
         "order_items": {
           "creatable": [
@@ -2128,7 +2166,6 @@ export const MANIFEST_RULES = {
             "name",
             "phone",
             "email",
-            "channel",
             "note",
             "tax_rate",
             "paid_method",
@@ -2163,7 +2200,6 @@ export const MANIFEST_RULES = {
             "name",
             "phone",
             "email",
-            "channel",
             "note",
             "tax_rate",
             "paid_method",
@@ -2188,7 +2224,8 @@ export const MANIFEST_RULES = {
             "link_token",
             "link_expires",
             "link_stopped",
-            "client_key"
+            "client_key",
+            "told_reviews"
           ],
           "writableValues": {
             "cancel_code": [
@@ -2762,6 +2799,84 @@ export const MANIFEST_RULES = {
       },
       "repeatBy": "online_refunded",
       "holdSeconds": 5
+    },
+    {
+      "kind": "review-request",
+      "link": "order_id",
+      "gate": {
+        "feature": "reviews",
+        "setting": {
+          "table": "settings",
+          "column": "reviews_on"
+        }
+      },
+      "onChange": {
+        "table": "orders",
+        "column": "status",
+        "to": "picked_up",
+        "where": {
+          "column": "review_ask",
+          "eq": 1
+        }
+      },
+      "due": {
+        "date": "picked_up_at",
+        "days": 1,
+        "at": "10:00"
+      },
+      "repeatBy": "picked_up_at",
+      "supersede": "review",
+      "dropWhen": [
+        {
+          "column": "review_ask",
+          "eq": 0,
+          "reason": "no-longer-needed"
+        },
+        {
+          "column": "reviewed_at",
+          "isNull": false,
+          "reason": "no-longer-needed"
+        }
+      ]
+    },
+    {
+      "kind": "review-reminder",
+      "link": "order_id",
+      "gate": {
+        "feature": "reviews",
+        "setting": {
+          "table": "settings",
+          "column": "reviews_on"
+        }
+      },
+      "onChange": {
+        "table": "orders",
+        "column": "status",
+        "to": "picked_up",
+        "where": {
+          "column": "review_ask",
+          "eq": 1
+        }
+      },
+      "due": {
+        "date": "picked_up_at",
+        "days": 5,
+        "at": "10:00"
+      },
+      "repeatBy": "picked_up_at",
+      "supersede": "review",
+      "dropWhen": [
+        {
+          "column": "review_ask",
+          "eq": 0,
+          "reason": "no-longer-needed"
+        },
+        {
+          "column": "reviewed_at",
+          "isNull": false,
+          "reason": "no-longer-needed"
+        }
+      ]
     }
   ],
   "kinds": {
@@ -2785,6 +2900,8 @@ export const MANIFEST_RULES = {
     "order-cancelled-paid": "ordering-order-cancelled-paid",
     "order-cancelled-paid-by-you": "ordering-order-cancelled-paid-by-you",
     "order-refunded": "ordering-order-refunded",
+    "review-request": "ordering-review-request",
+    "review-reminder": "ordering-review-reminder",
     "order-ready-text": "ordering-order-ready-text"
   },
   "channels": {

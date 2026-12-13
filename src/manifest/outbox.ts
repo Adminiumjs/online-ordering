@@ -37,6 +37,18 @@
  *                              has its own words);
  *   order-refunded             money paid online given back: once for each
  *                              amount given back of the order.
+ *   review-request             "how was it?", at 10:00 the day
+ *                              after the pickup, about the kitchen;
+ *   review-reminder            four days after the request, only while the
+ *                              order has no review. Both are sent for the
+ *                              `surveys` purpose: each carries Adminium's stop
+ *                              link, and a "no" there stops them. Only for an
+ *                              order the kitchen may ask (`orders.review_ask`:
+ *                              made online, or by staff who told the diner,
+ *                              not refused at checkout), while "Ask diners for
+ *                              a review" is on and Forms & surveys keeps
+ *                              reviews. A pickup taken back drops both; made
+ *                              again, it asks again;
  *
  * An order waiting for its payment hears nothing: its confirmation goes when
  * the payment makes it new, or when the diner chooses to pay at pickup after
@@ -87,6 +99,8 @@ export const KINDS = [
   "order-cancelled-paid",
   "order-cancelled-paid-by-you",
   "order-refunded",
+  "review-request",
+  "review-reminder",
 ] as const;
 export type Kind = (typeof KINDS)[number];
 
@@ -147,6 +161,33 @@ const heldWhileUndone = (states: string[]) => ({
   dropWhen: [{ column: "status", in: states, reason: "no-longer-needed" }],
 });
 
+/** The review request's reminder: four days after the request, as Bookings. */
+export const REVIEW_REMINDER_DAYS = 4;
+
+/** The two review e-mails: the only ones a diner may refuse, and each prints its order's review link. */
+export const REVIEW_KINDS = ["review-request", "review-reminder"] as const satisfies readonly Kind[];
+
+/**
+ * Both review e-mails hear the hand-over, only for an order the kitchen may ask (`review_ask`), and only while the
+ * switch is on and Forms keeps reviews: the request at 10:00 the day after the pickup, the reminder four days after
+ * that. One for each hand-over (its stamp): a pickup taken back makes `review_ask` 0, which drops both while they
+ * wait, and the hand-over made again asks again. The reminder overtakes a request still waiting; one due after the
+ * order was reviewed is skipped as reviewed.
+ */
+const reviewMail = (kind: (typeof REVIEW_KINDS)[number]) => ({
+  kind,
+  link: "order_id",
+  gate: { feature: "reviews", setting: { table: "settings", column: "reviews_on" } },
+  ...onOrder("status", "picked_up", { column: "review_ask", eq: 1 }),
+  due: { date: "picked_up_at", days: kind === "review-request" ? 1 : 1 + REVIEW_REMINDER_DAYS, at: "10:00" },
+  repeatBy: "picked_up_at",
+  supersede: "review",
+  dropWhen: [
+    { column: "review_ask", eq: 0, reason: "no-longer-needed" },
+    { column: "reviewed_at", isNull: false, reason: "no-longer-needed" },
+  ],
+});
+
 export const OUTBOX = {
   table: "messages",
   columns: {
@@ -184,6 +225,10 @@ export const OUTBOX = {
   kinds: Object.fromEntries(ALL_KINDS.map((kind) => [kind, `ordering-${kind}`])),
   // Every email and text is about a diner's own order or enquiry: none is stopped by the do-not-email list.
   classes: Object.fromEntries(ALL_KINDS.map((kind) => [kind, "service"])),
+  // The review e-mails are the only ones a diner may refuse: Adminium's stop link in each.
+  purposes: Object.fromEntries(REVIEW_KINDS.map((kind) => [kind, "surveys"])),
+  // Each prints `{{reviewLink}}`: a link that reviews its one order and nothing else, opening the order page's `/review`.
+  reviewLinks: { kinds: [...REVIEW_KINDS], link: "order", page: "/review" },
   channels: Object.fromEntries(TEXT_KINDS.map((kind) => [kind, "sms"])),
   // The diner is at the counter waiting for "ready": it may go outside the kitchen's sending hours.
   waiting: ["order-ready-text"],
@@ -248,5 +293,8 @@ export const OUTBOX = {
       repeatBy: "online_refunded",
       holdSeconds: 5,
     },
+    // "How was it?", the morning after the pickup, and one reminder.
+    reviewMail("review-request"),
+    reviewMail("review-reminder"),
   ],
 };

@@ -64,7 +64,25 @@ export type EmailWords = Record<Kind, Words> & {
   /** The footer of an email about an order, and of one about an enquiry. */
   orderFoot: string;
   enquiryFoot: string;
+  /** The review e-mails' own lines: under the stars, the button, the stop link, and the footer. */
+  review: ReviewLines;
 };
+
+/** What the two review e-mails say beside their own heading and words. */
+export interface ReviewLines {
+  /** "Tap a star to open the review page." */
+  starsHint: string;
+  button: string;
+  /** "We publish good and bad reviews alike.": only while the order page shows reviews. */
+  alike: string;
+  /** Adminium's stop link, and the line under it. */
+  stop: string;
+  stopNote: string;
+  /** In their place where no stop link could be made: a way to say no all the same. */
+  noStop: string;
+  /** The footer: the kitchen's postal address and why the e-mail came. */
+  foot: string;
+}
 
 const NOTHING_CHARGED = "Nothing was charged — you pay at pickup, and nothing was picked up.";
 const MONEY_BACK = "The {{order.online_taken.money}} you paid online goes back to the card or PayPal account you paid with. We'll email you when it's on its way.";
@@ -83,6 +101,15 @@ export const EMAIL_EN: EmailWords = {
   onlineRow: "Paid online",
   orderFoot: "{{appName}} · {{legal.business.address|}} · {{legal.business.phone|}}. You're getting this because you ordered from us.",
   enquiryFoot: "{{appName}} · {{legal.business.address|}} · {{legal.business.phone|}}. You're getting this because you sent us a large-order enquiry.",
+  review: {
+    starsHint: "Tap a star to open the review page.",
+    button: "Write a review",
+    alike: "We publish good and bad reviews alike.",
+    stop: "Stop review requests",
+    stopNote: "One click. You don't need to sign in.",
+    noStop: "Don't want these? Write to {{legal.business.email}} and we won't ask again.",
+    foot: "{{appName}} · {{legal.business.address|}} · {{legal.business.phone|}}. You're getting this because you picked up an order from us. We ask once, with one reminder.",
+  },
   "order-confirmation": {
     name: "Order confirmation",
     subject: "Your order #{{order.number}} is in",
@@ -222,6 +249,20 @@ export const EMAIL_EN: EmailWords = {
       "It can take a few days to show.",
     ],
   },
+  "review-request": {
+    name: "Review request",
+    subject: "How was your order from {{appName}}?",
+    preheader: "Tap a star and tell us how it was.",
+    heading: "How was it, {{recipient.first_name}}?",
+    paras: ["You picked up order #{{order.number}} on {{order.picked_up_at.day_month}}. Tell other diners how it was: it takes a minute."],
+  },
+  "review-reminder": {
+    name: "Review reminder",
+    subject: "One last question about your order from {{appName}}",
+    preheader: "Just this once more, then we won't ask about this order again.",
+    heading: "How was it, {{recipient.first_name}}?",
+    paras: ["Just this once more, then we won't ask about this order again."],
+  },
   "enquiry-received": {
     name: "Large order enquiry received",
     subject: "We got your enquiry, {{enquiry.ref}}",
@@ -234,7 +275,7 @@ export const EMAIL_EN: EmailWords = {
   },
 };
 
-type Block = { block: string; id: string; data: Record<string, unknown> };
+type Block = { block: string; id: string; data: Record<string, unknown>; showWhen?: { var: string }; otherwise?: string };
 const para = (id: string, ...paras: string[]): Block => ({ block: "email.text", id, data: { paras } });
 
 /** An order's lines, each with its options gathered into one line. */
@@ -375,7 +416,32 @@ function money(all: EmailWords): Block[] {
   ];
 }
 
+/** The review e-mails, from their kinds. */
+const REVIEW_MAILS: ReadonlySet<Kind> = new Set(["review-request", "review-reminder"]);
+
+/**
+ * "How was it?": the stars, each opening the review page with it chosen (nothing is saved until the diner sends it: mail
+ * scanners follow links), the button, the line that good and bad reviews are published alike (only while the order page
+ * shows reviews), and the way to say no: Adminium's stop link where it could make one, else the kitchen's address.
+ */
+function reviewLayout(kind: Kind, all: EmailWords) {
+  const w = all[kind];
+  const r = all.review;
+  const blocks: Block[] = [
+    { block: "email.heading", id: "heading", data: { text: w.heading } },
+    para("body", ...w.paras),
+    { block: "email.social", id: "stars", data: { links: [1, 2, 3, 4, 5].map((n) => ({ label: `${"★".repeat(n)} ${String(n)}/5`, url: `{{reviewLink}}&star=${String(n)}` })) } },
+    para("hint", r.starsHint),
+    { block: "email.button", id: "write", data: { label: r.button, url: "{{reviewLink}}" } },
+    { block: "email.text", id: "alike", data: { paras: [r.alike], onlyWith: "practice.reviews_shown" } },
+    { block: "email.social", id: "stop", showWhen: { var: "stopLink" }, data: { links: [{ label: r.stop, url: "{{stopLink}}" }] } },
+    { block: "email.text", id: "stop-note", showWhen: { var: "stopLink" }, otherwise: r.noStop, data: { paras: [r.stopNote] } },
+  ];
+  return { subject: w.subject, preheader: w.preheader, blocks, footer: r.foot };
+}
+
 function layout(kind: Kind, all: EmailWords, tag: Tag) {
+  if (REVIEW_MAILS.has(kind)) return reviewLayout(kind, all);
   const w = all[kind];
   const blocks: Block[] = [];
   if (w.heading !== undefined) blocks.push({ block: "email.heading", id: "heading", data: { text: w.heading } });
@@ -417,12 +483,16 @@ export function emailWords(): Record<Tag, EmailWords> {
   return { "en-US": EMAIL_EN, ...EMAIL_TRANSLATIONS };
 }
 
+/** The links Adminium makes for a mail as it sends it: `{{reviewLink}}` and `{{stopLink}}`. */
+const ENGINE_LINKS: ReadonlySet<string> = new Set(["reviewLink", "stopLink"]);
+
 /** The variables each template reads, for the template editor's list. */
 function varsOf(kind: Kind): string[] {
   const text = JSON.stringify(layout(kind, EMAIL_EN, "en-US"));
   const found = new Set<string>();
   for (const [, name] of text.matchAll(/\{\{([A-Za-z_.]+)\}\}/g)) found.add(name!);
-  return [...found].filter((name) => /^[a-z_]+(\.[a-z_]+)*$/.test(name) && !name.startsWith("row.")).sort();
+  // The review link and the stop link are Adminium's own, made as it sends: never a variable to list.
+  return [...found].filter((name) => /^[a-z_]+(\.[a-z_]+)*$/.test(name) && !name.startsWith("row.") && !ENGINE_LINKS.has(name)).sort();
 }
 
 /** The manifest's `emailTemplates`: one per kind, in every language the words are in. */

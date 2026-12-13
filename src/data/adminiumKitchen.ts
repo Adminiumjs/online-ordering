@@ -21,7 +21,7 @@
  */
 import type { LegalNeedsFacts } from "@adminiumjs/legal-kit";
 
-import type { KitchenPayments, KitchenPerson, KitchenPort, Menu, OrderWithLines, PaidBy, SkinPackage } from "./ports.ts";
+import type { KitchenPayments, KitchenPerson, KitchenPort, Menu, OrderWithLines, PaidBy, ReviewChange, ReviewSettings, SkinPackage } from "./ports.ts";
 import { SessionPortError, type SessionTransport } from "./sessionSource.ts";
 import type { StaffConfig } from "../staffConnection.ts";
 import { MOMENTS, YES_NO, yesNo } from "./columnKinds.ts";
@@ -429,7 +429,8 @@ export class AdminiumKitchen implements KitchenPort {
       const below = row.children?.["order_item_modifiers"];
       return { values: row.values, ...(below === undefined || below.length === 0 ? {} : { children: { [options]: below.map((o) => ({ values: o.values })) } }) };
     };
-    return { values: { ...body.values, channel: "phone" }, children: { [lines]: body.children.order_items.map(line) } };
+    // Its channel is Adminium's: a staff create is stamped a phone order, so none is sent.
+    return { values: { ...body.values }, children: { [lines]: body.children.order_items.map(line) } };
   }
 
   /** A tree's reply with its lists named as the screens name them. */
@@ -571,6 +572,54 @@ export class AdminiumKitchen implements KitchenPort {
     return this.run(async () => {
       const id = this.settingsId ?? (await this.settings()).id;
       return this.change("settings", id, values);
+    });
+  }
+
+  // ── reviews ───────────────────────────────────────────────────────────────
+
+  /** Forms & surveys' reviews table, by its real name: Adminium's when it says one, else the add-on's own. */
+  private reviewsTable(): string {
+    return this.cfg.tables["forms:reviews"] ?? "forms_reviews";
+  }
+
+  async reviews(): Promise<Row[] | null> {
+    if (this.cfg.addOns["forms"] === undefined) return null;
+    try {
+      const rows: Row[] = [];
+      const where = q({ column: "app", op: "eq", value: APP_KEY });
+      const conn = this.cfg.connectionId ?? (await this.t.connection());
+      for (let offset = 0; offset < 50 * PAGE; offset += PAGE) {
+        const got = await this.t.get<{ data: Row[] }>(`/api/v1/data/${encodeURIComponent(conn)}/${encodeURIComponent(this.reviewsTable())}?limit=${String(PAGE)}&offset=${String(offset)}&where=${where}&order=${encodeURIComponent("submitted_at.desc")}`);
+        rows.push(...got.data.map((r) => this.reviewRow(r)));
+        if (got.data.length < PAGE) break;
+      }
+      return rows;
+    } catch (error) {
+      // Not this person's to read, or not there (Forms switched off meanwhile): no reviews, said as none.
+      if (error instanceof SessionPortError && (error.status === 403 || error.status === 404 || error.status === 412)) return null;
+      throw await this.refusal(asApiError(error));
+    }
+  }
+
+  /** A review as the tab reads it: its moments in ISO. */
+  private reviewRow(row: Row): Row {
+    const out: Row = { ...row };
+    for (const column of ["submitted_at", "replied_at"]) if (column in out) out[column] = momentOf(out[column], this.serverZone);
+    return out;
+  }
+
+  setReview(id: Id, values: ReviewChange): Promise<Row> {
+    return this.run(async () => {
+      const conn = this.cfg.connectionId ?? (await this.t.connection());
+      const got = await this.t.mutate<{ data: Row }>(`/api/v1/data/${encodeURIComponent(conn)}/${encodeURIComponent(this.reviewsTable())}/${encodeURIComponent(String(id))}`, "PATCH", { values });
+      return this.reviewRow(got.data);
+    });
+  }
+
+  saveReviews(values: ReviewSettings): Promise<Row> {
+    return this.run(async () => {
+      const id = this.settingsId ?? (await this.settings()).id;
+      return this.change("settings", id, { ...values });
     });
   }
 

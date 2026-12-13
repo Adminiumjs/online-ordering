@@ -13,7 +13,9 @@
  *
  * Offers & gift cards answers the price question of an order (the features
  * `codes` and `gift-cards`); Inventory holds and takes a dish's ingredients
- * (`ingredients`).
+ * (`ingredients`). Forms & surveys keeps the reviews diners send after a
+ * pickup (`reviews`): offered ticked, and the review e-mails go only
+ * while it is there.
  */
 import { l } from "./labels.ts";
 
@@ -26,6 +28,9 @@ export const ADD_ONS_RANGE = ">=1.0.6";
  * ticked: with both away the app takes orders as it always has.
  */
 export const LEDGER_ADD_ONS_RANGE = ">=1.0.10";
+
+/** Forms & surveys keeps the diners' reviews, from the release that hides one its author asked to take down. */
+export const FORMS_RANGE = "^1.0.34";
 
 export const ADD_ONS = {
   suggests: [
@@ -50,6 +55,12 @@ export const ADD_ONS = {
       range: LEDGER_ADD_ONS_RANGE,
       reason: l("Count ingredients, so a dish runs out when what it is made of does."),
     },
+    {
+      key: "forms",
+      range: FORMS_RANGE,
+      checked: true,
+      reason: l("Ask diners for a review after they pick up, and show the reviews on the order page."),
+    },
   ],
   features: [
     { id: "receipts", label: l("Receipts"), requires: ["invoices"] },
@@ -57,5 +68,7 @@ export const ADD_ONS = {
     { id: "codes", label: l("Discount codes and offers"), requires: ["offers"] },
     { id: "gift-cards", label: l("Gift cards"), requires: ["offers"] },
     { id: "ingredients", label: l("Ingredient stock"), requires: ["inventory"] },
+    // the review e-mails and the reviews on the order page, while Forms & surveys keeps them.
+    { id: "reviews", label: l("Reviews"), requires: ["forms"] },
   ],
 };

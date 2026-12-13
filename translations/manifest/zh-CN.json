@@ -338,5 +338,20 @@
   "Bricolage Grotesque": "Bricolage Grotesque",
   "DM Sans": "DM Sans",
   "Oswald": "Oswald",
-  "Work Sans": "Work Sans"
+  "Work Sans": "Work Sans",
+  "Ask diners for a review": "邀请食客评价",
+  "Ask diners for a review after they pick up, and show the reviews on the order page.": "在食客取餐后邀请评价，并在点餐页面展示评价。",
+  "Asked for a review": "已邀请评价",
+  "Kitchen e-mail": "厨房邮箱",
+  "No review request for this order": "此订单不发评价邀请",
+  "Review reminder": "评价提醒",
+  "Review request": "评价邀请",
+  "Review request possible from": "可邀请评价的起始时间",
+  "Review us elsewhere (link)": "在其他网站评价我们（链接）",
+  "Reviewed": "已评价",
+  "Reviews": "评价",
+  "Reviews shown on the order page": "点餐页面显示评价",
+  "Reviews shown since": "评价显示起始时间",
+  "Show reviews on the order page": "在点餐页面显示评价",
+  "Told about the review e-mail": "已告知评价邮件"
 }

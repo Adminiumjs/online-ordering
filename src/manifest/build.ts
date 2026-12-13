@@ -91,9 +91,10 @@ export const MIN_ADMINIUM = "0.3.99";
  * owner's announcement and the footer's own lines and links elsewhere; 1.3
  * (kit 1.2) pins the order button's corner and derives a package's tint per
  * theme, as the kitchen's own; 1.4 (kit 1.3) takes the owner's Landing pages
- * in the site page format. A skin written for 1.0 to 1.3 fits 1.4 unchanged.
+ * in the site page format; 1.5 the kitchen's reviews page (`reviews`) and the page a review e-mail's link
+ * opens (`review`), both rules screens with no slot of their own. A skin written for 1.0 to 1.4 fits 1.5 unchanged.
  */
-export const SKIN_CONTRACT = "1.4";
+export const SKIN_CONTRACT = "1.5";
 
 /**
  * The legal texts the order page shows (Adminium 0.3.86+, kept per install, written in Studio › Legal texts): a legal
@@ -110,7 +111,8 @@ export const LEGAL = {
   kinds: ["legal_notice", "privacy", "terms"],
   whenEu: ["terms"],
   eu: { table: "settings", column: "eu_on" },
-  identity: { table: "settings", name: "venue_name", address: ["address"], phone: "phone" },
+  // …and its e-mail, once the kitchen gives one (where a diner says no to review e-mails).
+  identity: { table: "settings", name: "venue_name", address: ["address"], phone: "phone", email: "email" },
 };
 
 const ENV = {
@@ -138,6 +140,10 @@ export const CUSTOMER_ROUTES = {
   // prefix alone names none.
   legal: "/legal",
   page: "/pages",
+  // every published review, and the page a review e-mail's link opens (`/review#<token>`, the outbox's
+  // `reviewLinks.page`).
+  reviews: "/reviews",
+  review: "/review",
 };
 
 export function buildManifest(): Record<string, unknown> {

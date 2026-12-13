@@ -33,11 +33,10 @@ describe("the legal texts in the manifest", () => {
 
   it("names the business from the kitchen's own settings, every column one the settings have", () => {
     const refs = settings.columns.map((c) => c.ref);
-    const { table, name, address, phone } = LEGAL.identity;
+    const { table, name, address, phone, email } = LEGAL.identity;
     expect(table).toBe("settings");
-    for (const ref of [name, ...address, phone]) expect(refs).toContain(ref);
-    // The settings keep no e-mail: none is named.
-    expect(LEGAL.identity).not.toHaveProperty("email");
+    // …its e-mail too, since where a diner says no to review e-mails.
+    for (const ref of [name, ...address, phone, email]) expect(refs).toContain(ref);
   });
 
   it("imports nothing: 0.3.4 kept no legal text in its settings", () => {

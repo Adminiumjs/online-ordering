@@ -17,6 +17,7 @@ import type { LegalNeedsFacts } from "@adminiumjs/legal-kit";
 import type { VisitChoiceClient } from "@adminiumjs/skin-kit/visits";
 
 import type { PageEntry, ServedPage } from "../app/pages.ts";
+import type { RvOpen, RvSent, RvSource } from "../reviews-module/index.ts";
 
 import type { Applied, CardPayment, ClaimReply, DishState, Id, KitchenStock, LegalTexts, LiveFrame, OnlinePayments, OrderBody, OrderReply, PaymentState, PublicConfig, QuoteReply, Row, SlotCount, SlotTime, StockWord } from "./wire.ts";
 
@@ -61,6 +62,24 @@ export interface KitchenPayments {
 
 /** How an order was paid at the hand-over: one way, a gift card and the rest another way, or all of it online before. */
 export type PaidBy = "cash" | "card" | "gift_card" | "mixed" | "online";
+
+/** Why a review is hidden: Forms & surveys' reasons, the author's own request among them. */
+export type HideReason = "abusive" | "names-someone" | "not-about-us" | "looks-fake" | "author-asked";
+
+/** What a manager changes of a review. */
+export interface ReviewChange {
+  state?: "published" | "hidden";
+  hide_reason?: HideReason | null;
+  reply?: string | null;
+}
+
+/** The kitchen's review settings, as its Reviews tab saves them. */
+export interface ReviewSettings {
+  reviews_on?: boolean;
+  reviews_public?: boolean;
+  email?: string | null;
+  review_link?: string | null;
+}
 
 /** Which door an order was read through: its own link, or the signed-in diner's orders. */
 export type OrderDoor = "link" | "account";
@@ -154,6 +173,16 @@ export interface DinerPort {
 
   /** A large-order enquiry, sent. */
   enquire(values: Record<string, unknown>, clientKey: string): Promise<Row>;
+
+  /**
+   * The kitchen's published reviews and their totals, as the reviews module reads them (the home page's block, the
+   * reviews page): none while Forms & surveys keeps none for the app. One per door.
+   */
+  reviewSource(): RvSource;
+  /** A review e-mail's link (`/review#<token>`): what it reviews, or a refusal for a link that no longer works. */
+  readReviewLink(token: string): Promise<RvOpen>;
+  /** The review sent through that link: once. */
+  sendReviewLink(token: string, review: RvSent): Promise<void>;
 
   /**
    * The diner is shown one of the order page's screens, by the name the manifest's customer `routes` give it, for the
@@ -280,6 +309,16 @@ export interface KitchenPort {
 
   /** The public holidays Holiday calendars offers, when it is installed. */
   holidays(): Promise<{ date: string; name: string }[] | null>;
+
+  /**
+   * A manager's: Forms & surveys' reviews of the kitchen, newest first. Null while Forms keeps none for the app, or
+   * this person reads none (the Reviews tab then says how to turn reviews on).
+   */
+  reviews(): Promise<Row[] | null>;
+  /** A manager's: one review published, hidden with its reason, or answered (`reply`). */
+  setReview(id: Id, values: ReviewChange): Promise<Row>;
+  /** A manager's: asking for reviews, showing them on the order page, and the kitchen's e-mail and review page. */
+  saveReviews(values: ReviewSettings): Promise<Row>;
 
   /** Every change the live stream announces; returns the unsubscribe. */
   subscribe(listener: (frame: LiveFrame) => void, onState?: (state: "live" | "reconnecting") => void): () => void;

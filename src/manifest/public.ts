@@ -169,6 +169,12 @@ export const SETTINGS_SELECT = [
   // whether the menu's prices include VAT: worked out by Adminium, the page only labels by them.
   "eu_on",
   "vat_in_prices",
+  // where a diner writes to say no to review e-mails, whether the kitchen asks for reviews and shows them, and
+  // its page on a review site.
+  "email",
+  "reviews_on",
+  "reviews_public",
+  "review_link",
 ];
 const VENUE_PHOTOS = ["photo_hero", "photo_street", "photo_closed", "photo_store"];
 
@@ -207,7 +213,9 @@ const PLACE = {
   select: PLACED_SELECT,
   // …and the version of the legal texts the page showed: the page sends it only where the install's config names the
   // column for this door (an install still on 0.3.4 takes none), and Adminium keeps it (`tables.ts`).
-  writable: ["name", "email", "phone", "language", "pickup_at", "note", "client_key", "opt_in", "texts_ok", "legal_version"],
+  // …and the diner's own "Don't ask me to review this order": this order only, no consent kept (the newsletter's
+  // tick is this door's one consent box).
+  writable: ["name", "email", "phone", "language", "pickup_at", "note", "client_key", "opt_in", "texts_ok", "legal_version", "no_review_request"],
   requires: ["name", "email"],
   // The manager's switch in Hours; the kitchen's phone orders never pass here.
   requireSetting: [{ table: "settings", column: "online_on" }],

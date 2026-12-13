@@ -25,6 +25,8 @@ import { DemoCards, priceDemoOrder, type DemoPriced } from "./offers.ts";
 import { YES_NO_NAMES } from "../data/columnKinds.ts";
 import { MANIFEST_RULES } from "./rules.ts";
 import { demoPage, demoPageList, pagesAsked } from "./pages.ts";
+import { DemoReviews } from "./reviews.ts";
+import type { RvOpen, RvSent, RvSource } from "../reviews-module/index.ts";
 
 type Entry = (typeof MANIFEST_RULES.publicAccess)[number] & Record<string, unknown>;
 const ENTRIES = MANIFEST_RULES.publicAccess as readonly Entry[];
@@ -101,6 +103,8 @@ export class DemoDiner implements DinerPort {
   readonly cards = new DemoCards();
   /** The kitchen's legal texts, as Adminium keeps them for the demo's install (shared with the kitchen's door). */
   readonly legalTexts: DemoLegal;
+  /** The kitchen's reviews, shared with the kitchen's door: one published there shows here. */
+  readonly reviews: DemoReviews;
   /** The reductions each order was placed with, by name: what Offers & gift cards would keep for it. */
   private readonly appliedBy = new Map<Id, DemoPriced["applied"]>();
   readonly engine: Engine;
@@ -109,6 +113,7 @@ export class DemoDiner implements DinerPort {
     this.engine = engine;
     this.latency = latency;
     this.legalTexts = new DemoLegal(() => engine.now);
+    this.reviews = new DemoReviews(engine);
     // A cancelled order's gift card money goes back: each payment's kept part to its card, and the order owes its total again.
     engine.onCancelled = (id) => {
       let back = 0;
@@ -634,6 +639,18 @@ export class DemoDiner implements DinerPort {
   }
 
   // ── a large order ─────────────────────────────────────────────────────────────
+
+  reviewSource(): RvSource {
+    return this.reviews.source();
+  }
+
+  readReviewLink(token: string): Promise<RvOpen> {
+    return this.reviews.readLink(token);
+  }
+
+  sendReviewLink(token: string, review: RvSent): Promise<void> {
+    return this.reviews.send(token, review);
+  }
 
   async enquire(values: Record<string, unknown>, clientKey: string): Promise<Row> {
     await this.wait(this.latency.write);

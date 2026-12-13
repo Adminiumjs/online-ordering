@@ -67,17 +67,31 @@ const LINE_TYPED = ["order_id", "position", "menu_item_id", "qty", "note", "name
  * What an add-on's answer fills on an order, and how its prices were read when it was made (the settings' answer,
  * kept with it): nobody's to write, whatever their role.
  */
-const DECIDED_ON_ORDERS: ReadonlySet<string> = new Set(["discount", "due", "customer_proved", "vat_in_prices"]);
+const DECIDED_ON_ORDERS: ReadonlySet<string> = new Set([
+  "discount",
+  "due",
+  "customer_proved",
+  "vat_in_prices",
+  // how the order was made, when it could first be asked, what its review is about, and when it was
+  // reviewed are Adminium's alone, so staff can't clear a stamp and ask (or review) an order twice. (`review_ask`, a
+  // formula, no role writes anyway.)
+  "channel",
+  "review_ask_from",
+  "venue_id",
+  "reviewed_at",
+]);
+/** Said by staff when they make an order, and only then: that they told the diner about the review e-mail. */
+export const SAID_AT_SALE: readonly string[] = ["told_reviews"];
 /**
  * The legal texts the diner was shown, and when they accepted them: Adminium's, written once as the order is made
  * (`tables.ts`), never a person's to type.
  */
 export const KEPT_AS_MADE: Readonly<Record<string, readonly string[]>> = { orders: ["legal_version", "terms_accepted_at", "legal_assumed"] };
 /**
- * What only the diner gives, on their own order: the tick for the kitchen's news, and the box for the ready
- * text. No role writes either on their behalf.
+ * What only the diner gives, on their own order: the tick for the kitchen's news, the box for the ready
+ * text, and "Don't ask me to review this order". No role writes any of them on their behalf.
  */
-export const DINERS_OWN: Readonly<Record<string, readonly string[]>> = { orders: ["opt_in", "texts_ok"] };
+export const DINERS_OWN: Readonly<Record<string, readonly string[]>> = { orders: ["opt_in", "texts_ok", "no_review_request"] };
 
 /**
  * What the board reads of the outbox: whether an order's ready text went, and why not. Never who it went to,
@@ -88,6 +102,15 @@ export const KITCHEN_MESSAGE_READS = ["id", "kind", "status", "order_id", "due",
 const MANAGER_ORDERS = TABLES.find((t) => t.ref === "orders")!
   .columns.filter((c) => c.ref !== "id" && !DECIDED_ON_ORDERS.has(c.ref) && !KEPT_AS_MADE["orders"]!.includes(c.ref) && !DINERS_OWN["orders"]!.includes(c.ref) && c.rules?.["rollup"] === undefined && c.rules?.["formula"] === undefined)
   .map((c) => c.ref);
+
+/**
+ * Forms & surveys' reviews of the kitchen, for its Reviews tab: a manager reads them and their totals, publishes,
+ * hides with a reason and replies. Nobody deletes one.
+ */
+const REVIEWS = [
+  { addOn: "forms", table: "reviews", actions: ["read", "update"], limit: { writable: ["state", "hide_reason", "reply"] } },
+  { addOn: "forms", table: "review_totals", actions: ["read"] },
+];
 
 export const ROLES = [
   {
@@ -118,10 +141,9 @@ export const ROLES = [
           status: ["placed", "confirmed", "preparing", "ready", "picked_up", "cancelled"],
           cancel_code: KITCHEN_CANCEL_CODES,
         },
-        // A phone order is what the kitchen makes, and all it makes: who it is for, when, a note,
-        // as a phone order — never a customer, a link's code, how it was paid or another channel.
-        creatable: ["name", "phone", "email", "note", "pickup_at", "channel"],
-        creatableValues: { channel: ["phone"] },
+        // A phone order is what the kitchen makes, and all it makes: who it is for, when, a note — never a customer, a
+        // link's code or how it was paid. That it is a phone order is Adminium's to stamp, never sent.
+        creatable: ["name", "phone", "email", "note", "pickup_at"],
       },
       // A line of a phone order: what a person says of it. What a code or an offer takes off a line is Adminium's
       // to write, also while Offers & gift cards is away and its rule is not there to refuse it.
@@ -158,7 +180,8 @@ export const ROLES = [
       orders: {
         // Every column a person writes: never one Adminium works out, or Offers & gift cards decides.
         // …nor the diner's own tick, on an order the manager changes or makes.
-        writable: MANAGER_ORDERS,
+        // …and "told them about the review e-mail" is said as the order is made, never changed after.
+        writable: MANAGER_ORDERS.filter((c) => !SAID_AT_SALE.includes(c)),
         creatable: MANAGER_ORDERS,
         writableValues: { cancel_code: KITCHEN_CANCEL_CODES },
       },
@@ -169,6 +192,6 @@ export const ROLES = [
       // A refund says what it gives back, of which payment, how and why: where it stands is Adminium's to write.
       payment_refunds: { creatable: REFUND_WRITTEN, writable: ["reason"] },
     },
-    tables: [APPLIED_READ, ...KITCHEN_ADD_ON_TABLES],
+    tables: [APPLIED_READ, ...REVIEWS, ...KITCHEN_ADD_ON_TABLES],
   },
 ];

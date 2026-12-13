@@ -22,7 +22,8 @@ import { readPages, type PageEntry, type PagesAt, type ServedPage } from "../app
 import { mountKey } from "../lib/mountKey.ts";
 import { withYesNo } from "./columnKinds.ts";
 import type { DinerPort, Menu, OrderWithLines } from "./ports.ts";
-import { publicRefs, type Refs } from "./publicRefs.ts";
+import { publicRefs, REVIEW_REFS, type Refs } from "./publicRefs.ts";
+import { reviewsSource, type RvOpen, type RvSent, type RvSource } from "../reviews-module/index.ts";
 import type { OrderDoor } from "./ports.ts";
 import { ApiError, LEGAL_KINDS, NO_LEGAL, type Applied, type ClaimReply, type DishState, type Id, type LegalTexts, type OnlinePayments, type OrderBody, type PaymentState, type OrderReply, type PublicConfig, type QuoteReply, type Row, type SlotTime, type StockWord } from "./wire.ts";
 
@@ -107,11 +108,15 @@ export class AdminiumDiner implements DinerPort {
   /** The kitchen's live Landing pages, read beside the order page as plain data (`../app/pages.ts`); null: none served. */
   private readonly pagesRead: ReturnType<typeof readPages> | null;
 
+  /** The fetch every call goes through, heard by the customer surface's gate. */
+  private readonly fetchImpl: typeof fetch;
+
   constructor(served: DinerServed, options: DinerDoorOptions = {}) {
     this.served = served;
     // Every answer heard for the customer surface's own reasons (`../app/gate.ts`): a refusal moves the gate. The
     // answer reaches the client untouched.
     const fetchImpl = listenForSurface(options.fetch ?? ((input, init) => globalThis.fetch(input, init)), options.ears ?? EARS);
+    this.fetchImpl = fetchImpl;
     this.pagesRead = served.pages === undefined ? null : readPages(served.pages, fetchImpl);
     this.refs = publicRefs(served.tables);
     this.storage = options.storage === undefined ? tabStorage() : options.storage;
@@ -614,6 +619,43 @@ export class AdminiumDiner implements DinerPort {
   }
 
   // ── a large order ───────────────────────────────────────────────────────────
+
+  // ── reviews ────────────────────────────────────────────────────────────────
+
+  /**
+   * A call on the customer key with the page's own fetch, its JSON answered. Never the client's `list()` for a
+   * counted list (its rows come back lost); the review link's two calls are no entry of the client's either.
+   */
+  private async raw<T>(path: string, init: RequestInit = {}): Promise<T> {
+    const headers: Record<string, string> = { authorization: `Bearer ${this.served.publishableKey}`, ...(init.body === undefined ? {} : { "content-type": "application/json" }) };
+    let res: Response;
+    try {
+      res = await this.fetchImpl(`${this.served.baseUrl}${path}`, { ...init, headers });
+    } catch (cause) {
+      throw new ApiError(0, "PUBLIC_NETWORK_UNAVAILABLE", `could not reach ${this.served.baseUrl}: ${String(cause)}`);
+    }
+    const body = (await res.json().catch(() => null)) as { error?: { code?: string; message?: string; params?: Row; details?: Row } } | null;
+    if (!res.ok) {
+      const err = body?.error ?? {};
+      throw new ApiError(res.status, err.code ?? "PUBLIC_QUERY_REFUSED", err.message ?? "refused", err.params ?? err.details ?? {});
+    }
+    return body as T;
+  }
+
+  private reviewSource$: RvSource | null = null;
+
+  reviewSource(): RvSource {
+    this.reviewSource$ ??= reviewsSource((path) => this.raw(path), REVIEW_REFS);
+    return this.reviewSource$;
+  }
+
+  async readReviewLink(token: string): Promise<RvOpen> {
+    return (await this.raw<{ data: RvOpen }>("/api/v1/public/review-link", { method: "POST", body: JSON.stringify({ token }) })).data;
+  }
+
+  async sendReviewLink(token: string, review: RvSent): Promise<void> {
+    await this.raw("/api/v1/public/review-link/take", { method: "POST", body: JSON.stringify({ token, stars: review.stars, ...(review.title === null ? {} : { title: review.title }), body: review.body }) });
+  }
 
   enquire(values: Record<string, unknown>, clientKey: string): Promise<Row> {
     return answer(async () => (await this.customer.createTree<Row>(this.refs.enquire, { values: { ...values, client_key: clientKey } })).data);

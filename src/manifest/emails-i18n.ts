@@ -6,7 +6,7 @@
  *
  * `{{…}}` are the outbox's variables, exactly as in English.
  */
-import type { EmailWords } from "./emails.ts";
+import type { EmailWords, ReviewLines } from "./emails.ts";
 import type { Tag } from "./labels.ts";
 
 interface Sentences {
@@ -96,6 +96,8 @@ interface Sentences {
   refundedPreheader: string;
   refundedBody: string;
   refundedDays: string;
+  /** The review e-mails. */
+  review: ReviewLines & { requestName: string; reminderName: string; subject: string; reminderSubject: string; preheader: string; reminderPreheader: string; heading: string; intro: string; again: string };
 }
 
 function wordsOf(s: Sentences): EmailWords {
@@ -133,6 +135,9 @@ function wordsOf(s: Sentences): EmailWords {
     "order-cancelled-paid-by-you": { name: s.byYouPaidName, subject: s.byYouSubject, preheader: s.cancelPaidPreheader, paras: [s.byYouPaid, s.moneyBack, s.byYouCall] },
     "order-refunded": { name: s.refundedName, subject: s.refundedSubject, preheader: s.refundedPreheader, paras: [s.refundedBody, s.refundedDays] },
     "enquiry-received": { name: s.enquiryName, subject: s.enquirySubject, preheader: s.enquiryPreheader, heading: s.enquiryHeading, paras: [s.enquiryRef, s.enquiryCall] },
+    "review-request": { name: s.review.requestName, subject: s.review.subject, preheader: s.review.preheader, heading: s.review.heading, paras: [s.review.intro] },
+    "review-reminder": { name: s.review.reminderName, subject: s.review.reminderSubject, preheader: s.review.reminderPreheader, heading: s.review.heading, paras: [s.review.again] },
+    review: { starsHint: s.review.starsHint, button: s.review.button, alike: s.review.alike, stop: s.review.stop, stopNote: s.review.stopNote, noStop: s.review.noStop, foot: s.review.foot },
   };
 }
 
@@ -223,6 +228,24 @@ const DE: Sentences = {
   refundedPreheader: "{{order.online_refunded.money}} auf dem Weg zurück",
   refundedBody: "{{order.online_refunded.money}} der Bestellung #{{order.number}} sind auf dem Weg zurück auf die Karte oder das PayPal-Konto, mit dem du bezahlt hast.",
   refundedDays: "Es kann ein paar Tage dauern, bis du es siehst.",
+  review: {
+    requestName: "Bewertungsanfrage",
+    reminderName: "Bewertungserinnerung",
+    subject: "Wie war deine Bestellung bei {{appName}}?",
+    reminderSubject: "Eine letzte Frage zu deiner Bestellung bei {{appName}}",
+    preheader: "Tippe auf einen Stern und erzähl uns, wie es war.",
+    reminderPreheader: "Nur noch dieses eine Mal, dann fragen wir zu dieser Bestellung nicht mehr.",
+    heading: "Wie war es, {{recipient.first_name}}?",
+    intro: "Du hast am {{order.picked_up_at.day_month}} die Bestellung #{{order.number}} abgeholt. Erzähl anderen Gästen, wie es war: Es dauert nur eine Minute.",
+    again: "Nur noch dieses eine Mal, dann fragen wir zu dieser Bestellung nicht mehr.",
+    starsHint: "Tippe auf einen Stern, um die Bewertungsseite zu öffnen.",
+    button: "Bewertung schreiben",
+    alike: "Wir veröffentlichen gute und schlechte Bewertungen gleichermaßen.",
+    stop: "Keine Bewertungsanfragen mehr",
+    stopNote: "Ein Klick. Du musst dich nicht anmelden.",
+    noStop: "Du möchtest diese E-Mails nicht? Schreib an {{legal.business.email}}, dann fragen wir nicht mehr.",
+    foot: "{{appName}} · {{legal.business.address|}} · {{legal.business.phone|}}. Du bekommst diese E-Mail, weil du bei uns eine Bestellung abgeholt hast. Wir fragen einmal und erinnern einmal.",
+  },
 };
 
 const FR: Sentences = {
@@ -312,6 +335,24 @@ const FR: Sentences = {
   refundedPreheader: "{{order.online_refunded.money}} en route",
   refundedBody: "{{order.online_refunded.money}} de la commande #{{order.number}} retournent sur la carte ou le compte PayPal utilisé pour payer.",
   refundedDays: "Cela peut prendre quelques jours avant d’apparaître.",
+  review: {
+    requestName: "Demande d'avis",
+    reminderName: "Rappel de demande d'avis",
+    subject: "Comment était votre commande chez {{appName}} ?",
+    reminderSubject: "Une dernière question sur votre commande chez {{appName}}",
+    preheader: "Touchez une étoile et dites-nous comment c'était.",
+    reminderPreheader: "Une dernière fois, puis nous ne vous demanderons plus rien sur cette commande.",
+    heading: "Comment c'était, {{recipient.first_name}} ?",
+    intro: "Vous avez retiré la commande n° {{order.number}} le {{order.picked_up_at.day_month}}. Dites aux autres clients comment c'était : cela prend une minute.",
+    again: "Une dernière fois, puis nous ne vous demanderons plus rien sur cette commande.",
+    starsHint: "Touchez une étoile pour ouvrir la page d'avis.",
+    button: "Écrire un avis",
+    alike: "Nous publions les bons comme les mauvais avis.",
+    stop: "Ne plus recevoir de demandes d'avis",
+    stopNote: "Un clic. Inutile de vous connecter.",
+    noStop: "Vous n'en voulez pas ? Écrivez à {{legal.business.email}} et nous ne vous demanderons plus rien.",
+    foot: "{{appName}} · {{legal.business.address|}} · {{legal.business.phone|}}. Vous recevez cet e-mail parce que vous avez retiré une commande chez nous. Nous demandons une fois, avec un seul rappel.",
+  },
 };
 
 const DA: Sentences = {
@@ -401,6 +442,24 @@ const DA: Sentences = {
   refundedPreheader: "{{order.online_refunded.money}} på vej tilbage",
   refundedBody: "{{order.online_refunded.money}} for bestilling #{{order.number}} er på vej tilbage til det kort eller den PayPal-konto, du betalte med.",
   refundedDays: "Der kan gå et par dage, før du kan se dem.",
+  review: {
+    requestName: "Anmodning om anmeldelse",
+    reminderName: "Påmindelse om anmeldelse",
+    subject: "Hvordan var din bestilling fra {{appName}}?",
+    reminderSubject: "Et sidste spørgsmål om din bestilling fra {{appName}}",
+    preheader: "Tryk på en stjerne, og fortæl os, hvordan det var.",
+    reminderPreheader: "Kun én gang til, så spørger vi ikke mere om denne bestilling.",
+    heading: "Hvordan var det, {{recipient.first_name}}?",
+    intro: "Du hentede bestilling #{{order.number}} den {{order.picked_up_at.day_month}}. Fortæl andre gæster, hvordan det var: Det tager et minut.",
+    again: "Kun én gang til, så spørger vi ikke mere om denne bestilling.",
+    starsHint: "Tryk på en stjerne for at åbne anmeldelsessiden.",
+    button: "Skriv en anmeldelse",
+    alike: "Vi offentliggør både gode og dårlige anmeldelser.",
+    stop: "Stop anmodninger om anmeldelser",
+    stopNote: "Ét klik. Du behøver ikke logge ind.",
+    noStop: "Vil du ikke have dem? Skriv til {{legal.business.email}}, så spørger vi ikke igen.",
+    foot: "{{appName}} · {{legal.business.address|}} · {{legal.business.phone|}}. Du får denne mail, fordi du har hentet en bestilling hos os. Vi spørger én gang og minder dig om det én gang.",
+  },
 };
 
 const CS: Sentences = {
@@ -490,6 +549,24 @@ const CS: Sentences = {
   refundedPreheader: "{{order.online_refunded.money}} na cestě zpět",
   refundedBody: "{{order.online_refunded.money}} za objednávku #{{order.number}} je na cestě zpět na kartu nebo účet PayPal, kterými jste platili.",
   refundedDays: "Může trvat několik dní, než se peníze objeví.",
+  review: {
+    requestName: "Žádost o recenzi",
+    reminderName: "Připomenutí recenze",
+    subject: "Jak jste byli spokojeni s objednávkou z {{appName}}?",
+    reminderSubject: "Poslední otázka k vaší objednávce z {{appName}}",
+    preheader: "Klepněte na hvězdičku a řekněte nám, jaké to bylo.",
+    reminderPreheader: "Jen ještě jednou a pak už se na tuto objednávku ptát nebudeme.",
+    heading: "Jaké to bylo, {{recipient.first_name}}?",
+    intro: "Dne {{order.picked_up_at.day_month}} jste si vyzvedli objednávku č. {{order.number}}. Řekněte ostatním hostům, jaké to bylo: zabere to minutu.",
+    again: "Jen ještě jednou a pak už se na tuto objednávku ptát nebudeme.",
+    starsHint: "Klepnutím na hvězdičku otevřete stránku s recenzí.",
+    button: "Napsat recenzi",
+    alike: "Zveřejňujeme dobré i špatné recenze.",
+    stop: "Zastavit žádosti o recenze",
+    stopNote: "Jedno kliknutí. Nemusíte se přihlašovat.",
+    noStop: "Nechcete je dostávat? Napište na {{legal.business.email}} a už se ptát nebudeme.",
+    foot: "{{appName}} · {{legal.business.address|}} · {{legal.business.phone|}}. Tento e-mail dostáváte, protože jste si u nás vyzvedli objednávku. Ptáme se jednou a jednou to připomeneme.",
+  },
 };
 
 const ZH_CN: Sentences = {
@@ -579,6 +656,24 @@ const ZH_CN: Sentences = {
   refundedPreheader: "{{order.online_refunded.money}} 正在退回",
   refundedBody: "订单 #{{order.number}} 的 {{order.online_refunded.money}} 正在退回到你付款时使用的银行卡或 PayPal 账户。",
   refundedDays: "可能需要几天才能到账。",
+  review: {
+    requestName: "评价邀请",
+    reminderName: "评价提醒",
+    subject: "你在 {{appName}} 的订单怎么样？",
+    reminderSubject: "关于你在 {{appName}} 的订单的最后一个问题",
+    preheader: "点一颗星，告诉我们感觉如何。",
+    reminderPreheader: "只再问这一次，之后我们不再就此订单打扰你。",
+    heading: "{{recipient.first_name}}，感觉怎么样？",
+    intro: "你于 {{order.picked_up_at.day_month}} 取走了订单 #{{order.number}}。告诉其他食客你的感受：只需一分钟。",
+    again: "只再问这一次，之后我们不再就此订单打扰你。",
+    starsHint: "点一颗星打开评价页面。",
+    button: "写评价",
+    alike: "好评和差评我们都会同样发布。",
+    stop: "停止评价邀请",
+    stopNote: "一键完成，无需登录。",
+    noStop: "不想收到这类邮件？请写信至 {{legal.business.email}}，我们将不再询问。",
+    foot: "{{appName}} · {{legal.business.address|}} · {{legal.business.phone|}}。你收到这封邮件，是因为你在我们这里取过订单。我们只问一次，并提醒一次。",
+  },
 };
 
 const ZH_TW: Sentences = {
@@ -668,6 +763,24 @@ const ZH_TW: Sentences = {
   refundedPreheader: "{{order.online_refunded.money}} 正在退回",
   refundedBody: "訂單 #{{order.number}} 的 {{order.online_refunded.money}} 正在退回到你付款時使用的信用卡或 PayPal 帳戶。",
   refundedDays: "可能需要幾天才會入帳。",
+  review: {
+    requestName: "評價邀請",
+    reminderName: "評價提醒",
+    subject: "你在 {{appName}} 的訂單怎麼樣？",
+    reminderSubject: "關於你在 {{appName}} 的訂單的最後一個問題",
+    preheader: "點一顆星，告訴我們感覺如何。",
+    reminderPreheader: "只再問這一次，之後我們不再就此訂單打擾你。",
+    heading: "{{recipient.first_name}}，感覺怎麼樣？",
+    intro: "你於 {{order.picked_up_at.day_month}} 取走了訂單 #{{order.number}}。告訴其他食客你的感受：只需一分鐘。",
+    again: "只再問這一次，之後我們不再就此訂單打擾你。",
+    starsHint: "點一顆星開啟評價頁面。",
+    button: "寫評價",
+    alike: "好評和負評我們都會同樣發布。",
+    stop: "停止評價邀請",
+    stopNote: "一鍵完成，無需登入。",
+    noStop: "不想收到這類郵件？請寫信至 {{legal.business.email}}，我們將不再詢問。",
+    foot: "{{appName}} · {{legal.business.address|}} · {{legal.business.phone|}}。你收到這封郵件，是因為你在我們這裡取過訂單。我們只問一次，並提醒一次。",
+  },
 };
 
 const AR: Sentences = {
@@ -757,6 +870,24 @@ const AR: Sentences = {
   refundedPreheader: "{{order.online_refunded.money}} في طريقه إليك",
   refundedBody: "مبلغ {{order.online_refunded.money}} من الطلب #{{order.number}} في طريقه إلى البطاقة أو حساب PayPal الذي دفعت به.",
   refundedDays: "قد يستغرق ظهوره بضعة أيام.",
+  review: {
+    requestName: "طلب تقييم",
+    reminderName: "تذكير بالتقييم",
+    subject: "كيف كان طلبك من {{appName}}؟",
+    reminderSubject: "سؤال أخير عن طلبك من {{appName}}",
+    preheader: "اضغط على نجمة وأخبرنا كيف كان.",
+    reminderPreheader: "مرة أخيرة فقط، ثم نتوقف عن السؤال عن هذا الطلب.",
+    heading: "كيف كان، {{recipient.first_name}}؟",
+    intro: "استلمت الطلب رقم {{order.number}} يوم {{order.picked_up_at.day_month}}. أخبر الزبائن الآخرين كيف كان: يستغرق ذلك دقيقة.",
+    again: "مرة أخيرة فقط، ثم نتوقف عن السؤال عن هذا الطلب.",
+    starsHint: "اضغط على نجمة لفتح صفحة التقييم.",
+    button: "اكتب تقييمًا",
+    alike: "ننشر التقييمات الجيدة والسيئة على حد سواء.",
+    stop: "إيقاف طلبات التقييم",
+    stopNote: "نقرة واحدة، ولا حاجة إلى تسجيل الدخول.",
+    noStop: "لا تريد هذه الرسائل؟ اكتب إلى {{legal.business.email}} ولن نسألك مرة أخرى.",
+    foot: "{{appName}} · {{legal.business.address|}} · {{legal.business.phone|}}. تصلك هذه الرسالة لأنك استلمت طلبًا منا. نسأل مرة واحدة، مع تذكير واحد.",
+  },
 };
 
 export const EMAIL_TRANSLATIONS: Record<Exclude<Tag, "en-US">, EmailWords> = {

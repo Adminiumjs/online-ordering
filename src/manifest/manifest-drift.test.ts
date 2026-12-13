@@ -276,10 +276,11 @@ describe("the kitchen writes only what running the day needs", () => {
       // …and, with a gift card paying part, how the rest was paid.
       writable: ["status", "cancel_code", "cancel_dish", "cancel_note", "paid_method", "rest_paid_by"],
       writableValues: { status: ["placed", "confirmed", "preparing", "ready", "picked_up", "cancelled"], cancel_code: KITCHEN_CANCEL_CODES },
-      // A phone order, and only one: never a customer, a link's code, how it was paid or another channel.
-      creatable: ["name", "phone", "email", "note", "pickup_at", "channel"],
-      creatableValues: { channel: ["phone"] },
+      // A phone order, and only one: never a customer, a link's code or how it was paid.
+      creatable: ["name", "phone", "email", "note", "pickup_at"],
     });
+    // That it is a phone order is Adminium's: a staff create is stamped one, and no writer says otherwise.
+    expect(rules("orders", "channel")["stamp"]).toEqual({ set: { byOrigin: { public: "online", staff: "phone" } }, on: "create", strict: true });
     // The key to a diner's own order page is nobody's at the kitchen to read or copy.
     expect((rules("orders", "link_token")["code"] as Json)["hiddenFromStaff"]).toBe(true);
     expect(KITCHEN_CANCEL_CODES).not.toContain("self");

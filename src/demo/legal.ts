@@ -39,6 +39,7 @@ export const DEMO_LEGAL_TEXTS: Record<LegalKind, string> = {
     "",
     "- We keep your name, e-mail and phone to prepare your order and to tell you when it is ready.",
     "- We e-mail you news only if you ticked the box for it.",
+    "- After you pick up an order we may e-mail you to ask for a review, with one reminder (our legitimate interest). You can say no at checkout, with the link in that e-mail, or by writing to us. A review you send shows your first name and initial if we publish it.",
   ].join("\n"),
 };
 

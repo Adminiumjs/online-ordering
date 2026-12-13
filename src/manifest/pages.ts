@@ -31,6 +31,13 @@ const form = (...sections: Field[][]) => ({
   form: { v: 2, sections: sections.map((fields, i) => ({ id: `s${String(i + 1)}`, fields })) },
 });
 
+/**
+ * Beside "Told about the review e-mail" on an order a manager makes: the sentence to read the diner first. The
+ * dashboard's field help is one language; the kitchen's own e-mail is in Settings.
+ */
+export const TOLD_HELP =
+  "Read it out first: “After this we'll e-mail you to ask for a review, with one reminder. You can say no at any time, free.” Tick only once you have said it.";
+
 interface PageSpec {
   ref: string;
   template: string;
@@ -92,6 +99,16 @@ const SPECS: PageSpec[] = [
         f("not_collected_at", { control: "datetime" }),
       ],
       [f("customer_id", { control: "reference" }), f("link_expires", { control: "datetime" }), toggle("link_stopped")],
+      // its review request. "Told them" is ticked only as a manager makes an order for a diner's account, once
+      // they have read the diner the sentence; the rest is Adminium's.
+      [
+        { column: "told_reviews", control: "toggle-row", help: TOLD_HELP },
+        toggle("no_review_request"),
+        f("review_ask", { control: "number" }),
+        f("review_ask_from", { control: "datetime" }),
+        f("reviewed_at", { control: "datetime" }),
+        f("venue_id", { control: "reference" }),
+      ],
     ),
   },
   {
@@ -257,6 +274,8 @@ const SPECS: PageSpec[] = [
         f("first_order_number", { control: "number" }),
       ],
       [toggle("online_on"), toggle("ready_email_on"), toggle("receipt_email_on"), toggle("ready_text_on")],
+      // asking diners for a review after a pickup, and showing the reviews on the order page.
+      [f("email", { control: "email" }), f("review_link"), toggle("reviews_on"), toggle("reviews_public"), f("reviews_public_since", { control: "datetime" })],
     ),
   },
 ];

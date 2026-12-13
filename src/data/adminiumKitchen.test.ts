@@ -192,7 +192,8 @@ describe("the kitchen's writes", () => {
       "k".repeat(32),
     );
     expect(t.calls[0]!.body).toEqual({
-      values: { name: "Grace T.", pickup_at: "2026-07-28T20:00:00.000Z", channel: "phone" },
+      // No channel: Adminium stamps a staff create a phone order.
+      values: { name: "Grace T.", pickup_at: "2026-07-28T20:00:00.000Z" },
       children: { [REL.lines]: [{ values: { menu_item_id: 3, qty: 2 }, children: { [REL.options]: [{ values: { modifier_id: 9 } }] } }] },
       clientKey: "k".repeat(32),
       expect: { total: "24.50", column: "total" },
@@ -203,7 +204,8 @@ describe("the kitchen's writes", () => {
   it("prices a phone order before a name is typed, and names its lists back", async () => {
     const t = fakeTransport(() => ({ data: { total: "24.50", pickup_at: "2026-07-28 22:00:00" }, children: { [REL.lines]: [{ data: { id: 1, line_total: "24.50" }, children: { [REL.options]: [{ data: { name: "Farro" } }] } }] } }));
     const quote = await new AdminiumKitchen(t, config()).phoneQuote({ values: { pickup_at: "2026-07-28T20:00:00.000Z" }, children: { order_items: [{ values: { menu_item_id: 3, qty: 1 } }] } });
-    expect((t.calls[0]!.body as { values: Record<string, unknown> }).values).toMatchObject({ name: "—", channel: "phone" });
+    expect((t.calls[0]!.body as { values: Record<string, unknown> }).values).toMatchObject({ name: "—" });
+    expect((t.calls[0]!.body as { values: Record<string, unknown> }).values).not.toHaveProperty("channel");
     expect(quote).toEqual({
       data: { total: "24.50", pickup_at: "2026-07-28T20:00:00.000Z" },
       children: { order_items: [{ data: { id: 1, line_total: "24.50" }, children: { order_item_modifiers: [{ data: { name: "Farro" } }] } }] },
