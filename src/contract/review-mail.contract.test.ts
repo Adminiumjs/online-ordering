@@ -108,16 +108,21 @@ describe.skipIf(why !== null)(`the review e-mail on a built Adminium${why === nu
           return found.length === 2 ? found : undefined;
         }, "the review request and its reminder queued", 60_000);
 
-      /** Somebody holding one of the app's roles and no other, signed in, and the kitchen's door over their session. */
-      const person = async (pattern: RegExp, email: string, name: string, screens: boolean) => {
+      /** Somebody holding one of the app's roles and no other: their address and password. */
+      const person = async (pattern: RegExp, email: string, name: string) => {
         const roles = ok(await stand.staff.get<{ roles: { id: string; name: string }[] }>("/api/v1/roles")).roles;
         const role = roles.find((one) => pattern.test(one.name))!;
         const invited = ok(await stand.staff.post<{ invite: { token: string } }>("/api/v1/users", { email, name, roleIds: [role.id] }), 201);
         const password = `${randomBytes(18).toString("base64url")}Aa1!`;
         ok(await new Caller(stand.server.base, { origin: stand.server.base }).post("/api/v1/auth/password/reset", { token: invited.invite.token, newPassword: password }));
+        return { email, password, name };
+      };
+      /** Their kitchen screens: signed in to the screens, and the kitchen's door over that session. */
+      const screensOf = async (who: { email: string; password: string; name: string }): Promise<AdminiumKitchen> => {
         const caller = new Caller(stand.server.base, { origin: stand.server.base });
-        if (screens) await caller.signInToScreens(email, password);
-        else await caller.signIn(email, password);
+        await caller.signInToScreens(who.email, who.password);
+        const served = await caller.get("/apps/ordering/staff/surface-config.json");
+        if (served.status !== 200) throw new Error(`${who.name}'s staff config: ${String(served.status)} ${JSON.stringify(served.body).slice(0, 400)}`);
         const cfg = (await loadStaffConfig({ hostedStaff: true, base: "/apps/ordering/staff/", fetchImpl: caller.fetchAs() }))!;
         const transport = createSessionTransport({
           tableOfRef: cfg.tables,
@@ -127,7 +132,21 @@ describe.skipIf(why !== null)(`the review e-mail on a built Adminium${why === nu
         });
         const kitchen = new AdminiumKitchen(transport, cfg);
         await kitchen.config();
-        return { caller, kitchen, cfg };
+        return kitchen;
+      };
+      /** Their dashboard: signed in there, as the owner's order form writes. */
+      const dashboardOf = async (who: { email: string; password: string }): Promise<Caller> => {
+        const caller = new Caller(stand.server.base, { origin: stand.server.base });
+        await caller.signIn(who.email, who.password);
+        return caller;
+      };
+      /** An order made on the dashboard's order form: its values and one lemonade, by this server's relation. */
+      const deskOrder = async (caller: Caller, values: Record<string, unknown>) => {
+        const schema = ok(await stand.staff.get<{ model: { relations: { id: string; from: { tableId: string; columns: string[] } }[] } }>(`/api/v1/connections/${stand.connectionId}/schema`));
+        const lines = schema.model.relations.find((r) => r.from.tableId === stand.ids["order_items"] && r.from.columns.join() === "order_id")!.id;
+        const body = await lemonade();
+        keys += 1;
+        return caller.post<{ data: Row }>(stand.data("orders"), { values: { ...body.values, ...values }, children: { [lines]: body.children.order_items.map((l) => ({ values: l.values })) }, clientKey: `review-desk-${engine}-${String(keys)}-0123456789abcdef` });
       };
 
       it("adds no review with the sample, and asks no sample order", async () => {
@@ -152,6 +171,8 @@ describe.skipIf(why !== null)(`the review e-mail on a built Adminium${why === nu
       let asked: Row;
       it("asking, queues the request at 10:00 the next morning and the reminder four days on, about the kitchen", async () => {
         await setKitchen({ reviews_on: true });
+        // The e-mails' "alike" mark, worked out by the save that turned asking on.
+        expect(Number((await settings())["reviews_shown"])).toBe(1);
         const made = await online("Bea");
         asked = await pickUp(made.id);
         expect([asked["channel"], Number(asked["review_ask"]), asked["review_ask_from"] === null]).toEqual(["online", 1, false]);
@@ -185,31 +206,33 @@ describe.skipIf(why !== null)(`the review e-mail on a built Adminium${why === nu
       }, 240_000);
 
       it("asks no order the kitchen made without the tick, and a manager's with it for a known diner", async () => {
-        const cook = await person(/kitchen/i, `cook.review.${engine}@juniper-kitchen.dev`, "Cook", true);
-        const manager = await person(/manager/i, `lea.review.${engine}@juniper-kitchen.dev`, "Lea", false);
+        const cook = await screensOf(await person(/kitchen/i, `cook.review.${engine}@juniper-kitchen.dev`, "Cook"));
+        const manager = await dashboardOf(await person(/manager/i, `lea.review.${engine}@juniper-kitchen.dev`, "Lea"));
         const body = await lemonade();
         // Ada, who ordered online while the kitchen asked nobody: her account is known.
         const known = (await stand.rows("customers")).find((c) => c["email"] === address("ada"))!;
         // A phone order: the kitchen's, a phone order by its stamp, nobody's account, never asked.
-        const phone = await cook.kitchen.phoneOrder({ ...body, values: { ...body.values, name: "Eli", phone: "(555) 013-1212", email: address("eli") } }, `review-phone-${engine}-0123456789abcdef`);
+        const phone = await cook.phoneOrder({ ...body, values: { ...body.values, name: "Eli", phone: "(555) 013-1212", email: address("eli") } }, `review-phone-${engine}-0123456789abcdef`);
         const phoned = await pickUp(phone.data.id);
         expect([phoned["channel"], phoned["customer_id"] ?? null, Number(phoned["review_ask"])]).toEqual(["phone", null, 0]);
         await nothingFor(phone.data.id);
         // A cook cannot say the diner was told.
-        expect((await refusal(cook.kitchen.phoneOrder({ ...body, values: { ...body.values, name: "Eli", email: address("eli"), told_reviews: true } }, `review-cook-${engine}-0123456789abcdef`))).status).toBeGreaterThanOrEqual(400);
-        // A manager's order for a known diner, without the tick: not asked.
-        const untold = await manager.kitchen.phoneOrder({ ...body, values: { ...body.values, name: "Ada", email: address("ada"), customer_id: known.id } }, `review-untold-${engine}-0123456789abcdef`);
-        const untoldRow = await pickUp(untold.data.id, manager.kitchen);
+        expect((await refusal(cook.phoneOrder({ ...body, values: { ...body.values, name: "Eli", email: address("eli"), told_reviews: true } }, `review-cook-${engine}-0123456789abcdef`))).status).toBeGreaterThanOrEqual(400);
+        // A manager's order on the dashboard for a known diner, without the tick: not asked.
+        const untold = await deskOrder(manager, { name: "Ada", email: address("ada"), customer_id: known.id });
+        expect(untold.status, JSON.stringify(untold.body).slice(0, 600)).toBe(201);
+        const untoldRow = await pickUp(untold.body.data.id);
         expect([untoldRow["channel"], untoldRow["told_reviews"], Number(untoldRow["review_ask"])]).toEqual(["phone", false, 0]);
-        await nothingFor(untold.data.id);
+        await nothingFor(untold.body.data.id);
         // …and nobody ticks it afterwards: it is said at the sale.
-        const late = await manager.caller.patch(`${stand.data("orders")}/${String(untold.data.id)}`, { values: { told_reviews: true } });
+        const late = await manager.patch(`${stand.data("orders")}/${String(untold.body.data.id)}`, { values: { told_reviews: true } });
         expect(late.status).toBeGreaterThanOrEqual(400);
         // With it: asked.
-        const told = await manager.kitchen.phoneOrder({ ...body, values: { ...body.values, name: "Ada", email: address("ada"), customer_id: known.id, told_reviews: true } }, `review-told-${engine}-0123456789abcdef`);
-        const toldRow = await pickUp(told.data.id, manager.kitchen);
+        const told = await deskOrder(manager, { name: "Ada", email: address("ada"), customer_id: known.id, told_reviews: true });
+        expect(told.status, JSON.stringify(told.body).slice(0, 600)).toBe(201);
+        const toldRow = await pickUp(told.body.data.id);
         expect([toldRow["channel"], toldRow["told_reviews"], Number(toldRow["review_ask"])]).toEqual(["phone", true, 1]);
-        expect((await queuedFor(told.data.id)).map((m) => m["to_address"])).toEqual([address("ada"), address("ada")]);
+        expect((await queuedFor(told.body.data.id)).map((m) => m["to_address"])).toEqual([address("ada"), address("ada")]);
       }, 400_000);
 
       let token: string;

@@ -472,8 +472,10 @@ export const TABLES: Table[] = [
       // offered for publishing. Empty: on since the install.
       at("reviews_public_since", "Reviews shown since", { ...opt, rules: { personal: false, ...stamp("now", { column: "reviews_public", values: [true] }) } }),
       // The review e-mails' mark: 1 while the order page shows reviews ("We publish good and bad reviews alike"), empty
-      // while it does not (a block is sent only with a value, and a yes/no reads as one either way).
-      { ...flag("reviews_shown", "Reviews shown on the order page", null), rules: { personal: false, formula: { if: [{ eq: ["reviews_public", true] }, 1, EMPTY] } } },
+      // while it does not (a block is sent only with a value, and a yes/no reads as one either way). It reads the asking
+      // switch too: Adminium works a formula out when a column it reads is written, and turning asking on is the save
+      // every kitchen that sends these e-mails has made (a settings row from the sample never wrote either).
+      { ...flag("reviews_shown", "Reviews shown on the order page", null), rules: { personal: false, formula: { if: [{ and: [{ eq: ["reviews_on", true] }, { eq: ["reviews_public", true] }] }, 1, EMPTY] } } },
     ],
   },
   posTable("menu_categories"),

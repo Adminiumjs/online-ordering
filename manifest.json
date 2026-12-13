@@ -2115,9 +2115,19 @@
               "formula": {
                 "if": [
                   {
-                    "eq": [
-                      "reviews_public",
-                      true
+                    "and": [
+                      {
+                        "eq": [
+                          "reviews_on",
+                          true
+                        ]
+                      },
+                      {
+                        "eq": [
+                          "reviews_public",
+                          true
+                        ]
+                      }
                     ]
                   },
                   1,
