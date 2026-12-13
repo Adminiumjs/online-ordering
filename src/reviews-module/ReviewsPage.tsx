@@ -38,9 +38,10 @@ export function ReviewsPage({ source, words, locale, things, howChecked, fallbac
   const [about, setAbout] = useState<string | null>(first);
   const [stars, setStars] = useState<number | null>(null);
   const [page, setPage] = useState(1);
-  // Past the numbered pages: the last review of each page before the one shown, newest first.
-  const [deep, setDeep] = useState<RvReview[]>([]);
+  // Past the numbered pages: how each page after page 100 was read (the engine's cursor), oldest last.
+  const [deep, setDeep] = useState<{ after: string; skip: number }[]>([]);
   const [list, setList] = useState<RvReview[] | null>(null);
+  const [next, setNext] = useState<string | null>(null);
 
   useEffect(() => {
     let on = true;
@@ -67,9 +68,14 @@ export function ReviewsPage({ source, words, locale, things, howChecked, fallbac
     if (app === undefined || app === null) return;
     let on = true;
     setList(null);
+    const at = deep.at(-1);
     source
-      .page({ about, stars, limit: RV_PAGE_SIZE, offset: (page - 1) * RV_PAGE_SIZE, after: deep.at(-1) ?? null })
-      .then((p) => on && setList(p.list))
+      .page({ about, stars, limit: RV_PAGE_SIZE, offset: at === undefined ? (page - 1) * RV_PAGE_SIZE : at.skip, after: at === undefined ? null : at.after })
+      .then((p) => {
+        if (!on) return;
+        setList(p.list);
+        setNext(p.next);
+      })
       .catch(() => on && setList([]));
     return () => {
       on = false;
@@ -87,7 +93,7 @@ export function ReviewsPage({ source, words, locale, things, howChecked, fallbac
   // More reviews than the numbered pages reach: from the last one, older pages go on one at a time.
   const beyond = matching > RV_MOST_PAGES * RV_PAGE_SIZE;
   const full = (list ?? []).length === RV_PAGE_SIZE;
-  const older = beyond && full && (page === RV_MOST_PAGES || deep.length > 0);
+  const older = beyond && full && (deep.length > 0 ? next !== null : page === RV_MOST_PAGES);
   return (
     <section className="rv rv-page" aria-labelledby="rv-page-h">
       <Heading id="rv-page-h" className="rv-h1">
@@ -176,8 +182,9 @@ export function ReviewsPage({ source, words, locale, things, howChecked, fallbac
               setPage(Math.min(Math.max(1, n), pages));
             }}
             onOlder={() => {
-              const last = list?.at(-1);
-              if (last !== undefined) setDeep([...deep, last]);
+              // From page 100, read on from the newest past the numbered pages; after that, from the page's own cursor.
+              if (deep.length === 0) setDeep([{ after: "", skip: RV_MOST_PAGES * RV_PAGE_SIZE }]);
+              else if (next !== null) setDeep([...deep, { after: next, skip: 0 }]);
             }}
             onNewer={() => setDeep(deep.slice(0, -1))}
           />

@@ -105,8 +105,11 @@ export class DemoReviews {
       page: (query) =>
         answer(() => {
           const list = published().filter((r) => query.stars === null || r.stars === query.stars);
-          const from = query.after ? list.findIndex((r) => r.id === query.after!.id) + 1 : query.offset;
-          return { list: list.slice(from, from + query.limit), count: from === 0 ? { rows: list.length, atLeast: false } : null };
+          // Past the offsets, by cursor: here a cursor is where the page after it starts.
+          const by = query.after !== undefined && query.after !== null;
+          const from = (by && query.after !== "" ? Number(query.after) : 0) + query.offset;
+          const to = from + query.limit;
+          return { list: list.slice(from, to), count: from === 0 ? { rows: list.length, atLeast: false } : null, next: by && to < list.length ? String(to) : null };
         }),
     };
     return this.source$;

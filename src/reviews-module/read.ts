@@ -48,19 +48,8 @@ export function reviewOf(row: Row): RvReview {
   };
 }
 
-/**
- * Past a shopper's offset (it stops at 1,000), older pages go on from the last review shown: the reviews after it in
- * the list's order (`submitted_at` desc, then the key desc), as two plain filters the engine coerces per column on
- * every engine. (A cursor built here would carry the date as the API writes it, which SQLite does not store; and the
- * engine nests filter groups only two deep, so the ties and the older ones are two reads.)
- */
-export function afterFilters(review: RvReview): { ties: Row[]; older: Row[] } {
-  const key: unknown = /^\d+$/.test(review.id) && Number.isSafeInteger(Number(review.id)) ? Number(review.id) : review.id;
-  return {
-    ties: [{ column: "submitted_at", op: "eq", value: review.at }, { column: "id", op: "lt", value: key }],
-    older: [{ column: "submitted_at", op: "lt", value: review.at }],
-  };
-}
+/** The most a public list answers at once (Forms' reviews: `maxLimit`): a cursor reads on this many at a time. */
+export const RV_READ_MOST = 50;
 
 const whereOf = (conditions: Row[]): string | null => {
   if (conditions.length === 0) return null;
@@ -72,9 +61,10 @@ const whereOf = (conditions: Row[]): string | null => {
  * reviews are about one kind of thing reads the same).
  */
 export function reviewsSource(get: Get, refs: RvRefs, aboutTable?: string): RvSource {
-  const list = async (ref: string, params: URLSearchParams): Promise<{ data: Row[]; count?: { rows: number; atLeast: boolean } }> => {
-    const reply = (await get(`/api/v1/public/records/${ref}?${params.toString()}`)) as { data?: Row[]; count?: { rows: number; atLeast: boolean } };
-    return { data: Array.isArray(reply.data) ? reply.data : [], ...(reply.count === undefined ? {} : { count: reply.count }) };
+  const list = async (ref: string, params: URLSearchParams): Promise<{ data: Row[]; count?: { rows: number; atLeast: boolean }; next: string | null }> => {
+    const reply = (await get(`/api/v1/public/records/${ref}?${params.toString()}`)) as { data?: Row[]; count?: { rows: number; atLeast: boolean }; cursor?: { next?: string | null } };
+    const next = typeof reply.cursor?.next === "string" ? reply.cursor.next : null;
+    return { data: Array.isArray(reply.data) ? reply.data : [], ...(reply.count === undefined ? {} : { count: reply.count }), next };
   };
   const ofTable = (row: Row): boolean => aboutTable === undefined || String(row["about_table"] ?? "").endsWith(aboutTable);
   return {
@@ -112,24 +102,33 @@ export function reviewsSource(get: Get, refs: RvRefs, aboutTable?: string): RvSo
       const conditions: Row[] = [];
       if (query.stars !== null) conditions.push({ column: "stars", op: "eq", value: query.stars });
       if (query.about !== null) conditions.push({ column: "about_key", op: "eq", value: query.about });
-      const read = (more: Row[], offset: number) => {
-        const p = new URLSearchParams({ order: "submitted_at.desc,id.desc", limit: String(query.limit), offset: String(offset) });
-        const where = whereOf([...conditions, ...more]);
+      const where = whereOf(conditions);
+      const read = (limit: number, at: { offset: number } | { cursor: string }) => {
+        const p = new URLSearchParams({ order: "submitted_at.desc", limit: String(limit) });
         if (where !== null) p.set("where", where);
+        // A cursor and an offset are never sent together.
+        if ("cursor" in at) p.set("cursor", at.cursor);
+        else p.set("offset", String(at.offset));
         return list(refs.reviews, p);
       };
       try {
-        if (query.after !== undefined && query.after !== null) {
-          // The page after a review: first the ones sent in the same moment, then the older ones. No count past page 1.
-          const { ties, older } = afterFilters(query.after);
-          const same = (await read(ties, 0)).data;
-          const rest = same.length >= query.limit || query.after.at === null ? [] : (await read(older, 0)).data;
-          return { list: [...same, ...rest].slice(0, query.limit).map(reviewOf), count: null };
+        if (query.after === undefined || query.after === null) {
+          const reply = await read(query.limit, { offset: query.offset });
+          return { list: reply.data.map(reviewOf), count: reply.count ?? null, next: null };
         }
-        const reply = await read([], query.offset);
-        return { list: reply.data.map(reviewOf), count: reply.count ?? null };
+        // By the engine's cursor: past `offset` reviews first (once, from page 100 on), then the page and its next.
+        let cursor = query.after;
+        for (let skip = query.offset; skip > 0; ) {
+          const step = Math.min(RV_READ_MOST, skip);
+          const passed = await read(step, { cursor });
+          if (passed.next === null) return { list: [], count: null, next: null };
+          cursor = passed.next;
+          skip -= step;
+        }
+        const reply = await read(query.limit, { cursor });
+        return { list: reply.data.map(reviewOf), count: reply.count ?? null, next: reply.next };
       } catch (error) {
-        if (isNotShown(error)) return { list: [], count: null };
+        if (isNotShown(error)) return { list: [], count: null, next: null };
         throw error;
       }
     },

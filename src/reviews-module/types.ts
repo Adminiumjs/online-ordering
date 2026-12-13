@@ -88,15 +88,21 @@ export interface RvQuery {
   /** Reviews with this many stars, or all. */
   stars: number | null;
   limit: number;
+  /** Reviews skipped first: an offset, or with `after`, the ones past that cursor (read on, 50 at a time). */
   offset: number;
-  /** Past the offset cap: the reviews older than this one (the last of the page before). */
-  after?: RvReview | null;
+  /**
+   * Past the numbered pages: the engine's cursor to read on from (an earlier page's `next`), or "" for the newest.
+   * Never made here: the engine writes it from the values it stores, which are not always the ones it answers.
+   */
+  after?: string | null;
 }
 
 export interface RvPage {
   list: RvReview[];
   /** The rows the filters match, counted on the first page only (capped by the server: `atLeast`). */
   count: { rows: number; atLeast: boolean } | null;
+  /** Read by cursor (`after`): the engine's cursor to the page after this one, null at the end. Else null. */
+  next: string | null;
 }
 
 /** What the module reads: published reviews and their totals. A null is "reviews are not shown here". */

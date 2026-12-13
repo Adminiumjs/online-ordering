@@ -10,7 +10,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { afterFilters, ReviewForm, reviewLinkFromHash, ReviewsBlock, ReviewsPage, reviewsSource, RV_KEYS, type RvKey, type RvSource, type RvTotals, type RvWords } from "./index.ts";
+import { ReviewForm, reviewLinkFromHash, ReviewsBlock, ReviewsPage, reviewsSource, RV_KEYS, type RvKey, type RvSource, type RvTotals, type RvWords } from "./index.ts";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -30,9 +30,10 @@ function fakeSource(app: RvTotals | null, things: Record<string, RvTotals> = {},
     things: async () => new Map(Object.entries(things)),
     page: async (query) => {
       asked.push(query);
-      const from = query.after ? Number(query.after.id) : query.offset;
+      const by = query.after !== undefined && query.after !== null;
+      const from = (by && query.after !== "" ? Number(query.after) : 0) + query.offset;
       const list = Array.from({ length: Math.max(0, Math.min(query.limit, n - from)) }, (_, i) => ({ id: String(from + i + 1), stars: 5, title: null, body: `words ${String(i)}`, name: i === 0 ? null : "Ava R.", at: "2026-12-01T10:00:00.000Z", about: "1", reply: i === 1 ? "Thank you" : null }));
-      return { list, count: null };
+      return { list, count: null, next: by && from + query.limit < n ? String(from + query.limit) : null };
     },
   };
 }
@@ -217,32 +218,28 @@ describe("reading through the app's key", () => {
     expect(page.count).toEqual({ rows: 1, atLeast: false });
     const asked = new URL(`https://x${paths[1]!}`);
     expect(JSON.parse(asked.searchParams.get("where")!)).toEqual({ and: [{ column: "stars", op: "eq", value: 4 }, { column: "about_key", op: "eq", value: "7" }] });
-    expect(asked.searchParams.get("order")).toBe("submitted_at.desc,id.desc");
+    expect(asked.searchParams.get("order")).toBe("submitted_at.desc");
   });
 });
 
 describe("past the numbered pages", () => {
-  it("reads the page after a review as two plain filters: the same moment with a lower key, then older ones", async () => {
-    const review = { id: "1042", stars: 5, title: null, body: null, name: null, at: "2026-12-01T10:00:00.000Z", about: "7", reply: null };
-    expect(afterFilters(review)).toEqual({
-      ties: [{ column: "submitted_at", op: "eq", value: review.at }, { column: "id", op: "lt", value: 1042 }],
-      older: [{ column: "submitted_at", op: "lt", value: review.at }],
-    });
+  it("reads on by the engine's own cursor: past the numbered pages 50 at a time, once, then from each page's next", async () => {
     const paths: string[] = [];
-    const row = (id: number, at: string) => ({ id, stars: 5, about_key: "7", shown_name: null, submitted_at: at, body: null, title: null, reply: null });
     const source = reviewsSource(async (path) => {
       paths.push(path);
-      const where = JSON.parse(new URL(`https://x${path}`).searchParams.get("where")!) as { and: { column: string; op: string }[] };
-      return { data: where.and.some((c) => c.op === "eq" && c.column === "submitted_at") ? [row(1041, review.at)] : [row(1030, "2026-11-30T09:00:00.000Z"), row(1029, "2026-11-29T09:00:00.000Z")] };
-    }, { reviews: "forms_reviews", totals: "forms_review_totals" });
-    const page = await source.page({ about: "7", stars: null, limit: 2, offset: 0, after: review });
-    expect([page.list.map((r) => r.id), page.count]).toEqual([["1041", "1030"], null]);
-    // Never a cursor, never past the engine's two levels of groups: each read is one flat "and".
-    for (const path of paths) {
       const asked = new URL(`https://x${path}`).searchParams;
-      expect([asked.get("cursor"), asked.get("offset")]).toEqual([null, "0"]);
-      expect(JSON.parse(asked.get("where")!)).toEqual({ and: expect.any(Array) });
-    }
+      const at = asked.get("cursor") === "" ? 0 : Number(asked.get("cursor")!.slice(1));
+      const limit = Number(asked.get("limit"));
+      return { data: [{ id: at + 1, stars: 5, about_key: "7", submitted_at: "2026-12-01", body: null, title: null, shown_name: null, reply: null }], cursor: { next: `c${String(at + limit)}` } };
+    }, { reviews: "forms_reviews", totals: "forms_review_totals" });
+    const page = await source.page({ about: "7", stars: null, limit: 10, offset: 120, after: "" });
+    const asked = paths.map((path) => new URL(`https://x${path}`).searchParams).map((q) => [q.get("cursor"), q.get("limit"), q.get("offset")]);
+    // The cursor it is handed, never one written here; and no offset beside it.
+    expect(asked).toEqual([["", "50", null], ["c50", "50", null], ["c100", "20", null], ["c120", "10", null]]);
+    expect([page.list.map((r) => r.id), page.next]).toEqual([["121"], "c130"]);
+    paths.length = 0;
+    await source.page({ about: "7", stars: null, limit: 10, offset: 0, after: page.next });
+    expect(paths.map((path) => new URL(`https://x${path}`).searchParams.get("cursor"))).toEqual(["c130"]);
   });
 
   it("goes on past page 100 from the last review shown, and back", async () => {
@@ -260,7 +257,15 @@ describe("past the numbered pages", () => {
     expect(step(1).disabled).toBe(false);
     await act(async () => step(1).click());
     for (let i = 0; i < 3; i += 1) await act(async () => new Promise((r) => setTimeout(r, 0)));
-    expect(source.asked.at(-1)).toMatchObject({ after: { id: "1000" } });
+    expect(source.asked.at(-1)).toMatchObject({ after: "", offset: 1000 });
+    expect(el.querySelector(".rv-card")?.textContent).toContain("words 0");
+    // On again, from that page's own cursor.
+    await act(async () => step(1).click());
+    for (let i = 0; i < 3; i += 1) await act(async () => new Promise((r) => setTimeout(r, 0)));
+    expect(source.asked.at(-1)).toMatchObject({ after: "1010", offset: 0 });
+    await act(async () => step(0).click());
+    for (let i = 0; i < 3; i += 1) await act(async () => new Promise((r) => setTimeout(r, 0)));
+    expect(source.asked.at(-1)).toMatchObject({ after: "", offset: 1000 });
     expect(el.querySelector('.rv-pager-n[aria-current="page"]')).toBeNull();
     await act(async () => step(0).click());
     for (let i = 0; i < 3; i += 1) await act(async () => new Promise((r) => setTimeout(r, 0)));
