@@ -11,7 +11,8 @@
  * at `/pages/<address>` (`page:<address>`, the kit's own kind: a live Landing
  * page, or the worn skin package's own). From contract 1.1 the kitchen's
  * legal pages too (`legal-notice`, `terms`, `privacy`): a page the kitchen has
- * not written is never linked, by the page or a skin.
+ * not written is never linked, by the page or a skin. From 1.5 the kitchen's
+ * published reviews (`reviews`), while the order page shows any.
  */
 import { choosePickDay, openSheet } from "../../state/diner.ts";
 import { lastLink, openTrack, useTrack } from "../../state/track.ts";
@@ -41,7 +42,7 @@ export function trackAnOrder(): void {
   } else goDiner("find");
 }
 
-export const ROUTES = ["home", "menu", "cart", "orders", "track", "large", "gift-card", "hours", "find-us", "preorder", "legal-notice", "terms", "privacy"] as const;
+export const ROUTES = ["home", "menu", "cart", "orders", "track", "large", "gift-card", "hours", "find-us", "preorder", "legal-notice", "terms", "privacy", "reviews"] as const;
 export type Route = (typeof ROUTES)[number];
 /** A section of the menu, and a dish's sheet. */
 export const MENU_PREFIX = "menu:";
@@ -83,6 +84,7 @@ export function routeOf(to: string): (() => void) | null {
     case "cart":
     case "orders":
     case "large":
+    case "reviews":
       return () => goDiner(to);
     case "gift-card":
       return () => goDiner("giftCard");
