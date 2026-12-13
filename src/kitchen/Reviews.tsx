@@ -115,7 +115,7 @@ export function ReviewsTab() {
           </div>
         </div>
       )}
-      {settings !== null && settings["reviews_public"] === false && (
+      {settings !== null && (settings["reviews_public"] === false || settings["reviews_public"] === 0) && (
         <p role="note" style={{ margin: 0, display: "flex", gap: 8, ...muted }}>
           <Icon name="info" size={15} />
           {t("krv.private")}
