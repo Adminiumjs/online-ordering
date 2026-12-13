@@ -14,7 +14,7 @@ import { createSessionTransport } from "../data/sessionSource.ts";
 import type { Row } from "../data/wire.ts";
 import { DEMO_CURRENCY, DEMO_START, DEMO_ZONE } from "../demo/world.ts";
 import { loadStaffConfig, type StaffConfig } from "../staffConnection.ts";
-import { addOnBundle, appBundle, boot, Caller, ok, until, type Engine, type Server } from "./harness.ts";
+import { addOnBundle, appBundle, boot, Caller, ok, until, type Bundle, type Engine, type Server } from "./harness.ts";
 
 export const ADMIN = { email: process.env["E2E_ADMIN_EMAIL"] ?? "e2e@adminium.local", password: process.env["E2E_ADMIN_PASSWORD"] ?? "adminium-e2e-password" };
 
@@ -67,7 +67,7 @@ export function tab(): Storage {
   };
 }
 
-export async function standUp(engine: Engine, port: number, database: string, options: { addOns?: string[]; /** The add-ons whose own sample goes in too, before the app's. */ addOnSamples?: string[]; built?: boolean; /** More of the server's environment: a switch its e2e boot reads (`E2E_EXPERIMENTAL_SITES`). */ env?: NodeJS.ProcessEnv } = {}): Promise<Stand> {
+export async function standUp(engine: Engine, port: number, database: string, options: { addOns?: string[]; /** The add-ons whose own sample goes in too, before the app's. */ addOnSamples?: string[]; built?: boolean; /** More of the server's environment: a switch its e2e boot reads (`E2E_EXPERIMENTAL_SITES`). */ env?: NodeJS.ProcessEnv; /** Another package of the app instead of this build's (a release, to update from). */ app?: Bundle & { key: string; version: string } } = {}): Promise<Stand> {
   const server = await boot(engine, port, DEMO_START - 60_000, { database, ...(options.env === undefined ? {} : { env: options.env }) });
   const staff = new Caller(server.base, { origin: server.base });
   await staff.signIn(ADMIN.email, ADMIN.password);
@@ -81,7 +81,7 @@ export async function standUp(engine: Engine, port: number, database: string, op
     if (![200, 201].includes(staged.status)) throw new Error(`add-on upload ${key}: ${JSON.stringify(staged.body).slice(0, 400)}`);
     listed.push({ key: addOn.key, version: addOn.version });
   }
-  const app = appBundle({ built: options.built === true });
+  const app = options.app ?? appBundle({ built: options.built === true });
   const staged = await staff.post(`/api/v1/apps/upload?expectedSha512=${encodeURIComponent(app.integrity)}`, app.buffer);
   if (![200, 201].includes(staged.status)) throw new Error(`upload: ${JSON.stringify(staged.body).slice(0, 400)}`);
   const body = { key: app.key, version: app.version, connectionId };

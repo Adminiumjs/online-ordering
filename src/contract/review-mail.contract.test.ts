@@ -1,0 +1,276 @@
+/**
+ * THE REVIEW E-MAIL, ON EVERY ENGINE.
+ *
+ * The app installed on a BUILT Adminium with Forms & surveys ticked, its sample added at 11:40. Orders placed on the
+ * order page's own door and made at the kitchen's, walked to the shelf and handed over by the kitchen. Then:
+ *
+ *   - the sample adds no review, so none can count in a live total, and no sample order is ever asked;
+ *   - a new install asks nobody (the settings row is the owner's own) and shows reviews;
+ *   - while it asks nobody, a picked-up order queues no review e-mail;
+ *   - asking, an order placed online and picked up queues the request at 10:00 the next morning and the reminder
+ *     four days after that, both about the kitchen;
+ *   - none for an order whose box said no; none for an order the kitchen made without the "told them" tick; a
+ *     manager's order for a known diner with the tick is asked; a cook cannot tick it, nor a manager afterwards;
+ *   - a pickup taken back drops both;
+ *   - at the request's hour the e-mail goes out with its stars, its stop link and the "alike" line; its link names
+ *     the kitchen, refuses a review with an address in it, takes one review into Forms & surveys, waiting, stamps the
+ *     order, and refuses a second;
+ *   - a manager publishes it, and the order page's door reads it and the kitchen's totals;
+ *   - and once the order is reviewed, the reminder is never sent.
+ *
+ * It runs with `CONTRACT=1` where a built Adminium and a built add-ons checkout are, and says why it skipped
+ * otherwise. Its servers take the ports after `law.contract.test.ts`'s.
+ */
+import { randomBytes } from "node:crypto";
+
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import type { AdminiumDiner } from "../data/adminiumDiner.ts";
+import { AdminiumKitchen } from "../data/adminiumKitchen.ts";
+import { createSessionTransport } from "../data/sessionSource.ts";
+import { ApiError, type OrderBody, type Row } from "../data/wire.ts";
+import { DEMO_START, DEMO_ZONE } from "../demo/world.ts";
+import { addDays, instantOf, venueDay } from "../lib/venueTime.ts";
+import { EMAIL_EN } from "../manifest/emails.ts";
+import { REVIEW_REMINDER_DAYS } from "../manifest/outbox.ts";
+import { loadStaffConfig } from "../staffConnection.ts";
+import { Caller, ENGINES, missing, missingAddOn, ok, PORTS_PER_ENGINE, until, type Engine } from "./harness.ts";
+import { ADMIN, standUp, type Stand } from "./stand.ts";
+
+const why = missing() ?? missingAddOn("forms");
+if (why !== null && process.env["ADMINIUM_REQUIRE_CONTRACT"] === "1") throw new Error(`the review mail contract must run here, and cannot: ${why}`);
+const PORT_BASE = Number(process.env["CONTRACT_REVIEWS_PORT_BASE"] ?? Number(process.env["CONTRACT_PORT_BASE"] ?? 4870) + 270);
+
+const TODAY = venueDay(DEMO_START, DEMO_ZONE);
+const at = (time: string) => new Date(instantOf(TODAY, time, DEMO_ZONE)).toISOString();
+/** 10:00 in the kitchen's own time, `days` after the day of a moment. */
+const tenAfter = (moment: unknown, days: number) => instantOf(addDays(venueDay(Date.parse(String(moment)), DEMO_ZONE), days), "10:00", DEMO_ZONE);
+const flat = (text: string) => text.replace(/[\s  ]+/g, " ").trim();
+
+async function refusal(promise: Promise<unknown>): Promise<ApiError> {
+  try {
+    await promise;
+  } catch (error) {
+    if (error instanceof ApiError) return error;
+    throw error;
+  }
+  throw new Error("expected a refusal");
+}
+
+describe.skipIf(why !== null)(`the review e-mail on a built Adminium${why === null ? "" : ` — skipped: ${why}`}`, () => {
+  ENGINES.forEach(([engine, available], index) => {
+    describe.skipIf(!available)(`on ${engine}`, () => {
+      let stand: Stand;
+      let diner: AdminiumDiner;
+      let keys = 0;
+      const address = (who: string) => `${who}.review.${engine}@juniper-diners.dev`;
+
+      beforeAll(async () => {
+        stand = await standUp(engine as Engine, PORT_BASE + index * PORTS_PER_ENGINE, `oo_review_${engine}${process.env["CONTRACT_DB_SUFFIX"] ?? ""}`, { addOns: ["forms"] });
+        await stand.server.setClock(DEMO_START - 30_000);
+        diner = await stand.dinerOf();
+      }, 400_000);
+
+      afterAll(async () => {
+        await stand?.server.stop();
+      });
+
+      const settings = async (): Promise<Row> => (await stand.rows("settings"))[0]!;
+      const setKitchen = async (values: Record<string, unknown>) => ok(await stand.staff.patch(`${stand.data("settings")}/${String((await settings()).id)}`, { values }));
+      const order = async (id: unknown): Promise<Row> => (await stand.rows("orders")).find((o) => String(o.id) === String(id))!;
+      const reviewMails = async (id: unknown): Promise<Row[]> => (await stand.messagesOf(id)).filter((m) => String(m["kind"]).startsWith("review-"));
+      const lemonade = async (): Promise<OrderBody> => {
+        const menu = await diner.menu();
+        return { values: { pickup_at: at("13:30") }, children: { order_items: [{ values: { menu_item_id: menu.items.find((d) => d["name"] === "Lemonade")!.id, qty: 1 } }] } };
+      };
+      /** Placed on the order page's door, paid at pickup. */
+      const online = async (who: string, values: Record<string, unknown> = {}): Promise<Row> => {
+        const body = await lemonade();
+        const full = { ...body, values: { ...body.values, name: who, email: address(who.toLowerCase()), language: "en-US", ...values } };
+        const quote = await diner.quote(full);
+        keys += 1;
+        return (await diner.place({ ...full, expect: { total: String(quote.data["total"]) } }, `review-${engine}-${String(keys)}-0123456789abcdefghij`)).data;
+      };
+      /** Walked to the shelf and handed over, by the kitchen's own door. */
+      const pickUp = async (id: unknown, door: AdminiumKitchen = stand.kitchen): Promise<Row> => {
+        for (const [from, to] of [["placed", "confirmed"], ["confirmed", "preparing"], ["preparing", "ready"]] as const) await door.move(id as number, from, to);
+        await door.handOff(id as number, "card");
+        return order(id);
+      };
+      /** Long enough for a producer to have queued one, if it would. */
+      const nothingFor = async (id: unknown) => {
+        await new Promise((resolve) => setTimeout(resolve, 5_000));
+        expect(await reviewMails(id)).toEqual([]);
+      };
+      const queuedFor = (id: unknown) =>
+        until(async () => {
+          const found = await reviewMails(id);
+          return found.length === 2 ? found : undefined;
+        }, "the review request and its reminder queued", 60_000);
+
+      /** Somebody holding one of the app's roles and no other, signed in, and the kitchen's door over their session. */
+      const person = async (pattern: RegExp, email: string, name: string, screens: boolean) => {
+        const roles = ok(await stand.staff.get<{ roles: { id: string; name: string }[] }>("/api/v1/roles")).roles;
+        const role = roles.find((one) => pattern.test(one.name))!;
+        const invited = ok(await stand.staff.post<{ invite: { token: string } }>("/api/v1/users", { email, name, roleIds: [role.id] }), 201);
+        const password = `${randomBytes(18).toString("base64url")}Aa1!`;
+        ok(await new Caller(stand.server.base, { origin: stand.server.base }).post("/api/v1/auth/password/reset", { token: invited.invite.token, newPassword: password }));
+        const caller = new Caller(stand.server.base, { origin: stand.server.base });
+        if (screens) await caller.signInToScreens(email, password);
+        else await caller.signIn(email, password);
+        const cfg = (await loadStaffConfig({ hostedStaff: true, base: "/apps/ordering/staff/", fetchImpl: caller.fetchAs() }))!;
+        const transport = createSessionTransport({
+          tableOfRef: cfg.tables,
+          connectionId: cfg.connectionId ?? undefined,
+          staff: { csrfToken: cfg.csrfToken, timezone: cfg.timezone, timezoneSource: cfg.timezoneSource, serverTimezone: cfg.serverTimezone, currency: cfg.currency },
+          fetchImpl: caller.fetchAs(),
+        });
+        const kitchen = new AdminiumKitchen(transport, cfg);
+        await kitchen.config();
+        return { caller, kitchen, cfg };
+      };
+
+      it("adds no review with the sample, and asks no sample order", async () => {
+        expect(await stand.rows("forms_reviews")).toEqual([]);
+        expect(await stand.rows("forms_review_totals")).toEqual([]);
+        const sample = (await stand.rows("orders")).filter((o) => o["status"] === "picked_up");
+        expect(sample.length).toBeGreaterThan(10);
+        // The sample keeps what it says: no moment asking started, so never asked.
+        for (const o of sample) expect([o["review_ask_from"] ?? null, Number(o["review_ask"] ?? 0)]).toEqual([null, 0]);
+        expect((await stand.rows("messages")).filter((m) => String(m["kind"]).startsWith("review-"))).toEqual([]);
+      });
+
+      it("starts asking nobody and showing reviews, and queues nothing for a pickup while it asks nobody", async () => {
+        const row = await settings();
+        expect([row["reviews_on"], row["reviews_public"], row["reviews_public_since"] ?? null]).toEqual([false, true, null]);
+        const made = await online("Ada");
+        const picked = await pickUp(made.id);
+        expect([picked["status"], picked["channel"], String(picked["venue_id"]), Number(picked["review_ask"])]).toEqual(["picked_up", "online", String(row.id), 1]);
+        await nothingFor(made.id);
+      }, 240_000);
+
+      let asked: Row;
+      it("asking, queues the request at 10:00 the next morning and the reminder four days on, about the kitchen", async () => {
+        await setKitchen({ reviews_on: true });
+        const made = await online("Bea");
+        asked = await pickUp(made.id);
+        expect([asked["channel"], Number(asked["review_ask"]), asked["review_ask_from"] === null]).toEqual(["online", 1, false]);
+        const queued = await queuedFor(made.id);
+        expect(queued.map((m) => [m["kind"], Date.parse(String(m["due"])), m["status"], m["to_address"]]).sort()).toEqual(
+          [
+            ["review-reminder", tenAfter(asked["picked_up_at"], 1 + REVIEW_REMINDER_DAYS), "queued", address("bea")],
+            ["review-request", tenAfter(asked["picked_up_at"], 1), "queued", address("bea")],
+          ].sort(),
+        );
+      }, 240_000);
+
+      it("queues none for an order whose box said no", async () => {
+        const made = await online("Cy", { no_review_request: true });
+        const picked = await pickUp(made.id);
+        expect([picked["no_review_request"], Number(picked["review_ask"])]).toEqual([true, 0]);
+        await nothingFor(made.id);
+      }, 240_000);
+
+      it("drops both when a pickup is taken back", async () => {
+        const made = await online("Dee");
+        await pickUp(made.id);
+        await queuedFor(made.id);
+        await stand.kitchen.move(made.id as number, "picked_up", "ready");
+        expect(Number((await order(made.id))["review_ask"])).toBe(0);
+        const left = await until(async () => {
+          const found = await reviewMails(made.id);
+          return found.every((m) => m["status"] !== "queued") ? found : undefined;
+        }, "the review e-mails dropped", 60_000);
+        expect(left.map((m) => m["status"])).toEqual(["skipped", "skipped"]);
+      }, 240_000);
+
+      it("asks no order the kitchen made without the tick, and a manager's with it for a known diner", async () => {
+        const cook = await person(/kitchen/i, `cook.review.${engine}@juniper-kitchen.dev`, "Cook", true);
+        const manager = await person(/manager/i, `lea.review.${engine}@juniper-kitchen.dev`, "Lea", false);
+        const body = await lemonade();
+        // Ada, who ordered online while the kitchen asked nobody: her account is known.
+        const known = (await stand.rows("customers")).find((c) => c["email"] === address("ada"))!;
+        // A phone order: the kitchen's, a phone order by its stamp, nobody's account, never asked.
+        const phone = await cook.kitchen.phoneOrder({ ...body, values: { ...body.values, name: "Eli", phone: "(555) 013-1212", email: address("eli") } }, `review-phone-${engine}-0123456789abcdef`);
+        const phoned = await pickUp(phone.data.id);
+        expect([phoned["channel"], phoned["customer_id"] ?? null, Number(phoned["review_ask"])]).toEqual(["phone", null, 0]);
+        await nothingFor(phone.data.id);
+        // A cook cannot say the diner was told.
+        expect((await refusal(cook.kitchen.phoneOrder({ ...body, values: { ...body.values, name: "Eli", email: address("eli"), told_reviews: true } }, `review-cook-${engine}-0123456789abcdef`))).status).toBeGreaterThanOrEqual(400);
+        // A manager's order for a known diner, without the tick: not asked.
+        const untold = await manager.kitchen.phoneOrder({ ...body, values: { ...body.values, name: "Ada", email: address("ada"), customer_id: known.id } }, `review-untold-${engine}-0123456789abcdef`);
+        const untoldRow = await pickUp(untold.data.id, manager.kitchen);
+        expect([untoldRow["channel"], untoldRow["told_reviews"], Number(untoldRow["review_ask"])]).toEqual(["phone", false, 0]);
+        await nothingFor(untold.data.id);
+        // …and nobody ticks it afterwards: it is said at the sale.
+        const late = await manager.caller.patch(`${stand.data("orders")}/${String(untold.data.id)}`, { values: { told_reviews: true } });
+        expect(late.status).toBeGreaterThanOrEqual(400);
+        // With it: asked.
+        const told = await manager.kitchen.phoneOrder({ ...body, values: { ...body.values, name: "Ada", email: address("ada"), customer_id: known.id, told_reviews: true } }, `review-told-${engine}-0123456789abcdef`);
+        const toldRow = await pickUp(told.data.id, manager.kitchen);
+        expect([toldRow["channel"], toldRow["told_reviews"], Number(toldRow["review_ask"])]).toEqual(["phone", true, 1]);
+        expect((await queuedFor(told.data.id)).map((m) => m["to_address"])).toEqual([address("ada"), address("ada")]);
+      }, 400_000);
+
+      let token: string;
+      it("sends the request at its hour, with its stars, its stop link and the alike line; its link names the kitchen", async () => {
+        const before = await stand.mailCount();
+        await stand.server.setClock(tenAfter(asked["picked_up_at"], 1) + 60_000);
+        // A day on: the staff session has run out, as a person's would; signed in again.
+        await stand.staff.signIn(ADMIN.email, ADMIN.password);
+        const subject = EMAIL_EN["review-request"].subject.replace("{{appName}}", String((await settings())["venue_name"]));
+        const mails = await stand.mailsTo(address("bea"), before, 1, 180_000);
+        const mail = mails.find((m) => m.subject === subject)!;
+        expect(mail, mails.map((m) => m.subject).join(" | ")).toBeDefined();
+        const words = flat(mail.text);
+        expect(words).toContain(String(asked["number"]));
+        expect(words).toContain(EMAIL_EN.review.alike);
+        expect(words).toContain(EMAIL_EN.review.stop);
+        expect(words).toContain(String((await settings())["address"]));
+        for (const star of [1, 2, 3, 4, 5]) expect(mail.html).toContain(`star=${String(star)}`);
+        token = /\/review#([A-Za-z0-9_.-]{40,})/.exec(mail.html)?.[1] ?? "";
+        expect(token, mail.html.slice(0, 2000)).not.toBe("");
+        const open = await diner.readReviewLink(token);
+        expect([open.open, open.reviewedAt, open.about]).toEqual([true, null, String((await settings())["venue_name"])]);
+      }, 300_000);
+
+      it("refuses a review with an address in it, takes one, waiting, stamps the order, and refuses a second", async () => {
+        const address_ = await refusal(diner.sendReviewLink(token, { stars: 5, title: null, body: "See https://juniper.example for more." }));
+        expect(address_.code).toBe("PUBLIC_WRITE_REJECTED");
+        expect(await stand.rows("forms_reviews")).toEqual([]);
+        await diner.sendReviewLink(token, { stars: 5, title: "Still cold", body: "The lemonade was cold and the line was short." });
+        const review = await until(async () => (await stand.rows("forms_reviews")).find((r) => String(r["subject_key"]) === String(asked.id)), "the review in Forms", 30_000);
+        expect([review["state"], Number(review["stars"]), review["title"], review["about_name"], review["about_table"]]).toEqual(["waiting", 5, "Still cold", String((await settings())["venue_name"]), "settings"]);
+        expect((await order(asked.id))["reviewed_at"]).not.toBeNull();
+        expect((await refusal(diner.sendReviewLink(token, { stars: 1, title: null, body: null }))).status).toBeGreaterThanOrEqual(400);
+        expect((await diner.readReviewLink(token)).open).toBe(false);
+        expect((await stand.rows("forms_reviews")).filter((r) => String(r["subject_key"]) === String(asked.id))).toHaveLength(1);
+      }, 120_000);
+
+      it("is published by a manager, and the order page's door reads it and the kitchen's totals", async () => {
+        const review = (await stand.rows("forms_reviews")).find((r) => String(r["subject_key"]) === String(asked.id))!;
+        ok(await stand.staff.patch(`${stand.data("forms_reviews")}/${String(review.id)}`, { values: { state: "published" } }));
+        const source = (await stand.dinerOf()).reviewSource();
+        const totals = await until(async () => (await source.totals(null)) ?? undefined, "the kitchen's totals", 30_000);
+        expect([totals.count, totals.sum]).toEqual([1, 5]);
+        const page = await source.page({ about: null, stars: null, offset: 0, limit: 10, after: null });
+        expect(page.list.map((r) => [r.stars, r.title])).toEqual([[5, "Still cold"]]);
+      }, 120_000);
+
+      it("never sends the reminder once the order is reviewed", async () => {
+        const before = await stand.mailCount();
+        await stand.server.setClock(tenAfter(asked["picked_up_at"], 1 + REVIEW_REMINDER_DAYS) + 60_000);
+        await stand.staff.signIn(ADMIN.email, ADMIN.password);
+        const reminder = await until(async () => {
+          const found = (await reviewMails(asked.id)).find((m) => m["kind"] === "review-reminder");
+          return found !== undefined && found["status"] !== "queued" ? found : undefined;
+        }, "the reminder to leave the queue", 180_000);
+        expect(reminder["status"], JSON.stringify(reminder)).toBe("skipped");
+        const subject = EMAIL_EN["review-reminder"].subject.replace("{{appName}}", String((await settings())["venue_name"]));
+        await new Promise((resolve) => setTimeout(resolve, 3_000));
+        const inbox = (await (await fetch(`${stand.server.sink}/messages`)).json()) as { to: string[]; subject: string }[];
+        expect(inbox.slice(before).filter((m) => m.to.includes(address("bea")) && m.subject === subject)).toEqual([]);
+      }, 300_000);
+    });
+  });
+});

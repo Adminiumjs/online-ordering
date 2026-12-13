@@ -26,6 +26,11 @@
 #                  Adminium, the version on each order (moved, assumed, from a
 #                  phone order), the confirmations, the update from the last
 #                  release.
+#   the reviews    `review-mail.contract.test.ts`: the review e-mail queued at
+#                  the morning's hour after a pickup, sent, its link taking one
+#                  review into Forms & surveys; `review-update.contract.test.ts`:
+#                  the last release (0.3.9, its package) updated in place to
+#                  this build, nothing asked of a row from before.
 #   the browser    the website's demo build, every screen swept by axe.
 #   the builds     both hosted sides and the website's demo (`demo.json`).
 #
@@ -59,6 +64,8 @@ env:
   LAW_FROM_VERSION: 0.3.3
   # The last release, beside this build on one server (the two-install proof).
   LAST_VERSION: 0.3.4
+  # The last release, updated in place to the review requests.
+  REVIEW_FROM_VERSION: 0.3.9
 
 jobs:
   contract:
@@ -161,6 +168,7 @@ jobs:
           curl -fsSL "https://downloads.adminium.dev/apps/ordering/ordering-${FROM_VERSION}.tgz" -o "$RUNNER_TEMP/ordering-${FROM_VERSION}.tgz"
           curl -fsSL "https://downloads.adminium.dev/apps/ordering/ordering-${LAW_FROM_VERSION}.tgz" -o "$RUNNER_TEMP/ordering-${LAW_FROM_VERSION}.tgz"
           curl -fsSL "https://downloads.adminium.dev/apps/ordering/ordering-${LAST_VERSION}.tgz" -o "$RUNNER_TEMP/ordering-${LAST_VERSION}.tgz"
+          curl -fsSL "https://downloads.adminium.dev/apps/ordering/ordering-${REVIEW_FROM_VERSION}.tgz" -o "$RUNNER_TEMP/ordering-${REVIEW_FROM_VERSION}.tgz"
 
       - name: Build the add-ons
         run: |
@@ -191,6 +199,7 @@ jobs:
           CONTRACT_FROM_TARBALL: ${{ runner.temp }}/ordering-${{ env.FROM_VERSION }}.tgz
           CONTRACT_LAW_FROM_TARBALL: ${{ runner.temp }}/ordering-${{ env.LAW_FROM_VERSION }}.tgz
           CONTRACT_LAST_TARBALL: ${{ runner.temp }}/ordering-${{ env.LAST_VERSION }}.tgz
+          CONTRACT_FROM_039: ${{ runner.temp }}/ordering-${{ env.REVIEW_FROM_VERSION }}.tgz
           # Only this job's database: the others' legs are left out, not skipped quietly.
           CONTRACT_ENGINES: ${{ matrix.engine }}
           TEST_POSTGRES_URL: ${{ matrix.postgres }}
