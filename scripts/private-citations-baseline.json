@@ -1,13 +1,5 @@
 {
   "files": {
-    "scripts/reviews-module-hash.mjs": 1,
-    "src/reviews-module/ReviewForm.tsx": 2,
-    "src/reviews-module/ReviewsBlock.tsx": 1,
-    "src/reviews-module/ReviewsPage.tsx": 1,
-    "src/reviews-module/index.ts": 1,
-    "src/reviews-module/reviews-module.test.tsx": 1,
-    "src/reviews-module/reviews.css": 1,
-    "src/reviews-module/types.ts": 3,
     "src/testing/manifest/words.ts": 3
   }
 }
