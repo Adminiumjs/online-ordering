@@ -9,7 +9,10 @@
  *      on top of its subtotal, and its confirmation carries no EU line;
  *   2. its country set to Germany (typed "de", kept as "DE"): the EU parts
  *      show, its prices keep tax on top and the kitchen screen asks; set up
- *      afresh by its owner there, its prices include VAT. The order page is
+ *      afresh by its owner there, its prices include VAT (a kitchen of its
+ *      own: each order names its kitchen, so one with orders keeps its
+ *      settings row; the new one starts as a new kitchen does, the sample
+ *      taken out, its settings made, the sample's menu back). The order page is
  *      told so (`eu_on`, `vat_in_prices`); an order
  *      placed in German keeps it (`vat_in_prices` 1): its total is its
  *      subtotal, its tax the VAT inside it, its receipt's amount before tax
@@ -69,6 +72,8 @@ if (REQUIRED && updateWhy !== null) throw new Error(`the law's contract must run
 /** After `texts.contract.test.ts`'s servers: the new kitchen's first, the updated kitchen's after them. */
 const PORT_BASE = Number(process.env["CONTRACT_LAW_PORT_BASE"] ?? Number(process.env["CONTRACT_PORT_BASE"] ?? 4870) + 260);
 const UPDATE_BASE = PORT_BASE + ENGINES.length * PORTS_PER_ENGINE;
+/** The kitchen its owner sets up afresh, after the updated kitchen's. */
+const FRESH_BASE = UPDATE_BASE + ENGINES.length * PORTS_PER_ENGINE;
 
 const TODAY = venueDay(DEMO_START, DEMO_ZONE);
 const at = (time: string) => new Date(instantOf(TODAY, time, DEMO_ZONE)).toISOString();
@@ -166,11 +171,25 @@ describe.skipIf(why !== null)(`the law in force on a kitchen set up on this buil
         const moved = await setSettings({ home_country: "de" });
         expect([moved["home_country"], Number(moved["eu_on"]), Number(moved["vat_in_prices"])]).toEqual(["DE", 1, 0]);
         expect(lawAsks(moved)).toEqual({ country: false, vat: "old", resume: false });
-        // The owner sets the kitchen up afresh: the settings row made by a person is stamped, and its prices include VAT.
-        const gone = await stand.staff.send("DELETE", `${stand.data("settings")}/${String(moved.id)}`);
-        expect(gone.status, JSON.stringify(gone.body).slice(0, 800)).toBeLessThan(300);
+        // The owner sets a kitchen up afresh there: the settings row made by a person is stamped, and its prices include
+        // VAT. Each order names its kitchen (0.3.10), so this kitchen, with orders, keeps its settings row: the fresh one
+        // is a kitchen of its own, started as a new one is. The sample taken out (nothing real points at it), the
+        // kitchen's settings made, the sample's menu put back around them. The rest of this run is on that kitchen.
+        const kept = await stand.staff.send("DELETE", `${stand.data("settings")}/${String(moved.id)}`);
+        expect([kept.status, kept.code]).toEqual([409, "CONFLICT"]);
+        await stand.server.stop();
+        stand = await standUp(engine as Engine, FRESH_BASE + index * PORTS_PER_ENGINE, `oo_law_fresh_${engine}${process.env["CONTRACT_DB_SUFFIX"] ?? ""}`);
+        const removed = ok(await stand.staff.post<{ kept: number }>("/api/v1/apps/ordering/sample-data/remove", { keepChanged: false }));
+        expect([removed.kept, (await stand.rows("settings")).length, (await stand.rows("orders")).length]).toEqual([0, 0, 0]);
         const made = await stand.staff.post(stand.data("settings"), { values: { venue_name: "Juniper Kitchen", address: "Bergmannstraße 12, Berlin", phone: "+49 30 1234567", home_country: "de", tax_rate: SAMPLE_RATE } });
         expect(made.status, JSON.stringify(made.body).slice(0, 800)).toBe(201);
+        await stand.server.setClock(DEMO_START, true);
+        ok(await stand.staff.post("/api/v1/apps/ordering/sample-data"));
+        await until(async () => (ok(await stand.staff.get<{ loaded: boolean }>("/api/v1/apps/ordering/sample-data")).loaded ? true : undefined), "the sample's menu to be put back");
+        await stand.server.setClock(DEMO_START - 30_000);
+        diner = await stand.dinerOf();
+        // The sample keeps the kitchen's own settings: one row, the owner's.
+        expect((await stand.rows("settings")).length).toBe(1);
         const row = await settings();
         expect([row["home_country"], Number(row["eu_on"]), Number(row["vat_in_prices"]), Number.isNaN(Date.parse(String(row["set_up_at"])))]).toEqual(["DE", 1, 1, false]);
         // Asked once, so a change of country never turns the prices unseen.
@@ -195,7 +214,7 @@ describe.skipIf(why !== null)(`the law in force on a kitchen set up on this buil
         expect(text).toContain(EMAIL_TRANSLATIONS["de-DE"]!.vatIncluded);
         // The tax is inside the total, never a line added on top of it.
         expect(text).not.toContain(`${EMAIL_TRANSLATIONS["de-DE"]!.tax} `);
-      }, 300_000);
+      }, 600_000);
 
       it("adds tax on top again once the manager says so; the order placed before keeps its own figures", async () => {
         const row = await setSettings({ tax_mode: "added" });
