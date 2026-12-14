@@ -26,7 +26,7 @@ import { YES_NO_NAMES } from "../data/columnKinds.ts";
 import { MANIFEST_RULES } from "./rules.ts";
 import { demoPage, demoPageList, pagesAsked } from "./pages.ts";
 import { DemoReviews } from "./reviews.ts";
-import type { RvOpen, RvSent, RvSource } from "../reviews-module/index.ts";
+import type { RvOpen, RvSent, RvSource, RvTaken } from "../reviews-module/index.ts";
 
 type Entry = (typeof MANIFEST_RULES.publicAccess)[number] & Record<string, unknown>;
 const ENTRIES = MANIFEST_RULES.publicAccess as readonly Entry[];
@@ -648,7 +648,7 @@ export class DemoDiner implements DinerPort {
     return this.reviews.readLink(token);
   }
 
-  sendReviewLink(token: string, review: RvSent): Promise<void> {
+  sendReviewLink(token: string, review: RvSent): Promise<RvTaken> {
     return this.reviews.send(token, review);
   }
 

@@ -17,7 +17,7 @@ import type { LegalNeedsFacts } from "@adminiumjs/legal-kit";
 import type { VisitChoiceClient } from "@adminiumjs/skin-kit/visits";
 
 import type { PageEntry, ServedPage } from "../app/pages.ts";
-import type { RvOpen, RvSent, RvSource } from "../reviews-module/index.ts";
+import type { RvHold, RvMode, RvOpen, RvReason, RvSent, RvSource, RvTaken } from "../reviews-module/index.ts";
 
 import type { Applied, CardPayment, ClaimReply, DishState, Id, KitchenStock, LegalTexts, LiveFrame, OnlinePayments, OrderBody, OrderReply, PaymentState, PublicConfig, QuoteReply, Row, SlotCount, SlotTime, StockWord } from "./wire.ts";
 
@@ -77,6 +77,9 @@ export interface ReviewChange {
 export interface ReviewSettings {
   reviews_on?: boolean;
   reviews_public?: boolean;
+  /** How a new review goes out; and when the Reviews tab's one-time note about it was answered (ISO). */
+  reviews_publish?: RvMode;
+  reviews_publish_asked?: string;
   email?: string | null;
   review_link?: string | null;
 }
@@ -181,8 +184,8 @@ export interface DinerPort {
   reviewSource(): RvSource;
   /** A review e-mail's link (`/review#<token>`): what it reviews, or a refusal for a link that no longer works. */
   readReviewLink(token: string): Promise<RvOpen>;
-  /** The review sent through that link: once. */
-  sendReviewLink(token: string, review: RvSent): Promise<void>;
+  /** The review sent through that link, once: on the order page now, or waiting (null from an engine that says neither). */
+  sendReviewLink(token: string, review: RvSent): Promise<RvTaken>;
 
   /**
    * The diner is shown one of the order page's screens, by the name the manifest's customer `routes` give it, for the
@@ -317,8 +320,14 @@ export interface KitchenPort {
   reviews(): Promise<Row[] | null>;
   /** A manager's: one review published, hidden with its reason, or answered (`reply`). */
   setReview(id: Id, values: ReviewChange): Promise<Row>;
-  /** A manager's: asking for reviews, showing them on the order page, and the kitchen's e-mail and review page. */
+  /** A manager's: asking for reviews, showing them on the order page, how new ones go out, the e-mail and review page. */
   saveReviews(values: ReviewSettings): Promise<Row>;
+  /** Why each of these reviews waits, as Adminium's filter found it (codes only): none known for one it has no note of. */
+  reviewHolds(ids: readonly string[]): Promise<Map<string, RvHold>>;
+  /** Whether this person may delete a review for good (Adminium's `reviews.delete`: the Super Admin and the Admin). */
+  mayDeleteReviews(): Promise<boolean>;
+  /** One review deleted for good, with a reason from the fixed list. No undo. */
+  deleteReview(id: Id, reason: RvReason): Promise<void>;
 
   /** Every change the live stream announces; returns the unsubscribe. */
   subscribe(listener: (frame: LiveFrame) => void, onState?: (state: "live" | "reconnecting") => void): () => void;

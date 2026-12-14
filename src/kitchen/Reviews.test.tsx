@@ -3,7 +3,9 @@
  * The kitchen's Reviews tab over the demo's kitchen: a manager's only (a cook has no tab, and their door reads no
  * review); what is waiting, published and hidden; publish, hide for one of Forms' reasons (the author's own ask among
  * them), answer; nothing published while the order page shows no reviews, and a review sent in such a spell never
- * offered Publish; the card that says asking is off, and the two switches with the warning beside "show".
+ * offered Publish; the card that says asking is off, and the two switches with the warning beside "show"; how new
+ * reviews go out, the one-time note that offers "publish at once", what the filter found under a waiting review, and
+ * Delete (the Super Admin's and the Admin's: here the demo's manager stands in) with a reason and no undo.
  */
 import { act } from "react";
 import { createRoot, type Root as ReactRoot } from "react-dom/client";
@@ -86,6 +88,14 @@ describe("mayPublish", () => {
     expect(mayPublish({ id: 1, reviews_public: true, reviews_public_since: "2026-09-01T10:00:00Z" }, { id: 2, submitted_at: null })).toBe(false);
   });
 
+  it("goes by Adminium's note of a review where it keeps one: never one taken private, whatever the stamp", () => {
+    const since = { id: 1, reviews_public: true, reviews_public_since: "2026-09-01T10:00:00Z" };
+    const before = { id: 2, submitted_at: "2026-09-01T09:00:00Z" };
+    expect(mayPublish(since, before, { id: "2", reasons: [], private: null, mode: "check", held: false })).toBe(true);
+    expect(mayPublish(since, { id: 2, submitted_at: "2026-09-02T09:00:00Z" }, { id: "2", reasons: [], private: "site-off", mode: "check", held: false })).toBe(false);
+    expect(mayPublish({ id: 1, reviews_public: false }, before, { id: "2", reasons: [], private: null, mode: "open", held: false })).toBe(false);
+  });
+
   it("files a review by its state, and names a word for each of Forms' five reasons", () => {
     expect([stateOf({ id: 1, state: "published" }), stateOf({ id: 1, state: "hidden" }), stateOf({ id: 1, state: "waiting" }), stateOf({ id: 1, state: null })]).toEqual(["published", "hidden", "waiting", "waiting"]);
     expect(Object.keys(HIDE_REASONS).sort()).toEqual(["abusive", "author-asked", "looks-fake", "names-someone", "not-about-us"]);
@@ -97,7 +107,7 @@ describe("the Reviews tab", () => {
     await open();
     expect(text(host.querySelector("#jn-ktab-reviews"))).toContain("Reviews");
     expect(useKitchen.getState().tab).toBe("reviews");
-    expect(text(reviewTabs())).toBe(["Waiting1", "Published4", "Hidden1"].join(""));
+    expect(text(reviewTabs())).toBe(["Waiting2", "Published4", "Hidden1"].join(""));
     expect(text(cardOf("Hana K."))).toContain("Lemonade!");
     await showTab("Hidden");
     expect(text(cardOf("Sam D."))).toContain("Hidden · Names another person");
@@ -138,7 +148,8 @@ describe("the Reviews tab", () => {
     await open();
     expect(host.querySelector('[role="note"]')).not.toBeNull();
     expect(buttons(cardOf("Hana K."), "Publish")).toHaveLength(0);
-    expect(text(host.querySelector("#jn-krv-settings"))).toMatch(/still/i);
+    // Off means off: not even the public key reads them.
+    expect(text(host.querySelector("#jn-krv-settings"))).toContain("none is shown, not even through its public key");
   });
 
   it("never offers Publish for a review sent while reviews were not shown", async () => {
@@ -187,7 +198,57 @@ describe("the Reviews tab", () => {
   it("counts each tab in the reader's digits", async () => {
     setHostLocale("ar-EG");
     await open();
-    expect(Array.from(reviewTabs().querySelectorAll('[role="tab"] .jk-mono')).map(text)).toEqual(["١", "٤", "١"]);
+    expect(Array.from(reviewTabs().querySelectorAll('[role="tab"] .jk-mono')).map(text)).toEqual(["٢", "٤", "١"]);
+  });
+
+  it("says how new reviews go out, offers publishing at once once, and keeps the answer", async () => {
+    await open();
+    const note = Array.from(host.querySelectorAll('[role="note"]')).find((n) => text(n).includes("Reviews can now go up at once"))!;
+    expect(note).toBeDefined();
+    const modes = Array.from(host.querySelectorAll<HTMLInputElement>('#jn-krv-settings input[name="jn-krv-mode"]'));
+    expect([modes.map((m) => m.value), modes.find((m) => m.checked)?.value]).toEqual([["check", "hold", "open"], "check"]);
+    expect(text(host.querySelector("#jn-krv-settings"))).toContain("A change applies to reviews sent after it.");
+    await act(async () => buttons(note, "Publish at once, hold flagged ones")[0]!.click());
+    await settle();
+    expect(demo.world.settings()["reviews_publish"]).toBe("hold");
+    expect(demo.world.settings()["reviews_publish_asked"]).toBe(new Date(demo.now).toISOString());
+    expect(Array.from(host.querySelectorAll('[role="note"]')).some((n) => text(n).includes("Reviews can now go up at once"))).toBe(false);
+    // Back to checking each first: chosen, so the note stays answered.
+    await act(async () => host.querySelector<HTMLInputElement>('#jn-krv-settings input[value="check"]')!.click());
+    await settle();
+    expect(demo.world.settings()["reviews_publish"]).toBe("check");
+    expect(Array.from(host.querySelectorAll('[role="note"]')).some((n) => text(n).includes("Reviews can now go up at once"))).toBe(false);
+  });
+
+  it("says what the filter found: advice while each is checked first, the hold itself when it held it", async () => {
+    await open();
+    expect(text(cardOf("Tom B."))).toContain("The filter found shouting. Check before you publish.");
+    expect(text(cardOf("Hana K."))).not.toContain("The filter found");
+    await kitchenSets({ reviews_publish: "hold" });
+    await open();
+    expect(text(cardOf("Tom B."))).toContain("Held for a manager: shouting.");
+  });
+
+  it("deletes a review for good, only with a reason, saying it can't be undone", async () => {
+    await open();
+    const tom = cardOf("Tom B.");
+    await act(async () => buttons(tom, "Delete")[0]!.click());
+    expect(text(tom)).toContain("This can't be undone.");
+    await act(async () => buttons(tom, "Delete for good")[0]!.click());
+    expect(text(tom.querySelector('[role="alert"]'))).toBe("Choose a reason first.");
+    const reasons = Array.from(tom.querySelectorAll<HTMLInputElement>('input[type="radio"]'));
+    expect(reasons).toHaveLength(5);
+    await act(async () => reasons.find((r) => /fake/i.test(text(r.closest("label"))))!.click());
+    await act(async () => buttons(tom, "Delete for good")[0]!.click());
+    await settle();
+    expect(demo.diner.reviews.all().some((r) => r["shown_name"] === "Tom B.")).toBe(false);
+    expect(Array.from(host.querySelectorAll("article")).some((a) => text(a).includes("Tom B."))).toBe(false);
+  });
+
+  it("offers Delete to nobody Adminium does not let delete", async () => {
+    demo.kitchen.mayDeleteReviews = async () => false;
+    await open();
+    expect(buttons(cardOf("Tom B."), "Delete")).toHaveLength(0);
   });
 
   it("is no tab of a cook's, and a cook's door reads no review", async () => {

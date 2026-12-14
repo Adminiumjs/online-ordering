@@ -23,6 +23,7 @@ import type { LegalNeedsFacts } from "@adminiumjs/legal-kit";
 
 import type { KitchenPayments, KitchenPerson, KitchenPort, Menu, OrderWithLines, PaidBy, ReviewChange, ReviewSettings, SkinPackage } from "./ports.ts";
 import { SessionPortError, type SessionTransport } from "./sessionSource.ts";
+import { deleteReview, readHolds, type RvHold, type RvReason } from "../reviews-module/index.ts";
 import type { StaffConfig } from "../staffConnection.ts";
 import { MOMENTS, YES_NO, yesNo } from "./columnKinds.ts";
 import { addDays, instantOf, zoneOffsetMs, type Day } from "../lib/venueTime.ts";
@@ -620,6 +621,36 @@ export class AdminiumKitchen implements KitchenPort {
     return this.run(async () => {
       const id = this.settingsId ?? (await this.settings()).id;
       return this.change("settings", id, { ...values });
+    });
+  }
+
+  /** Why each waits (`GET /reviews/<connection>/<reviews table>/holds`): an engine before it, or a reader it tells nothing, gives none. */
+  async reviewHolds(ids: readonly string[]): Promise<Map<string, RvHold>> {
+    if (this.cfg.addOns["forms"] === undefined || ids.length === 0) return new Map();
+    const conn = this.cfg.connectionId ?? (await this.t.connection());
+    try {
+      return await readHolds((path) => this.t.get(path), conn, this.reviewsTable(), ids);
+    } catch {
+      // Advice only: a read that fails leaves the tab as it was before the filter.
+      return new Map();
+    }
+  }
+
+  /** The bootstrap's `reviews.delete`: the Super Admin and the Admin, unless the owner granted it to someone else. */
+  async mayDeleteReviews(): Promise<boolean> {
+    try {
+      const boot = await this.t.get<{ data?: { systemActions?: unknown } }>("/api/v1/bootstrap");
+      const actions = boot.data?.systemActions;
+      return Array.isArray(actions) && actions.includes("reviews.delete");
+    } catch {
+      return false;
+    }
+  }
+
+  deleteReview(id: Id, reason: RvReason): Promise<void> {
+    return this.run(async () => {
+      const conn = this.cfg.connectionId ?? (await this.t.connection());
+      await deleteReview((path, body) => this.t.mutate(path, "POST", body), conn, this.reviewsTable(), String(id), reason);
     });
   }
 

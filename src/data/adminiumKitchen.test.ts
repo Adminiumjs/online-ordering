@@ -255,3 +255,33 @@ describe("what the kitchen's legal texts still need", () => {
     expect(await new AdminiumKitchen(fakeTransport(() => new ApiError(403, "FORBIDDEN", "no")), config()).legalNeeds()).toBeNull();
   });
 });
+
+describe("the reviews' staff verbs", () => {
+  const withForms = config({ addOns: { forms: { version: "1.0.45", settings: {} } }, tables: { ...config().tables, "forms:reviews": "forms_reviews" } });
+
+  it("asks why reviews wait by their ids, for codes only, and reads an engine without the route as nothing known", async () => {
+    const t = fakeTransport((call) => (call.path.includes("/holds?") ? { data: [{ id: "12", reasons: ["phone", "something-new"], private: null, mode: "hold", held: true }] } : null));
+    const holds = await new AdminiumKitchen(t, withForms).reviewHolds(["12", "13"]);
+    expect(t.calls.map((c) => c.path)).toEqual(["/api/v1/reviews/c1/forms_reviews/holds?ids=12,13"]);
+    expect([...holds.values()]).toEqual([{ id: "12", reasons: ["phone"], private: null, mode: "hold", held: true }]);
+    const older = fakeTransport(() => new SessionPortError("not found", 404, "NOT_FOUND"));
+    expect((await new AdminiumKitchen(older, withForms).reviewHolds(["12"])).size).toBe(0);
+    // No Forms attached, or nothing to ask about: nothing is asked.
+    const none = fakeTransport(() => null);
+    expect((await new AdminiumKitchen(none, config()).reviewHolds(["12"])).size).toBe(0);
+    expect((await new AdminiumKitchen(none, withForms).reviewHolds([])).size).toBe(0);
+    expect(none.calls).toEqual([]);
+  });
+
+  it("deletes with the reason, and offers it only to who the bootstrap says may delete reviews", async () => {
+    const t = fakeTransport((call) => (call.path === "/api/v1/bootstrap" ? { data: { systemActions: ["reviews.delete"] } } : { data: { deleted: true } }));
+    const kitchen = new AdminiumKitchen(t, withForms);
+    expect(await kitchen.mayDeleteReviews()).toBe(true);
+    await kitchen.deleteReview(12, "looks-fake");
+    expect(t.calls.at(-1)).toEqual({ method: "POST", path: "/api/v1/reviews/c1/forms_reviews/12/delete", body: { reason: "looks-fake" } });
+    const manager = fakeTransport(() => ({ data: { systemActions: ["manifests.manage"] } }));
+    expect(await new AdminiumKitchen(manager, withForms).mayDeleteReviews()).toBe(false);
+    const refused = fakeTransport(() => new SessionPortError("forbidden", 403, "FORBIDDEN"));
+    await expect(new AdminiumKitchen(refused, withForms).deleteReview(12, "abusive")).rejects.toMatchObject({ status: 403 });
+  });
+});

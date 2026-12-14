@@ -184,3 +184,27 @@ describe("the kitchen's legal texts", () => {
     expect([(error as ApiError).status, (error as ApiError).code, (error as ApiError).params["latest"]]).toEqual([409, "LEGAL_VERSION_MOVED", 4]);
   });
 });
+
+describe("the kitchen's reviews", () => {
+  it("reads the app's totals (one kitchen: its about is empty), and a key that can't read them as no block", async () => {
+    const totals = { data: [{ app: "ordering", about_table: "", about_key: "", count: 4, sum: 16, c1: 0, c2: 1, c3: 0, c4: 1, c5: 2 }] };
+    const api = fakeApi((s) => (s.path === "/records/forms_review_totals" ? { body: totals } : undefined));
+    const diner = new AdminiumDiner(served, { fetch: api.fetch, storage: tab() });
+    expect(await diner.reviewSource().totals(null)).toEqual({ count: 4, sum: 16, bars: [2, 1, 0, 1, 0] });
+    // An updated install whose key was never given the review lists (Forms connected after the update): 404, no block.
+    const without = fakeApi(() => undefined);
+    const bare = new AdminiumDiner(served, { fetch: without.fetch, storage: tab() });
+    expect(await bare.reviewSource().totals(null)).toBeNull();
+    expect(await bare.reviewSource().page({ about: null, stars: null, limit: 10, offset: 0 })).toEqual({ list: [], count: null, next: null });
+    // Switched off: the same.
+    const off = fakeApi(() => ({ status: 403, body: { error: { code: "PUBLIC_SWITCHED_OFF", message: "off" } } }));
+    expect(await new AdminiumDiner(served, { fetch: off.fetch, storage: tab() }).reviewSource().totals(null)).toBeNull();
+  });
+
+  it("says what Adminium did with a review sent from the e-mail's link: on the page now, waiting, or nothing said", async () => {
+    for (const [reply, state] of [[{ data: { reviewedAt: "2026-07-28T19:00:00.000Z", state: "published" } }, "published"], [{ data: { reviewedAt: "2026-07-28T19:00:00.000Z", state: "waiting" } }, "waiting"], [{ data: { reviewedAt: "2026-07-28T19:00:00.000Z" } }, null]] as const) {
+      const api = fakeApi((s) => (s.path === "/review-link/take" ? { status: 201, body: reply } : undefined));
+      expect(await new AdminiumDiner(served, { fetch: api.fetch, storage: tab() }).sendReviewLink("tok", { stars: 5, title: null, body: "Good." })).toEqual({ state });
+    }
+  });
+});

@@ -13,6 +13,7 @@ import type { LegalNeedsFacts } from "@adminiumjs/legal-kit";
 import { DemoCards } from "./offers.ts";
 import { DemoLegal } from "./legal.ts";
 import { DemoReviews } from "./reviews.ts";
+import type { RvHold, RvReason } from "../reviews-module/index.ts";
 import { ApiError, type CardPayment, type Id, type KitchenStock, type LiveFrame, type OrderBody, type OrderReply, type QuoteReply, type Row } from "../data/wire.ts";
 import { venueDay } from "../lib/venueTime.ts";
 import { Engine, type Writer } from "./engine.ts";
@@ -221,6 +222,21 @@ export class DemoKitchen implements KitchenPort {
     // Turned on again: shown since now (Adminium stamps it).
     const since = values.reviews_public === true && settings["reviews_public"] !== true ? { reviews_public_since: new Date(this.engine.now).toISOString() } : {};
     return { ...this.world.update("settings", settings.id, { ...values, ...since }) };
+  }
+
+  async reviewHolds(ids: readonly string[]): Promise<Map<string, RvHold>> {
+    this.signedIn();
+    return this.reviewStore.holds(ids);
+  }
+
+  /** The demo's manager stands in for the install's Admin: Delete is theirs here. */
+  async mayDeleteReviews(): Promise<boolean> {
+    return this.person.roles.includes("manager");
+  }
+
+  async deleteReview(id: Id, reason: RvReason): Promise<void> {
+    this.manager("settings");
+    this.reviewStore.remove(id, reason);
   }
 
   /** The demo's order page is on the same page: the pane previews there (`previewHere`), never in a tab. */

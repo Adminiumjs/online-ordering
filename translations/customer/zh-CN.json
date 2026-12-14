@@ -488,7 +488,6 @@
   "rv.form.titleLabel": "标题（选填）",
   "rv.form.body": "你的评价（选填）",
   "rv.form.errAddress": "请删除网址或电子邮件地址。评价只能是文字。",
-  "rv.form.shownAs": "显示名称",
   "rv.form.promisePrivate": "只有我们的团队会阅读，不会发布在我们的网站上。",
   "rv.form.promiseChecked": "每条评价我们都会先阅读。如果发布在我们的网站上，将显示为“{name}”。",
   "rv.form.send": "提交评价",
@@ -504,5 +503,12 @@
   "rv.aDiner": "一位食客",
   "co.reviews.line": "下单后，我们会发邮件请你评价，并提醒一次。你可随时免费拒绝：使用该邮件中的链接，或写信至 {email}。",
   "co.reviews.lineNoEmail": "下单后，我们会发邮件请你评价，并提醒一次。你可随时免费拒绝：使用该邮件中的链接，或取餐时告诉我们。",
-  "co.reviews.no": "不要请我评价这个订单"
+  "co.reviews.no": "不要请我评价这个订单",
+  "rv.form.sentAs": "发送名称",
+  "rv.form.promiseNow": "它现在就会发布在我们的网站上，显示为“{name}”。",
+  "rv.form.mayShow": "你们可以在 {business} 的网站上展示我的评价",
+  "rv.form.notTicked": "不勾选：只有我们的团队会阅读。",
+  "rv.form.nameLegend": "展示名称",
+  "rv.thanks.published": "它已发布在我们的网站上。",
+  "rv.thanks.waiting": "发布前我们会先查看。"
 }

@@ -1,19 +1,24 @@
 /**
  * Reviews: what diners said after a pickup, as Forms & surveys keeps it, a manager's to read and move: waiting,
  * published, hidden. Publish; hide with one of Forms' fixed reasons (never for its stars); answer with a reply shown
- * under it as the kitchen's. Above them, the kitchen's two switches: asking diners for a review, and showing reviews
- * on the order page.
+ * under it as the kitchen's; and, for the Super Admin and the Admin alone, delete one for good with a reason from the
+ * same list. Under each waiting review, what Adminium's filter found: the hold itself in "publish at once, hold
+ * flagged ones", advice in "check each first". Below them, the kitchen's settings: asking diners for a review, showing
+ * reviews on the order page, and how new reviews go out (the reviews module's staff parts draw the mode, the note,
+ * the filter's words and Delete).
  *
- * While the order page shows no reviews (`reviews_public` off) nothing is published, and a review sent before the
- * switch last went on (`reviews_public_since`) was promised to stay with the kitchen: it is never offered Publish.
- * While the kitchen asks nobody (`reviews_on` off, as every install starts: the settings row is the owner's own), a
- * card says where to turn it on.
+ * While the order page shows no reviews (`reviews_public` off) nothing is published, and a review taken then is
+ * marked by Adminium and never published; one sent before the update, before the switch last went on
+ * (`reviews_public_since`), was promised to stay with the kitchen too. While the kitchen asks nobody (`reviews_on`
+ * off, as every install starts: the settings row is the owner's own), a card says where to turn it on; while it still
+ * checks each review first and nobody has answered it, a one-time note offers to publish at once.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Icon } from "../components/Icon.tsx";
 import { Switch } from "../components/Switch.tsx";
-import type { HideReason, ReviewChange } from "../data/ports.ts";
+import type { HideReason, ReviewChange, ReviewSettings } from "../data/ports.ts";
+import { ApiError } from "../data/wire.ts";
 import type { Row } from "../data/wire.ts";
 import { sources } from "../data/sources.ts";
 import { useI18n } from "../i18n/index.tsx";
@@ -21,6 +26,9 @@ import type { MessageKey } from "../i18n/messages/index.ts";
 import { refreshAll, useKitchen } from "../state/kitchen.ts";
 import { toast } from "../state/ui.ts";
 import { venueDay } from "../lib/venueTime.ts";
+import { keptPrivate, modeOf, RvDeleteButton, RvDeleteForm, RvHeldNote, RvModeChoice, RvModeNote, type RvHold, type RvParts, type RvReason, type RvStaffKey, type RvStaffWords } from "../reviews-module/index.ts";
+// The module's own sheet: its staff parts (the mode, the notes, Delete) are laid out by it, in the kitchen's classes.
+import "../reviews-module/reviews.css";
 import { useKFmt } from "./fmt.ts";
 
 export const HIDE_REASONS: Record<HideReason, MessageKey> = {
@@ -34,6 +42,18 @@ export const HIDE_REASONS: Record<HideReason, MessageKey> = {
 
 type Tab = "waiting" | "published" | "hidden";
 
+/** The module's staff words, by the kitchen's key: the hide reasons and Cancel are the tab's own. */
+export const staffKeyOf = (key: RvStaffKey): MessageKey =>
+  (key.startsWith("reason.") ? `krv.${key}` : key === "delete.cancel" ? "krv.cancel" : `krv.st.${key}`) as MessageKey;
+
+/** The kitchen's own look for the module's staff parts. */
+export const RV_PARTS: RvParts = { button: "jk-rv-btn", primary: "is-primary", danger: "is-danger", note: "jk-rv-note", warn: "jk-rv-warn", hint: "jk-hint", strong: "jk-label", title: "jk-label", error: "jk-error" };
+
+function useSay(): RvStaffWords {
+  const { t } = useI18n();
+  return useCallback<RvStaffWords>((key, vars, count) => t(staffKeyOf(key), vars as Record<string, string | number> | undefined, count), [t]);
+}
+
 const text = (value: unknown): string | null => (typeof value === "string" && value.trim() !== "" ? value.trim() : null);
 const yes = (value: unknown): boolean => value === true || value === 1 || value === "1";
 
@@ -41,8 +61,12 @@ const yes = (value: unknown): boolean => value === true || value === 1 || value 
  * Whether a review may be published: the order page shows reviews, and it was sent after they last went on (an empty
  * stamp: on since the install). The safe side: a review from an earlier "on" spell loses Publish too.
  */
-export function mayPublish(settings: Row | null, review: Row): boolean {
+export function mayPublish(settings: Row | null, review: Row, hold?: RvHold): boolean {
   if (settings === null || settings["reviews_public"] === false || settings["reviews_public"] === 0) return false;
+  // Taken while the page showed none: Adminium marked it, and refuses it.
+  if (keptPrivate(hold)) return false;
+  // A review Adminium keeps a note of was judged when it was taken; the stamp below is for the ones from before.
+  if (hold !== undefined) return true;
   const since = text(settings["reviews_public_since"]);
   if (since === null) return true;
   const at = text(review["submitted_at"]);
@@ -62,17 +86,39 @@ export function ReviewsTab() {
   const fmt = useKFmt();
   const settings = useKitchen((s) => s.settings);
   const [rows, setRows] = useState<Row[] | null | undefined>(undefined);
+  const [holds, setHolds] = useState<Map<string, RvHold>>(new Map());
+  const [mayDelete, setMayDelete] = useState(false);
+  const [noting, setNoting] = useState(false);
+  const say = useSay();
   const [tab, setTab] = useState<Tab>("waiting");
   const read = useCallback(async () => {
     try {
-      setRows(await sources().kitchen.reviews());
+      const got = await sources().kitchen.reviews();
+      setRows(got);
+      // Why each one not on the page waits: advice, a hold, or a review that can never go up.
+      const ids = (got ?? []).filter((r) => stateOf(r) !== "published").map((r) => String(r.id));
+      setHolds(await sources().kitchen.reviewHolds(ids));
     } catch {
       setRows(null);
     }
   }, []);
   useEffect(() => {
     void read();
+    void sources()
+      .kitchen.mayDeleteReviews()
+      .then(setMayDelete, () => setMayDelete(false));
   }, [read]);
+  const remove = async (review: Row, reason: RvReason): Promise<boolean> => {
+    try {
+      await sources().kitchen.deleteReview(review.id, reason);
+      toast(t("krv.toast.deleted"), "ok");
+      await read();
+      return true;
+    } catch (error) {
+      toast(t(error instanceof ApiError && error.status === 403 ? "krv.deleteRefused" : "krv.saveFailed"), "warn");
+      return false;
+    }
+  };
   const change = async (review: Row, values: ReviewChange, done: MessageKey): Promise<boolean> => {
     try {
       await sources().kitchen.setReview(review.id, values);
@@ -118,6 +164,17 @@ export function ReviewsTab() {
           </div>
         </div>
       )}
+      {needsModeNote(settings) && (
+        <RvModeNote
+          say={say}
+          parts={RV_PARTS}
+          busy={noting}
+          onChoose={(chosen) => {
+            setNoting(true);
+            void saveSettings(modeChosen(chosen), t("krv.saved"), t("krv.saveFailed")).finally(() => setNoting(false));
+          }}
+        />
+      )}
       {settings !== null && (settings["reviews_public"] === false || settings["reviews_public"] === 0) && (
         <p role="note" style={{ margin: 0, display: "flex", gap: 8, ...muted }}>
           <Icon name="info" size={15} />
@@ -142,7 +199,7 @@ export function ReviewsTab() {
           <div role="tabpanel" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
             {rows !== undefined && list.length === 0 && <p style={{ margin: 0, ...muted }}>{t("krv.empty")}</p>}
             {list.map((r) => (
-              <ReviewCard key={String(r.id)} review={r} settings={settings} change={change} />
+              <ReviewCard key={String(r.id)} review={r} settings={settings} hold={holds.get(String(r.id))} change={change} remove={mayDelete ? remove : null} />
             ))}
           </div>
         </>
@@ -152,8 +209,24 @@ export function ReviewsTab() {
   );
 }
 
-function ReviewCard({ review, settings, change }: { review: Row; settings: Row | null; change: (review: Row, values: ReviewChange, done: MessageKey) => Promise<boolean> }) {
-  const { t } = useI18n();
+function ReviewCard({
+  review,
+  settings,
+  hold,
+  change,
+  remove,
+}: {
+  review: Row;
+  settings: Row | null;
+  hold: RvHold | undefined;
+  change: (review: Row, values: ReviewChange, done: MessageKey) => Promise<boolean>;
+  /** Delete, for the Super Admin and the Admin; null for everyone else. */
+  remove: ((review: Row, reason: RvReason) => Promise<boolean>) | null;
+}) {
+  const { t, locale } = useI18n();
+  const say = useSay();
+  const [deleting, setDeleting] = useState(false);
+  const deleteButton = useRef<HTMLDivElement>(null);
   const fmt = useKFmt();
   const [replying, setReplying] = useState(false);
   const [hiding, setHiding] = useState(false);
@@ -165,9 +238,9 @@ function ReviewCard({ review, settings, change }: { review: Row; settings: Row |
   const stars = Math.max(0, Math.min(5, Math.round(Number(review["stars"] ?? 0))));
   const state = stateOf(review);
   const hidden = text(review["hide_reason"]) as HideReason | null;
-  const publishable = mayPublish(settings, review);
-  // Sent while the order page showed no reviews: promised to stay with the kitchen.
-  const keptPrivate = settings !== null && settings["reviews_public"] !== false && !publishable;
+  const publishable = mayPublish(settings, review, hold);
+  // Sent while the order page showed no reviews, before Adminium kept a note of it: promised to stay with the kitchen.
+  const sentPrivate = hold === undefined && settings !== null && settings["reviews_public"] !== false && !publishable;
   const rid = `jn-krv-reply-${String(review.id)}`;
   const hid = `jn-krv-hide-${String(review.id)}`;
   const venue = text(settings?.["venue_name"]) ?? "";
@@ -222,12 +295,13 @@ function ReviewCard({ review, settings, change }: { review: Row; settings: Row |
           {t("krv.hiddenWhy", { reason: t(HIDE_REASONS[hidden] ?? "krv.reason.abusive") })}
         </p>
       )}
-      {keptPrivate && state !== "published" && (
+      {sentPrivate && state !== "published" && (
         <p style={{ margin: 0, display: "flex", gap: 8, ...muted }}>
           <Icon name="info" size={15} />
           {t("krv.takenPrivate")}
         </p>
       )}
+      {state !== "published" && <RvHeldNote hold={hold} say={say} locale={locale} parts={RV_PARTS} />}
       {text(review["reply"]) !== null && !replying && (
         <div style={{ paddingInlineStart: 12, borderInlineStart: "3px solid var(--border)" }}>
           <div className="jk-kicker">{t("krv.replyFrom", { venue })}</div>
@@ -307,26 +381,70 @@ function ReviewCard({ review, settings, change }: { review: Row; settings: Row |
           <Icon name="message-square" size={14} />
           {t("krv.reply")}
         </button>
+        {remove !== null && !deleting && (
+          <div ref={deleteButton} style={{ display: "contents" }}>
+            <RvDeleteButton say={say} parts={RV_PARTS} busy={busy} onClick={() => setDeleting(true)} />
+          </div>
+        )}
       </div>
+      {remove !== null && deleting && (
+        <section aria-labelledby={`jn-krv-del-${String(review.id)}`} style={{ border: "1px solid var(--border)", borderRadius: 12, padding: 12, display: "flex", flexDirection: "column", gap: 8 }}>
+          <RvDeleteForm
+            say={say}
+            parts={RV_PARTS}
+            busy={busy}
+            heading="h3"
+            headingId={`jn-krv-del-${String(review.id)}`}
+            onCancel={() => {
+              setDeleting(false);
+              requestAnimationFrame(() => deleteButton.current?.querySelector("button")?.focus());
+            }}
+            onDelete={async (reason) => {
+              await run(async () => remove(review, reason));
+            }}
+          />
+        </section>
+      )}
     </article>
   );
 }
 
-/** The kitchen's two switches, and the warning that turning reviews off does not yet close the public key's list. */
+/** The kitchen's review settings saved, said in a toast, and read again everywhere. */
+async function saveSettings(values: ReviewSettings, saved: string, failed: string): Promise<void> {
+  try {
+    await sources().kitchen.saveReviews(values);
+    toast(saved, "ok");
+  } catch {
+    toast(failed, "warn");
+  } finally {
+    await refreshAll().catch(() => undefined);
+  }
+}
+
+/** A mode chosen: it, and that the one-time note about it was answered (it never shows again). */
+const modeChosen = (mode: ReviewSettings["reviews_publish"]): ReviewSettings => ({ reviews_publish: mode, reviews_publish_asked: new Date(sources().clock.now()).toISOString() });
+
+/**
+ * The one-time note: the kitchen still checks every review first (as it did before the update, and as every install
+ * starts) and nobody has answered it yet. Either answer saves when it was given, and the note is gone.
+ */
+export function needsModeNote(settings: Row | null): boolean {
+  return settings !== null && modeOf(settings["reviews_publish"]) === "check" && text(settings["reviews_publish_asked"]) === null;
+}
+
+/** The kitchen's switches, and how new reviews go out. */
 function ReviewSettingsCard() {
   const { t } = useI18n();
+  const say = useSay();
   const settings = useKitchen((s) => s.settings);
+  const [busy, setBusy] = useState(false);
   const on = yes(settings?.["reviews_on"]);
   const shown = settings?.["reviews_public"] !== false && settings?.["reviews_public"] !== 0;
-  const save = async (values: { reviews_on?: boolean; reviews_public?: boolean }) => {
-    try {
-      await sources().kitchen.saveReviews(values);
-      toast(t("krv.saved"), "ok");
-    } catch {
-      toast(t("krv.saveFailed"), "warn");
-    } finally {
-      await refreshAll().catch(() => undefined);
-    }
+  const mode = modeOf(settings?.["reviews_publish"]);
+  const save = async (values: ReviewSettings) => {
+    setBusy(true);
+    await saveSettings(values, t("krv.saved"), t("krv.saveFailed"));
+    setBusy(false);
   };
   return (
     <section id="jn-krv-settings" aria-labelledby="jn-krv-settings-h" style={card}>
@@ -359,6 +477,9 @@ function ReviewSettingsCard() {
           {t("krv.publicOff")}
         </p>
       )}
+      <div style={{ marginBlockStart: 18 }}>
+        <RvModeChoice value={mode} name="jn-krv-mode" say={say} parts={RV_PARTS} disabled={busy} onChange={(chosen) => void save(modeChosen(chosen))} />
+      </div>
     </section>
   );
 }

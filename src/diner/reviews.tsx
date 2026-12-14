@@ -4,8 +4,10 @@
  *
  * The module is the same in every app (`../reviews-module/`); what is the kitchen's is here: the words (written out
  * key by key, so the word files know where each is shown), and the kitchen's switch: `reviews_public` off, no review
- * shows anywhere on the order page, and the review page promises the review stays with the kitchen. One kitchen, so
- * no "thing" filter: its reviews are the app's.
+ * shows anywhere on the order page, and the review page promises the review stays with the kitchen; on, it promises
+ * what the kitchen's mode does (`reviews_publish`: read first, or on the page now), and the thanks say what Adminium
+ * did with it. One kitchen, so no "thing" filter: its reviews are the app's (the home block reads the app's totals,
+ * and a key that can't read them answers 404: no block).
  */
 import { useCallback, useMemo } from "react";
 
@@ -14,7 +16,7 @@ import { sources } from "../data/sources.ts";
 import { ApiError } from "../data/wire.ts";
 import { useI18n } from "../i18n/index.tsx";
 import type { MessageKey } from "../i18n/messages/index.ts";
-import { ReviewForm, reviewLinkFromHash, ReviewsBlock, ReviewsPage, type RvKey, type RvSent, type RvWords } from "../reviews-module/index.ts";
+import { promiseOf, ReviewForm, reviewLinkFromHash, ReviewsBlock, ReviewsPage, type RvKey, type RvSent, type RvWords } from "../reviews-module/index.ts";
 import "../reviews-module/reviews.css";
 import { goDiner } from "../state/ui.ts";
 
@@ -45,13 +47,19 @@ export const RV_WORDS: Record<RvKey, MessageKey> = {
   "form.titleLabel": "rv.form.titleLabel",
   "form.body": "rv.form.body",
   "form.errAddress": "rv.form.errAddress",
-  "form.shownAs": "rv.form.shownAs",
+  "form.sentAs": "rv.form.sentAs",
   "form.promisePrivate": "rv.form.promisePrivate",
   "form.promiseChecked": "rv.form.promiseChecked",
+  "form.promiseNow": "rv.form.promiseNow",
+  "form.mayShow": "rv.form.mayShow",
+  "form.notTicked": "rv.form.notTicked",
+  "form.nameLegend": "rv.form.nameLegend",
   "form.send": "rv.form.send",
   "form.failed": "rv.form.failed",
   "form.takeDown": "rv.form.takeDown",
   "thanks.title": "rv.thanks.title",
+  "thanks.published": "rv.thanks.published",
+  "thanks.waiting": "rv.thanks.waiting",
   "thanks.elsewhere": "rv.thanks.elsewhere",
   "thanks.back": "rv.thanks.back",
   "already.title": "rv.already.title",
@@ -96,7 +104,7 @@ export function ReviewsScreen() {
 
 /** `/review#<code>&star=4`: the review e-mail's link. Nothing is saved until the review is sent (mail scanners follow links). */
 export function ReviewLinkScreen() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const words = useRvWords();
   const venue = useVenue();
   const { token, star } = useMemo(() => reviewLinkFromHash(typeof window === "undefined" ? "" : window.location.hash), []);
@@ -105,7 +113,7 @@ export function ReviewLinkScreen() {
     async (review: RvSent) => {
       if (token === null) throw new Error("no link");
       try {
-        await sources().diner.sendReviewLink(token, review);
+        return await sources().diner.sendReviewLink(token, review);
       } catch (error) {
         // The module reads a refusal by its code (an address in the words: `PUBLIC_WRITE_REJECTED`).
         throw error instanceof ApiError ? Object.assign(new Error(error.message), { code: error.code }) : error;
@@ -118,7 +126,8 @@ export function ReviewLinkScreen() {
       load={load}
       send={send}
       words={words}
-      promise={venue.reviewsPublic ? "checked" : "private"}
+      promise={promiseOf(venue.reviewsPublic, venue.reviewsMode)}
+      locale={locale}
       fallbackName={t("rv.aDiner")}
       contactEmail={venue.email}
       elsewhere={venue.reviewLink}

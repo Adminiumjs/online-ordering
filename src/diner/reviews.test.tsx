@@ -52,7 +52,8 @@ async function draw(go: () => void): Promise<void> {
   await settle();
 }
 
-const text = (el: Element | null | undefined) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
+/** What a reader sees: the module sets names apart with invisible isolates (FSI … PDI), left out here. */
+const text = (el: Element | null | undefined) => (el?.textContent ?? "").replace(/[\u2066-\u2069]/g, "").replace(/\s+/g, " ").trim();
 
 /** The kitchen's settings changed, and the order page reading them again. */
 async function kitchenSets(values: Record<string, unknown>): Promise<void> {
@@ -100,9 +101,8 @@ describe("the module's words", () => {
     }
   });
 
-  it("keeps a Latin name whole in Arabic: its own full stop stays inside the quotes", () => {
-    // "Rosa M." in a right-to-left sentence: without the isolate, the initial's full stop jumps out of the quotes.
-    expect(MESSAGES["ar-EG"]["rv.form.promiseChecked"]).toContain("\u2068{name}\u2069");
+  it("leaves the name's isolation to the module: no word carries its own (it would be isolated twice)", () => {
+    for (const bundle of Object.values(MESSAGES)) for (const key of Object.values(RV_WORDS)) expect((bundle as Record<string, string>)[key]).not.toMatch(/[\u2066-\u2069]/);
   });
 });
 
@@ -182,6 +182,8 @@ describe("the review e-mail's page", () => {
     await act(async () => send.click());
     await settle();
     expect(text(host.querySelector("main#main"))).toContain("Thank you for your review");
+    // Checked first (every install starts so): the thanks say it waits, never why.
+    expect(text(host.querySelector("main#main"))).toContain("We'll check it before it goes up.");
     expect(host.querySelector('main#main a[href="https://reviews.example/juniper-kitchen"]')).not.toBeNull();
     const sent = demo.diner.reviews.all()[0]!;
     expect([sent["stars"], sent["state"], sent["about_table"]]).toEqual([5, "waiting", "settings"]);
@@ -189,6 +191,19 @@ describe("the review e-mail's page", () => {
     host.remove();
     await draw(() => openLink("2108"));
     expect(text(host.querySelector("main#main"))).toContain("You have already reviewed this order");
+  });
+
+  it("promises it goes up now where the kitchen publishes at once, and the thanks say it is on the page", async () => {
+    await kitchenSets({ reviews_publish: "hold" });
+    await draw(() => openLink("2108", 5));
+    const main = host.querySelector("main#main.rv-review")!;
+    expect(text(main)).toContain("It goes on our site now");
+    expect(text(main)).not.toContain("We read every review first.");
+    const send = Array.from(main.querySelectorAll("button")).find((b) => text(b) === "Send review")!;
+    await act(async () => send.click());
+    await settle();
+    expect(text(host.querySelector("main#main"))).toContain("It's on our site now.");
+    expect(demo.diner.reviews.all()[0]!["state"]).toBe("published");
   });
 
   it("says a link that names no picked-up order no longer works", async () => {

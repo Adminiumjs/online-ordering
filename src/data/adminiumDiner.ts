@@ -23,7 +23,7 @@ import { mountKey } from "../lib/mountKey.ts";
 import { withYesNo } from "./columnKinds.ts";
 import type { DinerPort, Menu, OrderWithLines } from "./ports.ts";
 import { publicRefs, REVIEW_REFS, type Refs } from "./publicRefs.ts";
-import { reviewsSource, type RvOpen, type RvSent, type RvSource } from "../reviews-module/index.ts";
+import { reviewsSource, takenOf, type RvOpen, type RvSent, type RvSource, type RvTaken } from "../reviews-module/index.ts";
 import type { OrderDoor } from "./ports.ts";
 import { ApiError, LEGAL_KINDS, NO_LEGAL, type Applied, type ClaimReply, type DishState, type Id, type LegalTexts, type OnlinePayments, type OrderBody, type PaymentState, type OrderReply, type PublicConfig, type QuoteReply, type Row, type SlotTime, type StockWord } from "./wire.ts";
 
@@ -653,8 +653,8 @@ export class AdminiumDiner implements DinerPort {
     return (await this.raw<{ data: RvOpen }>("/api/v1/public/review-link", { method: "POST", body: JSON.stringify({ token }) })).data;
   }
 
-  async sendReviewLink(token: string, review: RvSent): Promise<void> {
-    await this.raw("/api/v1/public/review-link/take", { method: "POST", body: JSON.stringify({ token, stars: review.stars, ...(review.title === null ? {} : { title: review.title }), body: review.body }) });
+  async sendReviewLink(token: string, review: RvSent): Promise<RvTaken> {
+    return takenOf(await this.raw("/api/v1/public/review-link/take", { method: "POST", body: JSON.stringify({ token, stars: review.stars, ...(review.title === null ? {} : { title: review.title }), body: review.body }) }));
   }
 
   enquire(values: Record<string, unknown>, clientKey: string): Promise<Row> {

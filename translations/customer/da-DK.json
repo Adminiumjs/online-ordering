@@ -488,7 +488,6 @@
   "rv.form.titleLabel": "Titel (valgfri)",
   "rv.form.body": "Din anmeldelse (valgfri)",
   "rv.form.errAddress": "Fjern venligst web- eller e-mailadressen. Anmeldelser er kun ord.",
-  "rv.form.shownAs": "Vises som",
   "rv.form.promisePrivate": "Kun vores team læser dette. Det kommer ikke på vores side.",
   "rv.form.promiseChecked": "Vi læser hver anmeldelse først. Kommer den på vores side, står den som ”{name}”.",
   "rv.form.send": "Send anmeldelse",
@@ -504,5 +503,12 @@
   "rv.aDiner": "En gæst",
   "co.reviews.line": "Efter din ordre skriver vi og beder om en anmeldelse, med én påmindelse. Du kan til enhver tid sige nej, gratis: brug linket i den e-mail, eller skriv til {email}.",
   "co.reviews.lineNoEmail": "Efter din ordre skriver vi og beder om en anmeldelse, med én påmindelse. Du kan til enhver tid sige nej, gratis: brug linket i den e-mail, eller sig det, når du henter.",
-  "co.reviews.no": "Bed mig ikke om at anmelde denne bestilling"
+  "co.reviews.no": "Bed mig ikke om at anmelde denne bestilling",
+  "rv.form.sentAs": "Sendt som",
+  "rv.form.promiseNow": "Den kommer på vores side nu, som ”{name}”.",
+  "rv.form.mayShow": "I må vise min anmeldelse på {business}s hjemmeside",
+  "rv.form.notTicked": "Ikke krydset af: Kun vores team læser den.",
+  "rv.form.nameLegend": "Vis den med",
+  "rv.thanks.published": "Den er på vores side nu.",
+  "rv.thanks.waiting": "Vi tjekker den, før den kommer op."
 }

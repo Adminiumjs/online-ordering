@@ -488,7 +488,6 @@
   "rv.form.titleLabel": "Titel (optional)",
   "rv.form.body": "Deine Bewertung in Worten (optional)",
   "rv.form.errAddress": "Bitte nimm die Web- oder E-Mail-Adresse heraus. Bewertungen sind nur Worte.",
-  "rv.form.shownAs": "Angezeigt als",
   "rv.form.promisePrivate": "Nur unser Team liest das. Es erscheint nicht auf unserer Website.",
   "rv.form.promiseChecked": "Wir lesen jede Bewertung zuerst. Erscheint sie auf unserer Website, steht sie dort als „{name}“.",
   "rv.form.send": "Bewertung senden",
@@ -504,5 +503,12 @@
   "rv.aDiner": "Ein Gast",
   "co.reviews.line": "Nach deiner Bestellung bitten wir dich per E-Mail um eine Bewertung, mit einer Erinnerung. Du kannst jederzeit kostenlos Nein sagen: über den Link in dieser E-Mail oder mit einer Nachricht an {email}.",
   "co.reviews.lineNoEmail": "Nach deiner Bestellung bitten wir dich per E-Mail um eine Bewertung, mit einer Erinnerung. Du kannst jederzeit kostenlos Nein sagen: über den Link in dieser E-Mail oder bei der Abholung.",
-  "co.reviews.no": "Bitte mich nicht um eine Bewertung dieser Bestellung"
+  "co.reviews.no": "Bitte mich nicht um eine Bewertung dieser Bestellung",
+  "rv.form.sentAs": "Gesendet als",
+  "rv.form.promiseNow": "Sie erscheint jetzt auf unserer Website, als „{name}“.",
+  "rv.form.mayShow": "Ihr dürft meine Bewertung auf der Website von {business} zeigen",
+  "rv.form.notTicked": "Nicht angekreuzt: Nur unser Team liest sie.",
+  "rv.form.nameLegend": "Zeigen mit",
+  "rv.thanks.published": "Sie steht jetzt auf unserer Website.",
+  "rv.thanks.waiting": "Wir sehen sie uns an, bevor sie erscheint."
 }

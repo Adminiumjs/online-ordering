@@ -58,6 +58,8 @@ export interface Venue {
    */
   reviewsOn: boolean;
   reviewsPublic: boolean;
+  /** How a new review goes out (`reviews_publish`): what the review page promises. Unread, "check each first". */
+  reviewsMode: string | null;
   email: string | null;
   reviewLink: string | null;
 }
@@ -93,6 +95,7 @@ export function venueOf(settings: Record<string, unknown> | null | undefined): V
     autoRefund: s["auto_refund"] !== false && s["auto_refund"] !== 0,
     reviewsOn: s["reviews_on"] === true || s["reviews_on"] === 1,
     reviewsPublic: s["reviews_public"] !== false && s["reviews_public"] !== 0,
+    reviewsMode: text(s["reviews_publish"]),
     email: text(s["email"]),
     reviewLink: text(s["review_link"]),
   };
