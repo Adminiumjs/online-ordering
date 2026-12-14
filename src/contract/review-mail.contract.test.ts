@@ -12,7 +12,9 @@
  *   - none for an order whose box said no; none for an order the kitchen made without the "told them" tick; a
  *     manager's order for a known diner with the tick is asked; a cook cannot tick it, nor a manager afterwards;
  *   - a pickup taken back drops both;
- *   - at the request's hour the e-mail goes out with its stars, its way to say no and the "alike" line; its link names
+ *   - at the request's hour the e-mail goes out with its stars, Adminium's stop link and the "alike" line (sent only
+ *     on a public https address, which the kitchen is given while the requests go out: with none, Adminium sends no
+ *     review mail at all); its link names
  *     the kitchen, refuses a review with an address in it, takes one review into Forms & surveys, waiting, stamps the
  *     order, and refuses a second;
  *   - a manager publishes it, and the order page's door reads it and the kitchen's totals;
@@ -188,9 +190,26 @@ describe.skipIf(why !== null)(`the review e-mail on a built Adminium${why === nu
       }, 240_000);
 
       const KITCHEN_EMAIL = "kitchen@juniper-diners.dev";
+      /** A live kitchen's public https address: the only kind Adminium makes a review mail's stop link on. */
+      const PUBLIC_ORIGIN = "https://juniper.example";
+      /**
+       * The stand on that public address, then its clock at `at` and the Super Admin signed in again (the session has
+       * run out by then, as a person's would), while `run` runs; its own address comes back after. The address comes
+       * first: Adminium may send at the clock's move, and a mail it skips for the address stays skipped.
+       */
+      const publicAddress = async (at: number, run: () => Promise<void>) => {
+        ok(await stand.staff.put("/api/v1/settings/email", { publicOrigin: PUBLIC_ORIGIN }));
+        try {
+          await stand.server.setClock(at);
+          await stand.staff.signIn(ADMIN.email, ADMIN.password);
+          await run();
+        } finally {
+          ok(await stand.staff.put("/api/v1/settings/email", { publicOrigin: stand.server.base }));
+        }
+      };
       let asked: Row;
       it("asking, queues the request at 10:00 the next morning and the reminder four days on, about the kitchen", async () => {
-        // The kitchen's own address: where a diner says no when the mail could carry no stop link.
+        // The kitchen's own address (the mails' footer).
         await setKitchen({ reviews_on: true, email: KITCHEN_EMAIL });
         // The e-mails' "alike" mark, worked out by the save that turned asking on.
         expect(Number((await settings())["reviews_shown"])).toBe(1);
@@ -271,20 +290,25 @@ describe.skipIf(why !== null)(`the review e-mail on a built Adminium${why === nu
       let token: string;
       it("sends the request at its hour, with its stars, its way to say no and the alike line; its link names the kitchen", async () => {
         const before = await stand.mailCount();
-        await stand.server.setClock(tenAfter(asked["picked_up_at"], 1) + 60_000);
-        // A day on: the staff session has run out, as a person's would; signed in again.
-        await stand.staff.signIn(ADMIN.email, ADMIN.password);
         const subject = EMAIL_EN["review-request"].subject.replace("{{appName}}", String((await settings())["venue_name"]));
-        const mails = await stand.mailsTo(address("bea"), before, 1, 180_000);
-        const mail = mails.find((m) => m.subject === subject)!;
-        expect(mail, mails.map((m) => m.subject).join(" | ")).toBeDefined();
+        // Adminium sends a review mail only with a stop link, and makes one only on a public https address, as a live
+        // kitchen's is; the stand's own address comes back once the requests are out (Fay's, Gus's and Hal's too).
+        let mails: Awaited<ReturnType<Stand["mailsTo"]>>;
+        await publicAddress(tenAfter(asked["picked_up_at"], 1) + 60_000, async () => {
+          // A wait that runs out says where Bea's request stands in Adminium's queue.
+          mails = await stand.mailsTo(address("bea"), before, 1, 180_000).catch(async (e: unknown) => {
+            throw new Error(`${String(e)}; the queue: ${JSON.stringify(await reviewMails(asked.id))}`);
+          });
+          for (const who of ["fay", "gus", "hal"]) await stand.mailsTo(address(who), before, 1, 180_000);
+        });
+        const mail = mails!.find((m) => m.subject === subject)!;
+        expect(mail, mails!.map((m) => m.subject).join(" | ")).toBeDefined();
         const words = flat(mail.text);
         expect(words).toContain(String(asked["number"]));
         expect(words).toContain(EMAIL_EN.review.alike);
-        // A stand's only address is http://127.0.0.1, so Adminium's mail door is shut and it makes no stop link:
-        // the mail says no the other way, by the kitchen's address (the stop link itself: src/manifest/reviews.test.ts).
-        expect(words).not.toContain(EMAIL_EN.review.stop);
-        expect(words).toContain(EMAIL_EN.review.noStop.replace("{{legal.business.email}}", KITCHEN_EMAIL));
+        // Adminium's stop link, and never the line to write instead: a mail that could carry none is not sent at all.
+        expect(words).toContain(EMAIL_EN.review.stop);
+        expect(words).not.toContain(EMAIL_EN.review.noStop.replace("{{legal.business.email}}", KITCHEN_EMAIL));
         expect(words).toContain(String((await settings())["address"]));
         for (const star of [1, 2, 3, 4, 5]) expect(mail.html).toContain(`star=${String(star)}`);
         token = /\/review#([A-Za-z0-9_.-]{40,})/.exec(mail.html)?.[1] ?? "";
@@ -319,12 +343,14 @@ describe.skipIf(why !== null)(`the review e-mail on a built Adminium${why === nu
 
       it("never sends the reminder once the order is reviewed", async () => {
         const before = await stand.mailCount();
-        await stand.server.setClock(tenAfter(asked["picked_up_at"], 1 + REVIEW_REMINDER_DAYS) + 60_000);
-        await stand.staff.signIn(ADMIN.email, ADMIN.password);
-        const reminder = await until(async () => {
-          const found = (await reviewMails(asked.id)).find((m) => m["kind"] === "review-reminder");
-          return found !== undefined && found["status"] !== "queued" ? found : undefined;
-        }, "the reminder to leave the queue", 180_000);
+        // On a public address, where Adminium would send it: skipped because the order is reviewed, not for the address.
+        let reminder: Row = {} as Row;
+        await publicAddress(tenAfter(asked["picked_up_at"], 1 + REVIEW_REMINDER_DAYS) + 60_000, async () => {
+          reminder = await until(async () => {
+            const found = (await reviewMails(asked.id)).find((m) => m["kind"] === "review-reminder");
+            return found !== undefined && found["status"] !== "queued" ? found : undefined;
+          }, "the reminder to leave the queue", 180_000);
+        });
         expect(reminder["status"], JSON.stringify(reminder)).toBe("skipped");
         const subject = EMAIL_EN["review-reminder"].subject.replace("{{appName}}", String((await settings())["venue_name"]));
         await new Promise((resolve) => setTimeout(resolve, 3_000));
@@ -366,8 +392,10 @@ describe.skipIf(why !== null)(`the review e-mail on a built Adminium${why === nu
         expect(await manager.mayDeleteReviews()).toBe(false);
         await expect(manager.deleteReview(flagged.id, "looks-fake")).rejects.toMatchObject({ status: 403 });
         expect((await stand.rows("forms_reviews")).some((r) => String(r.id) === String(flagged.id))).toBe(true);
-        expect(await stand.kitchen.mayDeleteReviews()).toBe(true);
-        await stand.kitchen.deleteReview(flagged.id, "looks-fake");
+        // The Super Admin's screens as they open after the sign-in above: the write token is that session's.
+        const admin = await stand.kitchenAgain();
+        expect(await admin.mayDeleteReviews()).toBe(true);
+        await admin.deleteReview(flagged.id, "looks-fake");
         expect((await stand.rows("forms_reviews")).some((r) => String(r.id) === String(flagged.id))).toBe(false);
       }, 300_000);
 
