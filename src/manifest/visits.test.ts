@@ -21,11 +21,14 @@ describe("counted for the Visitors tab", () => {
     expect(COUNTED_DISHES).toBe("Dishes");
   });
 
-  it("is valid at the app's floor, and a floor older than 0.3.98 refuses only the word", () => {
+  it("is valid at the app's floor; an older floor refuses the words it can't read", () => {
     expect(MIN_ADMINIUM).toBe("0.3.99");
     const now = validateManifest(manifest);
     expect(now.ok ? [] : now.issues).toEqual([]);
     const older = validateManifest({ ...manifest, compatibility: { ...manifest.compatibility, minAdminiumVersion: "0.3.96" } });
-    expect(older.ok ? [] : older.issues.map((i) => JSON.stringify(i.path))).toEqual([expect.stringContaining("counted")]);
+    expect(older.ok ? [] : older.issues.map((i) => JSON.stringify(i.path)).sort()).toEqual([expect.stringContaining("counted"), expect.stringContaining("review.publish")]);
+    // How reviews go out is read from 0.4.0-rc.5: an rc before it refuses that word alone.
+    const rc = validateManifest({ ...manifest, compatibility: { ...manifest.compatibility, minAdminiumVersion: "0.4.0-rc.4" } });
+    expect(rc.ok ? [] : rc.issues.map((i) => JSON.stringify(i.path))).toEqual([expect.stringContaining("review.publish")]);
   });
 });

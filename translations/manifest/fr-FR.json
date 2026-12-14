@@ -353,5 +353,10 @@
   "Reviews shown on the order page": "Avis affichés sur la page de commande",
   "Reviews shown since": "Avis affichés depuis",
   "Show reviews on the order page": "Afficher les avis sur la page de commande",
-  "Told about the review e-mail": "Informé de l'e-mail de demande d'avis"
+  "Told about the review e-mail": "Informé de l'e-mail de demande d'avis",
+  "How new reviews go out": "Publication des nouveaux avis",
+  "Check each one first": "Vérifier chacun d'abord",
+  "Publish at once, hold flagged ones": "Publier aussitôt, retenir les avis signalés",
+  "Publish at once, no filter": "Publier aussitôt, sans filtre",
+  "Review publishing note answered": "Note sur la publication des avis traitée"
 }

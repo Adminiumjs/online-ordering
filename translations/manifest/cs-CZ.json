@@ -353,5 +353,10 @@
   "Reviews shown on the order page": "Recenze zobrazené na objednávkové stránce",
   "Reviews shown since": "Recenze zobrazené od",
   "Show reviews on the order page": "Zobrazit recenze na objednávkové stránce",
-  "Told about the review e-mail": "Informován o e-mailu s recenzí"
+  "Told about the review e-mail": "Informován o e-mailu s recenzí",
+  "How new reviews go out": "Jak se zveřejňují nové recenze",
+  "Check each one first": "Každou nejdřív zkontrolovat",
+  "Publish at once, hold flagged ones": "Zveřejnit hned, označené pozdržet",
+  "Publish at once, no filter": "Zveřejnit hned, bez filtru",
+  "Review publishing note answered": "Upozornění ke zveřejňování zodpovězeno"
 }

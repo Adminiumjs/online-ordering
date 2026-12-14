@@ -2140,6 +2140,81 @@
                 ]
               }
             }
+          },
+          {
+            "ref": "reviews_publish",
+            "type": "enum",
+            "enum": [
+              "check",
+              "hold",
+              "open"
+            ],
+            "label": {
+              "en-US": "How new reviews go out",
+              "de-DE": "Wie neue Bewertungen erscheinen",
+              "fr-FR": "Publication des nouveaux avis",
+              "da-DK": "Sådan går nye anmeldelser ud",
+              "cs-CZ": "Jak se zveřejňují nové recenze",
+              "ar-EG": "طريقة نشر التقييمات الجديدة",
+              "zh-CN": "新评价如何发布",
+              "zh-TW": "新評價如何發布"
+            },
+            "default": "check",
+            "rules": {
+              "personal": false,
+              "enumLabels": {
+                "labels": {
+                  "check": {
+                    "en-US": "Check each one first",
+                    "de-DE": "Jede zuerst prüfen",
+                    "fr-FR": "Vérifier chacun d'abord",
+                    "da-DK": "Tjek hver enkelt først",
+                    "cs-CZ": "Každou nejdřív zkontrolovat",
+                    "ar-EG": "مراجعة كل تقييم أولًا",
+                    "zh-CN": "逐条先审核",
+                    "zh-TW": "逐則先審核"
+                  },
+                  "hold": {
+                    "en-US": "Publish at once, hold flagged ones",
+                    "de-DE": "Sofort veröffentlichen, markierte zurückhalten",
+                    "fr-FR": "Publier aussitôt, retenir les avis signalés",
+                    "da-DK": "Offentliggør med det samme, hold markerede tilbage",
+                    "cs-CZ": "Zveřejnit hned, označené pozdržet",
+                    "ar-EG": "النشر فورًا مع حجز التقييمات المُعلَّمة",
+                    "zh-CN": "立即发布，标记的先保留",
+                    "zh-TW": "立即發布，標記的先保留"
+                  },
+                  "open": {
+                    "en-US": "Publish at once, no filter",
+                    "de-DE": "Sofort veröffentlichen, ohne Filter",
+                    "fr-FR": "Publier aussitôt, sans filtre",
+                    "da-DK": "Offentliggør med det samme, uden filter",
+                    "cs-CZ": "Zveřejnit hned, bez filtru",
+                    "ar-EG": "النشر فورًا بلا فلتر",
+                    "zh-CN": "立即发布，不过滤",
+                    "zh-TW": "立即發布，不過濾"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "reviews_publish_asked",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Review publishing note answered",
+              "de-DE": "Hinweis zur Veröffentlichung beantwortet",
+              "fr-FR": "Note sur la publication des avis traitée",
+              "da-DK": "Note om offentliggørelse besvaret",
+              "cs-CZ": "Upozornění ke zveřejňování zodpovězeno",
+              "ar-EG": "تم الرد على ملاحظة نشر التقييمات",
+              "zh-CN": "已回应评价发布提示",
+              "zh-TW": "已回應評價發布提示"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": false
+            }
           }
         ]
       },
@@ -3645,7 +3720,17 @@
           "shownName": {
             "full": "name"
           },
-          "stamp": "reviewed_at"
+          "stamp": "reviewed_at",
+          "publish": {
+            "mode": {
+              "table": "settings",
+              "column": "reviews_publish"
+            },
+            "site": {
+              "table": "settings",
+              "column": "reviews_public"
+            }
+          }
         },
         "postings": [
           {
@@ -11773,6 +11858,10 @@
                   "control": "toggle-row"
                 },
                 {
+                  "column": "reviews_publish",
+                  "control": "select"
+                },
+                {
                   "column": "reviews_public_since",
                   "control": "datetime"
                 }
@@ -12744,7 +12833,8 @@
         "email",
         "reviews_on",
         "reviews_public",
-        "review_link"
+        "review_link",
+        "reviews_publish"
       ],
       "pictures": [
         "photo_hero",

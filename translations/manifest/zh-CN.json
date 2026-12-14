@@ -353,5 +353,10 @@
   "Reviews shown on the order page": "点餐页面显示评价",
   "Reviews shown since": "评价显示起始时间",
   "Show reviews on the order page": "在点餐页面显示评价",
-  "Told about the review e-mail": "已告知评价邮件"
+  "Told about the review e-mail": "已告知评价邮件",
+  "How new reviews go out": "新评价如何发布",
+  "Check each one first": "逐条先审核",
+  "Publish at once, hold flagged ones": "立即发布，标记的先保留",
+  "Publish at once, no filter": "立即发布，不过滤",
+  "Review publishing note answered": "已回应评价发布提示"
 }

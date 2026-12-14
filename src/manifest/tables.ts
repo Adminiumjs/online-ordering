@@ -476,6 +476,13 @@ export const TABLES: Table[] = [
       // switch too: Adminium works a formula out when a column it reads is written, and turning asking on is the save
       // every kitchen that sends these e-mails has made (a settings row from the sample never wrote either).
       { ...flag("reviews_shown", "Reviews shown on the order page", null), rules: { personal: false, formula: { if: [{ and: [{ eq: ["reviews_on", true] }, { eq: ["reviews_public", true] }] }, 1, EMPTY] } } },
+      // How a new review goes out, read by Adminium as it takes each one (the review word's `publish`): checked by a
+      // manager first, published at once unless the filter finds something, or published at once with no filter. A
+      // mode applies to reviews taken after it is set. "Check each first" on every install, new and updated: the
+      // settings row is the owner's own, so no starting row may pick the faster one for them (the Reviews tab offers it).
+      choice("reviews_publish", "How new reviews go out", { check: "Check each one first", hold: "Publish at once, hold flagged ones", open: "Publish at once, no filter" }, { default: "check", rules: { personal: false } }),
+      // When a manager answered the Reviews tab's note offering "publish at once": it shows once.
+      at("reviews_publish_asked", "Review publishing note answered", { ...opt, rules: { personal: false } }),
     ],
   },
   posTable("menu_categories"),
@@ -598,6 +605,9 @@ export const TABLES: Table[] = [
       person: ["customer_id"],
       shownName: { full: "name" },
       stamp: "reviewed_at",
+      // How reviews go out, from the kitchen's settings: its mode, and whether the order page shows reviews (off: none is
+      // read through the kitchen's keys, none is published, and one taken then never is).
+      publish: { mode: { table: "settings", column: "reviews_publish" }, site: { table: "settings", column: "reviews_public" } },
     },
     postings: [
       // A code's use is taken when the order is placed and given back when it is cancelled.

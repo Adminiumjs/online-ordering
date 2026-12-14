@@ -353,5 +353,10 @@
   "Reviews shown on the order page": "Anmeldelser vist på bestillingssiden",
   "Reviews shown since": "Anmeldelser vist siden",
   "Show reviews on the order page": "Vis anmeldelser på bestillingssiden",
-  "Told about the review e-mail": "Fortalt om anmeldelsesmailen"
+  "Told about the review e-mail": "Fortalt om anmeldelsesmailen",
+  "How new reviews go out": "Sådan går nye anmeldelser ud",
+  "Check each one first": "Tjek hver enkelt først",
+  "Publish at once, hold flagged ones": "Offentliggør med det samme, hold markerede tilbage",
+  "Publish at once, no filter": "Offentliggør med det samme, uden filter",
+  "Review publishing note answered": "Note om offentliggørelse besvaret"
 }

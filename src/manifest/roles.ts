@@ -105,7 +105,7 @@ const MANAGER_ORDERS = TABLES.find((t) => t.ref === "orders")!
 
 /**
  * Forms & surveys' reviews of the kitchen, for its Reviews tab: a manager reads them and their totals, publishes,
- * hides with a reason and replies. Nobody deletes one.
+ * hides with a reason and replies. No app role deletes one: Adminium's Super Admin and Admin do, with a reason.
  */
 const REVIEWS = [
   { addOn: "forms", table: "reviews", actions: ["read", "update"], limit: { writable: ["state", "hide_reason", "reply"] } },

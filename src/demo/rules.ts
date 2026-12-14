@@ -290,6 +290,11 @@ export const MANIFEST_RULES = {
       "tax_mode": [
         "included",
         "added"
+      ],
+      "reviews_publish": [
+        "check",
+        "hold",
+        "open"
       ]
     },
     "menu_categories": {},
@@ -1337,7 +1342,8 @@ export const MANIFEST_RULES = {
         "email",
         "reviews_on",
         "reviews_public",
-        "review_link"
+        "review_link",
+        "reviews_publish"
       ],
       "pictures": [
         "photo_hero",

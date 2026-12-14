@@ -353,5 +353,10 @@
   "Reviews shown on the order page": "點餐頁面顯示評價",
   "Reviews shown since": "評價顯示起始時間",
   "Show reviews on the order page": "在點餐頁面顯示評價",
-  "Told about the review e-mail": "已告知評價郵件"
+  "Told about the review e-mail": "已告知評價郵件",
+  "How new reviews go out": "新評價如何發布",
+  "Check each one first": "逐則先審核",
+  "Publish at once, hold flagged ones": "立即發布，標記的先保留",
+  "Publish at once, no filter": "立即發布，不過濾",
+  "Review publishing note answered": "已回應評價發布提示"
 }

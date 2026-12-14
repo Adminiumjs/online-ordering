@@ -275,7 +275,7 @@ const SPECS: PageSpec[] = [
       ],
       [toggle("online_on"), toggle("ready_email_on"), toggle("receipt_email_on"), toggle("ready_text_on")],
       // asking diners for a review after a pickup, and showing the reviews on the order page.
-      [f("email", { control: "email" }), f("review_link"), toggle("reviews_on"), toggle("reviews_public"), f("reviews_public_since", { control: "datetime" })],
+      [f("email", { control: "email" }), f("review_link"), toggle("reviews_on"), toggle("reviews_public"), f("reviews_publish", { control: "select" }), f("reviews_public_since", { control: "datetime" })],
     ),
   },
 ];

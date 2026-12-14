@@ -44,6 +44,8 @@ describe("the review e-mails' producers", () => {
   it("reviews the kitchen, from an order that may be asked, as the person who ordered", () => {
     const review = manifest.requiredSchema.tables.find((t: { ref: string }) => t.ref === "orders").review;
     expect(review).toMatchObject({ by: { addOn: "forms" }, needs: "reviews", about: { link: "venue_id" }, when: { path: ["review_ask"], in: [1] }, person: ["customer_id"], stamp: "reviewed_at" });
+    // How it goes out: the kitchen's mode and its "show reviews on the order page" switch. No patient's tick here.
+    expect(review.publish).toEqual({ mode: { table: "settings", column: "reviews_publish" }, site: { table: "settings", column: "reviews_public" } });
     expect(manifest.addOns.suggests.find((s: { key: string }) => s.key === "forms")).toMatchObject({ range: "^1.0.34", checked: true });
   });
 });
@@ -102,6 +104,17 @@ describe("the review columns", () => {
     expect(column("settings", "reviews_on").default).toBe(false);
     expect(column("settings", "reviews_public").default).toBe(true);
     expect(column("settings", "reviews_public_since").rules.stamp).toMatchObject({ on: { column: "reviews_public", values: [true] } });
+    // Every review checked first on every install, new and updated (no starting row may choose for the owner); the
+    // Reviews tab's note offers the faster mode once, and keeps when it was answered.
+    expect([column("settings", "reviews_publish").enum, column("settings", "reviews_publish").default]).toEqual([["check", "hold", "open"], "check"]);
+    expect(column("settings", "reviews_publish_asked")).toMatchObject({ type: "timestamptz", nullable: true });
+    expect(manifest.seeds ?? []).toEqual([]);
+  });
+
+  it("let the order page read how a new review goes out, for what its review page promises", () => {
+    const settings = manifest.publicAccess.find((e: { table: string; select?: string[] }) => e.table === "settings" && e.select?.includes("reviews_on"));
+    expect(settings.select).toEqual(expect.arrayContaining(["reviews_on", "reviews_public", "reviews_publish", "email", "review_link"]));
+    expect(settings.select).not.toContain("reviews_publish_asked");
   });
 
   it("let only a manager read and move reviews: state, the reason and the reply", () => {

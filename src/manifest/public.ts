@@ -175,6 +175,8 @@ export const SETTINGS_SELECT = [
   "reviews_on",
   "reviews_public",
   "review_link",
+  // How a new review goes out: what the review page promises ("it goes up now" or "we read it first").
+  "reviews_publish",
 ];
 const VENUE_PHOTOS = ["photo_hero", "photo_street", "photo_closed", "photo_store"];
 

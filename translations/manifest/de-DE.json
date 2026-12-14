@@ -353,5 +353,10 @@
   "Reviews shown on the order page": "Bewertungen auf der Bestellseite gezeigt",
   "Reviews shown since": "Bewertungen gezeigt seit",
   "Show reviews on the order page": "Bewertungen auf der Bestellseite zeigen",
-  "Told about the review e-mail": "Über die Bewertungs-E-Mail informiert"
+  "Told about the review e-mail": "Über die Bewertungs-E-Mail informiert",
+  "How new reviews go out": "Wie neue Bewertungen erscheinen",
+  "Check each one first": "Jede zuerst prüfen",
+  "Publish at once, hold flagged ones": "Sofort veröffentlichen, markierte zurückhalten",
+  "Publish at once, no filter": "Sofort veröffentlichen, ohne Filter",
+  "Review publishing note answered": "Hinweis zur Veröffentlichung beantwortet"
 }

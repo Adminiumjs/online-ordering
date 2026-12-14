@@ -6,7 +6,7 @@
  * boolean. Held to the manifest's column types by `columnKinds.test.ts`.
  */
 export const MOMENTS: Readonly<Record<string, readonly string[]>> = {
-  settings: ["set_up_at", "reviews_public_since"],
+  settings: ["set_up_at", "reviews_public_since", "reviews_publish_asked"],
   slot_pauses: ["slot_at", "paused_at"],
   customers: ["forgotten_at", "created_at"],
   orders: ["pickup_at", "hold_until", "placed_at", "confirmed_at", "preparing_at", "ready_at", "picked_up_at", "cancelled_at", "not_collected_at", "link_expires", "terms_accepted_at", "review_ask_from", "reviewed_at"],
