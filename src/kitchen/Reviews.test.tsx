@@ -171,6 +171,25 @@ describe("the Reviews tab", () => {
     expect(demo.world.settings()["reviews_public_since"]).toBe(new Date(demo.now).toISOString());
   });
 
+  it("dates a review by the kitchen's clock, and lets a diner's words and name read their own direction", async () => {
+    // Sent at 10:30 PM in Riverside, which is already the next day in UTC.
+    const rows = (demo.diner.reviews as unknown as { rows: Record<string, unknown>[] }).rows;
+    rows.find((r) => r["shown_name"] === "Hana K.")!["submitted_at"] = "2026-07-28T05:30:00.000Z";
+    await open();
+    const hana = cardOf("Hana K.");
+    expect(text(hana)).toContain("Mon, Jul 27");
+    expect(text(hana)).not.toContain("Jul 28");
+    expect(text(hana.querySelector("bdi"))).toBe("Hana K.");
+    const own = Array.from(hana.querySelectorAll('[dir="auto"]')).map(text);
+    expect(own).toEqual(["Lemonade!", "Come for the bowls, stay for the lemonade."]);
+  });
+
+  it("counts each tab in the reader's digits", async () => {
+    setHostLocale("ar-EG");
+    await open();
+    expect(Array.from(reviewTabs().querySelectorAll('[role="tab"] .jk-mono')).map(text)).toEqual(["١", "٤", "١"]);
+  });
+
   it("is no tab of a cook's, and a cook's door reads no review", async () => {
     demo.kitchen.person.roles.splice(0, demo.kitchen.person.roles.length, "kitchen");
     await open();

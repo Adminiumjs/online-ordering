@@ -99,6 +99,11 @@ describe("the module's words", () => {
       }
     }
   });
+
+  it("keeps a Latin name whole in Arabic: its own full stop stays inside the quotes", () => {
+    // "Rosa M." in a right-to-left sentence: without the isolate, the initial's full stop jumps out of the quotes.
+    expect(MESSAGES["ar-EG"]["rv.form.promiseChecked"]).toContain("\u2068{name}\u2069");
+  });
 });
 
 describe("the home page", () => {

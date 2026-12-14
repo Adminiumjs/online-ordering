@@ -20,6 +20,7 @@ import { useI18n } from "../i18n/index.tsx";
 import type { MessageKey } from "../i18n/messages/index.ts";
 import { refreshAll, useKitchen } from "../state/kitchen.ts";
 import { toast } from "../state/ui.ts";
+import { venueDay } from "../lib/venueTime.ts";
 import { useKFmt } from "./fmt.ts";
 
 export const HIDE_REASONS: Record<HideReason, MessageKey> = {
@@ -58,6 +59,7 @@ const button = (primary: boolean) =>
 
 export function ReviewsTab() {
   const { t } = useI18n();
+  const fmt = useKFmt();
   const settings = useKitchen((s) => s.settings);
   const [rows, setRows] = useState<Row[] | null | undefined>(undefined);
   const [tab, setTab] = useState<Tab>("waiting");
@@ -132,7 +134,7 @@ export function ReviewsTab() {
               return (
                 <button key={b.key} type="button" role="tab" aria-selected={on} className="jn-chip" onClick={() => setTab(b.key)} style={{ display: "inline-flex", alignItems: "center", gap: 7, height: 32, paddingInline: 12, borderRadius: 9, border: "none", cursor: "pointer", fontSize: 12.5, fontWeight: 700, background: on ? "var(--fg)" : "transparent", color: on ? "var(--bg)" : "var(--fg-muted)" }}>
                   {t(b.label)}
-                  <span className="jk-mono">{(rows ?? []).filter((r) => stateOf(r) === b.key).length}</span>
+                  <span className="jk-mono">{fmt.number((rows ?? []).filter((r) => stateOf(r) === b.key).length)}</span>
                 </button>
               );
             })}
@@ -169,6 +171,8 @@ function ReviewCard({ review, settings, change }: { review: Row; settings: Row |
   const rid = `jn-krv-reply-${String(review.id)}`;
   const hid = `jn-krv-hide-${String(review.id)}`;
   const venue = text(settings?.["venue_name"]) ?? "";
+  // The day it was sent on the kitchen's clock, not the stamp's UTC date (an evening review is that evening's).
+  const sent = text(review["submitted_at"]);
   const run = async (work: () => Promise<boolean>) => {
     setBusy(true);
     try {
@@ -192,11 +196,26 @@ function ReviewCard({ review, settings, change }: { review: Row; settings: Row |
           </span>
         </span>
         <span style={muted}>
-          {text(review["shown_name"]) ?? ""} · <span className="jk-mono">{fmt.dayShort(String(review["submitted_at"] ?? "").slice(0, 10))}</span>
+          <bdi>{text(review["shown_name"]) ?? ""}</bdi>
+          {sent === null || Number.isNaN(Date.parse(sent)) ? null : (
+            <>
+              {" · "}
+              <span className="jk-mono">{fmt.dayShort(venueDay(sent, fmt.zone))}</span>
+            </>
+          )}
         </span>
       </div>
-      {text(review["title"]) !== null && <div style={{ fontWeight: 800 }}>{text(review["title"])}</div>}
-      {text(review["body"]) !== null && <p style={{ margin: 0, lineHeight: 1.6 }}>{text(review["body"])}</p>}
+      {/* A diner's own words, in whatever language they wrote: each part reads its own direction. */}
+      {text(review["title"]) !== null && (
+        <div dir="auto" style={{ fontWeight: 800 }}>
+          {text(review["title"])}
+        </div>
+      )}
+      {text(review["body"]) !== null && (
+        <p dir="auto" style={{ margin: 0, lineHeight: 1.6 }}>
+          {text(review["body"])}
+        </p>
+      )}
       {state === "hidden" && hidden !== null && (
         <p style={{ margin: 0, display: "flex", gap: 8, ...muted }}>
           <Icon name="circle-slash" size={15} />
@@ -212,7 +231,7 @@ function ReviewCard({ review, settings, change }: { review: Row; settings: Row |
       {text(review["reply"]) !== null && !replying && (
         <div style={{ paddingInlineStart: 12, borderInlineStart: "3px solid var(--border)" }}>
           <div className="jk-kicker">{t("krv.replyFrom", { venue })}</div>
-          {text(review["reply"])}
+          <div dir="auto">{text(review["reply"])}</div>
         </div>
       )}
       {replying && (

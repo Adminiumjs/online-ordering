@@ -33,10 +33,10 @@ const form = (...sections: Field[][]) => ({
 
 /**
  * Beside "Told about the review e-mail" on an order a manager makes: the sentence to read the diner first. The
- * dashboard's field help is one language; the kitchen's own e-mail is in Settings.
+ * dashboard's field help is one language and fills no value, so "write to us" stands for the kitchen's e-mail (Settings).
  */
 export const TOLD_HELP =
-  "Read it out first: “After this we'll e-mail you to ask for a review, with one reminder. You can say no at any time, free.” Tick only once you have said it.";
+  "Read it out: “After this we'll e-mail you to ask for a review, with one reminder. You can say no at any time, free: use the link in that e-mail or write to us.” Tick only once you have said it.";
 
 interface PageSpec {
   ref: string;
