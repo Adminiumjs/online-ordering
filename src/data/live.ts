@@ -108,7 +108,7 @@ export async function liveSources(): Promise<Sources | Error> {
     );
   }
   // A standalone build may bake the order's own link key beside the page's.
-  const linkKey = served.publicKeys?.["link"] ?? (import.meta.env as { VITE_ADMINIUM_LINK_KEY?: string }).VITE_ADMINIUM_LINK_KEY;
+  const linkKey = served.publicKeys?.["link"] ?? import.meta.env.VITE_ADMINIUM_LINK_KEY;
   // The customer surface the page was served for (`../app/gate.ts`): one the owner switched off is behind its gate
   // from the start, and only what every surface keeps open is read.
   if (served.surface?.open === false) {

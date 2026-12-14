@@ -425,6 +425,31 @@ describe("no source reaches a flag in a way that cannot fold", () => {
       "`define` matches on expression text, so bracket access is never substituted.",
     ).toEqual([]);
   });
+
+  it("reads every flag as import.meta.env.VITE_X: no cast, alias or spread of the env", () => {
+    // `(import.meta.env as …).VITE_X` matches no `define` key either: the text is not `import.meta.env.VITE_X`.
+    const offenders: string[] = [];
+    for (const file of sources()) {
+      // The shipped sources: a test may hand the env round on purpose.
+      if (/\.test\.tsx?$/.test(file)) continue;
+      const src = readFileSync(file, "utf8").replace(/^\s*(\/\/|\*|\/\*).*$/gm, "");
+      for (const m of src.matchAll(/import\.meta\.env\b(?!\s*\.\s*[A-Za-z_$])/g)) offenders.push(`${file.replace(REPO + "/", "")}: ${src.slice(m.index, m.index + 40)}`);
+    }
+    expect(offenders, "Read a flag with dot access, typed in src/vite-env.d.ts.").toEqual([]);
+  });
+
+  it("every VITE_ flag a source reads is defined in vite.config.ts", () => {
+    const config = readFileSync(join(REPO, "vite.config.ts"), "utf8");
+    const list = /const FLAGS = \[([^\]]*)\]/.exec(config)?.[1] ?? "";
+    const defined = new Set([...list.matchAll(/"(VITE_\w+)"/g)].map((m) => m[1]));
+    expect(defined.size, "vite.config.ts has no FLAGS list this test can read").toBeGreaterThan(0);
+    const read = new Set<string>();
+    for (const file of sources()) {
+      if (/\.test\.tsx?$/.test(file)) continue;
+      for (const m of readFileSync(file, "utf8").matchAll(/import\.meta\.env\.(VITE_\w+)/g)) read.add(m[1]!);
+    }
+    expect([...read].filter((name) => !defined.has(name)).sort(), "an unset flag compiles to a lookup no minifier folds").toEqual([]);
+  });
 });
 
 describe("the faces' licences ship beside them", () => {
