@@ -55,8 +55,8 @@ describe("the kitchen's diners", () => {
         ],
       },
     ]);
-    // 0.3.38 first read the diners; the floor has since moved on (0.3.99, the words people changed in Adminium).
-    expect(manifest.compatibility["minAdminiumVersion"]).toBe("0.3.99");
+    // 0.3.38 first read the diners; the floor has since moved on (0.4.0-rc.8, how reviews go out).
+    expect(manifest.compatibility["minAdminiumVersion"]).toBe("0.4.0-rc.8");
   });
 
   it("have one address: the outbox's, the one they sign in with, and the one the checkout finds them by", () => {

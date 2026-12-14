@@ -22,7 +22,7 @@ describe("counted for the Visitors tab", () => {
   });
 
   it("is valid at the app's floor; an older floor refuses the words it can't read", () => {
-    expect(MIN_ADMINIUM).toBe("0.3.99");
+    expect(MIN_ADMINIUM).toBe("0.4.0-rc.8");
     const now = validateManifest(manifest);
     expect(now.ok ? [] : now.issues).toEqual([]);
     const older = validateManifest({ ...manifest, compatibility: { ...manifest.compatibility, minAdminiumVersion: "0.3.96" } });

@@ -79,10 +79,16 @@ export const VERSION = "0.3.10";
  * the server's own languages offered on both sides (the config's `languages`),
  * and the legal kit's words written there in a language the kit does not ship
  * (`_words/legal`, read through the kit's resolver, first in the 0.3.99 kit;
- * the app's 0.4.0 kit hands it each set by name, `kitSetIn`).
+ * the app's 0.4.0 kit hands it each set by name, `kitSetIn`); and (0.4.0-rc.6)
+ * how reviews go out, from the kitchen's settings (the review word's
+ * `publish`, read from 0.4.0-rc.5), the filter's reasons and the delete verb
+ * the Reviews tab uses. 0.4.0-rc.7's Connect asks to let the order page read
+ * Forms & surveys' reviews and totals, which an updated install needs to show
+ * them; 0.4.0-rc.8 reads no new word: it is the floor because its holds and
+ * delete routes take the reviews table's real name, as the Reviews tab sends it.
  * Written from the version that first reads each word, never guessed.
  */
-export const MIN_ADMINIUM = "0.3.99";
+export const MIN_ADMINIUM = "0.4.0-rc.8";
 
 /**
  * The skin contract the order page speaks (`public/skin-contract.json`, served
