@@ -473,6 +473,18 @@ const STATES: State[] = [
     proof: "main.rv-review .rv-status h1",
     more: [PHONE_AR],
   },
+  // Where the kitchen publishes at once: the page promises it goes up now, and the thanks say it is up.
+  { id: "review-link-now", preset: "review-link-now", proof: 'main.rv-review [role="radio"][aria-checked="true"]', more: [PHONE_AR] },
+  {
+    id: "review-link-now-thanks",
+    preset: "review-link-now",
+    drive: async (p) => {
+      await expect(p.locator('main.rv-review [role="radio"][aria-checked="true"]')).toBeVisible();
+      await p.getByRole("button", { name: await say(p, "rv.form.send"), exact: true }).click();
+    },
+    proof: "main.rv-review .rv-status h1",
+    more: [PHONE_AR],
+  },
   // The home page's reviews block where a whole-page shot does not reach it: the phone, dark, and right to left.
   { id: "home-reviews", proof: ".jn-reviews .rv-block", at: ".jn-reviews .rv-block", looks: [PHONE, PHONE_DARK, PHONE_AR, look("light", 1280, "ar-EG")] },
   { id: "legal-notice", preset: "legal-notice", proof: '[data-legal-page="legal-notice"]' },
@@ -500,6 +512,23 @@ const STATES: State[] = [
       await expect(p.getByRole("tab", { name: new RegExp(`^${escape(await say(p, "krv.hidden"))}`) })).toHaveAttribute("aria-selected", "true");
     },
     proof: '[role="tabpanel"] article',
+    looks: [BASE, PHONE_AR],
+  },
+  // Publishing at once, flagged ones held: the hold and its reason under the waiting review, the three ways below.
+  { id: "k-reviews-hold", preset: "k-reviews-hold", proof: '[role="tabpanel"] article .jk-rv-warn', staff: true, looks: [BASE, DARK, PHONE_AR] },
+  // Delete opened on that review (the Super Admin's and the Admin's; the demo's manager stands in): a reason from the
+  // list, "This can't be undone", and the press that deletes, refused until a reason is chosen.
+  {
+    id: "k-reviews-delete",
+    preset: "k-reviews-hold",
+    staff: true,
+    drive: async (p) => {
+      const card = p.locator('[role="tabpanel"] article').filter({ hasText: "Tom B." });
+      await card.getByRole("button", { name: await say(p, "krv.st.delete.open"), exact: true }).click();
+      await card.getByRole("button", { name: await say(p, "krv.st.delete.confirm"), exact: true }).click();
+      await expect(card.getByRole("alert")).toBeVisible();
+    },
+    proof: '[role="tabpanel"] article [role="alert"]',
     looks: [BASE, PHONE_AR],
   },
   {

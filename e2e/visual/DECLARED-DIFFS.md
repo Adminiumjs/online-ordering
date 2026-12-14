@@ -288,3 +288,26 @@ the shown name, so the live page reads `“Rosa M.”.` while the baseline still
 On the PC in the Playwright image: a compare with `--update-snapshots=missing` (314 tests: 301 passed, the 12 new
 written, `k-reviews` 390 Arabic moved), `--update-snapshots` for `k-reviews` 390 Arabic only (`-g`), the PNGs copied back, then a full compare: 314
 passed. Every new shot is axe-green with contrast and target size on; no `ALLOWED` entry was added.
+
+## 18. How new reviews go out, the filter's words and Delete: 4 states added (9 shots), baselines NOT made yet
+
+| State | Looks | What it shows |
+|---|---|---|
+| `review-link-now` | 1280, 390 Arabic | the review e-mail's page where the kitchen publishes at once (`review-link-now` preset: `reviews_publish` hold): "It goes on our site now" |
+| `review-link-now-thanks` | 1280, 390 Arabic | that page after Send: "It's on our site now." |
+| `k-reviews-hold` | 1280 light and dark, 390 Arabic | the Reviews tab publishing at once, flagged ones held (`k-reviews-hold` preset): Tom B.'s review held, "Held for a manager: shouting.", and the three ways in the settings |
+| `k-reviews-delete` | 1280, 390 Arabic | Delete opened on that review and pressed with no reason: the five reasons, "This can't be undone.", "Choose a reason first." |
+
+Expected to move on purpose (compare first, then remake only these):
+
+| State | Why it moves |
+|---|---|
+| `k-reviews` (all three looks) | the one-time note "Reviews can now go up at once" above the reviews; a second waiting review (Tom B.) with the filter's advice under it; Delete on every card (the demo's manager stands in for the Super Admin and the Admin); the three ways under the switches; the "show" warning's new words (off now closes the public key too) |
+| `k-reviews-hidden` (both looks) | the Waiting tab counts two |
+| `review-link-thanks` (both looks) | the thanks say "We'll check it before it goes up." (the engine's reply: waiting) |
+| `review-link` (all four looks), `reviews`, `home-reviews` | only if the module's second version moved them: it now sets names apart itself, and its sheet gained the staff parts' rules (scoped to `.rv-st-*`) |
+
+The PC was loaded (load about 28) and this lane's contracts held the Mac's heavy lock, so no baseline was made. To
+make them, in the Playwright image on the PC: a compare with `--update-snapshots=missing` (writes the 9 new shots and
+lists what moved), check that the moved ones are only those above, `--update-snapshots` for those only (`-g`), copy
+the PNGs back, then a full compare. Every new shot must be axe-green with contrast and target size on.

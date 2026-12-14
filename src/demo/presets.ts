@@ -243,6 +243,14 @@ const PRESETS: Record<string, Preset> = {
       window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}#${DEMO_REVIEW_LINK}2108&star=4`);
     },
   },
+  // The same page where the kitchen publishes at once and holds flagged ones: it promises the review goes up now.
+  "review-link-now": {
+    world: () => void demo().world.update("settings", demo().world.settings().id, { reviews_publish: "hold", reviews_publish_asked: new Date(demo().now).toISOString() }),
+    ui: () => {
+      goDiner("review");
+      window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}#${DEMO_REVIEW_LINK}2108&star=4`);
+    },
+  },
   "legal-notice": { ui: () => openLegal("legal-notice") },
   "legal-missing": { world: () => demo().diner.legalTexts.publish({ terms: DEMO_LEGAL_TEXTS.terms }), ui: () => openLegal("privacy") },
   "terms-moved": {
@@ -404,8 +412,15 @@ const PRESETS: Record<string, Preset> = {
     ui: () => useKitchen.setState({ tab: "menu", menuOpen: { [String(dish("Signature grain bowl"))]: true } }),
   },
   "k-hours": { kitchen: true, ui: () => useKitchen.setState({ tab: "hours" }) },
-  // The Reviews tab: the waiting review, the switches below (asking still off, as every kitchen starts).
+  // The Reviews tab: the one-time note on how reviews go out, the waiting reviews (one with the filter's advice), the
+  // switches and the three ways below (asking still off and each review checked first, as every kitchen starts).
   "k-reviews": { kitchen: true, ui: () => useKitchen.setState({ tab: "reviews" }) },
+  // The same where the kitchen publishes at once and holds flagged ones, the note answered: a review held, and why.
+  "k-reviews-hold": {
+    kitchen: true,
+    world: () => void demo().world.update("settings", demo().world.settings().id, { reviews_publish: "hold", reviews_publish_asked: new Date(demo().now).toISOString() }),
+    ui: () => useKitchen.setState({ tab: "reviews" }),
+  },
   "k-holiday": { kitchen: true, world: () => void demo().world.insert("closures", { from_date: "2026-09-07", to_date: "2026-09-07", reason: "Labor Day", active: true }), ui: () => useKitchen.setState({ tab: "hours" }) },
   "k-closure-warn": { kitchen: true, ui: () => { const tomorrow = addDays(today(), 1); useKitchen.setState({ tab: "hours", closureDraft: { from: tomorrow, to: tomorrow, reason: "Staff day" } }); } },
   "k-phone": {
