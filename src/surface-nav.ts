@@ -98,7 +98,7 @@ export const SURFACE_STAFF_ONLY = [
   "src/kitchen/Reviews.tsx",
   "src/state/kitchen.ts",
   "src/data/adminiumKitchen.ts",
-  // The kitchen's door into Adminium: the session transport, the kit's.
+  // The kitchen door into Adminium: the session transport, from the kit.
   "node_modules/@adminiumjs/app-kit/dist/staff/session.js",
 ] as const;
 

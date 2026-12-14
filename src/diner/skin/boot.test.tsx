@@ -193,8 +193,7 @@ describe("where the start-up is wired", () => {
     const main = source("main.tsx");
     expect(main.indexOf("await liveSources()")).toBeGreaterThan(0);
     expect(main.indexOf("await liveSources()")).toBeLessThan(main.indexOf("createRoot("));
-    // The config's entry is read for it.
-    expect(source("publicConfig.ts")).toMatch(/\.\.\.\(skin === undefined \|\| skin === null \? \{\} : \{ skin \}\)/);
+    // The config's entry is handed on as it came (the public client reads it; `publicConfig.test.ts` holds it).
   });
 
   it("never boots one in the demo", () => {

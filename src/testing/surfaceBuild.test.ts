@@ -20,7 +20,8 @@
  *    `const x = {}; x.VITE_X` — a runtime lookup no minifier folds, and the
  *    branch survives.
  *
- * 3. Every flag is also `define`d in `vite.config.ts`. MEASURED, and stated
+ * 3. Every flag is also `define`d (by the kit's plugin; `src/define-rules.test.ts`
+ *    holds it). MEASURED, and stated
  *    honestly: this is defence in depth, NOT what makes the elimination work.
  *    Removing the whole `define` block changes nothing while rule 2 holds — the
  *    dock still disappears from both surfaces and still ships in the demo. It
@@ -438,18 +439,8 @@ describe("no source reaches a flag in a way that cannot fold", () => {
     expect(offenders, "Read a flag with dot access, typed in src/vite-env.d.ts.").toEqual([]);
   });
 
-  it("every VITE_ flag a source reads is defined in vite.config.ts", () => {
-    const config = readFileSync(join(REPO, "vite.config.ts"), "utf8");
-    const list = /const FLAGS = \[([^\]]*)\]/.exec(config)?.[1] ?? "";
-    const defined = new Set([...list.matchAll(/"(VITE_\w+)"/g)].map((m) => m[1]));
-    expect(defined.size, "vite.config.ts has no FLAGS list this test can read").toBeGreaterThan(0);
-    const read = new Set<string>();
-    for (const file of sources()) {
-      if (/\.test\.tsx?$/.test(file)) continue;
-      for (const m of readFileSync(file, "utf8").matchAll(/import\.meta\.env\.(VITE_\w+)/g)) read.add(m[1]!);
-    }
-    expect([...read].filter((name) => !defined.has(name)).sort(), "an unset flag compiles to a lookup no minifier folds").toEqual([]);
-  });
+  // Every VITE_ flag a source reads is defined: the kit's plugin defines them, and `src/define-rules.test.ts` (the
+  // kit's suite) reads its list beside `vite.config.ts`.
 });
 
 describe("the faces' licences ship beside them", () => {
