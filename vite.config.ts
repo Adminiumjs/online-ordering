@@ -1,100 +1,43 @@
-import { surfaceJsonPlugin } from "./surface-emit.ts";
-import { demoJsonPlugin } from "./demo-emit.ts";
-import { CARD_MESSAGES, DEMO_CARD } from "./src/demo/card.ts";
-import { APP_KEY, APP_LABEL_KEY, SURFACE_NAV } from "./src/surface-nav.ts";
-import { MESSAGES } from "./src/i18n/messages/index.ts";
-
-import { defineConfig } from "vite";
+import { adminiumApp } from "@adminiumjs/app-kit/vite";
 import react from "@vitejs/plugin-react";
+import { defineConfig, type UserConfig } from "vite";
+import type { InlineConfig } from "vitest/node";
+
+import { CARD_MESSAGES, DEMO_CARD } from "./src/demo/card.ts";
+import { MESSAGES } from "./src/i18n/messages/index.ts";
+import { APP_KEY, APP_LABEL_KEY, SURFACE_NAV } from "./src/surface-nav.ts";
 
 // https://vite.dev/config/
 // `base` defaults to "/". The `build:demo` script overrides it with
 // --base=/demo/online-ordering/app/ so the app can be served from the website's
 // demo sub-path.
 /*
- * Every build-time flag is defined here, ALWAYS, even when unset.
- *
- * This is not belt-and-braces — it is the difference between the flag folding
- * and not. Vite replaces `import.meta.env` with an object literal holding only
- * the vars it actually loaded, so an UNSET var compiles to a runtime property
- * lookup on that object (`const x = {}; x.VITE_ADMINIUM_SURFACE_SIDE`) which no
- * minifier will fold. The branch then survives, and code meant for one build
- * ships in another. Measured: the demo bundle carried the whole same-origin
- * session transport for exactly this reason, and defining the var to `""`
- * dropped it.
- *
- * `define` always emits a literal, so absence becomes `""` rather than a lookup
- * and `SURFACE_SIDE`/`HOSTED`/`DEMO` in `src/surface.ts` fold in every build.
+ * The suite's settings sit beside the build's. Vitest carries its own Vite, so
+ * its `test` key is typed here rather than by its augmentation of that copy.
  */
-const FLAGS = [
-  "VITE_ADMINIUM_SURFACE_SIDE",
-  "VITE_ADMINIUM_API_BASE_URL",
-  "VITE_ADMINIUM_PUBLISHABLE_KEY",
-  "VITE_ADMINIUM_LINK_KEY",
-] as const;
+/** The app's own build flag beside the kit's: the order's link key a standalone build may bake in. */
+const APP_FLAGS = ["VITE_ADMINIUM_LINK_KEY"];
 
-const define = Object.fromEntries(
-  FLAGS.map((name) => [
-    `import.meta.env.${name}`,
-    JSON.stringify(process.env[name] ?? ""),
-  ]),
-);
-
-/*
- * THE HOSTED DEV LOOP.
- *
- * A hosted surface is served BY Adminium precisely so it shares an origin with
- * the session cookie — which is what a separate Vite dev server breaks, and why
- * hosted mode looked like it had no HMR. It does: this proxies the API back to
- * a local Adminium, so `vite dev` serves the screens with hot reload while the
- * session and the data still come from the real server.
- *
- * `changeOrigin: false` IS the mechanism, and the common default would break
- * it. CSRF leg A derives the expected origin from the request's own `Host`
- * (`apps/server/src/security/csrf.ts`); `changeOrigin: true` rewrites Host to
- * the target, leaving `Origin: localhost:5217` against `Host: localhost:4715`
- * and 403ing every write. Leaving Host alone keeps them equal.
- *
- * MEASURED, not assumed — reads, writes and HMR all verified against a live
- * instance. With the token a write returns its normal validation response; the
- * same write without one still returns `403 CSRF_FAILED`, so the proxy relaxes
- * nothing. The cookie crosses the port because cookies are host-scoped and
- * ignore ports, which is also why you sign in ONCE on Adminium's own origin and
- * the dev server is already authenticated.
- */
-const ADMINIUM_DEV_API = process.env.ADMINIUM_DEV_API ?? "http://127.0.0.1:4600";
-
-const server = {
-  proxy: { "/api": { target: ADMINIUM_DEV_API, changeOrigin: false } },
-};
-
-export default defineConfig({
-  define,
-  server,
+const config: UserConfig & { test: InlineConfig } = {
   plugins: [
     react(),
     /*
-     * `surface.json` beside `index.html`, on surface builds only.
-     * Adminium reads it to offer this app's sections in its own sidebar; a
-     * build without `VITE_ADMINIUM_SURFACE_SIDE` writes nothing, so the demo
-     * and standalone artifacts stay byte-identical.
-     *
-     * The nav is imported from `src/surface-nav.ts` — the SAME module the app
-     * routes with — so the emitted file cannot describe a screen the bundle
-     * does not have.
+     * The kit's plugin: every build flag defined, the app's own order-link key
+     * among them (so `SURFACE_SIDE`, `HOSTED` and `DEMO` in `src/surface.ts`
+     * fold in every build, and a hosted build bakes in no key), the hosted dev
+     * proxy (`/api` back to the local Adminium `ADMINIUM_DEV_API` names),
+     * `surface.json` beside a surface build's index from the same nav the app
+     * routes with, and `demo.json` beside the demo build only: this app's
+     * screens, shortcuts, people, clock and add-ons, in the card's eight
+     * languages.
      */
-    surfaceJsonPlugin({
-      appKey: APP_KEY,
-      appLabelKey: APP_LABEL_KEY,
-      nav: SURFACE_NAV,
-      messages: MESSAGES,
+    adminiumApp({
+      flags: APP_FLAGS,
+      emit: {
+        surface: { appKey: APP_KEY, appLabelKey: APP_LABEL_KEY, nav: SURFACE_NAV, messages: MESSAGES },
+        demo: { ...DEMO_CARD, messages: CARD_MESSAGES },
+      },
     }),
-    /*
-     * `demo.json` beside the demo build's `index.html`, for the website's demo
-     * card: this app's screens, shortcuts, people, clock and add-ons, in the
-     * card's eight languages. Only a `/demo/` build writes it.
-     */
-    demoJsonPlugin({ ...DEMO_CARD, messages: CARD_MESSAGES }),
   ],
   build: {
     rollupOptions: {
@@ -112,7 +55,9 @@ export default defineConfig({
       },
     },
   },
-  // A screen test draws the whole kitchen: on a loaded machine one took more than vitest's 5 s and failed for nothing
-  // but the time. A contract test sets its own, longer. (Vitest 2 types its block against its own Vite, not this one.)
-  ...({ test: { testTimeout: 30_000 } } as object),
-});
+  // A screen test draws the whole kitchen, and the kit's shared suites run the published validator over the whole
+  // manifest: on a loaded machine either takes more than vitest's 5 s. A contract test sets its own, longer.
+  test: { testTimeout: 30_000 },
+};
+
+export default defineConfig(config);

@@ -27,7 +27,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { COLUMNS, resolveSample, type ResolvedRow } from "../data/sampleRows.ts";
 import { DEMO_BUNDLE, DEMO_CURRENCY, DEMO_START, DEMO_ZONE } from "../demo/world.ts";
 import { VERSION } from "../manifest/build.ts";
-import { ADMINIUM_REPO, appBundle, boot, Caller, ENGINES, missing, ok, PORTS_PER_ENGINE, until, type Engine, type Server } from "./harness.ts";
+import { ADMINIUM_REPO, appBundle, boot, Caller, ENGINES, missing, ok, PORTS_PER_ENGINE, until, type Engine, type Server } from "../testing/contract-harness.ts";
 
 type Row = Record<string, unknown>;
 type ManifestColumn = { ref: string; type: string };

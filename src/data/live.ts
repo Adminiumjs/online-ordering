@@ -13,6 +13,8 @@ import { HOSTED, SURFACE_SIDE } from "../surface.ts";
 import type { DinerPort, KitchenPort } from "./ports.ts";
 import { deviceClock, type Sources } from "./sources.ts";
 import { ApiError } from "./wire.ts";
+import type { DinerServed } from "./adminiumDiner.ts";
+import type { SurfaceConfig } from "../publicConfig.ts";
 
 /** A failure the startup screen names by its kind. */
 function failure(message: string, code: string): Error {
@@ -50,6 +52,19 @@ function reloadStaffConfig<T>(load: (options: { fetchImpl: typeof fetch }) => Pr
   };
 }
 
+/**
+ * What the order page's door starts from: the served config, a rehearsal's staff token (the config's `rehearsal`)
+ * as the token its writes carry, and the order's own link key when one is known.
+ */
+export function dinerServed(served: SurfaceConfig, linkKey: string | undefined): DinerServed {
+  const { rehearsal, ...door } = served;
+  return {
+    ...door,
+    ...(rehearsal === undefined ? {} : { csrfToken: rehearsal.csrfToken }),
+    ...(linkKey === undefined || linkKey === "" ? {} : { publicKeys: { ...served.publicKeys, link: linkKey } }),
+  };
+}
+
 /** The server's clock, from the moment it said and the device's then. */
 function skewOf(said: string | null | undefined): number {
   const at = typeof said === "string" ? Date.parse(said) : Number.NaN;
@@ -60,7 +75,7 @@ export async function liveSources(): Promise<Sources | Error> {
   if (HOSTED && SURFACE_SIDE === "staff") {
     const [{ loadStaffConfig }, { createSessionTransport }, { AdminiumKitchen }] = await Promise.all([
       import("../staffConnection.ts"),
-      import("./sessionSource.ts"),
+      import("@adminiumjs/app-kit/staff"),
       import("./adminiumKitchen.ts"),
     ]);
     const staff = await loadStaffConfig();
@@ -115,7 +130,7 @@ export async function liveSources(): Promise<Sources | Error> {
     const { setGate } = await import("../app/gate.ts");
     setGate("closed");
   }
-  const diner = new AdminiumDiner({ ...served, ...(linkKey === undefined || linkKey === "" ? {} : { publicKeys: { ...served.publicKeys, link: linkKey } }) });
+  const diner = new AdminiumDiner(dinerServed(served, linkKey));
   try {
     const config = await diner.config();
     // A tab the kitchen's Skin pane opened as its preview takes the unsaved skin from it, and only from it: the order

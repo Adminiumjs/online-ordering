@@ -34,7 +34,7 @@ import CONTRACT_JSON from "../../../public/skin-contract.json" with { type: "jso
 import { Icon, type IconName } from "../../components/Icon.tsx";
 import { useI18n } from "../../i18n/index.tsx";
 import { SURFACE_NAV, SURFACE_PARAMS } from "../../surface-nav.ts";
-import { pathForParam, surfaceBase } from "../../urlSync.ts";
+import { pathForParam, surfaceBase } from "@adminiumjs/app-kit/url";
 import { HOST_DRAWERS } from "./hosts.tsx";
 import { FREE_DINER_VIEWS, HOSTS, screenName, type HostId, type SlotId } from "./props.ts";
 import { DISH_PREFIX, follow, MENU_PREFIX, pageOf, routeOf } from "./routes.ts";

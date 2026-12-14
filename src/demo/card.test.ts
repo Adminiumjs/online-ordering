@@ -7,7 +7,7 @@
 import { icons } from "lucide-react";
 import { describe, expect, it } from "vitest";
 
-import { buildDemoJson } from "../../demo-emit.ts";
+import { buildDemoJson } from "@adminiumjs/app-kit/vite";
 import { demoJsonIssues } from "../demo-types.ts";
 import { SCREEN_IDS, SHORTCUT_IDS } from "../demoBridge.ts";
 import { CARD_MESSAGES, DEMO_CARD } from "./card.ts";

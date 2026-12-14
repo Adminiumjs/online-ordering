@@ -6,7 +6,7 @@
  *
  * DEMO ONLY — no app bundle imports it: the card's words are the card's.
  */
-import type { DemoEmitOptions } from "../../demo-emit.ts";
+import type { DemoEmitOptions } from "@adminiumjs/app-kit/vite";
 
 type Locale = "en-US" | "de-DE" | "fr-FR" | "da-DK" | "cs-CZ" | "ar-EG" | "zh-CN" | "zh-TW";
 const LOCALES: Locale[] = ["en-US", "de-DE", "fr-FR", "da-DK", "cs-CZ", "ar-EG", "zh-CN", "zh-TW"];

@@ -24,8 +24,8 @@ import type { OrderBody, Row } from "../data/wire.ts";
 import { DEMO_START, DEMO_ZONE } from "../demo/world.ts";
 import { textOutcome } from "../kitchen/textState.ts";
 import { instantOf, venueDay } from "../lib/venueTime.ts";
-import { ENGINES, missing, ok, PORTS_PER_ENGINE, until, type Engine } from "./harness.ts";
-import { standUp, type Stand } from "./stand.ts";
+import { ENGINES, missing, ok, PORTS_PER_ENGINE, until, type Engine } from "../testing/contract-harness.ts";
+import { standUp, type Stand } from "../testing/contract-stand.ts";
 
 const why = missing();
 if (why !== null && process.env["ADMINIUM_REQUIRE_CONTRACT"] === "1") throw new Error(`the contract must run here, and cannot: ${why}`);

@@ -23,8 +23,8 @@ import { DEMO_START, DEMO_ZONE } from "../demo/world.ts";
 import { addDays, instantOf, venueDay } from "../lib/venueTime.ts";
 import type { StaffConfig } from "../staffConnection.ts";
 import { phoneRefusal } from "../state/kitchen.ts";
-import { ENGINES, missing, ok, PORTS_PER_ENGINE, until, type Caller, type Engine, type Server } from "./harness.ts";
-import { standUp } from "./stand.ts";
+import { ENGINES, missing, ok, PORTS_PER_ENGINE, until, type Caller, type Engine, type Server } from "../testing/contract-harness.ts";
+import { standUp } from "../testing/contract-stand.ts";
 
 const why = missing();
 if (why !== null && process.env["ADMINIUM_REQUIRE_CONTRACT"] === "1") throw new Error(`the contract must run here, and cannot: ${why}`);

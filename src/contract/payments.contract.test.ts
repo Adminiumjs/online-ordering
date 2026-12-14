@@ -41,7 +41,7 @@ import { AdminiumDiner } from "../data/adminiumDiner.ts";
 import type { OrderBody } from "../data/wire.ts";
 import { DEMO_CURRENCY, DEMO_START, DEMO_ZONE } from "../demo/world.ts";
 import { addDays, instantOf, venueDay } from "../lib/venueTime.ts";
-import { appBundle, boot, Caller, ENGINES, missing, ok, PORTS_PER_ENGINE, until, type Engine, type Server } from "./harness.ts";
+import { appBundle, boot, Caller, ENGINES, missing, ok, PORTS_PER_ENGINE, until, type Engine, type Server } from "../testing/contract-harness.ts";
 
 type Row = Record<string, unknown> & { id: number };
 

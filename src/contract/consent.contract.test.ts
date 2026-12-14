@@ -23,13 +23,13 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { AdminiumDiner } from "../data/adminiumDiner.ts";
 import { AdminiumKitchen } from "../data/adminiumKitchen.ts";
 import { publicRefs } from "../data/publicRefs.ts";
-import { createSessionTransport } from "../data/sessionSource.ts";
+import { createSessionTransport, loadStaffConfig } from "@adminiumjs/app-kit/staff";
 import { ApiError, type OrderBody, type Row } from "../data/wire.ts";
 import { DEMO_START, DEMO_ZONE } from "../demo/world.ts";
 import { instantOf, venueDay } from "../lib/venueTime.ts";
-import { loadStaffConfig } from "../staffConnection.ts";
-import { Caller, ENGINES, missing, ok, PORTS_PER_ENGINE, solve, type Engine } from "./harness.ts";
-import { standUp, tab, type Stand } from "./stand.ts";
+import { onStaffDocument } from "../staffConnection.ts";
+import { Caller, ENGINES, missing, ok, PORTS_PER_ENGINE, solve, type Engine } from "../testing/contract-harness.ts";
+import { standUp, tab, type Stand } from "../testing/contract-stand.ts";
 
 const why = missing();
 if (why !== null && process.env["ADMINIUM_REQUIRE_CONTRACT"] === "1") throw new Error(`the contract must run here, and cannot: ${why}`);
@@ -236,7 +236,7 @@ describe.skipIf(why !== null)(`the tick for the kitchen's news on a built Admini
         const caller = new Caller(stand.server.base, { origin: stand.server.base });
         if (screens) await caller.signInToScreens(email, password);
         else await caller.signIn(email, password);
-        const cfg = (await loadStaffConfig({ hostedStaff: true, base: "/apps/ordering/staff/", fetchImpl: caller.fetchAs() }))!;
+        const cfg = (await loadStaffConfig({ hosted: true, base: "/apps/ordering/staff/", pathname: null, fetch: caller.fetchAs(), onDocument: onStaffDocument }))!;
         const transport = createSessionTransport({
           tableOfRef: cfg.tables,
           connectionId: cfg.connectionId ?? undefined,

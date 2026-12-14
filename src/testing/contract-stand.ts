@@ -8,13 +8,14 @@
  *
  * Tests and scratch servers only; nothing that ships imports it.
  */
+import { createSessionTransport, loadStaffConfig, type StaffConfig } from "@adminiumjs/app-kit/staff";
+
 import { AdminiumDiner } from "../data/adminiumDiner.ts";
 import { AdminiumKitchen } from "../data/adminiumKitchen.ts";
-import { createSessionTransport } from "../data/sessionSource.ts";
 import type { Row } from "../data/wire.ts";
 import { DEMO_CURRENCY, DEMO_START, DEMO_ZONE } from "../demo/world.ts";
-import { loadStaffConfig, type StaffConfig } from "../staffConnection.ts";
-import { addOnBundle, appBundle, boot, Caller, ok, until, type Bundle, type Engine, type Server } from "./harness.ts";
+import { onStaffDocument } from "../staffConnection.ts";
+import { addOnBundle, appBundle, boot, Caller, ok, until, type Bundle, type Engine, type Server } from "./contract-harness.ts";
 
 export const ADMIN = { email: process.env["E2E_ADMIN_EMAIL"] ?? "e2e@adminium.local", password: process.env["E2E_ADMIN_PASSWORD"] ?? "adminium-e2e-password" };
 
@@ -111,7 +112,7 @@ export async function standUp(engine: Engine, port: number, database: string, op
   ok(await staff.put("/api/v1/settings/email", { publicOrigin: server.base }));
 
   const kitchenAgain = async (): Promise<AdminiumKitchen> => {
-    const cfg = (await loadStaffConfig({ hostedStaff: true, base: "/apps/ordering/staff/", fetchImpl: staff.fetchAs() }))!;
+    const cfg = (await loadStaffConfig({ hosted: true, base: "/apps/ordering/staff/", pathname: null, fetch: staff.fetchAs(), onDocument: onStaffDocument }))!;
     const transport = createSessionTransport({
       tableOfRef: cfg.tables,
       connectionId: cfg.connectionId ?? undefined,
@@ -124,7 +125,7 @@ export async function standUp(engine: Engine, port: number, database: string, op
     await door.config();
     return door;
   };
-  const cfg = (await loadStaffConfig({ hostedStaff: true, base: "/apps/ordering/staff/", fetchImpl: staff.fetchAs() }))!;
+  const cfg = (await loadStaffConfig({ hosted: true, base: "/apps/ordering/staff/", pathname: null, fetch: staff.fetchAs(), onDocument: onStaffDocument }))!;
   if (cfg.user === null) throw new Error("the staff surface config names no one signed in");
   const kitchen = await kitchenAgain();
 

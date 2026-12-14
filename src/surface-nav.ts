@@ -1,6 +1,6 @@
 /**
  * This app's screens, as data — the ONE declaration two build outputs and one
- * runtime all read: `App.tsx` (which components a build renders), `urlSync.ts`
+ * runtime all read: `App.tsx` (which components a build renders), the kit's URL sync
  * (which path selects which screen) and `surface.json` (which sections
  * Adminium's sidebar offers).
  *
@@ -10,7 +10,7 @@
 
 import type { View } from "./state/views.ts";
 import type { MessageKey } from "./i18n/messages/index.ts";
-import type { SurfaceNavEntry, SurfaceParamEntry } from "./surface-types.ts";
+import type { SurfaceNavEntry, SurfaceParamEntry } from "@adminiumjs/app-kit/url";
 
 export const APP_KEY = "ordering";
 
@@ -98,7 +98,8 @@ export const SURFACE_STAFF_ONLY = [
   "src/kitchen/Reviews.tsx",
   "src/state/kitchen.ts",
   "src/data/adminiumKitchen.ts",
-  "src/data/sessionSource.ts",
+  // The kitchen's door into Adminium: the session transport, the kit's.
+  "node_modules/@adminiumjs/app-kit/dist/staff/session.js",
 ] as const;
 
 /**

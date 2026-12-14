@@ -27,8 +27,8 @@ import type { OrderBody, Row } from "../data/wire.ts";
 import { DEMO_START, DEMO_ZONE } from "../demo/world.ts";
 import { addDays, instantOf, venueDay } from "../lib/venueTime.ts";
 import { EMAIL_EN } from "../manifest/emails.ts";
-import { appBundle, ENGINES, missing, missingAddOn, ok, PORTS_PER_ENGINE, releasedBundle, until, type Engine } from "./harness.ts";
-import { ADMIN, standUp, type Stand } from "./stand.ts";
+import { appBundle, ENGINES, missing, missingAddOn, ok, PORTS_PER_ENGINE, releasedBundle, until, type Engine } from "../testing/contract-harness.ts";
+import { ADMIN, standUp, type Stand } from "../testing/contract-stand.ts";
 
 const FROM = process.env["CONTRACT_REVIEW_FROM"] ?? "";
 const base = missing() ?? missingAddOn("forms");

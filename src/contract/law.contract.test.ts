@@ -61,8 +61,8 @@ import { buildPlan, doneText, planText } from "../lib/convert.ts";
 import { instantOf, venueDay } from "../lib/venueTime.ts";
 import { canConvert, lawAsks } from "../lib/vat.ts";
 import { EMAIL_TRANSLATIONS } from "../manifest/emails-i18n.ts";
-import { appBundle, boot, Caller, ENGINES, missing, ok, PORTS_PER_ENGINE, releasedBundle, until, type Engine, type Server } from "./harness.ts";
-import { ADMIN, standUp, tab, type Mail, type Stand } from "./stand.ts";
+import { appBundle, boot, Caller, ENGINES, missing, ok, PORTS_PER_ENGINE, releasedBundle, until, type Engine, type Server } from "../testing/contract-harness.ts";
+import { ADMIN, standUp, tab, type Mail, type Stand } from "../testing/contract-stand.ts";
 
 const REQUIRED = process.env["ADMINIUM_REQUIRE_CONTRACT"] === "1";
 const why = missing();

@@ -6,6 +6,7 @@
  */
 import { describe, expect, it, vi } from "vitest";
 
+import { dinerServed } from "./data/live.ts";
 import { resolveSurfaceConfig, type SurfaceConfig } from "./publicConfig.ts";
 
 /** A config read that served one (not none, not "closed"). */
@@ -106,6 +107,17 @@ describe("resolveSurfaceConfig", () => {
     expect(await answer(503, { error: { code: "SURFACE_CLOSED", message: "This shop is closed." } })).toBe("closed");
     expect(await answer(503, { error: { code: "UNAVAILABLE" } })).toBeNull();
     expect(await answer(404, { error: { code: "SURFACE_CLOSED" } })).toBeNull();
+  });
+
+  it("hands a rehearsal's staff token to the order page's door, and none to anyone else", async () => {
+    const read = async (body: unknown) =>
+      doc(await resolveSurfaceConfig({ baked: {}, hostedCustomer: true, base: "/apps/ordering/customer/", origin: "https://o.example", fetchImpl: vi.fn().mockResolvedValue(jsonRes(200, body)) as unknown as typeof fetch }))!;
+    const rehearsing = await read({ ...CONFIG, rehearsal: { csrfToken: "tok-r" } });
+    expect(rehearsing.rehearsal).toEqual({ csrfToken: "tok-r" });
+    expect(dinerServed(rehearsing, undefined)).toEqual({ baseUrl: "https://o.example", publishableKey: CONFIG.publishableKey, csrfToken: "tok-r" });
+    const diner = await read({ ...CONFIG, rehearsal: { csrfToken: "" } });
+    expect(dinerServed(diner, undefined)).not.toHaveProperty("csrfToken");
+    expect(dinerServed(await read(CONFIG), "adm_pub_link.k")).toEqual({ baseUrl: "https://o.example", publishableKey: CONFIG.publishableKey, publicKeys: { link: "adm_pub_link.k" } });
   });
 
   it("anything but a hosted customer build never fetches", async () => {

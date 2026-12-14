@@ -11,7 +11,7 @@
  * baselines in the same commit and says so in `DECLARED-DIFFS.md`.
  *
  * What it drives. The demo build (`npm run build:demo`), served as the website
- * frames it (`serve.mjs`), with no Adminium anywhere: Juniper Kitchen lives in
+ * frames it (`adminium-app serve-demo`), with no Adminium anywhere: Juniper Kitchen lives in
  * the page (`src/demo/`) and mounts the same `DinerApp` a real order page does.
  * The look is set before the first paint: the theme by the colour scheme and
  * the app's own remembered choice, the language by the app's own remembered

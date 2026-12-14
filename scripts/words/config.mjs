@@ -2,8 +2,8 @@
 /**
  * THIS APP'S WORDS: WHERE THEY WERE, AND WHICH FILES ARE WHICH SIDE'S.
  *
- * `convert.mjs` reads this. The other scripts here are the same in every app;
- * an app that copies them writes its own of this file.
+ * `adminium-app words` (the kit's) reads this. The screens' words and the
+ * manifest's labels are the folder's own now: no old files are left to read.
  */
 export default {
   /** `|` plural forms, one per plural category of the language. */
@@ -11,7 +11,7 @@ export default {
 
   /**
    * The plural categories the app's own runtime wrote each language's `|` forms in before the folder (its
-   * `PLURAL_ORDER`): a word moves with every category given the form that runtime showed (`pipe.mjs`).
+   * `PLURAL_ORDER`): a word moves with every category given the form that runtime showed.
    */
   pluralOrder: {
     'en-US': ['one', 'other'],
@@ -22,18 +22,6 @@ export default {
     'zh-CN': ['other'],
     'zh-TW': ['other'],
     'ar-EG': ['zero', 'one', 'two', 'few', 'many', 'other'],
-  },
-
-  /** The screens' words before the folder: area modules, every language in one (layout `areas`), in the registry's order. */
-  screens: { layout: 'areas', dir: 'src/i18n/strings', areas: ['shell', 'diner', 'kitchen', 'payments', 'law', 'skin', 'surface'] },
-
-  /** The manifest's labels before the folder: modules keyed by the English label (layout `english-keyed`). */
-  manifest: {
-    layout: 'english-keyed',
-    modules: [
-      { file: 'src/manifest/words.ts', name: 'WORDS' },
-      { file: 'src/manifest/words-theme.ts', name: 'THEME_WORDS' },
-    ],
   },
 
   /** The source files a key is looked for in, and those that name nothing (tests, the words' own modules, test kits). */
@@ -57,16 +45,6 @@ export default {
       'src/demo/diner.ts',
     ],
     staff: ['src/kitchen/', 'src/screens/', 'src/state/kitchen.ts', 'src/demo/kitchen.ts', 'src/app/kitchenLook.ts'],
-  },
-
-  /** The review ledger before the folder, and where each surface's words are now. */
-  status: {
-    from: 'src/i18n/review-status.json',
-    what: {
-      screens: 'translations/staff, customer and shared — the order page and the kitchen',
-      manifest: "translations/manifest — the dashboard's labels for this app",
-      legal: '@adminiumjs/legal-kit, placed by src/legal/texts.ts — the locked legal lines: the order button, no right of withdrawal, the legal guarantee',
-    },
   },
 
   /** Keys the folder's `index.json` names as locked, read on signed-out screens, or announced: none of this app's own. */

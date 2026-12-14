@@ -4,15 +4,17 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { parseStaffConfig, SessionPortError, type SessionTransport } from "@adminiumjs/app-kit/staff";
+
 import type { StaffConfig } from "../staffConnection.ts";
 import { AdminiumKitchen, momentOf, type EventSourceLike } from "./adminiumKitchen.ts";
-import { SessionPortError, type SessionTransport } from "./sessionSource.ts";
 import { ApiError } from "./wire.ts";
 
 const CONN = "c1";
 const REL = { lines: "rel-lines", options: "rel-options" };
 
 const config = (over: Partial<StaffConfig> = {}): StaffConfig => ({
+  ...parseStaffConfig({})!,
   connectionId: CONN,
   installId: null,
   appName: null,
@@ -52,6 +54,9 @@ function fakeTransport(answers: (call: Call) => unknown): SessionTransport & { c
     tableId: async (name: string) => `public.${name}`,
     relation: async (child: string) => (child.endsWith("order_items") ? REL.lines : REL.options),
     refresh: async () => undefined,
+    systemActions: async () => [],
+    onSessionEnded: () => undefined,
+    csrf: () => "t",
   };
 }
 
@@ -110,7 +115,7 @@ describe("the kitchen's reads", () => {
     expect([await none.receipts(), await none.holidays()]).toEqual([false, null]);
     const both = new AdminiumKitchen(
       fakeTransport(() => null),
-      config({ addOns: { invoices: { version: "1.0.6", settings: {} }, "holiday-calendars": { version: "1.0.6", settings: { days: [{ date: "2026-12-25", name: "Christmas Day", from: "US" }] } } } }),
+      config({ addOns: { invoices: { version: "1.0.6", settings: {}, tables: {} }, "holiday-calendars": { version: "1.0.6", settings: { days: [{ date: "2026-12-25", name: "Christmas Day", from: "US" }] }, tables: {} } } }),
     );
     expect([await both.receipts(), await both.holidays()]).toEqual([true, [{ date: "2026-12-25", name: "Christmas Day" }]]);
   });
@@ -257,7 +262,7 @@ describe("what the kitchen's legal texts still need", () => {
 });
 
 describe("the reviews' staff verbs", () => {
-  const withForms = config({ addOns: { forms: { version: "1.0.45", settings: {} } }, tables: { ...config().tables, "forms:reviews": "forms_reviews" } });
+  const withForms = config({ addOns: { forms: { version: "1.0.45", settings: {}, tables: {} } }, tables: { ...config().tables, "forms:reviews": "forms_reviews" } });
 
   it("asks why reviews wait by their ids, for codes only, and reads an engine without the route as nothing known", async () => {
     const t = fakeTransport((call) => (call.path.includes("/holds?") ? { data: [{ id: "12", reasons: ["phone", "something-new"], private: null, mode: "hold", held: true }] } : null));

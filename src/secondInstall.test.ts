@@ -12,14 +12,15 @@
  */
 import { describe, expect, it, vi } from "vitest";
 
+import { createSessionTransport, INSTALL_HEADER, loadStaffConfig } from "@adminiumjs/app-kit/staff";
+
 import { AdminiumKitchen } from "./data/adminiumKitchen.ts";
-import { createSessionTransport, INSTALL_HEADER } from "./data/sessionSource.ts";
-import { configBase, loadStaffConfig } from "./staffConnection.ts";
+import { onStaffDocument } from "./staffConnection.ts";
 
 const BAKED = "/apps/ordering/staff/";
 
 /** Two installs' documents, each at its own mount. */
-const addOns = { inventory: { version: "1.0.19", settings: {} }, offers: { version: "1.0.19", settings: {} } };
+const addOns = { inventory: { version: "1.0.19", settings: {}, tables: {} }, offers: { version: "1.0.19", settings: {}, tables: {} } };
 const DOCS: Record<string, unknown> = {
   "/apps/ordering/staff/surface-config.json": { connectionId: "conn-1", installId: "install-1", csrfToken: "tok-1", timezone: "Europe/London", addOns },
   "/apps/ordering/kiln/staff/surface-config.json": { connectionId: "conn-2", installId: "install-2", csrfToken: "tok-2", timezone: "Europe/Lisbon", addOns },
@@ -50,7 +51,7 @@ function server() {
 
 async function kitchenAt(pathname: string) {
   const { sent, fetchImpl } = server();
-  const staff = await loadStaffConfig({ hostedStaff: true, base: configBase(BAKED, pathname), fetchImpl });
+  const staff = await loadStaffConfig({ hosted: true, base: BAKED, pathname, fetch: fetchImpl, onDocument: onStaffDocument });
   if (staff === null) throw new Error("no staff config");
   // Built the way `data/live.ts` builds the kitchen's transport.
   const transport = createSessionTransport({

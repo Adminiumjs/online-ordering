@@ -34,11 +34,11 @@ import { draftOf, saveOf, takes, withSkin } from "../app/skinDraft.ts";
 import { HOME_SECTIONS, THEME_COLUMNS } from "../app/theme.ts";
 import { venueOf } from "../app/venue.ts";
 import { AdminiumKitchen } from "../data/adminiumKitchen.ts";
-import { createSessionTransport } from "../data/sessionSource.ts";
+import { createSessionTransport, loadStaffConfig } from "@adminiumjs/app-kit/staff";
 import { LOOKS } from "../diner/skins/looks.ts";
-import { loadStaffConfig } from "../staffConnection.ts";
-import { Caller, ENGINES, missing, ok, PORTS_PER_ENGINE, type Engine } from "./harness.ts";
-import { standUp, type Stand } from "./stand.ts";
+import { onStaffDocument } from "../staffConnection.ts";
+import { Caller, ENGINES, missing, ok, PORTS_PER_ENGINE, type Engine } from "../testing/contract-harness.ts";
+import { standUp, type Stand } from "../testing/contract-stand.ts";
 
 const REPO = fileURLToPath(new URL("../..", import.meta.url));
 const built = existsSync(join(REPO, "dist-surface", "ordering", "staff", "surface.json"));
@@ -91,7 +91,7 @@ describe.skipIf(why !== null)(`the owner's theme over the order page, as the kit
 
       /** The kitchen's own door, as the kitchen's screens open it for this person. */
       async function doorOf(caller: Caller): Promise<AdminiumKitchen> {
-        const cfg = (await loadStaffConfig({ hostedStaff: true, base: "/apps/ordering/staff/", fetchImpl: caller.fetchAs() }))!;
+        const cfg = (await loadStaffConfig({ hosted: true, base: "/apps/ordering/staff/", pathname: null, fetch: caller.fetchAs(), onDocument: onStaffDocument }))!;
         const transport = createSessionTransport({
           tableOfRef: cfg.tables,
           connectionId: cfg.connectionId ?? undefined,

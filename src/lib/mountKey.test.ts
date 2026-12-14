@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { configBase } from "../staffConnection.ts";
+import { configBase } from "@adminiumjs/app-kit/staff";
 import { mountBase, mountKey, mountSuffix } from "./mountKey.ts";
 
 const BAKED = "/apps/ordering/customer/";

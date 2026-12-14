@@ -34,8 +34,8 @@ import type { OrderBody } from "../data/wire.ts";
 import { DEMO_CURRENCY, DEMO_START, DEMO_ZONE } from "../demo/world.ts";
 import { NO_WITHDRAWAL } from "../legal/texts.ts";
 import { instantOf, venueDay } from "../lib/venueTime.ts";
-import { appBundle, boot, Caller, commitBundle, ENGINES, missing, ok, PORTS_PER_ENGINE, releasedBundle, until, type Bundle, type Engine, type Server } from "./harness.ts";
-import { ADMIN, standUp, tab, type Stand } from "./stand.ts";
+import { appBundle, boot, Caller, commitBundle, ENGINES, missing, ok, PORTS_PER_ENGINE, releasedBundle, until, type Bundle, type Engine, type Server } from "../testing/contract-harness.ts";
+import { ADMIN, standUp, tab, type Stand } from "../testing/contract-stand.ts";
 
 const why = missing();
 if (why !== null && process.env["ADMINIUM_REQUIRE_CONTRACT"] === "1") throw new Error(`the legal texts contract must run here, and cannot: ${why}`);

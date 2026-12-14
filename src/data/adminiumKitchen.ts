@@ -22,7 +22,7 @@
 import type { LegalNeedsFacts } from "@adminiumjs/legal-kit";
 
 import type { KitchenPayments, KitchenPerson, KitchenPort, Menu, OrderWithLines, PaidBy, ReviewChange, ReviewSettings, SkinPackage } from "./ports.ts";
-import { SessionPortError, type SessionTransport } from "./sessionSource.ts";
+import { SessionPortError, type SessionTransport } from "@adminiumjs/app-kit/staff";
 import { deleteReview, readHolds, type RvHold, type RvReason } from "../reviews-module/index.ts";
 import type { StaffConfig } from "../staffConnection.ts";
 import { MOMENTS, YES_NO, yesNo } from "./columnKinds.ts";

@@ -18,7 +18,7 @@ import { useVenue } from "../app/venue.ts";
 import { orderButton } from "../legal/texts.ts";
 import { blocksOf, isLegalPage, openLegal, orderSteps, pageName, useLegal, written, writtenPages, type LegalPage as Page } from "../state/legal.ts";
 import { goDiner, useUi } from "../state/ui.ts";
-import { surfaceBase } from "../urlSync.ts";
+import { surfaceBase } from "@adminiumjs/app-kit/url";
 import { pathOfRoute } from "./skin/kit.tsx";
 import { NotFound } from "./Track.tsx";
 import { DinerVisitLink } from "./Visits.tsx";

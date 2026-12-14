@@ -26,8 +26,8 @@ import { DEMO_START, DEMO_ZONE } from "../demo/world.ts";
 import { addDays, instantOf, venueDay } from "../lib/venueTime.ts";
 import { EMAIL_EN, type EmailWords } from "../manifest/emails.ts";
 import { EMAIL_TRANSLATIONS } from "../manifest/emails-i18n.ts";
-import { ENGINES, missing, missingAddOn, ok, PORTS_PER_ENGINE, until, type Engine } from "./harness.ts";
-import { ADMIN, standUp, type Stand } from "./stand.ts";
+import { ENGINES, missing, missingAddOn, ok, PORTS_PER_ENGINE, until, type Engine } from "../testing/contract-harness.ts";
+import { ADMIN, standUp, type Stand } from "../testing/contract-stand.ts";
 
 const why = missing() ?? missingAddOn("invoices") ?? missingAddOn("holiday-calendars");
 if (why !== null && process.env["ADMINIUM_REQUIRE_CONTRACT"] === "1") throw new Error(`the contract must run here, and cannot: ${why}`);

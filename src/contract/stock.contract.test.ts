@@ -21,9 +21,9 @@ import type { AdminiumDiner } from "../data/adminiumDiner.ts";
 import { ApiError, type OrderBody, type Row } from "../data/wire.ts";
 import { DEMO_START, DEMO_ZONE } from "../demo/world.ts";
 import { instantOf, venueDay } from "../lib/venueTime.ts";
-import { ENGINES, missing, missingAddOn, ok, PORTS_PER_ENGINE, type Engine } from "./harness.ts";
+import { ENGINES, missing, missingAddOn, ok, PORTS_PER_ENGINE, type Engine } from "../testing/contract-harness.ts";
 import { phoneRefusal } from "../state/kitchen.ts";
-import { standUp, type Stand } from "./stand.ts";
+import { standUp, type Stand } from "../testing/contract-stand.ts";
 
 const why = missing() ?? missingAddOn("inventory");
 if (why !== null && process.env["ADMINIUM_REQUIRE_CONTRACT"] === "1") throw new Error(`the contract must run here, and cannot: ${why}`);

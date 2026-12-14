@@ -49,8 +49,8 @@ import type { OrderBody } from "../data/wire.ts";
 import { DEMO_CURRENCY, DEMO_START, DEMO_ZONE } from "../demo/world.ts";
 import { menuModel } from "../lib/menu.ts";
 import { instantOf, venueDay } from "../lib/venueTime.ts";
-import { ADMINIUM_REPO, appBundle, boot, Caller, commitBundle, ENGINES, missing, ok, PORTS_PER_ENGINE, releasedBundle, skinBundle, until, type Bundle, type Engine, type Server } from "./harness.ts";
-import { ADMIN, tab } from "./stand.ts";
+import { ADMINIUM_REPO, appBundle, boot, Caller, commitBundle, ENGINES, missing, ok, PORTS_PER_ENGINE, releasedBundle, skinBundle, until, type Bundle, type Engine, type Server } from "../testing/contract-harness.ts";
+import { ADMIN, tab } from "../testing/contract-stand.ts";
 
 const REPO = fileURLToPath(new URL("../..", import.meta.url));
 const built = existsSync(join(REPO, "dist-surface", "ordering", "customer", "skin-contract.json"));

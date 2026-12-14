@@ -152,20 +152,21 @@ async function boot(): Promise<void> {
    * demo build is driven by the website's card and keeps its own address.
    */
   if (!DEMO) {
-    const { attachUrlSync } = await import("./urlSync.ts");
+    const { attachUrlSync } = await import("@adminiumjs/app-kit/url");
     const { SURFACE_NAV, SURFACE_PARAMS, APP_KEY } = await import("./surface-nav.ts");
     let bridge: { navigated: (path: string) => void } | null = null;
     const sync = attachUrlSync({
       nav: SURFACE_NAV,
       params: SURFACE_PARAMS,
       side: SURFACE_SIDE,
+      bakedBase: import.meta.env.BASE_URL,
       go: goView,
       current: currentView,
       currentRest,
       onPath: (path) => bridge?.navigated(path),
     });
     if (HOSTED) {
-      const { connectToHost } = await import("./embed.ts");
+      const { connectToHost } = await import("@adminiumjs/app-kit/embed");
       bridge = await connectToHost(APP_KEY, SURFACE_SIDE as "staff" | "customer", sync.path(), {
         onTheme: (theme) => useUi.setState({ theme }),
         onLocale: setHostLocale,

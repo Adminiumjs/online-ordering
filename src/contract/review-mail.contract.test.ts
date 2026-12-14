@@ -33,15 +33,15 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { AdminiumDiner } from "../data/adminiumDiner.ts";
 import { AdminiumKitchen } from "../data/adminiumKitchen.ts";
-import { createSessionTransport } from "../data/sessionSource.ts";
+import { createSessionTransport, loadStaffConfig } from "@adminiumjs/app-kit/staff";
 import { ApiError, type OrderBody, type Row } from "../data/wire.ts";
 import { DEMO_START, DEMO_ZONE } from "../demo/world.ts";
 import { addDays, instantOf, venueDay } from "../lib/venueTime.ts";
 import { EMAIL_EN } from "../manifest/emails.ts";
 import { REVIEW_REMINDER_DAYS } from "../manifest/outbox.ts";
-import { loadStaffConfig } from "../staffConnection.ts";
-import { Caller, ENGINES, missing, missingAddOn, ok, PORTS_PER_ENGINE, until, type Engine } from "./harness.ts";
-import { ADMIN, standUp, type Stand } from "./stand.ts";
+import { onStaffDocument } from "../staffConnection.ts";
+import { Caller, ENGINES, missing, missingAddOn, ok, PORTS_PER_ENGINE, until, type Engine } from "../testing/contract-harness.ts";
+import { ADMIN, standUp, type Stand } from "../testing/contract-stand.ts";
 
 const why = missing() ?? missingAddOn("forms");
 if (why !== null && process.env["ADMINIUM_REQUIRE_CONTRACT"] === "1") throw new Error(`the review mail contract must run here, and cannot: ${why}`);
@@ -140,7 +140,7 @@ describe.skipIf(why !== null)(`the review e-mail on a built Adminium${why === nu
         await caller.signInToScreens(who.email, who.password);
         const served = await caller.get("/apps/ordering/staff/surface-config.json");
         if (served.status !== 200) throw new Error(`${who.name}'s staff config: ${String(served.status)} ${JSON.stringify(served.body).slice(0, 400)}`);
-        const cfg = (await loadStaffConfig({ hostedStaff: true, base: "/apps/ordering/staff/", fetchImpl: caller.fetchAs() }))!;
+        const cfg = (await loadStaffConfig({ hosted: true, base: "/apps/ordering/staff/", pathname: null, fetch: caller.fetchAs(), onDocument: onStaffDocument }))!;
         const transport = createSessionTransport({
           tableOfRef: cfg.tables,
           connectionId: cfg.connectionId ?? undefined,
