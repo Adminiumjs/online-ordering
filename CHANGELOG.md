@@ -3,6 +3,27 @@
 What changed in each release of Online Ordering, for the kitchen that runs it. Earlier releases are described in the
 README.
 
+## 0.3.10 (December 2026)
+
+It needs **Adminium 0.3.99 or later**, as 0.3.9 did. It updates a kitchen on 0.3.9 in place and keeps every row: no
+order from before the update is ever asked for a review.
+
+- **Ask diners for a review.** The morning after a pickup (10:00), a diner who ordered online gets one e-mail asking
+  how it was, with stars to tap, and one reminder four days later if no review came. A pickup taken back drops both.
+  An order the kitchen made is asked only when a manager ticked that they told the diner as they made it. Every e-mail
+  carries a way to say no, and checkout says it beside the diner's own box, "Don't ask me to review this order".
+- **Asking starts off**, after this update and on a new install alike. A manager turns it on in the kitchen's Reviews
+  tab (Review requests › "Ask diners for a review"), or in the dashboard's settings, after adding the kitchen's
+  e-mail there (the e-mails and the order page name it as the way to say no).
+- **Forms & surveys keeps the reviews.** It is suggested and ticked at the update; without it nothing is asked.
+- **The update asks for more.** Allow it in the dashboard: the order page reads the kitchen's e-mail, its two review
+  switches and its review-site link, takes the diner's box with an order, and opens the review e-mail's page; the
+  `manager` role reads and answers Forms & surveys' reviews and their totals.
+- **Nothing is published by itself.** A review waits in the Reviews tab until a manager publishes it, and only while
+  "Show reviews on the order page" is on; a review sent while it is off stays with the kitchen. Once one is
+  published, the home page shows the newest three and `/reviews` shows them all, with the average and how they were
+  checked. A manager can hide one with a reason (never for its stars) and answer it.
+
 ## 0.3.9 (December 2026)
 
 It needs **Adminium 0.3.99 or later** (0.3.8 needed 0.3.98): update Adminium first. It updates a kitchen on 0.3.8 in

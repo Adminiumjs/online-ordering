@@ -33,14 +33,11 @@ if (why !== null && process.env["ADMINIUM_REQUIRE_CONTRACT"] === "1") throw new 
 const PORT_BASE = Number(process.env["CONTRACT_REVIEW_UPDATE_PORT_BASE"] ?? Number(process.env["CONTRACT_PORT_BASE"] ?? 4870) + 280);
 
 /**
- * THIS build as the next release: the version it is released under is set at the release, so until then the
- * checkout still says the last one's. Staged one patch on, as the release will be.
+ * THIS build as it is released: the checkout's own version (0.3.10), one patch past the package it updates.
  */
 const NEXT = (() => {
-  const manifest = JSON.parse(readFileSync(new URL("../../manifest.json", import.meta.url), "utf8")) as { version: string };
-  const [major, minor, patch] = manifest.version.split(".").map(Number) as [number, number, number];
-  const version = `${String(major)}.${String(minor)}.${String(patch + 1)}`;
-  return { version, text: JSON.stringify({ ...manifest, version }) };
+  const text = readFileSync(new URL("../../manifest.json", import.meta.url), "utf8");
+  return { version: (JSON.parse(text) as { version: string }).version, text };
 })();
 
 const TODAY = venueDay(DEMO_START, DEMO_ZONE);

@@ -58,6 +58,9 @@ Junction Ave serving bowls and pizza, at 11:40 on a Tuesday lunch rush.
   Adminium and shown as it answered; and a page to check what a gift card
   still holds. A card is taken when the order is placed, and what it took
   is put back when an order it paid for is cancelled.
+- While the kitchen asks for reviews: a line at checkout saying it will e-mail once after the pickup, with one
+  reminder, and a box "Don't ask me to review this order"; the e-mail's page to rate and review the order; and, once
+  the kitchen has published one, its reviews on the home page and at `/reviews`.
 - A confirmation email with a link to follow the order, and a page that follows
   it from "waiting for the kitchen" to "ready". While the kitchen has not taken
   it, the diner can cancel it there.
@@ -94,6 +97,8 @@ Junction Ave serving bowls and pizza, at 11:40 on a Tuesday lunch rush.
   whether the menu's prices include VAT, with a step that converts them (each
   price at the rate the kitchen already adds, previewed first); and which
   legal texts are still missing.
+- For a manager, the Reviews tab: what diners said after a pickup (kept by Forms & surveys), to publish, hide with a
+  reason or answer; and the two switches, asking diners for a review and showing reviews on the order page.
 - For a manager, the Skin tab: the order page's skin, tagline, colours, faces,
   corners, home page sections, announcement and footer lines, previewed in a
   tab of their own and made live in one press.
@@ -252,6 +257,16 @@ add it later from the app's settings.
 Once installed, the kitchen's screens are served at `/apps/ordering/staff/`
 and the diners' side at `/apps/ordering/customer/`. A kitchen can also give
 the diners' side a domain of its own.
+
+**Moving from 0.3.9.** 0.3.10 can ask a diner for a review the morning after they pick up an order, by e-mail, with
+one reminder four days later. Asking starts **off**, after this update and on a new install alike: a manager turns it on
+in the kitchen's Reviews tab (Review requests › "Ask diners for a review"), or in the dashboard's settings. Forms &
+surveys keeps the reviews: it is suggested and ticked at the update; without it nothing is asked. Allow the update its
+wider reach when Adminium asks: the order page reads the kitchen's e-mail, its two review switches and its review-site
+link, takes the diner's "Don't ask me to review this order" box with an order, and opens the review e-mail's page; and
+the `manager` role reads and answers Forms & surveys' reviews and their totals. Nothing is published unless a manager
+publishes it in the Reviews tab while "Show reviews on the order page" is on. It needs Adminium 0.3.99 or later, and
+updates a 0.3.9 install in place, keeping every row; no order from before the update is ever asked.
 
 **Moving from 0.3.8.** 0.3.9 needs Adminium 0.3.99: update Adminium first, then the app. It updates a 0.3.8 install in
 place, changes no table and asks nothing new; orders, Landing pages, legal texts and the skin stay as they were.

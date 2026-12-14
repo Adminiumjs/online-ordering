@@ -34,9 +34,10 @@ import { textTemplates } from "./texts.ts";
  * pages read in the site page format, version 1 still drawn (0.3.7); and what diners look at counted for the owner's
  * Visitors tab: a dish opened, the order page's screens by name, and the visit banner (0.3.8); and its words read from
  * its `translations/` folder, with the words changed in Adminium over them and the server's own languages offered
- * (0.3.9).
+ * (0.3.9); and a review asked of a diner by e-mail the morning after a pickup, with one reminder, kept by Forms &
+ * surveys, read and published in the kitchen's Reviews tab and shown on the order page (0.3.10).
  */
-export const VERSION = "0.3.9";
+export const VERSION = "0.3.10";
 
 /**
  * The Adminium release that first reads everything below: an add-on asked
