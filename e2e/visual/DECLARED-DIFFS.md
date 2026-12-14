@@ -289,7 +289,7 @@ On the PC in the Playwright image: a compare with `--update-snapshots=missing` (
 written, `k-reviews` 390 Arabic moved), `--update-snapshots` for `k-reviews` 390 Arabic only (`-g`), the PNGs copied back, then a full compare: 314
 passed. Every new shot is axe-green with contrast and target size on; no `ALLOWED` entry was added.
 
-## 18. How new reviews go out, the filter's words and Delete: 4 states added (9 shots), baselines NOT made yet
+## 18. How new reviews go out, the filter's words and Delete: 4 states added (9 shots), 17 moved
 
 | State | Looks | What it shows |
 |---|---|---|
@@ -298,16 +298,19 @@ passed. Every new shot is axe-green with contrast and target size on; no `ALLOWE
 | `k-reviews-hold` | 1280 light and dark, 390 Arabic | the Reviews tab publishing at once, flagged ones held (`k-reviews-hold` preset): Tom B.'s review held, "Held for a manager: shouting.", and the three ways in the settings |
 | `k-reviews-delete` | 1280, 390 Arabic | Delete opened on that review and pressed with no reason: the five reasons, "This can't be undone.", "Choose a reason first." |
 
-Expected to move on purpose (compare first, then remake only these):
+Moved on purpose, and remade (17 shots):
 
 | State | Why it moves |
 |---|---|
 | `k-reviews` (all three looks) | the one-time note "Reviews can now go up at once" above the reviews; a second waiting review (Tom B.) with the filter's advice under it; Delete on every card (the demo's manager stands in for the Super Admin and the Admin); the three ways under the switches; the "show" warning's new words (off now closes the public key too) |
 | `k-reviews-hidden` (both looks) | the Waiting tab counts two |
-| `review-link-thanks` (both looks) | the thanks say "We'll check it before it goes up." (the engine's reply: waiting) |
-| `review-link` (all four looks), `reviews`, `home-reviews` | only if the module's second version moved them: it now sets names apart itself, and its sheet gained the staff parts' rules (scoped to `.rv-st-*`) |
+| `review-link-thanks` (390 Arabic; 1280 held) | the review's title now fills its row, so an English title lines up with its body as the other lines do (the module's second version) |
+| `review-link` (all four looks) | the form's control edges are the skin's control edge (3:1); the line "Shown as …" is gone, the promise under the form names the diner (the module's second version) |
+| `reviews` (all six looks), `home-reviews` (390 Arabic) | the cards sit a little closer, and a title fills its row (the module's second version); the 1280 pages end 18 px sooner |
 
-The PC was loaded (load about 28) and this lane's contracts held the Mac's heavy lock, so no baseline was made. To
-make them, in the Playwright image on the PC: a compare with `--update-snapshots=missing` (writes the 9 new shots and
-lists what moved), check that the moved ones are only those above, `--update-snapshots` for those only (`-g`), copy
-the PNGs back, then a full compare. Every new shot must be axe-green with contrast and target size on.
+Made in the Playwright image on the PC: a compare with `--update-snapshots=missing` wrote the 9 new shots and listed
+26 failures, the 9 written and the 17 above, each moved only in the review cards, forms and notes (looked at, before
+and after). The 17 were taken from that run's actual shots. A state's screenshot comes before its axe sweep, so a full
+compare against these baselines is what sweeps the 26 with axe (contrast and target size on): that compare, in the same
+image, passed every shot, the 26 with them, and no `ALLOWED` entry was added. The promised name under the form keeps to
+one line now (its spaces no-break); no shot moved.
