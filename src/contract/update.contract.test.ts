@@ -75,14 +75,15 @@ const PREFIX = "ordering_";
  * values four lists gain; and the law in force (0.3.4): the kitchen's country, its EU switch and how its prices are
  * read, and an order's way of reading them with what a receipt and an e-mail print of it; and the kitchen's own look
  * on its order page (0.3.5): its tagline, accent pair and built-in skin, and a dish's popular mark; and the legal texts (0.3.5): the
- * version an order was placed under, when it was accepted and whether it was assumed. The update's plan must be exactly
- * this.
+ * version an order was placed under, when it was accepted and whether it was assumed; and the review requests (0.3.10):
+ * the kitchen's e-mail, its review link and switches, and on an order the kitchen it is about, the diner's no, the
+ * told-them tick and when it may be asked, with the two review mails' kinds. The update's plan must be exactly this.
  */
 const NEW_TABLES: string[] = [];
 const NEW_COLUMNS: Record<string, string[]> = {
   customers: ["language", "opt_in", "phone"],
-  orders: ["card_paid", "legal_assumed", "legal_version", "net_subtotal", "online_paid", "online_refunded", "online_taken", "online_used", "opt_in", "paid_as", "terms_accepted_at", "texts_ok", "vat_in_prices", "vat_inside"],
-  settings: ["accent", "accent_2", "accent_2_dark", "accent_dark", "announcement_link", "announcement_link_label", "announcement_on", "announcement_text", "auto_refund", "eu_on", "footer_contact", "footer_links", "heading_face", "home_country", "home_sections", "page_bg", "page_bg_dark", "pay_hold_minutes", "ready_text_on", "sells_eu", "set_up_at", "shape", "skin", "surface_bg", "surface_bg_dark", "tagline", "tax_mode", "text_face", "vat_convert", "vat_in_prices"],
+  orders: ["card_paid", "legal_assumed", "legal_version", "net_subtotal", "no_review_request", "online_paid", "online_refunded", "online_taken", "online_used", "opt_in", "paid_as", "review_ask", "review_ask_from", "reviewed_at", "terms_accepted_at", "texts_ok", "told_reviews", "vat_in_prices", "vat_inside", "venue_id"],
+  settings: ["accent", "accent_2", "accent_2_dark", "accent_dark", "announcement_link", "announcement_link_label", "announcement_on", "announcement_text", "auto_refund", "email", "eu_on", "footer_contact", "footer_links", "heading_face", "home_country", "home_sections", "page_bg", "page_bg_dark", "pay_hold_minutes", "ready_text_on", "review_link", "reviews_on", "reviews_public", "reviews_public_since", "reviews_shown", "sells_eu", "set_up_at", "shape", "skin", "surface_bg", "surface_bg_dark", "tagline", "tax_mode", "text_face", "vat_convert", "vat_in_prices"],
   messages: ["text_reason"],
   menu_items: ["popular"],
   payments: ["method", "paid_at", "payment_ref", "provider", "refunded_elsewhere"],
@@ -90,23 +91,26 @@ const NEW_COLUMNS: Record<string, string[]> = {
 };
 const NEW_ENUM_VALUES: Record<string, Record<string, string[]>> = {
   orders: { status: ["paying"], paid_method: ["online"], cancel_code: ["unpaid"] },
-  messages: { kind: ["order-confirmation-paid", "order-ready-paid", "order-cancelled-paid", "order-cancelled-paid-by-you", "order-refunded", "order-ready-text"] },
+  messages: { kind: ["order-confirmation-paid", "order-ready-paid", "order-cancelled-paid", "order-cancelled-paid-by-you", "order-refunded", "order-ready-text", "review-request", "review-reminder"] },
 };
 /**
  * The new columns an update fills on the rows already there: a setting's literal default, a payment's and a
  * refund's way (a gift card's: every one before online payments was), an order's way of reading its prices (tax
- * on top, as it was made), and what Adminium works out over them. The rest of the new columns hold nothing on a
- * row that was there (`opt_in`, `texts_ok` and a dish's `popular` a no; the kitchen's country, its answer on VAT, its
- * set-up stamp).
+ * on top, as it was made), the reviews shown on the site (yes), and what Adminium works out over them (whether reviews
+ * show, whether an order is asked). The rest of the new columns hold nothing on a row that was there (`opt_in`,
+ * `texts_ok`, a dish's `popular`, asking for reviews and an order's no and told-them tick a no; the kitchen's country,
+ * its answer on VAT, its set-up stamp, its e-mail; an order's kitchen and when it may be asked).
  */
 const FILLED: Record<string, string[]> = {
-  settings: ["auto_refund", "eu_on", "pay_hold_minutes", "ready_text_on", "vat_in_prices"],
-  orders: ["card_paid", "net_subtotal", "online_paid", "online_refunded", "online_taken", "online_used", "paid_as", "vat_in_prices"],
+  settings: ["auto_refund", "eu_on", "pay_hold_minutes", "ready_text_on", "reviews_public", "reviews_shown", "vat_in_prices"],
+  orders: ["card_paid", "net_subtotal", "online_paid", "online_refunded", "online_taken", "online_used", "paid_as", "review_ask", "vat_in_prices"],
   payments: ["method"],
   payment_refunds: ["automatic", "counted"],
 };
 /** A no as each engine spells a yes/no column's value read straight from the database. */
 const NO = ["0", "false", "f"];
+/** The new yes/no columns a row that was there holds a no in. */
+const NO_COLUMNS = ["opt_in", "texts_ok", "popular", "reviews_on", "no_review_request", "told_reviews"];
 const TODAY = venueDay(DEMO_START, DEMO_ZONE);
 
 const yesNoColumns = (ref: string): string[] => (TABLES.find((t) => t.ref === ref)?.columns ?? []).filter((c) => c.type === "bool").map((c) => c.ref);
@@ -354,7 +358,7 @@ describe.skipIf(why !== null)(`the update of a live ${FROM} kitchen to ${TO}${wh
         }, 120_000);
 
         it(`updates in place to ${TO}, as planned`, async () => {
-          const reply = await staff.post<{ from: string; to: string; app: { version: string; schema?: { created: string[] }; rules?: { skipped: unknown[] } } }>("/api/v1/apps/ordering/update", {
+          const allowed = {
             planChecksum: plan.checksum,
             // What the new version lets a diner's page do (the tick for the kitchen's news) is the operator's to allow.
             publicAccess: true,
@@ -363,7 +367,18 @@ describe.skipIf(why !== null)(`the update of a live ${FROM} kitchen to ${TO}${wh
             roleGrants: true,
             // The kitchen that set the add-ons up first connects them as it updates.
             ...(run.addOns ? { addOns: ["inventory", "offers"].map((key) => ({ key, version: addOnBundle(key).version })) } : {}),
-          });
+          };
+          // The manager reads and answers Forms & surveys' reviews and reads their totals: new since 0.3.9, so Adminium asks
+          // the operator to allow it, with nothing moved until they do.
+          const asked = await staff.post<{ error: { details: { reason: string; roleTables: { role: string; addOn: string; table: string; wider: { actions: string[] } }[] } } }>("/api/v1/apps/ordering/update", allowed);
+          expect(asked.status, JSON.stringify(asked.body).slice(0, 1500)).toBe(422);
+          expect(asked.body.error.details.reason).toBe("ROLE_TABLES_WIDER");
+          expect(asked.body.error.details.roleTables.map((w) => [w.role, w.addOn, w.table, w.wider.actions])).toEqual([
+            ["manager", "forms", "reviews", ["read", "update"]],
+            ["manager", "forms", "review_totals", ["read"]],
+          ]);
+          expect(ok(await staff.get<{ apps: { key: string; version: string }[] }>("/api/v1/apps")).apps.find((a) => a.key === "ordering")?.version).toBe(FROM);
+          const reply = await staff.post<{ from: string; to: string; app: { version: string; schema?: { created: string[] }; rules?: { skipped: unknown[] } } }>("/api/v1/apps/ordering/update", { ...allowed, roleTables: true });
           expect(reply.status, JSON.stringify(reply.body).slice(0, 1500)).toBe(200);
           const updated = reply.body;
           console.info(`[update reply, ${engine}${run.title}] ${JSON.stringify({ from: updated.from, to: updated.to, schema: updated.app.schema, rulesSkipped: updated.app.rules?.skipped })}`);
@@ -396,7 +411,7 @@ describe.skipIf(why !== null)(`the update of a live ${FROM} kitchen to ${TO}${wh
             // A column the update adds holds, on a row that was there: no to the news (its default), no dish popular, and no language; nothing else.
             for (const column of added[name]!.filter((c) => !(FILLED[name.slice(PREFIX.length)] ?? []).includes(c))) {
               const values = [...new Set(now!.rows.map((found) => found[column] ?? null))];
-              if (column === "opt_in" || column === "texts_ok" || column === "popular") expect([name, column, values.filter((v) => !NO.includes(String(v)))]).toEqual([name, column, []]);
+              if (NO_COLUMNS.includes(column)) expect([name, column, values.filter((v) => !NO.includes(String(v)))]).toEqual([name, column, []]);
               else expect([name, column, values]).toEqual([name, column, now!.rows.length === 0 ? [] : [null]]);
             }
           }

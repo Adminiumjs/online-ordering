@@ -321,7 +321,11 @@ describe.skipIf(why !== null)(`the kitchen's legal texts, kept by Adminium${why 
         ok(await staff.post(`/api/v1/apps/upload?expectedSha512=${encodeURIComponent(bundle.integrity)}`, bundle.buffer));
         const plan = ok(await staff.post<{ plan: { installable: boolean; checksum: string; problems: unknown[] } }>("/api/v1/apps/plan", { key: bundle.key, version: bundle.version, connectionId })).plan;
         expect([plan.installable, plan.problems]).toEqual([true, []]);
-        const reply = await staff.post<{ from: string; to: string }>("/api/v1/apps/ordering/update", { planChecksum: plan.checksum, publicAccess: true, publicWider: true, roleGrants: true });
+        const allowed = { planChecksum: plan.checksum, publicAccess: true, publicWider: true, roleGrants: true };
+        // The manager's read and answer of Forms & surveys' reviews (0.3.10) is new: asked first, nothing moved, then allowed.
+        const asked = await staff.post("/api/v1/apps/ordering/update", allowed);
+        expect([asked.status, asked.details["reason"]]).toEqual([422, "ROLE_TABLES_WIDER"]);
+        const reply = await staff.post<{ from: string; to: string }>("/api/v1/apps/ordering/update", { ...allowed, roleTables: true });
         expect(reply.status, JSON.stringify(reply.body).slice(0, 1500)).toBe(200);
         expect([reply.body.from, reply.body.to]).toEqual([RELEASED, bundle.version]);
         // 0.3.4 kept no legal text: no version is made, and Studio says what is missing; the business is the kitchen's own.

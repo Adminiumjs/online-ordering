@@ -30,7 +30,9 @@
  *   6. updated to this build: the plan adds the settings' seven and the
  *      order's three columns, and the kitchen's own look on its order page
  *      (its tagline and accent pair, 0.3.5) and the version of the legal texts
- *      an order was placed under (0.3.5), nothing else; every order's subtotal, tax and
+ *      an order was placed under (0.3.5), and the review requests (0.3.10),
+ *      allowed the manager's read of Forms & surveys' reviews once asked,
+ *      nothing else; every order's subtotal, tax and
  *      total are the cents 0.3.3 stored, each marked as tax on top; the
  *      kitchen has no country, so its EU parts show, and its prices still have
  *      tax added on top until the manager says otherwise (the kitchen screen
@@ -317,7 +319,7 @@ describe.skipIf(updateWhy !== null)(updateTitle, () => {
         const app = appBundle();
         await upload(app);
         const plan = ok(
-          await staff.post<{ plan: { installable: boolean; checksum: string; problems: unknown[]; tables: { ref: string; action: string; edits: { kind: string; column: string }[]; blocked: unknown[] }[] } }>("/api/v1/apps/plan", { key: app.key, version: app.version, connectionId }),
+          await staff.post<{ plan: { installable: boolean; checksum: string; problems: unknown[]; tables: { ref: string; action: string; edits: { kind: string; column: string; values?: string[] }[]; blocked: unknown[] }[] } }>("/api/v1/apps/plan", { key: app.key, version: app.version, connectionId }),
         ).plan;
         expect([plan.installable, plan.problems]).toEqual([true, []]);
         const added = Object.fromEntries(
@@ -325,13 +327,22 @@ describe.skipIf(updateWhy !== null)(updateTitle, () => {
             .map((t) => [t.ref, t.edits.filter((e) => e.kind === "add-column").map((e) => e.column).sort()] as const)
             .filter(([, list]) => list.length > 0),
         );
+        // And the review requests (0.3.10): the kitchen's e-mail, review link and switches; an order's kitchen, its no,
+        // the told-them tick and when it may be asked; the two review mails' kinds.
         expect(added).toEqual({
-          settings: ["accent", "accent_2", "accent_2_dark", "accent_dark", "announcement_link", "announcement_link_label", "announcement_on", "announcement_text", "eu_on", "footer_contact", "footer_links", "heading_face", "home_country", "home_sections", "page_bg", "page_bg_dark", "sells_eu", "set_up_at", "shape", "skin", "surface_bg", "surface_bg_dark", "tagline", "tax_mode", "text_face", "vat_convert", "vat_in_prices"],
-          orders: ["legal_assumed", "legal_version", "net_subtotal", "terms_accepted_at", "vat_in_prices", "vat_inside"],
+          settings: ["accent", "accent_2", "accent_2_dark", "accent_dark", "announcement_link", "announcement_link_label", "announcement_on", "announcement_text", "email", "eu_on", "footer_contact", "footer_links", "heading_face", "home_country", "home_sections", "page_bg", "page_bg_dark", "review_link", "reviews_on", "reviews_public", "reviews_public_since", "reviews_shown", "sells_eu", "set_up_at", "shape", "skin", "surface_bg", "surface_bg_dark", "tagline", "tax_mode", "text_face", "vat_convert", "vat_in_prices"],
+          orders: ["legal_assumed", "legal_version", "net_subtotal", "no_review_request", "review_ask", "review_ask_from", "reviewed_at", "terms_accepted_at", "told_reviews", "vat_in_prices", "vat_inside", "venue_id"],
           menu_items: ["popular"],
         });
-        for (const t of plan.tables) expect([t.ref, t.action, t.blocked, t.edits.filter((e) => e.kind !== "add-column")]).toEqual([t.ref, "reuse", [], []]);
-        const reply = await staff.post<{ from: string; to: string }>("/api/v1/apps/ordering/update", { planChecksum: plan.checksum, publicAccess: true, publicWider: true, roleGrants: true });
+        for (const t of plan.tables) {
+          const others = t.edits.filter((e) => e.kind !== "add-column").map((e) => [e.kind, e.column, e.values]);
+          expect([t.ref, t.action, t.blocked, others]).toEqual([t.ref, "reuse", [], t.ref === "messages" ? [["enum-values", "kind", ["review-request", "review-reminder"]]] : []]);
+        }
+        const allowed = { planChecksum: plan.checksum, publicAccess: true, publicWider: true, roleGrants: true };
+        // The manager's read and answer of Forms & surveys' reviews is new: asked first, nothing moved, then allowed.
+        const asked = await staff.post<{ error: { details: { reason: string } } }>("/api/v1/apps/ordering/update", allowed);
+        expect([asked.status, asked.body.error.details.reason]).toEqual([422, "ROLE_TABLES_WIDER"]);
+        const reply = await staff.post<{ from: string; to: string }>("/api/v1/apps/ordering/update", { ...allowed, roleTables: true });
         expect(reply.status, JSON.stringify(reply.body).slice(0, 1500)).toBe(200);
         expect([reply.body.from, reply.body.to]).toEqual(["0.3.3", app.version]);
         await learn();

@@ -133,8 +133,9 @@ describe.skipIf(why !== null)(`with the add-ons away, or unable to answer${why =
         const dish = (await stand.rows("menu_items")).find((one) => one["name"] === "Margherita")!;
         const schema = ok(await stand.staff.get<{ model: { relations: { id: string; from: { tableId: string; columns: string[] } }[] } }>(`/api/v1/connections/${stand.connectionId}/schema`));
         const lines = schema.model.relations.find((relation) => relation.from.tableId === stand.ids["order_items"] && relation.from.columns.join() === "order_id")!.id;
+        // No channel is sent, as the kitchen's own screen sends none: Adminium stamps a staff create a phone order.
         const order = (values: Record<string, unknown>, line: Record<string, unknown>) =>
-          cook.post<{ data: Row }>(stand.data("orders"), { values: { name: "Phone Guest", phone: "(555) 010-2030", pickup_at: at("15:00"), channel: "phone", ...values }, children: { [lines]: [{ values: { menu_item_id: dish.id, qty: 1, ...line } }] } });
+          cook.post<{ data: Row }>(stand.data("orders"), { values: { name: "Phone Guest", phone: "(555) 010-2030", pickup_at: at("15:00"), ...values }, children: { [lines]: [{ values: { menu_item_id: dish.id, qty: 1, ...line } }] } });
         const before = (await stand.rows("orders")).length;
         for (const [values, line] of [[{ discount: "5.00" }, {}], [{}, { discount: "5.00" }], [{ paid: "5.00" }, {}], [{ to_pay: "0" }, {}]] as const) {
           const refused = await order(values, line);
@@ -144,7 +145,7 @@ describe.skipIf(why !== null)(`with the add-ons away, or unable to answer${why =
         const plain = await order({}, {});
         expect(plain.status, JSON.stringify(plain.body).slice(0, 400)).toBe(201);
         const stored = (await stand.rows("orders")).find((one) => one.id === (plain.body as { data: Row }).data.id)!;
-        expect([stored["discount"] ?? null, cents(stored["total"])]).toEqual([null, "14.61"]);
+        expect([stored["discount"] ?? null, cents(stored["total"]), stored["channel"]]).toEqual([null, "14.61", "phone"]);
       }, 240_000);
     });
 
