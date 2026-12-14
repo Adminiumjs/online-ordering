@@ -28,9 +28,11 @@
 #                  release.
 #   the reviews    `review-mail.contract.test.ts`: the review e-mail queued at
 #                  the morning's hour after a pickup, sent, its link taking one
-#                  review into Forms & surveys; `review-update.contract.test.ts`:
-#                  the last release (0.3.9, its package) updated in place to
-#                  this build, nothing asked of a row from before.
+#                  review into Forms & surveys, how new reviews go out (checked
+#                  first, at once, held), Delete, the site switched off;
+#                  `review-update.contract.test.ts`: the last release (0.3.10,
+#                  its package) with a review taken, updated in place to this
+#                  build, still checking each first.
 #   the browser    the website's demo build, every screen swept by axe.
 #   the builds     both hosted sides and the website's demo (`demo.json`).
 #
@@ -58,14 +60,14 @@ env:
   # The Adminium release this version asks for, the add-ons release it was built against, and the release it updates.
   ADMINIUM_REF: v0.3.99
   ADD_ONS_REF: v1.0.44
-  FROM_VERSION: 0.3.0
-  FROM_REF: v0.3.20
+  FROM_VERSION: 0.3.10
+  FROM_REF: v0.3.99
   # The release the law's update proof starts from, on the Adminium this version asks for (`ADMINIUM_REF`).
   LAW_FROM_VERSION: 0.3.3
   # The last release, beside this build on one server (the two-install proof).
   LAST_VERSION: 0.3.4
-  # The last release, updated in place to the review requests.
-  REVIEW_FROM_VERSION: 0.3.9
+  # The last release, a review taken on it, updated in place to how reviews go out.
+  REVIEW_FROM_VERSION: 0.3.10
 
 jobs:
   contract:
@@ -199,7 +201,7 @@ jobs:
           CONTRACT_FROM_TARBALL: ${{ runner.temp }}/ordering-${{ env.FROM_VERSION }}.tgz
           CONTRACT_LAW_FROM_TARBALL: ${{ runner.temp }}/ordering-${{ env.LAW_FROM_VERSION }}.tgz
           CONTRACT_LAST_TARBALL: ${{ runner.temp }}/ordering-${{ env.LAST_VERSION }}.tgz
-          CONTRACT_FROM_039: ${{ runner.temp }}/ordering-${{ env.REVIEW_FROM_VERSION }}.tgz
+          CONTRACT_REVIEW_FROM: ${{ runner.temp }}/ordering-${{ env.REVIEW_FROM_VERSION }}.tgz
           # Only this job's database: the others' legs are left out, not skipped quietly.
           CONTRACT_ENGINES: ${{ matrix.engine }}
           TEST_POSTGRES_URL: ${{ matrix.postgres }}

@@ -1,15 +1,18 @@
 /**
- * THE LAST RELEASE (0.3.9) UPDATED IN PLACE TO THE REVIEW REQUESTS.
+ * THE LAST RELEASE (0.3.10) UPDATED IN PLACE TO HOW REVIEWS GO OUT.
  *
- * On SQLite, Postgres and MySQL, the released package (`CONTRACT_FROM_039`: the bytes from downloads.adminium.dev,
- * checked against RELEASES.json) installed with its sample at 11:40. Before the update, an order placed online and
- * handed over, and another placed and left on the shelf. Then THIS build, as an operator updates it, ticking Forms &
- * surveys. After it:
+ * On SQLite, Postgres and MySQL, the released package (`CONTRACT_REVIEW_FROM`: the bytes from downloads.adminium.dev,
+ * checked against RELEASES.json) installed with Forms & surveys ticked and its sample at 11:40. On 0.3.10, the kitchen
+ * asks: an order placed online and handed over, its request e-mail sent at the morning's hour, and a review taken
+ * from its link; another order handed over and asked, not yet reviewed. Then THIS build, as an operator updates it.
+ * After it:
  *
- *   - nothing is queued for a row from before: no review e-mail at all, and no review in Forms;
- *   - the new settings read their defaults: asking nobody, showing reviews, shown since never set;
- *   - an order from before is never asked (no moment asking started), even handed over after the update with asking on;
- *   - an order placed after the update, with asking on, is asked once it is handed over.
+ *   - the kitchen still checks each review first (the new setting reads "check"), and nobody has answered the
+ *     one-time note yet; nothing else of the settings row moved, and no row was added to it (the app writes no seed);
+ *   - the review taken on 0.3.10 still waits, as it did, and Adminium keeps no note of it (the Reviews tab goes by
+ *     the stamp for it);
+ *   - no order from before moved;
+ *   - the order asked before the update is reviewed after it, and waits: checked first.
  *
  * It runs with `CONTRACT=1` where a built Adminium, a built add-ons checkout and the released package are, and says
  * why it skipped otherwise. Its servers take the ports after `review-mail.contract.test.ts`'s.
@@ -22,18 +25,19 @@ import type { AdminiumDiner } from "../data/adminiumDiner.ts";
 import type { AdminiumKitchen } from "../data/adminiumKitchen.ts";
 import type { OrderBody, Row } from "../data/wire.ts";
 import { DEMO_START, DEMO_ZONE } from "../demo/world.ts";
-import { instantOf, venueDay } from "../lib/venueTime.ts";
-import { addOnBundle, appBundle, ENGINES, missing, missingAddOn, ok, PORTS_PER_ENGINE, releasedBundle, until, type Engine } from "./harness.ts";
-import { standUp, type Stand } from "./stand.ts";
+import { addDays, instantOf, venueDay } from "../lib/venueTime.ts";
+import { EMAIL_EN } from "../manifest/emails.ts";
+import { appBundle, ENGINES, missing, missingAddOn, ok, PORTS_PER_ENGINE, releasedBundle, until, type Engine } from "./harness.ts";
+import { ADMIN, standUp, type Stand } from "./stand.ts";
 
-const FROM = process.env["CONTRACT_FROM_039"] ?? "";
+const FROM = process.env["CONTRACT_REVIEW_FROM"] ?? "";
 const base = missing() ?? missingAddOn("forms");
-const why = base ?? (FROM === "" ? "CONTRACT_FROM_039 is not set (the published 0.3.9 package)" : existsSync(FROM) ? null : `no package at ${FROM}`);
+const why = base ?? (FROM === "" ? "CONTRACT_REVIEW_FROM is not set (the published 0.3.10 package)" : existsSync(FROM) ? null : `no package at ${FROM}`);
 if (why !== null && process.env["ADMINIUM_REQUIRE_CONTRACT"] === "1") throw new Error(`the review update contract must run here, and cannot: ${why}`);
 const PORT_BASE = Number(process.env["CONTRACT_REVIEW_UPDATE_PORT_BASE"] ?? Number(process.env["CONTRACT_PORT_BASE"] ?? 4870) + 280);
 
 /**
- * THIS build as it is released: the checkout's own version (0.3.10), one patch past the package it updates.
+ * THIS build as it is released: the checkout's own version (0.3.11), one patch past the package it updates.
  */
 const NEXT = (() => {
   const text = readFileSync(new URL("../../manifest.json", import.meta.url), "utf8");
@@ -42,8 +46,13 @@ const NEXT = (() => {
 
 const TODAY = venueDay(DEMO_START, DEMO_ZONE);
 const at = (time: string) => new Date(instantOf(TODAY, time, DEMO_ZONE)).toISOString();
+/** 10:00 in the kitchen's own time, the day after a moment. */
+const tenNext = (moment: unknown) => instantOf(addDays(venueDay(Date.parse(String(moment)), DEMO_ZONE), 1), "10:00", DEMO_ZONE);
+/** A row as it was, the columns this build adds left out. */
+const without = (row: Row, columns: readonly string[]) => Object.fromEntries(Object.entries(row).filter(([column]) => !columns.includes(column)));
+const NEW_SETTINGS = ["reviews_publish", "reviews_publish_asked"];
 
-describe.skipIf(why !== null)(`0.3.9 updated to the review requests${why === null ? "" : ` — skipped: ${why}`}`, () => {
+describe.skipIf(why !== null)(`0.3.10 updated to how reviews go out${why === null ? "" : ` — skipped: ${why}`}`, () => {
   ENGINES.forEach(([engine, available], index) => {
     describe.skipIf(!available)(`on ${engine}`, () => {
       let stand: Stand;
@@ -51,13 +60,21 @@ describe.skipIf(why !== null)(`0.3.9 updated to the review requests${why === nul
       let kitchen: AdminiumKitchen;
       let keys = 0;
       let from = "";
-      let handedBefore: Row;
-      let shelvedBefore: Row;
+      let reviewed: Row;
+      let asked: Row;
+      let askedLink = "";
+      let settingsBefore: Row[] = [];
+      let ordersBefore: Row[] = [];
       const address = (who: string) => `${who}.update.${engine}@juniper-diners.dev`;
 
       const order = async (id: unknown): Promise<Row> => (await stand.rows("orders")).find((o) => String(o.id) === String(id))!;
-      const reviewMails = async (): Promise<Row[]> => (await stand.rows("messages")).filter((m) => String(m["kind"]).startsWith("review-"));
       const settings = async (): Promise<Row> => (await stand.rows("settings"))[0]!;
+      const reviewOf = async (o: Row): Promise<Row | undefined> => (await stand.rows("forms_reviews")).find((r) => String(r["subject_key"]) === String(o.id));
+      const queued = (o: Row) =>
+        until(async () => {
+          const found = (await stand.rows("messages")).filter((m) => String(m["order_id"]) === String(o.id) && String(m["kind"]).startsWith("review-"));
+          return found.length === 2 ? found : undefined;
+        }, `the review e-mails of order ${String(o.id)}`, 60_000);
       const online = async (who: string): Promise<Row> => {
         const menu = await diner.menu();
         const body: OrderBody = {
@@ -68,28 +85,42 @@ describe.skipIf(why !== null)(`0.3.9 updated to the review requests${why === nul
         keys += 1;
         return (await diner.place({ ...body, expect: { total: String(quote.data["total"]) } }, `update-${engine}-${String(keys)}-0123456789abcdefghij`)).data;
       };
-      const toShelf = async (id: unknown) => {
-        for (const [f, t] of [["placed", "confirmed"], ["confirmed", "preparing"], ["preparing", "ready"]] as const) await kitchen.move(id as number, f, t);
+      const pickUp = async (made: Row): Promise<Row> => {
+        for (const [f, t] of [["placed", "confirmed"], ["confirmed", "preparing"], ["preparing", "ready"]] as const) await kitchen.move(made.id as number, f, t);
+        await kitchen.handOff(made.id as number, "card");
+        return order(made.id);
       };
 
       beforeAll(async () => {
         const earlier = releasedBundle(FROM);
         from = earlier.version;
-        stand = await standUp(engine as Engine, PORT_BASE + index * PORTS_PER_ENGINE, `oo_review_update_${engine}${process.env["CONTRACT_DB_SUFFIX"] ?? ""}`, { app: earlier });
+        stand = await standUp(engine as Engine, PORT_BASE + index * PORTS_PER_ENGINE, `oo_review_update_${engine}${process.env["CONTRACT_DB_SUFFIX"] ?? ""}`, { app: earlier, addOns: ["forms"] });
         await stand.server.setClock(DEMO_START - 30_000);
         diner = await stand.dinerOf();
         kitchen = stand.kitchen;
-        // On 0.3.9: one order handed over, one left on the shelf.
-        handedBefore = await online("Ada");
-        await toShelf(handedBefore.id);
-        await kitchen.handOff(handedBefore.id as number, "card");
-        shelvedBefore = await online("Bo");
-        await toShelf(shelvedBefore.id);
+        // On 0.3.10, asking: two orders handed over and asked; the first reviewed from its e-mail's link.
+        ok(await stand.staff.patch(`${stand.data("settings")}/${String((await settings()).id)}`, { values: { reviews_on: true, email: "kitchen@juniper-diners.dev" } }));
+        reviewed = await pickUp(await online("Ada"));
+        asked = await pickUp(await online("Bo"));
+        await queued(reviewed);
+        await queued(asked);
+        const before = await stand.mailCount();
+        await stand.server.setClock(tenNext(reviewed["picked_up_at"]) + 60_000);
+        await stand.staff.signIn(ADMIN.email, ADMIN.password);
+        const subject = EMAIL_EN["review-request"].subject.replace("{{appName}}", String((await settings())["venue_name"]));
+        const linkTo = async (who: string) => {
+          const mail = (await stand.mailsTo(address(who), before, 1, 180_000)).find((m) => m.subject === subject)!;
+          return /\/review#([A-Za-z0-9_.-]{40,})/.exec(mail.html)?.[1] ?? "";
+        };
+        await diner.sendReviewLink(await linkTo("ada"), { stars: 4, title: null, body: "Good lemonade, ready on time." });
+        expect((await until(async () => reviewOf(reviewed), "Ada's review", 30_000))["state"]).toBe("waiting");
+        askedLink = await linkTo("bo");
+        expect(askedLink).not.toBe("");
+        settingsBefore = await stand.rows("settings");
+        ordersBefore = await stand.rows("orders");
 
-        // THIS build, as an operator updates it, Forms & surveys ticked: the plan, then the update, allowing what it asks.
-        const forms = addOnBundle("forms");
-        const stagedAddOn = await stand.staff.post(`/api/v1/add-ons/upload?expectedSha512=${encodeURIComponent(forms.integrity)}`, forms.buffer);
-        expect([200, 201], JSON.stringify(stagedAddOn.body).slice(0, 800)).toContain(stagedAddOn.status);
+        // THIS build, as an operator updates it: the plan, then the update, allowing what it asks.
+        kitchen = await stand.kitchenAgain();
         const app = appBundle({ manifest: NEXT.text });
         const staged = await stand.staff.post(`/api/v1/apps/upload?expectedSha512=${encodeURIComponent(app.integrity)}`, app.buffer);
         expect([200, 201], JSON.stringify(staged.body).slice(0, 800)).toContain(staged.status);
@@ -101,7 +132,6 @@ describe.skipIf(why !== null)(`0.3.9 updated to the review requests${why === nul
           publicWider: true,
           roleGrants: true,
           roleTables: true,
-          addOns: [{ key: forms.key, version: forms.version }],
         });
         expect(reply.status, JSON.stringify(reply.body).slice(0, 1500)).toBe(200);
         expect(JSON.stringify(reply.body.app.rules?.skipped ?? [])).toBe("[]");
@@ -118,36 +148,27 @@ describe.skipIf(why !== null)(`0.3.9 updated to the review requests${why === nul
         await stand?.server.stop();
       });
 
-      it("queues nothing for a row from before, keeps no review, and reads the new settings' defaults", async () => {
-        expect(from).toBe("0.3.9");
-        expect(await reviewMails()).toEqual([]);
-        expect(await stand.rows("forms_reviews")).toEqual([]);
-        const row = await settings();
-        expect([row["reviews_on"], row["reviews_public"], row["reviews_public_since"] ?? null]).toEqual([false, true, null]);
-        for (const before of [handedBefore, shelvedBefore]) {
-          const now = await order(before.id);
-          expect([now["review_ask_from"] ?? null, Number(now["review_ask"] ?? 0), now["reviewed_at"] ?? null]).toEqual([null, 0, null]);
-        }
-        for (const sample of (await stand.rows("orders")).filter((o) => o["status"] === "picked_up")) expect(sample["review_ask_from"] ?? null).toBeNull();
+      it("still checks each review first, the note not yet answered; nothing else of the kitchen moved, and no row added", async () => {
+        expect(from).toBe("0.3.10");
+        const now = await stand.rows("settings");
+        expect(now.map((row) => [row["reviews_publish"], row["reviews_publish_asked"] ?? null])).toEqual([["check", null]]);
+        expect(now.map((row) => without(row, NEW_SETTINGS))).toEqual(settingsBefore);
       });
 
-      it("never asks an order from before, even handed over after the update with asking on; asks one placed after", async () => {
-        ok(await stand.staff.patch(`${stand.data("settings")}/${String((await settings()).id)}`, { values: { reviews_on: true } }));
-        await kitchen.handOff(shelvedBefore.id as number, "cash");
-        const handedAfter = await order(shelvedBefore.id);
-        expect([handedAfter["status"], Number(handedAfter["review_ask"])]).toEqual(["picked_up", 0]);
-        const placedAfter = await online("Cy");
-        await toShelf(placedAfter.id);
-        await kitchen.handOff(placedAfter.id as number, "card");
-        const asked = await order(placedAfter.id);
-        expect([asked["channel"], Number(asked["review_ask"]), String(asked["venue_id"])]).toEqual(["online", 1, String((await settings()).id)]);
-        const queued = await until(async () => {
-          const found = (await reviewMails()).filter((m) => String(m["order_id"]) === String(placedAfter.id));
-          return found.length === 2 ? found : undefined;
-        }, "the new order's review request and reminder", 60_000);
-        expect(queued.map((m) => m["kind"]).sort()).toEqual(["review-reminder", "review-request"]);
-        expect((await reviewMails()).filter((m) => String(m["order_id"]) !== String(placedAfter.id))).toEqual([]);
-      }, 300_000);
+      it("keeps the review taken on 0.3.10 waiting, with no note of Adminium's about it; no order moved", async () => {
+        const review = (await reviewOf(reviewed))!;
+        expect(review["state"]).toBe("waiting");
+        expect((await kitchen.reviewHolds([String(review.id)])).size).toBe(0);
+        expect(await stand.rows("orders")).toEqual(ordersBefore);
+      });
+
+      it("takes the review of an order asked before the update, and it waits: checked first", async () => {
+        diner = await stand.dinerOf();
+        expect(await diner.sendReviewLink(askedLink, { stars: 5, title: null, body: "Hot, and on the shelf with my number." })).toEqual({ state: "waiting" });
+        const review = await until(async () => reviewOf(asked), "Bo's review", 30_000);
+        expect(review["state"]).toBe("waiting");
+        expect((await kitchen.reviewHolds([String(review.id)])).get(String(review.id))).toMatchObject({ mode: "check", private: null, held: false });
+      }, 120_000);
     });
   });
 });

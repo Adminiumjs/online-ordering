@@ -16,7 +16,13 @@
  *     the kitchen, refuses a review with an address in it, takes one review into Forms & surveys, waiting, stamps the
  *     order, and refuses a second;
  *   - a manager publishes it, and the order page's door reads it and the kitchen's totals;
- *   - and once the order is reviewed, the reminder is never sent.
+ *   - once the order is reviewed, the reminder is never sent;
+ *   - how new reviews go out: a new install checks each one first (taken, it waits, and the page is told so); in
+ *     "publish at once, hold flagged ones" a review goes up at once and in the totals, and one the filter flags waits
+ *     with the filter's reason, which the kitchen's door reads;
+ *   - Delete, with a reason, is the Super Admin's: the kitchen's manager is not offered it, and is refused;
+ *   - while the site shows no reviews the order page's key reads none (switched off, not missing), a review taken
+ *     then stays private, and nobody can publish it, not even once the site shows reviews again.
  *
  * It runs with `CONTRACT=1` where a built Adminium and a built add-ons checkout are, and says why it skipped
  * otherwise. Its servers take the ports after `law.contract.test.ts`'s.
@@ -25,7 +31,7 @@ import { randomBytes } from "node:crypto";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import type { AdminiumDiner } from "../data/adminiumDiner.ts";
+import { AdminiumDiner } from "../data/adminiumDiner.ts";
 import { AdminiumKitchen } from "../data/adminiumKitchen.ts";
 import { createSessionTransport } from "../data/sessionSource.ts";
 import { ApiError, type OrderBody, type Row } from "../data/wire.ts";
@@ -173,6 +179,8 @@ describe.skipIf(why !== null)(`the review e-mail on a built Adminium${why === nu
       it("starts asking nobody and showing reviews, and queues nothing for a pickup while it asks nobody", async () => {
         const row = await settings();
         expect([row["reviews_on"], row["reviews_public"], row["reviews_public_since"] ?? null]).toEqual([false, true, null]);
+        // How new reviews go out: checked first, on every install (no seed writes the settings row), and not yet answered.
+        expect([row["reviews_publish"], row["reviews_publish_asked"] ?? null]).toEqual(["check", null]);
         const made = await online("Ada");
         const picked = await pickUp(made.id);
         expect([picked["status"], picked["channel"], String(picked["venue_id"]), Number(picked["review_ask"])]).toEqual(["picked_up", "online", String(row.id), 1]);
@@ -198,6 +206,16 @@ describe.skipIf(why !== null)(`the review e-mail on a built Adminium${why === nu
         );
       }, 240_000);
 
+      /** Three more, picked up now: their requests go out with Bea's, and each is answered under another setting. */
+      const later: Record<"fay" | "gus" | "hal", Row> = {} as Record<"fay" | "gus" | "hal", Row>;
+      it("asks three more diners, whose reviews come under the other settings", async () => {
+        for (const who of ["Fay", "Gus", "Hal"] as const) {
+          const made = await online(who);
+          later[who.toLowerCase() as "fay" | "gus" | "hal"] = await pickUp(made.id);
+          await queuedFor(made.id);
+        }
+      }, 300_000);
+
       it("queues none for an order whose box said no", async () => {
         const made = await online("Cy", { no_review_request: true });
         const picked = await pickUp(made.id);
@@ -218,9 +236,11 @@ describe.skipIf(why !== null)(`the review e-mail on a built Adminium${why === nu
         expect(left.map((m) => m["status"])).toEqual(["skipped", "skipped"]);
       }, 240_000);
 
+      let lea: { email: string; password: string; name: string };
       it("asks no order the kitchen made without the tick, and a manager's with it for a known diner", async () => {
         const cook = await screensOf(await person(/kitchen/i, `cook.review.${engine}@juniper-kitchen.dev`, "Cook"));
-        const manager = await dashboardOf(await person(/manager/i, `lea.review.${engine}@juniper-kitchen.dev`, "Lea", true));
+        lea = await person(/manager/i, `lea.review.${engine}@juniper-kitchen.dev`, "Lea", true);
+        const manager = await dashboardOf(lea);
         const body = await lemonade();
         // Ada, who ordered online while the kitchen asked nobody: her account is known.
         const known = (await stand.rows("customers")).find((c) => c["email"] === address("ada"))!;
@@ -277,7 +297,8 @@ describe.skipIf(why !== null)(`the review e-mail on a built Adminium${why === nu
         const address_ = await refusal(diner.sendReviewLink(token, { stars: 5, title: null, body: "See https://juniper.example for more." }));
         expect(address_.code).toBe("PUBLIC_WRITE_REJECTED");
         expect(await stand.rows("forms_reviews")).toEqual([]);
-        await diner.sendReviewLink(token, { stars: 5, title: "Still cold", body: "The lemonade was cold and the line was short." });
+        // Checked first: it waits, and the page is told so.
+        expect(await diner.sendReviewLink(token, { stars: 5, title: "Still cold", body: "The lemonade was cold and the line was short." })).toEqual({ state: "waiting" });
         const review = await until(async () => (await stand.rows("forms_reviews")).find((r) => String(r["subject_key"]) === String(asked.id)), "the review in Forms", 30_000);
         expect([review["state"], Number(review["stars"]), review["title"], review["about_name"], review["about_table"]]).toEqual(["waiting", 5, "Still cold", String((await settings())["venue_name"]), "settings"]);
         expect((await order(asked.id))["reviewed_at"]).not.toBeNull();
@@ -309,6 +330,75 @@ describe.skipIf(why !== null)(`the review e-mail on a built Adminium${why === nu
         await new Promise((resolve) => setTimeout(resolve, 3_000));
         const inbox = (await (await fetch(`${stand.server.sink}/messages`)).json()) as { to: string[]; subject: string }[];
         expect(inbox.slice(before).filter((m) => m.to.includes(address("bea")) && m.subject === subject)).toEqual([]);
+      }, 300_000);
+
+      /** The link in the request e-mail one of the three got (it went out with Bea's). */
+      const linkOf = async (who: "fay" | "gus" | "hal"): Promise<string> => {
+        const subject = EMAIL_EN["review-request"].subject.replace("{{appName}}", String((await settings())["venue_name"]));
+        const mail = (await stand.mailsTo(address(who), 0, 1, 60_000)).find((m) => m.subject === subject)!;
+        const link = /\/review#([A-Za-z0-9_.-]{40,})/.exec(mail.html)?.[1] ?? "";
+        expect(link, mail.html.slice(0, 1000)).not.toBe("");
+        return link;
+      };
+      const reviewOf = async (order: Row): Promise<Row> =>
+        until(async () => (await stand.rows("forms_reviews")).find((r) => String(r["subject_key"]) === String(order.id)), `the review of order ${String(order.id)}`, 30_000);
+
+      let flagged: Row;
+      it("publishes at once where the kitchen says so, into the totals, and holds one the filter flags, saying why", async () => {
+        await setKitchen({ reviews_publish: "hold" });
+        expect(await diner.sendReviewLink(await linkOf("fay"), { stars: 4, title: null, body: "Ready on time, and the lemonade was cold." })).toEqual({ state: "published" });
+        expect((await reviewOf(later.fay))["state"]).toBe("published");
+        const totals = await until(async () => {
+          const now = await (await stand.dinerOf()).reviewSource().totals(null);
+          return now !== null && now.count === 2 ? now : undefined;
+        }, "Fay's review in the totals", 30_000);
+        expect([totals.count, totals.sum]).toEqual([2, 9]);
+        expect(await diner.sendReviewLink(await linkOf("gus"), { stars: 5, title: null, body: "BEST LEMONADE ON JUNCTION AVE, EVERY SINGLE TIME" })).toEqual({ state: "waiting" });
+        flagged = await reviewOf(later.gus);
+        expect(flagged["state"]).toBe("waiting");
+        const holds = await stand.kitchen.reviewHolds([String(flagged.id), String((await reviewOf(later.fay)).id)]);
+        expect(holds.get(String(flagged.id))).toEqual({ id: String(flagged.id), reasons: ["shouting"], private: null, mode: "hold", held: true });
+        expect(holds.get(String((await reviewOf(later.fay)).id))).toMatchObject({ private: null, mode: "hold", held: false });
+      }, 300_000);
+
+      it("deletes a review for good with a reason: the Super Admin's to do, never the kitchen's manager's", async () => {
+        const manager = await screensOf(lea);
+        expect(await manager.mayDeleteReviews()).toBe(false);
+        await expect(manager.deleteReview(flagged.id, "looks-fake")).rejects.toMatchObject({ status: 403 });
+        expect((await stand.rows("forms_reviews")).some((r) => String(r.id) === String(flagged.id))).toBe(true);
+        expect(await stand.kitchen.mayDeleteReviews()).toBe(true);
+        await stand.kitchen.deleteReview(flagged.id, "looks-fake");
+        expect((await stand.rows("forms_reviews")).some((r) => String(r.id) === String(flagged.id))).toBe(false);
+      }, 300_000);
+
+      it("while the site shows none: the key reads none, switched off; a review taken then stays private, for good", async () => {
+        await setKitchen({ reviews_public: false });
+        // The order page's own door, watched: what Adminium answers it.
+        const codes: string[] = [];
+        const served = ok(await new Caller(stand.server.base).get<{ publishableKey: string; publicKeys?: Record<string, string>; tables?: Record<string, string> }>("/apps/ordering/customer/surface-config.json"));
+        const watched = new AdminiumDiner(
+          { baseUrl: stand.server.base, publishableKey: served.publishableKey, ...(served.tables === undefined ? {} : { tables: served.tables }), ...(served.publicKeys === undefined ? {} : { publicKeys: served.publicKeys }) },
+          {
+            fetch: async (input, init) => {
+              const headers = new Headers(init?.headers);
+              headers.set("origin", stand.server.base);
+              const res = await fetch(input, { ...init, headers });
+              if (!res.ok) codes.push(`${String(res.status)} ${String(((await res.clone().json()) as { error?: { code?: string } }).error?.code)}`);
+              return res;
+            },
+            storage: null,
+          },
+        );
+        expect(await watched.reviewSource().totals(null)).toBeNull();
+        expect(codes).toEqual(["403 PUBLIC_SWITCHED_OFF"]);
+        expect(await diner.sendReviewLink(await linkOf("hal"), { stars: 3, title: null, body: "Fine, a little late." })).toEqual({ state: "waiting" });
+        const kept = await reviewOf(later.hal);
+        expect((await stand.kitchen.reviewHolds([String(kept.id)])).get(String(kept.id))).toMatchObject({ private: "site-off", held: false });
+        const publish = () => stand.staff.patch(`${stand.data("forms_reviews")}/${String(kept.id)}`, { values: { state: "published" } });
+        expect((await publish()).status).toBe(403);
+        await setKitchen({ reviews_public: true });
+        expect((await publish()).status).toBe(403);
+        expect((await reviewOf(later.hal))["state"]).toBe("waiting");
       }, 300_000);
     });
   });

@@ -1,37 +1,37 @@
 /**
- * ONLINE ORDERING'S UPDATE CONTRACT: THE RELEASED 0.3.0, UPDATED IN PLACE.
+ * ONLINE ORDERING'S UPDATE CONTRACT: THE LAST RELEASE (0.3.10), UPDATED IN PLACE.
  *
  * On SQLite, Postgres and MySQL, along the path a kitchen takes:
  *
- *   1. install the RELEASED 0.3.0 — the published package's own bytes
+ *   1. install the RELEASED 0.3.10 — the published package's own bytes
  *      (`CONTRACT_FROM_TARBALL`), refused unless they hash to what
  *      RELEASES.json recorded — on the Adminium it was released for
- *      (`CONTRACT_FROM_ADMINIUM`, 0.3.20);
+ *      (`CONTRACT_FROM_ADMINIUM`, 0.3.99);
  *   2. its own sample, added at the demo's moment (11:40);
- *   3. a kitchen at work in 0.3.0, through 0.3.0's own doors: one order walked
+ *   3. a kitchen at work in 0.3.10, through its own doors: one order walked
  *      to the shelf and left there, one handed over for cash;
  *   4. ADMINIUM UPGRADED IN PLACE: that Adminium stopped, and the one this
  *      build needs (`ADMINIUM_REPO`) started on the same data directory,
- *      secret and database — the app still 0.3.0, and nothing in its tables
+ *      secret and database — the app still 0.3.10, and nothing in its tables
  *      moved by the upgrade;
  *   5. ENGINE FIRST: a diner's address put on the do-not-email list, and
- *      0.3.0's confirmation of an order placed online still reaches them
- *      (an app that says no class is read as service mail);
+ *      0.3.10's confirmation of an order placed online still reaches them
+ *      (every kind it sends is service mail);
  *   6. every table of the app read straight from the database (each value as
  *      the engine spells it, each column as the engine declares it) and over
  *      HTTP: the snapshot;
- *   7. THIS build uploaded: the plan is exactly the new columns of a diner
- *      (their language, the newsletter's yes) and of an order (the tick it
- *      was placed with) — nothing dropped, renamed or rewritten — and it
- *      applies;
+ *   7. THIS build uploaded: the plan is exactly the kitchen's two new
+ *      settings (how new reviews go out, and when its note was answered) —
+ *      nothing dropped, renamed or rewritten, and nothing new to allow — and
+ *      it applies;
  *   8. every row that was there is unchanged, byte for byte: every order's
- *      tax and total are the cents 0.3.0 stored; every column declaration
- *      too; the new columns hold what a row that was there holds: no
- *      language, and no to the news; nothing written in the consent log;
+ *      tax and total are the cents 0.3.10 stored; every column declaration
+ *      too; the new settings hold what the kitchen's row holds: "check each
+ *      first", and no answer yet; nothing written in the consent log;
  *   9. THE APP NEXT: the confirmation still reaches the diner on the
- *      do-not-email list (every kind is service mail);
- *  10. ONE WRITE ON AN OLD ROW: the order left on the shelf under 0.3.0 is
- *      handed over for cash, exactly as a 0.3.0 kitchen screen sends it, and
+ *      do-not-email list;
+ *  10. ONE WRITE ON AN OLD ROW: the order left on the shelf under 0.3.10 is
+ *      handed over for cash, exactly as a 0.3.10 kitchen screen sends it, and
  *      its money is what it was;
  *  11. THE SAMPLE ON UPDATE: the update adds no sample rows; removing the
  *      sample afterwards keeps what the kitchen itself moved.
@@ -68,57 +68,33 @@ const ADMIN = { email: process.env["E2E_ADMIN_EMAIL"] ?? "e2e@adminium.local", p
 const PREFIX = "ordering_";
 
 /**
- * What this build adds to 0.3.0's tables, from the manifest: a diner's language and the newsletter's yes, the
- * tick an order was placed with (0.3.1); and what paying online needs (0.3.3) — the kitchen's two payment
- * settings, an order's online money, a payment's online reference and service, a refund's way and state; and the
- * ready text — a diner's mobile, an order's box for texts, the kitchen's switch and how each text ended — with the
- * values four lists gain; and the law in force (0.3.4): the kitchen's country, its EU switch and how its prices are
- * read, and an order's way of reading them with what a receipt and an e-mail print of it; and the kitchen's own look
- * on its order page (0.3.5): its tagline, accent pair and built-in skin, and a dish's popular mark; and the legal texts (0.3.5): the
- * version an order was placed under, when it was accepted and whether it was assumed; and the review requests (0.3.10):
- * the kitchen's e-mail, its review link and switches, and on an order the kitchen it is about, the diner's no, the
- * told-them tick and when it may be asked, with the two review mails' kinds. The update's plan must be exactly this.
+ * What this build adds to 0.3.10's tables, from the manifest: how the kitchen's new reviews go out, and when its
+ * one-time note about that was answered. The update's plan must be exactly this.
  */
 const NEW_TABLES: string[] = [];
 const NEW_COLUMNS: Record<string, string[]> = {
-  customers: ["language", "opt_in", "phone"],
-  orders: ["card_paid", "legal_assumed", "legal_version", "net_subtotal", "no_review_request", "online_paid", "online_refunded", "online_taken", "online_used", "opt_in", "paid_as", "review_ask", "review_ask_from", "reviewed_at", "terms_accepted_at", "texts_ok", "told_reviews", "vat_in_prices", "vat_inside", "venue_id"],
-  settings: ["accent", "accent_2", "accent_2_dark", "accent_dark", "announcement_link", "announcement_link_label", "announcement_on", "announcement_text", "auto_refund", "email", "eu_on", "footer_contact", "footer_links", "heading_face", "home_country", "home_sections", "page_bg", "page_bg_dark", "pay_hold_minutes", "ready_text_on", "review_link", "reviews_on", "reviews_public", "reviews_public_since", "reviews_shown", "sells_eu", "set_up_at", "shape", "skin", "surface_bg", "surface_bg_dark", "tagline", "tax_mode", "text_face", "vat_convert", "vat_in_prices"],
-  messages: ["text_reason"],
-  menu_items: ["popular"],
-  payments: ["method", "paid_at", "payment_ref", "provider", "refunded_elsewhere"],
-  payment_refunds: ["automatic", "counted", "method", "provider_ref", "refund_state"],
+  settings: ["reviews_publish", "reviews_publish_asked"],
 };
-const NEW_ENUM_VALUES: Record<string, Record<string, string[]>> = {
-  orders: { status: ["paying"], paid_method: ["online"], cancel_code: ["unpaid"] },
-  messages: { kind: ["order-confirmation-paid", "order-ready-paid", "order-cancelled-paid", "order-cancelled-paid-by-you", "order-refunded", "order-ready-text", "review-request", "review-reminder"] },
-};
+const NEW_ENUM_VALUES: Record<string, Record<string, string[]>> = {};
 /**
- * The new columns an update fills on the rows already there: a setting's literal default, a payment's and a
- * refund's way (a gift card's: every one before online payments was), an order's way of reading its prices (tax
- * on top, as it was made), the reviews shown on the site (yes), and what Adminium works out over them (whether reviews
- * show, whether an order is asked). The rest of the new columns hold nothing on a row that was there (`opt_in`,
- * `texts_ok`, a dish's `popular`, asking for reviews and an order's no and told-them tick a no; the kitchen's country,
- * its answer on VAT, its set-up stamp, its e-mail; an order's kitchen and when it may be asked).
+ * The new columns an update fills on the rows already there: a setting's literal default ("check each first"). The
+ * note's answer holds nothing on a row that was there.
  */
 const FILLED: Record<string, string[]> = {
-  settings: ["auto_refund", "eu_on", "pay_hold_minutes", "ready_text_on", "reviews_public", "reviews_shown", "vat_in_prices"],
-  orders: ["card_paid", "net_subtotal", "online_paid", "online_refunded", "online_taken", "online_used", "paid_as", "review_ask", "vat_in_prices"],
-  payments: ["method"],
-  payment_refunds: ["automatic", "counted"],
+  settings: ["reviews_publish"],
 };
 /** A no as each engine spells a yes/no column's value read straight from the database. */
 const NO = ["0", "false", "f"];
-/** The new yes/no columns a row that was there holds a no in. */
-const NO_COLUMNS = ["opt_in", "texts_ok", "popular", "reviews_on", "no_review_request", "told_reviews"];
+/** The new yes/no columns a row that was there holds a no in: none this time. */
+const NO_COLUMNS: string[] = [];
 const TODAY = venueDay(DEMO_START, DEMO_ZONE);
 
 const yesNoColumns = (ref: string): string[] => (TABLES.find((t) => t.ref === ref)?.columns ?? []).filter((c) => c.type === "bool").map((c) => c.ref);
 const realNow = () => performance.timeOrigin + performance.now();
 
 const released = why === null ? releasedBundle() : null;
-const FROM = released?.version ?? "0.3.0";
-const TO = why === null ? appBundle().version : "0.3.1";
+const FROM = released?.version ?? "0.3.10";
+const TO = why === null ? appBundle().version : "0.3.11";
 const addOnsWhy = missingAddOn("offers") ?? missingAddOn("inventory");
 
 const RUNS = [
@@ -139,7 +115,7 @@ describe.skipIf(why !== null)(`the update of a live ${FROM} kitchen to ${TO}${wh
         let before: Record<string, RawTable> = {};
         let beforeHttp: Record<string, Row[]> = {};
         let sampleBefore = { loaded: false, total: 0 };
-        /** What the kitchen did in 0.3.0: the rows the later steps come back to. */
+        /** What the kitchen did in the release: the rows the later steps come back to. */
         const made = { shelf: 0, handed: 0 };
         const startedAt = realNow();
         const kitchen = mkdtempSync(join(tmpdir(), `oo-update-${run.id}-${engine}-`));
@@ -186,7 +162,7 @@ describe.skipIf(why !== null)(`the update of a live ${FROM} kitchen to ${TO}${wh
         const stopped = `stop.${run.id}.${engine}@juniper-diners.dev`;
         /**
          * An order placed on the order page, through the public API as the installed version's page sends it (no
-         * tick: 0.3.0 has none); its confirmation once the outbox is done with it, and the email if one went.
+         * newsletter tick); its confirmation once the outbox is done with it, and the email if one went.
          */
         const orderOnline = async (email: string, time: string) => {
           const served = ok(await new Caller(server.base).get<{ publishableKey: string; publicKeys?: Record<string, string>; tables?: Record<string, string> }>("/apps/ordering/customer/surface-config.json"));
@@ -225,7 +201,7 @@ describe.skipIf(why !== null)(`the update of a live ${FROM} kitchen to ${TO}${wh
           rmSync(join(tmpdir(), `adminium-e2e-source-sqlite-${String(port)}.db`), { force: true });
         });
 
-        // ── 0.3.0, released, at work ──────────────────────────────────────────
+        // ── the release, at work ──────────────────────────────────────────────
 
         it(`installs the RELEASED ${FROM} — the published package, byte for byte — on the Adminium it was released for`, async () => {
           const app = released!;
@@ -280,7 +256,7 @@ describe.skipIf(why !== null)(`the update of a live ${FROM} kitchen to ${TO}${wh
           expect(await raw()).toEqual(rawUnder);
         }, 300_000);
 
-        it(`still sends ${FROM}'s confirmation to a diner on the do-not-email list: an app that says no class sends service mail`, async () => {
+        it(`still sends ${FROM}'s confirmation to a diner on the do-not-email list: it is service mail`, async () => {
           // Where emailed links point, and the order page open: what a kitchen had set up before.
           ok(await staff.put("/api/v1/settings/email", { publicOrigin: server.base }));
           ok(await staff.put("/api/v1/public-api", { enabled: true }));
@@ -329,7 +305,7 @@ describe.skipIf(why !== null)(`the update of a live ${FROM} kitchen to ${TO}${wh
           addOns?: { key: string; need: string; action: string | null }[];
         };
 
-        it(`plans the update to ${TO}: a diner's and an order's new columns, nothing dropped, renamed or rewritten`, async () => {
+        it(`plans the update to ${TO}: the kitchen's two new settings, nothing dropped, renamed or rewritten`, async () => {
           const app = appBundle();
           await upload("apps", app);
           plan = ok(await staff.post<{ plan: typeof plan }>("/api/v1/apps/plan", { key: app.key, version: app.version, connectionId })).plan;
@@ -360,25 +336,15 @@ describe.skipIf(why !== null)(`the update of a live ${FROM} kitchen to ${TO}${wh
         it(`updates in place to ${TO}, as planned`, async () => {
           const allowed = {
             planChecksum: plan.checksum,
-            // What the new version lets a diner's page do (the tick for the kitchen's news) is the operator's to allow.
+            // What the new version lets a diner's page read (how the kitchen's reviews go out) is the operator's to allow.
             publicAccess: true,
-            // …and the order page's doors for paying online, and the manager's right to give back what a diner paid.
             publicWider: true,
             roleGrants: true,
             // The kitchen that set the add-ons up first connects them as it updates.
             ...(run.addOns ? { addOns: ["inventory", "offers"].map((key) => ({ key, version: addOnBundle(key).version })) } : {}),
           };
-          // The manager reads and answers Forms & surveys' reviews and reads their totals: new since 0.3.9, so Adminium asks
-          // the operator to allow it, with nothing moved until they do.
-          const asked = await staff.post<{ error: { details: { reason: string; roleTables: { role: string; addOn: string; table: string; wider: { actions: string[] } }[] } } }>("/api/v1/apps/ordering/update", allowed);
-          expect(asked.status, JSON.stringify(asked.body).slice(0, 1500)).toBe(422);
-          expect(asked.body.error.details.reason).toBe("ROLE_TABLES_WIDER");
-          expect(asked.body.error.details.roleTables.map((w) => [w.role, w.addOn, w.table, w.wider.actions])).toEqual([
-            ["manager", "forms", "reviews", ["read", "update"]],
-            ["manager", "forms", "review_totals", ["read"]],
-          ]);
-          expect(ok(await staff.get<{ apps: { key: string; version: string }[] }>("/api/v1/apps")).apps.find((a) => a.key === "ordering")?.version).toBe(FROM);
-          const reply = await staff.post<{ from: string; to: string; app: { version: string; schema?: { created: string[] }; rules?: { skipped: unknown[] } } }>("/api/v1/apps/ordering/update", { ...allowed, roleTables: true });
+          // Nobody's access to Forms & surveys' tables grows (no `roleTables`): the release already asked for it.
+          const reply = await staff.post<{ from: string; to: string; app: { version: string; schema?: { created: string[] }; rules?: { skipped: unknown[] } } }>("/api/v1/apps/ordering/update", allowed);
           expect(reply.status, JSON.stringify(reply.body).slice(0, 1500)).toBe(200);
           const updated = reply.body;
           console.info(`[update reply, ${engine}${run.title}] ${JSON.stringify({ from: updated.from, to: updated.to, schema: updated.app.schema, rulesSkipped: updated.app.rules?.skipped })}`);
@@ -390,7 +356,7 @@ describe.skipIf(why !== null)(`the update of a live ${FROM} kitchen to ${TO}${wh
           expect(Object.keys(staffConfig.addOns ?? {}).sort()).toEqual(run.addOns ? ["inventory", "offers"] : []);
         }, 240_000);
 
-        it("keeps every row that was there, byte for byte — every order's tax and total the cents it stored — and every column as it was; the new ones hold no language and a no", async () => {
+        it("keeps every row that was there, byte for byte — every order's tax and total the cents it stored — and every column as it was; the new ones hold check, and no answer", async () => {
           const after = await raw();
           const added: Record<string, string[]> = {};
           const redeclared: string[] = [];
@@ -408,7 +374,7 @@ describe.skipIf(why !== null)(`the update of a live ${FROM} kitchen to ${TO}${wh
             expect([name, now!.rows.length]).toEqual([name, was.rows.length]);
             const kept = now!.rows.map((found) => Object.fromEntries(Object.keys(was.columns).map((c) => [c, found[c]])));
             expect(kept, `the rows of ${name}`).toEqual(was.rows);
-            // A column the update adds holds, on a row that was there: no to the news (its default), no dish popular, and no language; nothing else.
+            // A column the update adds holds, on a row that was there: nothing, unless it is filled above.
             for (const column of added[name]!.filter((c) => !(FILLED[name.slice(PREFIX.length)] ?? []).includes(c))) {
               const values = [...new Set(now!.rows.map((found) => found[column] ?? null))];
               if (NO_COLUMNS.includes(column)) expect([name, column, values.filter((v) => !NO.includes(String(v)))]).toEqual([name, column, []]);
