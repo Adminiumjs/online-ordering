@@ -112,4 +112,7 @@ export default defineConfig({
       },
     },
   },
+  // A screen test draws the whole kitchen: on a loaded machine one took more than vitest's 5 s and failed for nothing
+  // but the time. A contract test sets its own, longer. (Vitest 2 types its block against its own Vite, not this one.)
+  ...({ test: { testTimeout: 30_000 } } as object),
 });
