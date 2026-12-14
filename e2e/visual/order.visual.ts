@@ -313,6 +313,8 @@ const STATES: State[] = [
   // ── Checkout: the order button, the pay choice, the EU parts above it ──
   { id: "checkout", preset: "checkout", proof: ORDER, at: BEFORE, more: [DARK, PHONE, PHONE_AR] },
   { id: "checkout-form", preset: "checkout", proof: "#jn-co-name" },
+  // A kitchen that asks for reviews: the line that it will, and the diner's "Don't ask me to review this order".
+  { id: "checkout-reviews", preset: "checkout-reviews", proof: "#jn-co-no-review", at: "#jn-co-no-review", more: [DARK, PHONE, PHONE_AR] },
   {
     id: "checkout-pickup",
     preset: "checkout",
@@ -460,6 +462,19 @@ const STATES: State[] = [
   // review e-mail's link opens, four stars chosen in the e-mail.
   { id: "reviews", preset: "reviews", proof: ".rv-page .rv-avg", more: [DARK, PHONE, PHONE_DARK, PHONE_AR, look("light", 1280, "ar-EG")] },
   { id: "review-link", preset: "review-link", proof: 'main.rv-review [role="radio"][aria-checked="true"]', more: [DARK, PHONE, PHONE_AR] },
+  // The review sent from that page: the thanks.
+  {
+    id: "review-link-thanks",
+    preset: "review-link",
+    drive: async (p) => {
+      await expect(p.locator('main.rv-review [role="radio"][aria-checked="true"]')).toBeVisible();
+      await p.getByRole("button", { name: await say(p, "rv.form.send"), exact: true }).click();
+    },
+    proof: "main.rv-review .rv-status h1",
+    more: [PHONE_AR],
+  },
+  // The home page's reviews block where a whole-page shot does not reach it: the phone, dark, and right to left.
+  { id: "home-reviews", proof: ".jn-reviews .rv-block", at: ".jn-reviews .rv-block", looks: [PHONE, PHONE_DARK, PHONE_AR, look("light", 1280, "ar-EG")] },
   { id: "legal-notice", preset: "legal-notice", proof: '[data-legal-page="legal-notice"]' },
   { id: "legal-missing", preset: "legal-missing", proof: ".jn-legal-none" },
 
@@ -475,6 +490,18 @@ const STATES: State[] = [
   { id: "k-skin", preset: "k-skin", proof: "#jn-sk-h", staff: true, looks: [BASE, DARK] },
   // The kitchen's Reviews tab: what came in, and the two switches.
   { id: "k-reviews", preset: "k-reviews", proof: "#jn-krv-settings", staff: true, looks: [BASE, DARK, PHONE_AR] },
+  // Its Hidden tab: the reason a review was hidden, and what a manager may do with it then.
+  {
+    id: "k-reviews-hidden",
+    preset: "k-reviews",
+    staff: true,
+    drive: async (p) => {
+      await p.getByRole("tab", { name: new RegExp(`^${escape(await say(p, "krv.hidden"))}`) }).click();
+      await expect(p.getByRole("tab", { name: new RegExp(`^${escape(await say(p, "krv.hidden"))}`) })).toHaveAttribute("aria-selected", "true");
+    },
+    proof: '[role="tabpanel"] article',
+    looks: [BASE, PHONE_AR],
+  },
   {
     id: "k-skin-changed",
     preset: "k-skin",

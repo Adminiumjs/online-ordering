@@ -225,6 +225,12 @@ const PRESETS: Record<string, Preset> = {
   // flight would land after the frame is drawn and take its "checking" away.
   checking: { ui: async () => { kwameCart(); kwame(); goDiner("checkout"); await until(() => useDiner.getState().quote?.state === "ok"); useDiner.setState({ quote: { key: "checking", state: "busy", reply: null } }); } },
   checkout: { ui: async () => { kwameCart(); kwame(); await quoted(); goDiner("checkout"); } },
+  // A kitchen that asks diners for a review, its e-mail set (the one its owner's theme shows): checkout says so beside
+  // the e-mail field's section, with the diner's box for this order.
+  "checkout-reviews": {
+    world: () => void demo().world.update("settings", demo().world.settings().id, { reviews_on: true, email: "hello@juniper.example" }),
+    ui: async () => { kwameCart(); kwame(); await quoted(); goDiner("checkout"); },
+  },
   // The kitchen's legal texts: a page of its sample texts, a page not written yet, and the press after the kitchen
   // published again three hours ago (past the two hours a version shown stays good): nothing ordered, the page says so.
   "legal-terms": { ui: () => openLegal("terms") },

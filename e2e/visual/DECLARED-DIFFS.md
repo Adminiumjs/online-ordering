@@ -266,3 +266,25 @@ The first set drew the block out to both page edges (the block sits outside ever
 width); it was put in the page's width (`.jk-shell`) and the 27 shots it touches were made again the same way (the
 review link and the Reviews tab did not move). The full compare after: 302 passed. The folder holds 302 PNGs (289
 before, 13 added), 34 MB.
+
+## 17. The reviews' review: 12 states added, 1 moved
+
+| State | Looks | What it shows |
+|---|---|---|
+| `checkout-reviews` | 1280 light and dark, 390, 390 Arabic | a kitchen that asks for reviews (`checkout-reviews` preset: `reviews_on` and the kitchen's e-mail set): the line that it will e-mail once after the pickup, with one reminder, and the diner's "Don't ask me to review this order" |
+| `home-reviews` | 390 light and dark, 390 and 1280 Arabic | the home page's reviews block, scrolled to (the whole-page shots reach it only at 1280 in English) |
+| `review-link-thanks` | 1280, 390 Arabic | the review e-mail's page after Send |
+| `k-reviews-hidden` | 1280, 390 Arabic | the kitchen's Hidden tab: the reason, and "Show it again" as the one move back |
+
+Moved on purpose, by the fix of the same run, and nothing else:
+
+| State | Why it moved |
+|---|---|
+| `k-reviews` 390 Arabic | a diner's title and words read their own direction ("Lemonade!" no longer drawn "!Lemonade"), the shown name is isolated ("Hana K."), and the tab counts are in the reader's digits |
+
+`review-link` 390 Arabic changed too, under the compare's threshold, and was not remade: the promise line now isolates
+the shown name, so the live page reads `“Rosa M.”.` while the baseline still draws `“Rosa M”..`.
+
+On the PC in the Playwright image: a compare with `--update-snapshots=missing` (314 tests: 301 passed, the 12 new
+written, `k-reviews` 390 Arabic moved), `--update-snapshots` for `k-reviews` 390 Arabic only (`-g`), the PNGs copied back, then a full compare: 314
+passed. Every new shot is axe-green with contrast and target size on; no `ALLOWED` entry was added.
