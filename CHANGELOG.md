@@ -3,6 +3,29 @@
 What changed in each release of Online Ordering, for the kitchen that runs it. Earlier releases are described in the
 README.
 
+## 0.3.11 (December 2026)
+
+It needs **Adminium 0.4.0-rc.8 or later** (0.3.10 needed 0.3.99): update Adminium first. It updates a kitchen on
+0.3.10 in place and keeps every row: it adds two settings, and a review already taken stays where it was.
+
+- **How new reviews go out.** The Reviews tab's settings choose one of three: check each one first, publish at once
+  and hold the ones Adminium's filter flags, or publish at once with no filter. Every kitchen starts on "check each
+  one first", after this update and on a new install alike, and the tab asks once whether to publish at once
+  instead. A change applies to reviews sent after it.
+- **What the filter found.** Under a review that waits, the Reviews tab says what Adminium's filter found in it (a web
+  address, a phone number, shouting, abuse, the same words as another review): as advice while each one is checked
+  first, as the reason it is held otherwise.
+- **Delete a review for good**, with a reason from the same list as Hide. Only Adminium's Super Admin and Admin can;
+  the tab says it can't be undone.
+- **The diner is told where it went.** After sending, the review page says it is on the kitchen's site now, or that
+  the kitchen checks it before it goes up, as Adminium answered.
+- **Off means off.** While "Show reviews on the order page" is off, the order page reads no review and no total, and
+  a review sent then stays private for good.
+- **The review e-mail's stars** read in the diner's own digits ("★★ ٢/٥" in Arabic).
+- **After the update,** press Connect for Forms & surveys on Studio › Apps › Online Ordering and allow public access
+  when Adminium asks, so the order page shows the published reviews and totals.
+- **The update asks for one thing:** the order page reads how new reviews go out.
+
 ## 0.3.10 (December 2026)
 
 It needs **Adminium 0.3.99 or later**, as 0.3.9 did. It updates a kitchen on 0.3.9 in place and keeps every row: no

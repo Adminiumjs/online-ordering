@@ -19,7 +19,7 @@ Junction Ave serving bowls and pizza, at 11:40 on a Tuesday lunch rush.
 
 ## What it needs
 
-- Adminium **0.3.99** or later, on SQLite, Postgres or MySQL.
+- Adminium **0.4.0-rc.8** or later, on SQLite, Postgres or MySQL.
 - Nothing else. Four add-ons are offered at install, and the app is whole
   without any of them:
   - **Offers & gift cards** — diners type a code at checkout, automatic offers
@@ -98,7 +98,10 @@ Junction Ave serving bowls and pizza, at 11:40 on a Tuesday lunch rush.
   price at the rate the kitchen already adds, previewed first); and which
   legal texts are still missing.
 - For a manager, the Reviews tab: what diners said after a pickup (kept by Forms & surveys), to publish, hide with a
-  reason or answer; and the two switches, asking diners for a review and showing reviews on the order page.
+  reason or answer, with what Adminium's filter found under a review that waits; the two switches, asking diners for
+  a review and showing reviews on the order page; and how new reviews go out: check each one first, publish at once
+  and hold flagged ones, or publish at once with no filter. Adminium's Super Admin and Admin can also delete a review
+  for good, with a reason.
 - For a manager, the Skin tab: the order page's skin, tagline, colours, faces,
   corners, home page sections, announcement and footer lines, previewed in a
   tab of their own and made live in one press.
@@ -257,6 +260,27 @@ add it later from the app's settings.
 Once installed, the kitchen's screens are served at `/apps/ordering/staff/`
 and the diners' side at `/apps/ordering/customer/`. A kitchen can also give
 the diners' side a domain of its own.
+
+### Updating to 0.3.11
+
+0.3.11 needs **Adminium 0.4.0-rc.8 or later**: update Adminium first, then the app. It updates a 0.3.10 install in
+place and keeps every row: it adds two settings, how new reviews go out and when the kitchen answered the note about
+it. A review already taken stays where it was.
+
+- **Press Connect for Forms & surveys** after the update, on Studio › Apps › Online Ordering, and allow public
+  access when Adminium asks: the order page's key then reads Forms & surveys' published reviews and totals, and the
+  home page and `/reviews` show them.
+- **New reviews are still checked first**, after the update and on a new install alike: each one waits in the Reviews
+  tab until a manager publishes it. The tab asks once whether to publish at once instead and hold the ones Adminium's
+  filter flags; the choice is in the tab's settings too, with "publish at once, no filter". A change applies to
+  reviews sent after it.
+- **What the filter found** shows under a review that waits: as advice while each one is checked first, as the reason
+  it is held otherwise.
+- **Delete** removes a review for good, with a reason from the same list as Hide. Only Adminium's Super Admin and
+  Admin can do it; it can't be undone.
+- **Off means off.** While "Show reviews on the order page" is off, the order page reads no review and no total, and
+  a review sent then stays private for good.
+- **The update asks you to allow** one new thing: the order page reads how new reviews go out.
 
 **Moving from 0.3.9.** 0.3.10 can ask a diner for a review the morning after they pick up an order, by e-mail, with
 one reminder four days later. Asking starts **off**, after this update and on a new install alike: a manager turns it on
