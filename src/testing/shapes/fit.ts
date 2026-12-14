@@ -45,7 +45,7 @@
  * the four shape files and runs this same call in its own suite.
  */
 
-import { shapeConformanceIssues } from '../manifest/index.ts';
+import { shapeConformanceIssues } from '@adminiumjs/manifest';
 
 type Doc = Record<string, unknown>;
 interface Column extends Doc {

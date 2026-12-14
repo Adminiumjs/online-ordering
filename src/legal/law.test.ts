@@ -13,7 +13,7 @@ import { workOut, type Formula } from "../data/sampleRows.ts";
 import { lawAsks, lawFigures } from "../lib/vat.ts";
 import { LOCALES } from "../manifest/labels.ts";
 import { ORDER_SELECT, PUBLIC_ACCESS, SETTINGS_SELECT } from "../manifest/public.ts";
-import { personalColumn } from "../testing/manifest/public-access.ts";
+import { personalColumn } from "@adminiumjs/manifest";
 import { ROLES } from "../manifest/roles.ts";
 import { TABLES } from "../manifest/tables.ts";
 import { EU_COUNTRIES, euOn, GUARANTEE, NO_WITHDRAWAL, ORDER_BUTTON } from "./texts.ts";

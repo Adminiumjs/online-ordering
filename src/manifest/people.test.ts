@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { MESSAGES } from "../i18n/messages/index.ts";
-import { mailClassOf } from "../testing/manifest/mail-class.ts";
+import { mailClassOf } from "@adminiumjs/manifest";
 import { buildManifest } from "./build.ts";
 import { LOCALES } from "./labels.ts";
 import { ALL_KINDS } from "./outbox.ts";

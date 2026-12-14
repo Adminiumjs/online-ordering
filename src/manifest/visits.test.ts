@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { validateManifest } from "../testing/manifest/validate.ts";
+import { validateManifest } from "@adminiumjs/manifest";
 import { buildManifest, MIN_ADMINIUM } from "./build.ts";
 import { COUNTED_DISHES } from "./public.ts";
 

@@ -16,8 +16,8 @@ import { describe, expect, it } from "vitest";
 
 import { sampleText } from "../../scripts/write-sample.ts";
 import { withWrittenPart, type ManifestForSample } from "../../scripts/write-sample-columns.ts";
-import { sampleBundleIssues, sampleBundleSchema } from "../testing/manifest/sample.ts";
-import type { Manifest } from "../testing/manifest/schema.ts";
+import { sampleBundleIssues, sampleBundleSchema } from "@adminiumjs/manifest";
+import type { Manifest } from "@adminiumjs/manifest";
 import { resolveSample, type SampleBundleRows } from "../data/sampleRows.ts";
 import { DEMO_ZONE } from "./juniper.ts";
 

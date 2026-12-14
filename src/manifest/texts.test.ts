@@ -13,7 +13,7 @@ import { describe, expect, it } from "vitest";
 
 import { MESSAGES } from "../i18n/messages/index.ts";
 import { HOLD_MS } from "../kitchen/textState.ts";
-import { checkTextTemplate } from "../testing/manifest/text-messages.ts";
+import { checkTextTemplate } from "@adminiumjs/manifest";
 import { buildManifest } from "./build.ts";
 import { LOCALES } from "./labels.ts";
 import { HOLD_SECONDS, TEXT_KINDS } from "./outbox.ts";
