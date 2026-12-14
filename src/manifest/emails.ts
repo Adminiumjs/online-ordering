@@ -424,13 +424,15 @@ const REVIEW_MAILS: ReadonlySet<Kind> = new Set(["review-request", "review-remin
  * scanners follow links), the button, the line that good and bad reviews are published alike (only while the order page
  * shows reviews), and the way to say no: Adminium's stop link where it could make one, else the kitchen's address.
  */
-function reviewLayout(kind: Kind, all: EmailWords) {
+function reviewLayout(kind: Kind, all: EmailWords, tag: Tag) {
   const w = all[kind];
   const r = all.review;
+  // "★★ 2/5" in the reader's own digits: Arabic-Indic in ar-EG, as the kitchen's other counts are.
+  const digits = new Intl.NumberFormat(tag, { useGrouping: false });
   const blocks: Block[] = [
     { block: "email.heading", id: "heading", data: { text: w.heading } },
     para("body", ...w.paras),
-    { block: "email.social", id: "stars", data: { links: [1, 2, 3, 4, 5].map((n) => ({ label: `${"★".repeat(n)} ${String(n)}/5`, url: `{{reviewLink}}&star=${String(n)}` })) } },
+    { block: "email.social", id: "stars", data: { links: [1, 2, 3, 4, 5].map((n) => ({ label: `${"★".repeat(n)} ${digits.format(n)}/${digits.format(5)}`, url: `{{reviewLink}}&star=${String(n)}` })) } },
     para("hint", r.starsHint),
     { block: "email.button", id: "write", data: { label: r.button, url: "{{reviewLink}}" } },
     { block: "email.text", id: "alike", data: { paras: [r.alike], onlyWith: "practice.reviews_shown" } },
@@ -441,7 +443,7 @@ function reviewLayout(kind: Kind, all: EmailWords) {
 }
 
 function layout(kind: Kind, all: EmailWords, tag: Tag) {
-  if (REVIEW_MAILS.has(kind)) return reviewLayout(kind, all);
+  if (REVIEW_MAILS.has(kind)) return reviewLayout(kind, all, tag);
   const w = all[kind];
   const blocks: Block[] = [];
   if (w.heading !== undefined) blocks.push({ block: "email.heading", id: "heading", data: { text: w.heading } });

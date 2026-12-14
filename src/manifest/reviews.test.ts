@@ -56,6 +56,10 @@ describe.each(LOCALES)("the review e-mails in %s", (tag) => {
     const block = (id: string) => mail.blocks.find((b: { id: string }) => b.id === id);
     expect(block("stars").data.links.map((l: { url: string }) => l.url)).toEqual([1, 2, 3, 4, 5].map((n) => `{{reviewLink}}&star=${String(n)}`));
     expect(block("stars").data.links.map((l: { label: string }) => (l.label.match(/★/g) ?? []).length)).toEqual([1, 2, 3, 4, 5]);
+    // "★★ 2/5" in the reader's digits: ٢/٥ in Arabic.
+    const digit = (n: number) => new Intl.NumberFormat(tag).format(n);
+    expect(block("stars").data.links.map((l: { label: string }) => l.label.replace(/^★+ /, ""))).toEqual([1, 2, 3, 4, 5].map((n) => `${digit(n)}/${digit(5)}`));
+    if (tag === "ar-EG") expect(block("stars").data.links[1].label).toBe("★★ ٢/٥");
     expect(block("write")).toMatchObject({ block: "email.button", data: { url: "{{reviewLink}}" } });
     expect(block("stop")).toMatchObject({ block: "email.social", showWhen: { var: "stopLink" }, data: { links: [{ url: "{{stopLink}}" }] } });
     const note = block("stop-note");
