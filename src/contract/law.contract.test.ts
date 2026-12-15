@@ -347,9 +347,9 @@ describe.skipIf(updateWhy !== null)(updateTitle, () => {
             .filter(([, list]) => list.length > 0),
         );
         // And the review requests (0.3.10): the kitchen's e-mail, review link and switches; an order's kitchen, its no,
-        // the told-them tick and when it may be asked; the two review mails' kinds.
+        // the told-them tick and when it may be asked; the two review mails' kinds. And how new reviews go out (0.3.11).
         expect(added).toEqual({
-          settings: ["accent", "accent_2", "accent_2_dark", "accent_dark", "announcement_link", "announcement_link_label", "announcement_on", "announcement_text", "email", "eu_on", "footer_contact", "footer_links", "heading_face", "home_country", "home_sections", "page_bg", "page_bg_dark", "review_link", "reviews_on", "reviews_public", "reviews_public_since", "reviews_shown", "sells_eu", "set_up_at", "shape", "skin", "surface_bg", "surface_bg_dark", "tagline", "tax_mode", "text_face", "vat_convert", "vat_in_prices"],
+          settings: ["accent", "accent_2", "accent_2_dark", "accent_dark", "announcement_link", "announcement_link_label", "announcement_on", "announcement_text", "email", "eu_on", "footer_contact", "footer_links", "heading_face", "home_country", "home_sections", "page_bg", "page_bg_dark", "review_link", "reviews_on", "reviews_public", "reviews_public_since", "reviews_publish", "reviews_publish_asked", "reviews_shown", "sells_eu", "set_up_at", "shape", "skin", "surface_bg", "surface_bg_dark", "tagline", "tax_mode", "text_face", "vat_convert", "vat_in_prices"],
           orders: ["legal_assumed", "legal_version", "net_subtotal", "no_review_request", "review_ask", "review_ask_from", "reviewed_at", "terms_accepted_at", "told_reviews", "vat_in_prices", "vat_inside", "venue_id"],
           menu_items: ["popular"],
         });
