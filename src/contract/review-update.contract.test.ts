@@ -127,6 +127,13 @@ describe.skipIf(why !== null)(`0.3.10 updated to how reviews go out${why === nul
         await diner.sendReviewLink(adaLink, { stars: 4, title: null, body: "Good lemonade, ready on time." });
         expect((await until(async () => reviewOf(reviewed), "Ada's review", 30_000))["state"]).toBe("waiting");
         expect(askedLink).not.toBe("");
+        // The night has passed on the stand's clock, so 0.3.10's own timed moves close the day's unfinished orders (not
+        // collected; cancelled, closed) on their next turn: waited for, so the rows kept are the ones the update meets.
+        const morning = tenNext(reviewed["picked_up_at"]);
+        await until(async () => {
+          const open = (await stand.rows("orders")).filter((o) => ["paying", "placed", "confirmed", "preparing", "ready"].includes(String(o["status"])) && Date.parse(String(o["pickup_at"])) < morning);
+          return open.length === 0 ? true : undefined;
+        }, "the day's unfinished orders closed by their timed moves", 120_000);
         settingsBefore = await stand.rows("settings");
         ordersBefore = await stand.rows("orders");
 
@@ -172,7 +179,17 @@ describe.skipIf(why !== null)(`0.3.10 updated to how reviews go out${why === nul
         // Taken on this Adminium before the app's update, so Adminium may keep a note of it: never a reason, never private.
         const note = (await kitchen.reviewHolds([String(review.id)])).get(String(review.id));
         if (note !== undefined) expect(note).toMatchObject({ reasons: [], private: null, held: false });
-        expect(await stand.rows("orders")).toEqual(ordersBefore);
+        // Named by order and column, so a move says which.
+        const was = new Map(ordersBefore.map((o) => [String(o.id), o]));
+        const moved = (await stand.rows("orders")).flatMap((o) => {
+          const before = was.get(String(o.id));
+          if (before === undefined) return [`${String(o.id)}: added`];
+          return [...new Set([...Object.keys(o), ...Object.keys(before)])]
+            .filter((k) => JSON.stringify(o[k]) !== JSON.stringify(before[k]))
+            .map((k) => `${String(o.id)}.${k}: ${JSON.stringify(before[k])} -> ${JSON.stringify(o[k])}`);
+        });
+        expect(moved).toEqual([]);
+        expect((await stand.rows("orders")).length).toBe(ordersBefore.length);
       });
 
       it("takes the review of an order asked before the update, and it waits: checked first", async () => {
