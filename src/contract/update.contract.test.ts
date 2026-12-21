@@ -94,7 +94,7 @@ const realNow = () => performance.timeOrigin + performance.now();
 
 const released = why === null ? releasedBundle() : null;
 const FROM = released?.version ?? "0.3.10";
-const TO = why === null ? appBundle().version : "0.3.11";
+const TO = why === null ? appBundle().version : "0.3.12";
 const addOnsWhy = missingAddOn("offers") ?? missingAddOn("inventory");
 
 const RUNS = [

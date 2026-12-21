@@ -3,6 +3,12 @@
 What changed in each release of Online Ordering, for the kitchen that runs it. Earlier releases are described in the
 README.
 
+## 0.3.12 (December 2026)
+
+It needs **Adminium 0.4.0-rc.8 or later**, as 0.3.11 did. It updates a kitchen on 0.3.11 in place and keeps every row.
+
+- Licensed under MIT from this version (earlier versions stay AGPL-3.0); built on Adminium's MIT packages 0.4.4.
+
 ## 0.3.11 (December 2026)
 
 It needs **Adminium 0.4.0-rc.8 or later** (0.3.10 needed 0.3.99): update Adminium first. It updates a kitchen on

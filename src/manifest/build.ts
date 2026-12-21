@@ -37,9 +37,10 @@ import { textTemplates } from "./texts.ts";
  * (0.3.9); and a review asked of a diner by e-mail the morning after a pickup, with one reminder, kept by Forms &
  * surveys, read and published in the kitchen's Reviews tab and shown on the order page (0.3.10); and how new reviews
  * go out (checked first, published at once with flagged ones held, or published at once), what Adminium's filter
- * found under a review that waits, and a review deleted for good with a reason (0.3.11).
+ * found under a review that waits, and a review deleted for good with a reason (0.3.11); and the first version
+ * licensed under MIT, built on Adminium's MIT packages 0.4.4 (0.3.12).
  */
-export const VERSION = "0.3.11";
+export const VERSION = "0.3.12";
 
 /**
  * The Adminium release that first reads everything below: an add-on asked

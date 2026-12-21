@@ -261,6 +261,11 @@ Once installed, the kitchen's screens are served at `/apps/ordering/staff/`
 and the diners' side at `/apps/ordering/customer/`. A kitchen can also give
 the diners' side a domain of its own.
 
+### Updating to 0.3.12
+
+0.3.12 needs **Adminium 0.4.0-rc.8 or later**, as 0.3.11 did. It updates a 0.3.11 install in place, changes no table
+and keeps every row. It is the first version licensed under MIT (earlier versions stay AGPL-3.0).
+
 ### Updating to 0.3.11
 
 0.3.11 needs **Adminium 0.4.0-rc.8 or later**: update Adminium first, then the app. It updates a 0.3.10 install in
