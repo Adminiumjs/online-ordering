@@ -9,7 +9,7 @@
     "name": "Adminium",
     "url": "https://adminium.dev"
   },
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "description": {
     "key": "mft.ordering.desc",
     "fallback": "A pickup kitchen's order page and its kitchen screens: diners order and pay at pickup or online, the kitchen confirms, cooks and hands over — every price, slot and status decided by your own database."
