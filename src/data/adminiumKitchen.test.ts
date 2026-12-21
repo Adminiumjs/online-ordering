@@ -57,6 +57,8 @@ function fakeTransport(answers: (call: Call) => unknown): SessionTransport & { c
     systemActions: async () => [],
     onSessionEnded: () => undefined,
     csrf: () => "t",
+    upload: async () => ({}) as never,
+    bytes: async () => ({}) as never,
   };
 }
 
