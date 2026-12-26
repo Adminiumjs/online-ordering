@@ -71,5 +71,8 @@
   "dish.ariaSoldOut": "{name} — épuisé",
   "pay.paid": "Payé en ligne",
   "law.totals.vat": "Dont TVA {rate}",
-  "kskin.tab": "Habillage"
+  "kskin.tab": "Habillage",
+  "catch.title": "Cette page n’a pas pu s’ouvrir",
+  "catch.body": "Elle vient probablement d’être mise à jour. Rechargez-la et reprenez où vous en étiez.",
+  "catch.again": "Recharger"
 }

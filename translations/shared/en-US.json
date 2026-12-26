@@ -71,5 +71,8 @@
   "dish.ariaSoldOut": "{name} — sold out",
   "pay.paid": "Paid online",
   "law.totals.vat": "Incl. VAT {rate}",
-  "kskin.tab": "Skin"
+  "kskin.tab": "Skin",
+  "catch.title": "This page could not be opened",
+  "catch.body": "It was probably updated a moment ago. Load it again and go on where you were.",
+  "catch.again": "Load again"
 }

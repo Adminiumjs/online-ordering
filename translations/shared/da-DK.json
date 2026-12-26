@@ -71,5 +71,8 @@
   "dish.ariaSoldOut": "{name} — udsolgt",
   "pay.paid": "Betalt online",
   "law.totals.vat": "Heraf moms {rate}",
-  "kskin.tab": "Skin"
+  "kskin.tab": "Skin",
+  "catch.title": "Siden kunne ikke åbnes",
+  "catch.body": "Den er sikkert lige blevet opdateret. Indlæs den igen, og fortsæt, hvor du slap.",
+  "catch.again": "Indlæs igen"
 }

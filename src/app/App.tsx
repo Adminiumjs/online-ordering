@@ -7,6 +7,7 @@ import { lazy, Suspense, useLayoutEffect } from "react";
 
 import type { BootLink } from "../lib/bootLink.ts";
 import { SURFACE_SIDE } from "../surface.ts";
+import { Catch } from "./Catch.tsx";
 import { useUi } from "../state/ui.ts";
 
 /** An order's link or a sign-in link the page was opened with: `/o#<code>`, `/c#<code>` (`../lib/bootLink.ts`). */
@@ -31,5 +32,5 @@ export default function App({ link }: { link: BootLink | null }) {
   }, [theme]);
   // The demo carries both sides, and draws the persona the card chose.
   const side = SURFACE_SIDE ?? (persona === "kitchen" ? "staff" : "customer");
-  return <Suspense fallback={null}>{side === "staff" ? Kitchen !== null && <Kitchen /> : Diner !== null && <Diner link={link} />}</Suspense>;
+  return <Catch><Suspense fallback={null}>{side === "staff" ? Kitchen !== null && <Kitchen /> : Diner !== null && <Diner link={link} />}</Suspense></Catch>;
 }

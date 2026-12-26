@@ -71,5 +71,8 @@
   "dish.ariaSoldOut": "{name} — ausverkauft",
   "pay.paid": "Online bezahlt",
   "law.totals.vat": "Enthaltene MwSt. {rate}",
-  "kskin.tab": "Skin"
+  "kskin.tab": "Skin",
+  "catch.title": "Diese Seite ließ sich nicht öffnen",
+  "catch.body": "Sie wurde wahrscheinlich gerade aktualisiert. Lade sie neu und mach weiter, wo du warst.",
+  "catch.again": "Neu laden"
 }

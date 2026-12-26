@@ -71,5 +71,8 @@
   "dish.ariaSoldOut": "{name} — vyprodáno",
   "pay.paid": "Zaplaceno online",
   "law.totals.vat": "Z toho DPH {rate}",
-  "kskin.tab": "Vzhled"
+  "kskin.tab": "Vzhled",
+  "catch.title": "Tuto stránku se nepodařilo otevřít",
+  "catch.body": "Nejspíš se právě aktualizovala. Načtěte ji znovu a pokračujte, kde jste skončili.",
+  "catch.again": "Načíst znovu"
 }

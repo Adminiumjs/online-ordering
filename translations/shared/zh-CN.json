@@ -71,5 +71,8 @@
   "dish.ariaSoldOut": "{name} — 已售罄",
   "pay.paid": "已在线支付",
   "law.totals.vat": "其中增值税 {rate}",
-  "kskin.tab": "外观"
+  "kskin.tab": "外观",
+  "catch.title": "无法打开此页面",
+  "catch.body": "它可能刚刚更新过。重新加载后即可继续。",
+  "catch.again": "重新加载"
 }
