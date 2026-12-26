@@ -348,14 +348,16 @@ describe.skipIf(updateWhy !== null)(updateTitle, () => {
         );
         // And the review requests (0.3.10): the kitchen's e-mail, review link and switches; an order's kitchen, its no,
         // the told-them tick and when it may be asked; the two review mails' kinds. And how new reviews go out (0.3.11).
+        // And points (0.3.13): the program as the order page reads it, whether an order and its refunds count, what is due.
         expect(added).toEqual({
           settings: ["accent", "accent_2", "accent_2_dark", "accent_dark", "announcement_link", "announcement_link_label", "announcement_on", "announcement_text", "email", "eu_on", "footer_contact", "footer_links", "heading_face", "home_country", "home_sections", "page_bg", "page_bg_dark", "review_link", "reviews_on", "reviews_public", "reviews_public_since", "reviews_publish", "reviews_publish_asked", "reviews_shown", "sells_eu", "set_up_at", "shape", "skin", "surface_bg", "surface_bg_dark", "tagline", "tax_mode", "text_face", "vat_convert", "vat_in_prices"],
-          orders: ["legal_assumed", "legal_version", "net_subtotal", "no_review_request", "review_ask", "review_ask_from", "reviewed_at", "terms_accepted_at", "told_reviews", "vat_in_prices", "vat_inside", "venue_id"],
+          orders: ["legal_assumed", "legal_version", "net_subtotal", "no_review_request", "points_due", "points_on", "review_ask", "review_ask_from", "reviewed_at", "terms_accepted_at", "told_reviews", "vat_in_prices", "vat_inside", "venue_id"],
           menu_items: ["popular"],
+          payment_refunds: ["points_on"],
         });
         for (const t of plan.tables) {
           const others = t.edits.filter((e) => e.kind !== "add-column").map((e) => [e.kind, e.column, e.values]);
-          expect([t.ref, t.action, t.blocked, others]).toEqual([t.ref, "reuse", [], t.ref === "messages" ? [["enum-values", "kind", ["review-request", "review-reminder"]]] : []]);
+          expect([t.ref, t.action, t.blocked, others]).toEqual([t.ref, t.ref === "points_rules" ? "create" : "reuse", [], t.ref === "messages" ? [["enum-values", "kind", ["review-request", "review-reminder"]]] : []]);
         }
         const allowed = { planChecksum: plan.checksum, publicAccess: true, publicWider: true, roleGrants: true };
         // The manager's read and answer of Forms & surveys' reviews is new: asked first, nothing moved, then allowed.

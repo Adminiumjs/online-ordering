@@ -185,7 +185,8 @@ describe.skipIf(why !== null)(`0.3.10 updated to how reviews go out${why === nul
           const before = was.get(String(o.id));
           if (before === undefined) return [`${String(o.id)}: added`];
           return [...new Set([...Object.keys(o), ...Object.keys(before)])]
-            .filter((k) => JSON.stringify(o[k]) !== JSON.stringify(before[k]))
+            // The columns this build adds hold nothing on an order that was there: it brings no points.
+            .filter((k) => (["points_on", "points_due"].includes(k) ? o[k] !== null : JSON.stringify(o[k]) !== JSON.stringify(before[k])))
             .map((k) => `${String(o.id)}.${k}: ${JSON.stringify(before[k])} -> ${JSON.stringify(o[k])}`);
         });
         expect(moved).toEqual([]);
