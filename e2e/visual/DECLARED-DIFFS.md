@@ -314,3 +314,21 @@ and after). The 17 were taken from that run's actual shots. A state's screenshot
 compare against these baselines is what sweeps the 26 with axe (contrast and target size on): that compare, in the same
 image, passed every shot, the 26 with them, and no `ALLOWED` entry was added. The promised name under the form keeps to
 one line now (its spaces no-break); no shot moved.
+
+## 19. Guests' points: 6 states added (19 shots), 10 moved
+
+| State | Looks | What it shows |
+|---|---|---|
+| `points-held` | 1280 light and dark, 390, 390 Arabic | "Order again" with a reward swapped already: the reward with "Order something" and Undo, the points left |
+| `points-swap` | 1280, 390 | the question before a swap: what it costs, what is left, how long the reward is good |
+| `points-entries` | 1280, 390 Arabic | every point there was |
+| `points-join` | 1280 light and dark, 390, 390 Arabic | somebody who has not joined: the rate, Join, the terms beside it |
+| `checkout-points` | 1280 light and dark, 390, 390 Arabic | a member at checkout: "Swap and use now", and what the order brings |
+| `checkout-reward` | 1280, 390, 390 Arabic | the reward on the order, with "Take it off" |
+
+Moved on purpose, and remade: `history` (all four looks), `history-menu`, `history-replace`, `history-delete` and the
+`board-`, `poster-` and `soft-history` shots. The demo's Kwame is a member now, so his points stand beside his orders
+at 1280 (above them on a phone), and deleting the account says what happens to the points. No other state moved.
+
+Made in the Playwright image on the PC with `--update-snapshots=changed`: 342 passed, each of the 29 swept by axe
+(contrast and target size on), no `ALLOWED` entry added.
