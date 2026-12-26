@@ -557,7 +557,6 @@
   "points.join": "加入",
   "points.join.yes": "加入即表示你同意{terms}。",
   "points.join.terms": "计划条款",
-  "points.join.yesPlain": "加入即表示你同意用你的邮箱累积积分。",
   "points.join.leave": "你可以随时退出。",
   "points.join.counter": "已经在柜台用手机号或其他邮箱积分了？到店告诉我们，我们会合并。",
   "points.ends": "积分在 {count} 个月后失效。",

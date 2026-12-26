@@ -557,7 +557,6 @@
   "points.join": "Vær med",
   "points.join.yes": "Når du er med, siger du ja til {terms}.",
   "points.join.terms": "programmets vilkår",
-  "points.join.yesPlain": "Når du er med, siger du ja til at samle point med din e-mailadresse.",
   "points.join.leave": "Du kan melde dig ud når som helst.",
   "points.join.counter": "Samler du allerede ved disken med et mobilnummer eller en anden e-mailadresse? Sig det til os der, så lægger vi dem sammen.",
   "points.ends": "Point udløber efter {count} måned.|Point udløber efter {count} måneder.",

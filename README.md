@@ -258,7 +258,7 @@ also collects at the till of Point of Sale, under the same e-mail address, is on
 the add-on, or with its points off, nothing of this shows anywhere.
 
 - **Nobody becomes a member without saying yes.** A guest signs in on "Order again" and presses Join, beside the terms
-  you wrote in Offers. An account or an order alone joins nobody.
+  you wrote in Offers (without terms there, nobody can join). An account or an order alone joins nobody.
 - **A picked-up order brings points**, by the rate set in Offers, for what its dishes came to after reductions. The
   checkout tells a member how many. A hand-over taken back takes them back; an order from before the update, or from
   before points were switched on, brings none.

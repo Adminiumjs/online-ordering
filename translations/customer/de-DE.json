@@ -557,7 +557,6 @@
   "points.join": "Mitmachen",
   "points.join.yes": "Mit dem Mitmachen stimmst du den {terms} zu.",
   "points.join.terms": "Bedingungen des Programms",
-  "points.join.yesPlain": "Mit dem Mitmachen stimmst du zu, mit deiner E-Mail-Adresse Punkte zu sammeln.",
   "points.join.leave": "Du kannst jederzeit austreten.",
   "points.join.counter": "Sammelst du schon an der Kasse, mit einer Handynummer oder einer anderen E-Mail-Adresse? Sag uns dort Bescheid, dann legen wir beides zusammen.",
   "points.ends": "Punkte verfallen nach {count} Monat.|Punkte verfallen nach {count} Monaten.",

@@ -100,6 +100,15 @@ describe("the account page", () => {
     expect(usePoints.getState().mine!.held).toEqual([]);
   });
 
+  it("offers no joining while the owner has written no terms", async () => {
+    await open("ama@mail.example");
+    const program = usePoints.getState().program!;
+    usePoints.setState({ program: { ...program, rules: { ...program.rules, terms: null } } });
+    await page();
+    expect(all("region", "Collect points")).toEqual([]);
+    expect(document.querySelector(".has-points")).toBeNull();
+  });
+
   it("joins nobody by themselves: the press does, with the terms to read; and leaves with a press", async () => {
     await open("ama@mail.example");
     await page();

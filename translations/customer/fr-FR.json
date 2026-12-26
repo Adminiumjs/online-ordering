@@ -557,7 +557,6 @@
   "points.join": "Participer",
   "points.join.yes": "En participant, vous acceptez les {terms}.",
   "points.join.terms": "conditions du programme",
-  "points.join.yesPlain": "En participant, vous acceptez de collecter des points avec votre adresse e-mail.",
   "points.join.leave": "Vous pouvez quitter à tout moment.",
   "points.join.counter": "Vous collectez déjà au comptoir, avec un numéro de mobile ou une autre adresse e-mail ? Dites-le-nous sur place, nous réunissons les deux.",
   "points.ends": "Les points prennent fin après {count} mois.|Les points prennent fin après {count} mois.|Les points prennent fin après {count} mois.",

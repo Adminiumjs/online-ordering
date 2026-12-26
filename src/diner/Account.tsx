@@ -321,7 +321,7 @@ function Orders() {
   const busy = useAccount((s) => s.busy);
   const dishes = useDiner((s) => s.dishes);
   const menu = useDiner((s) => s.data?.menu ?? null);
-  const points = usePoints((s) => s.program !== null && s.mine !== null);
+  const points = usePoints((s) => s.program !== null && s.mine !== null && (s.mine.member !== null || s.mine.held.length > 0 || s.program.rules.terms !== null));
   const member = usePoints((s) => s.mine?.member != null);
   const reorder = useReorder();
   const [shown, setShown] = useState(PAGE);

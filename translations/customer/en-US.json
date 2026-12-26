@@ -557,7 +557,6 @@
   "points.join": "Join",
   "points.join.yes": "By joining you say yes to the {terms}.",
   "points.join.terms": "terms of the program",
-  "points.join.yesPlain": "By joining you say yes to collecting points with your e-mail address.",
   "points.join.leave": "You can leave at any time.",
   "points.join.counter": "Collecting at the counter already, with a mobile number or another e-mail address? Tell us there, and we put the two together.",
   "points.ends": "Points end after {count} month.|Points end after {count} months.",

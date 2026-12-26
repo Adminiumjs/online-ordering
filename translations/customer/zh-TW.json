@@ -557,7 +557,6 @@
   "points.join": "加入",
   "points.join.yes": "加入即表示你同意{terms}。",
   "points.join.terms": "計畫條款",
-  "points.join.yesPlain": "加入即表示你同意用你的電子郵件累積點數。",
   "points.join.leave": "你可以隨時退出。",
   "points.join.counter": "已經在櫃檯用手機號碼或其他電子郵件集點了？到店告訴我們，我們會合併。",
   "points.ends": "點數在 {count} 個月後失效。",

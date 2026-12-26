@@ -57,7 +57,10 @@ function RateLine({ best }: { best: PointsReward | null }) {
   );
 }
 
-/** Not a member: what the program is, and the one press that joins. An account alone joins nobody. */
+/**
+ * Not a member: what the program is, and the one press that joins. An account alone joins nobody. Not drawn while the
+ * owner has written no terms: there is nothing to say yes to, and Offers takes no member.
+ */
 function JoinCard() {
   const { t, locale } = useI18n();
   const fmt = useFmt();
@@ -79,9 +82,7 @@ function JoinCard() {
       </button>
       {failed && <Failed />}
       <p className="jn-pts-small">
-        {program.rules.terms === null ? t("points.join.yesPlain") : (
-          <Rich text={t("points.join.yes")} parts={{ terms: <button className="jn-pts-inline" onClick={() => openPoints("terms")}>{t("points.join.terms")}</button> }} />
-        )}{" "}
+        <Rich text={t("points.join.yes")} parts={{ terms: <button className="jn-pts-inline" onClick={() => openPoints("terms")}>{t("points.join.terms")}</button> }} />{" "}
         {t("points.ends", { count: fmt.number(program.rules.months) }, program.rules.months)} {t("points.join.leave")}
       </p>
       <p className="jn-pts-small">{t("points.join.counter")}</p>
@@ -260,7 +261,7 @@ export function PointsCard() {
         )}
       </div>
       {mine.held.map((one) => <HeldCard key={one.id} held={one} member={mine.member !== null} />)}
-      {mine.member === null ? <JoinCard /> : <MemberCard />}
+      {mine.member !== null ? <MemberCard /> : program.rules.terms !== null && <JoinCard />}
       <PointsDialogs />
     </div>
   );

@@ -111,7 +111,7 @@ describe.skipIf(why !== null)(`an Offers & gift cards from before points, and th
         const reply = await stand.staff.post("/api/v1/add-ons/offers/update", { to: offers.version, ...(planned.checksum === undefined ? {} : { planChecksum: planned.checksum }), publicAccess: true, publicWider: true, roleTables: true });
         expect(reply.status, JSON.stringify(reply.body).slice(0, 1500)).toBe(200);
         await learn();
-        await change("offers_settings", (await stand.rows("offers_settings"))[0]!.id, { points_state: "on", points_by: "money", points_each: "1.00" });
+        await change("offers_settings", (await stand.rows("offers_settings"))[0]!.id, { points_state: "on", points_by: "money", points_each: "1.00", points_terms: "You can leave at any time.", points_terms_version: "1" });
         await (await stand.kitchenAgain()).carryPoints();
 
         if (!(await stand.rows("customers")).some((one) => one["email"] === email)) ok(await stand.staff.post(stand.data("customers"), { values: { email, name: "Olu" } }), 201);
