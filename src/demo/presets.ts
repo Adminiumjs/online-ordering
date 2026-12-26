@@ -11,12 +11,13 @@ import { instantOf, venueDay, addDays } from "../lib/venueTime.ts";
 import { afterClosing, fillSlot, moveOn, sellOut } from "./shortcuts.ts";
 import { DEMO_SIGN_IN } from "./diner.ts";
 import { openSignInLink, useAccount } from "../state/account.ts";
-import { applyCard, applyCode, type CartLine, lineKey, openSheet, placeOrder, replaceCart, runQuote, setField, setOptIn, setTextsOk, toggleOption, useDiner } from "../state/diner.ts";
+import { applyCard, applyCode, applyReward, type CartLine, lineKey, openSheet, placeOrder, replaceCart, runQuote, setField, setOptIn, setTextsOk, toggleOption, useDiner } from "../state/diner.ts";
 import { UNDO_MS, useRecentMove } from "../kitchen/moves.ts";
 import { freshPhone, addPhoneLine, setPhone, useKitchen, NO_CARD, loadKitchen, previewConversion } from "../state/kitchen.ts";
 import { lawFigures } from "../lib/vat.ts";
 import { setLarge, useLarge } from "../state/large.ts";
 import { useReorderAsk } from "../state/reorder.ts";
+import { askPoints, doPoints, openPoints, usePoints } from "../state/points.ts";
 import { openTrack, useTrack } from "../state/track.ts";
 import { goDiner, useUi } from "../state/ui.ts";
 import { followPlaced } from "../diner/Checkout.tsx";
@@ -94,6 +95,13 @@ async function signedInAsKwame(): Promise<void> {
 }
 
 /** Kwame at checkout with a mobile typed: the box for texts shows under it. */
+/** Kwame, signed in, with a reward swapped already. */
+async function kwameSwapped(): Promise<void> {
+  await signedInAsKwame();
+  await doPoints({ kind: "swap", reward: usePoints.getState().program!.rewards.find((one) => one.here)!.id });
+  usePoints.setState({ done: null });
+}
+
 async function textsCheckout(phone: string, tick = false): Promise<void> {
   kwameCart();
   setField("name", "Kwame");
@@ -345,6 +353,16 @@ const PRESETS: Record<string, Preset> = {
     },
   },
   "history-empty": { ui: () => { useAccount.setState({ person: { email: "new.diner@mail.example", name: null, at: new Date(demo().now).toISOString() }, orders: [] }); goDiner("orders"); } },
+  // Points on Order again and at checkout: Kwame is a member, 286 points
+  "points-entries": { ui: async () => { await signedInAsKwame(); openPoints("entries"); } },
+  "points-swap": { ui: async () => { await signedInAsKwame(); askPoints({ kind: "swap", reward: usePoints.getState().program!.rewards.find((one) => one.here)!, use: false }); } },
+  "points-held": { ui: kwameSwapped },
+  "points-undo": { ui: async () => { await kwameSwapped(); askPoints({ kind: "undo", held: usePoints.getState().mine!.held[0]! }); } },
+  "points-terms": { ui: async () => { await signedInAsKwame(); openPoints("terms"); } },
+  "points-leave": { ui: async () => { await signedInAsKwame(); askPoints({ kind: "leave" }); } },
+  "points-join": { ui: async () => { await signedInAsKwame(); await doPoints({ kind: "leave" }); usePoints.setState({ done: null }); } },
+  "checkout-points": { ui: async () => { await signedInAsKwame(); workedCart(); kwame(); await quoted(); goDiner("checkout"); } },
+  "checkout-reward": { ui: async () => { await kwameSwapped(); workedCart(); kwame(); await quoted(); goDiner("checkout"); await applyReward(usePoints.getState().mine!.held[0]!); } },
   // Juniper Kitchen Texts — the box for texts at checkout, under the mobile field
   "j01-no-number": { ui: () => textsCheckout("") },
   "j02-number": { ui: () => textsCheckout("(555) 019-2205") },

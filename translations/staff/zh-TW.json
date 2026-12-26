@@ -519,5 +519,6 @@
   "krv.st.delete.err": "請先選擇原因。",
   "krv.st.delete.confirm": "永久刪除",
   "krv.toast.deleted": "評價已刪除。",
-  "krv.deleteRefused": "只有管理員（Admin）或超級管理員（Super Admin）可以刪除評價。"
+  "krv.deleteRefused": "只有管理員（Admin）或超級管理員（Super Admin）可以刪除評價。",
+  "kitchen.ticket.points": "{count} 點"
 }

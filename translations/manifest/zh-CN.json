@@ -270,7 +270,6 @@
   "Street photo": "街景照片",
   "Subtotal": "小计",
   "Sunday": "星期日",
-  "Take discount codes and gift cards at checkout and at the counter.": "在结账时和柜台接受折扣码与礼品卡。",
   "Tagline": "标语",
   "Taken": "已订",
   "Taking no online orders, from today on": "暂停在线点单（从今天起）",
@@ -358,5 +357,18 @@
   "Check each one first": "逐条先审核",
   "Publish at once, hold flagged ones": "立即发布，标记的先保留",
   "Publish at once, no filter": "立即发布，不过滤",
-  "Review publishing note answered": "已回应评价发布提示"
+  "Review publishing note answered": "已回应评价发布提示",
+  "Take discount codes and gift cards at checkout and at the counter, and let guests collect points.": "在结账和柜台接受折扣码和礼品卡，并让顾客累积积分。",
+  "Points": "积分",
+  "Points are on": "积分已开启",
+  "Points are counted by": "积分计算方式",
+  "Money spent": "消费金额",
+  "Points for each": "每单位积分",
+  "Points from an order of": "起算积分的订单金额",
+  "Months points are kept": "积分保留月数",
+  "Days a guest is told before points end": "积分到期前提醒天数",
+  "Terms of the points program": "积分计划条款",
+  "Counts for points": "计入积分",
+  "Brings points": "可得积分",
+  "Points program": "积分计划"
 }

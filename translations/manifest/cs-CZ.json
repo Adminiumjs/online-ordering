@@ -270,7 +270,6 @@
   "Street photo": "Fotka ulice",
   "Subtotal": "Mezisoučet",
   "Sunday": "Neděle",
-  "Take discount codes and gift cards at checkout and at the counter.": "Přijímejte slevové kódy a dárkové karty při objednání i u pultu.",
   "Tagline": "Slogan",
   "Taken": "Obsazeno",
   "Taking no online orders, from today on": "Bez online objednávek, od dneška",
@@ -358,5 +357,18 @@
   "Check each one first": "Každou nejdřív zkontrolovat",
   "Publish at once, hold flagged ones": "Zveřejnit hned, označené pozdržet",
   "Publish at once, no filter": "Zveřejnit hned, bez filtru",
-  "Review publishing note answered": "Upozornění ke zveřejňování zodpovězeno"
+  "Review publishing note answered": "Upozornění ke zveřejňování zodpovězeno",
+  "Take discount codes and gift cards at checkout and at the counter, and let guests collect points.": "Přijímat slevové kódy a dárkové karty v pokladně i u pultu a nechat hosty sbírat body.",
+  "Points": "Body",
+  "Points are on": "Body jsou zapnuté",
+  "Points are counted by": "Body se počítají podle",
+  "Money spent": "Utracené částky",
+  "Points for each": "Bodů za každou jednotku",
+  "Points from an order of": "Body od objednávky za",
+  "Months points are kept": "Měsíce platnosti bodů",
+  "Days a guest is told before points end": "Dny upozornění před koncem bodů",
+  "Terms of the points program": "Podmínky bodového programu",
+  "Counts for points": "Počítá se do bodů",
+  "Brings points": "Přináší body",
+  "Points program": "Bodový program"
 }

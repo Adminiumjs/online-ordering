@@ -270,7 +270,6 @@
   "Street photo": "Photo de la rue",
   "Subtotal": "Sous-total",
   "Sunday": "Dimanche",
-  "Take discount codes and gift cards at checkout and at the counter.": "Acceptez les codes de réduction et les cartes cadeaux à la commande et au comptoir.",
   "Tagline": "Accroche",
   "Taken": "Pris",
   "Taking no online orders, from today on": "Pas de commande en ligne, à partir d’aujourd’hui",
@@ -358,5 +357,18 @@
   "Check each one first": "Vérifier chacun d'abord",
   "Publish at once, hold flagged ones": "Publier aussitôt, retenir les avis signalés",
   "Publish at once, no filter": "Publier aussitôt, sans filtre",
-  "Review publishing note answered": "Note sur la publication des avis traitée"
+  "Review publishing note answered": "Note sur la publication des avis traitée",
+  "Take discount codes and gift cards at checkout and at the counter, and let guests collect points.": "Accepter les codes promo et les cartes cadeaux à la commande et au comptoir, et laisser les clients cumuler des points.",
+  "Points": "Points",
+  "Points are on": "Points activés",
+  "Points are counted by": "Points comptés par",
+  "Money spent": "Montant dépensé",
+  "Points for each": "Points par unité",
+  "Points from an order of": "Points dès une commande de",
+  "Months points are kept": "Mois de validité des points",
+  "Days a guest is told before points end": "Jours de préavis avant la fin des points",
+  "Terms of the points program": "Conditions du programme de points",
+  "Counts for points": "Compte pour les points",
+  "Brings points": "Rapporte des points",
+  "Points program": "Programme de points"
 }

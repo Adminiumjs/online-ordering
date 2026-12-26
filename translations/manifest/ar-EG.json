@@ -270,7 +270,6 @@
   "Street photo": "صورة الشارع",
   "Subtotal": "المجموع الفرعي",
   "Sunday": "الأحد",
-  "Take discount codes and gift cards at checkout and at the counter.": "اقبل رموز الخصم وبطاقات الهدايا عند إتمام الطلب وعند المنضدة.",
   "Tagline": "العبارة التعريفية",
   "Taken": "محجوز",
   "Taking no online orders, from today on": "لا تُقبل طلبات عبر الإنترنت، من اليوم",
@@ -358,5 +357,18 @@
   "Check each one first": "مراجعة كل تقييم أولًا",
   "Publish at once, hold flagged ones": "النشر فورًا مع حجز التقييمات المُعلَّمة",
   "Publish at once, no filter": "النشر فورًا بلا فلتر",
-  "Review publishing note answered": "تم الرد على ملاحظة نشر التقييمات"
+  "Review publishing note answered": "تم الرد على ملاحظة نشر التقييمات",
+  "Take discount codes and gift cards at checkout and at the counter, and let guests collect points.": "اقبل رموز الخصم وبطاقات الهدايا عند الدفع وعلى المنضدة، ودع الضيوف يجمعون النقاط.",
+  "Points": "النقاط",
+  "Points are on": "النقاط مفعّلة",
+  "Points are counted by": "تُحسب النقاط حسب",
+  "Money spent": "المبلغ المدفوع",
+  "Points for each": "النقاط لكل وحدة",
+  "Points from an order of": "النقاط من طلب بقيمة",
+  "Months points are kept": "أشهر الاحتفاظ بالنقاط",
+  "Days a guest is told before points end": "أيام التنبيه قبل انتهاء النقاط",
+  "Terms of the points program": "شروط برنامج النقاط",
+  "Counts for points": "يُحتسب للنقاط",
+  "Brings points": "يمنح نقاطًا",
+  "Points program": "برنامج النقاط"
 }

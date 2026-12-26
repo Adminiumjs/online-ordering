@@ -68,7 +68,7 @@ export function tab(): Storage {
   };
 }
 
-export async function standUp(engine: Engine, port: number, database: string, options: { addOns?: string[]; /** The add-ons whose own sample goes in too, before the app's. */ addOnSamples?: string[]; built?: boolean; /** More of the server's environment: a switch its e2e boot reads (`E2E_EXPERIMENTAL_SITES`). */ env?: NodeJS.ProcessEnv; /** Another package of the app instead of this build's (a release, to update from). */ app?: Bundle & { key: string; version: string } } = {}): Promise<Stand> {
+export async function standUp(engine: Engine, port: number, database: string, options: { addOns?: string[]; /** Another add-ons checkout to take them from (an earlier release). */ addOnsRepo?: string; /** The add-ons whose own sample goes in too, before the app's. */ addOnSamples?: string[]; built?: boolean; /** More of the server's environment: a switch its e2e boot reads (`E2E_EXPERIMENTAL_SITES`). */ env?: NodeJS.ProcessEnv; /** Another package of the app instead of this build's (a release, to update from). */ app?: Bundle & { key: string; version: string } } = {}): Promise<Stand> {
   const server = await boot(engine, port, DEMO_START - 60_000, { database, ...(options.env === undefined ? {} : { env: options.env }) });
   const staff = new Caller(server.base, { origin: server.base });
   await staff.signIn(ADMIN.email, ADMIN.password);
@@ -77,7 +77,7 @@ export async function standUp(engine: Engine, port: number, database: string, op
   // A suggested add-on goes in with the app only when the install lists it (the box the operator ticks).
   const listed: { key: string; version: string }[] = [];
   for (const key of options.addOns ?? []) {
-    const addOn = addOnBundle(key);
+    const addOn = addOnBundle(key, options.addOnsRepo);
     const staged = await staff.post(`/api/v1/add-ons/upload?expectedSha512=${encodeURIComponent(addOn.integrity)}`, addOn.buffer);
     if (![200, 201].includes(staged.status)) throw new Error(`add-on upload ${key}: ${JSON.stringify(staged.body).slice(0, 400)}`);
     listed.push({ key: addOn.key, version: addOn.version });

@@ -19,12 +19,13 @@ Junction Ave serving bowls and pizza, at 11:40 on a Tuesday lunch rush.
 
 ## What it needs
 
-- Adminium **0.4.0-rc.8** or later, on SQLite, Postgres or MySQL.
+- Adminium **0.4.17** or later, on SQLite, Postgres or MySQL.
 - Nothing else. Four add-ons are offered at install, and the app is whole
   without any of them:
   - **Offers & gift cards** — diners type a code at checkout, automatic offers
     reduce the order by themselves, and a gift card pays for all or part of an
-    order, online or at the counter.
+    order, online or at the counter; and guests collect points and swap them
+    for rewards (version 1.0.58 or later).
   - **Inventory** — a dish linked to a stock item is held when it is ordered,
     taken when the kitchen starts cooking, and runs out with its ingredient.
   - **Invoices & Receipts** — a diner is emailed a receipt when they pick up
@@ -249,6 +250,33 @@ order page and the kitchen read exactly as they always have.
 - **Trying it.** Someone who manages payments can rehearse the checkout in
   test mode: their orders are sample data, and go when the sample is removed.
 
+## Guests' points
+
+With **Offers & gift cards** (1.0.58 or later) in use and its points switched on, guests collect points with their
+orders and swap them for the rewards you set there. One program holds for every app that gives points: a guest who
+also collects at the till of Point of Sale, under the same e-mail address, is one member with one balance. Without
+the add-on, or with its points off, nothing of this shows anywhere.
+
+- **Nobody becomes a member without saying yes.** A guest signs in on "Order again" and presses Join, beside the terms
+  you wrote in Offers. An account or an order alone joins nobody.
+- **A picked-up order brings points**, by the rate set in Offers, for what its dishes came to after reductions. The
+  checkout tells a member how many. A hand-over taken back takes them back; an order from before the update, or from
+  before points were switched on, brings none.
+- **A refund takes back its part**, and a second one only what it adds. This goes by the refunds Adminium records: of
+  money paid online or by gift card. Money handed back in cash at the counter is recorded nowhere, so a manager takes
+  its points back by hand in Offers.
+- **The guest's page** shows the balance, what it is good for, when points end, and every point there was. A swap makes
+  a reward that is theirs alone: used on an order at checkout, or undone until then. A cancelled order gives it back.
+  They can leave at any time; their name and e-mail address then go from the program.
+- **The kitchen sees** a guest's points on the order's ticket, and changes none: giving or taking points by hand is
+  done in Offers.
+- **One thing keeps the order page up to date:** the kitchen's screens. While one is open, it carries the rate, the
+  terms and whether points are on from Offers to the order page, at once when it opens and every ten minutes after.
+  Open the kitchen's screens once after switching points on, off, or changing the terms.
+- **With the add-on switched off** (not removed), orders with nothing of Offers are taken, picked up and refunded as
+  ever; a code, a gift card or a reward is refused, with words that say so. Switched on again, everybody has the points
+  they had; orders picked up in between bring none.
+
 ## Installing it
 
 Install Online Ordering from Adminium's app catalog and pick the database it
@@ -260,6 +288,19 @@ add it later from the app's settings.
 Once installed, the kitchen's screens are served at `/apps/ordering/staff/`
 and the diners' side at `/apps/ordering/customer/`. A kitchen can also give
 the diners' side a domain of its own.
+
+### Updating to 0.3.13
+
+0.3.13 needs **Adminium 0.4.17 or later** (0.3.12 needed 0.4.0-rc.8): **update Adminium first, then the app, then
+Offers & gift cards** where you use it. It updates a 0.3.12 install in place and keeps every row: it adds the table
+`points_rules` and three empty columns (`orders.points_on`, `orders.points_due`, `payment_refunds.points_on`).
+
+- **Guests' points** (above) are new, and off until you switch them on in Offers & gift cards 1.0.58 or later. With an
+  older one nothing changes: codes and gift cards work as before.
+- **The update asks you to allow** three things: visitors' pages read the points program; the kitchen's roles keep it;
+  and they read Offers' members and levels. Updating Offers asks to let a signed-in guest join, swap, undo and leave.
+- **Offers switched off, not removed**, no longer stops orders: one with nothing of Offers is taken as ever.
+- **Reload the kitchen's screens** after the update.
 
 ### Updating to 0.3.12
 

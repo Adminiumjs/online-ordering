@@ -519,5 +519,6 @@
   "krv.st.delete.err": "Choisissez d'abord une raison.",
   "krv.st.delete.confirm": "Supprimer définitivement",
   "krv.toast.deleted": "Avis supprimé.",
-  "krv.deleteRefused": "Seul un Admin ou le Super Admin peut supprimer un avis."
+  "krv.deleteRefused": "Seul un Admin ou le Super Admin peut supprimer un avis.",
+  "kitchen.ticket.points": "{count} point|{count} points|{count} points"
 }

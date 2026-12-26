@@ -352,7 +352,7 @@ describe("paying online, as the manifest asks Adminium", () => {
     const postings = (ref: string) => (manifest.requiredSchema.tables.find((t) => t.ref === ref) as unknown as { postings: Json[] }).postings;
     // Judged on what the writer sends (a column's default is not there yet): a card's code, and a refund that says online.
     expect(postings("payments").map((x) => x["only"])).toEqual([{ column: "card_code", set: true }]);
-    expect(postings("payment_refunds").map((x) => x["unlessSet"])).toEqual(["method"]);
+    expect(postings("payment_refunds").map((x) => [x["id"], x["unlessSet"]])).toEqual([["card-refund", "method"], ["points-back", undefined]]);
     // A payment before online payments was a gift card's; a refund that names no way went back to a card, as every one did.
     expect(column("payments", "method")["default"]).toBe("gift_card");
     expect([column("payment_refunds", "method")["default"], column("payment_refunds", "method")["nullable"]]).toEqual([undefined, true]);

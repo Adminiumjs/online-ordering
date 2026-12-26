@@ -519,5 +519,6 @@
   "krv.st.delete.err": "Choose a reason first.",
   "krv.st.delete.confirm": "Delete for good",
   "krv.toast.deleted": "Review deleted.",
-  "krv.deleteRefused": "Only an Admin or the Super Admin can delete a review."
+  "krv.deleteRefused": "Only an Admin or the Super Admin can delete a review.",
+  "kitchen.ticket.points": "{count} point|{count} points"
 }

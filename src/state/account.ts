@@ -14,6 +14,7 @@ import { isApiError } from "../data/wire.ts";
 import { sources } from "../data/sources.ts";
 import { EMAIL } from "../lib/format.ts";
 import { leaveForHome } from "../app/gate.ts";
+import { forgetPoints, readMyPoints } from "./points.ts";
 
 /**
  * A sign-in link (or its code) for another of the kitchen's customer surfaces, refused here having spent nothing
@@ -160,12 +161,12 @@ export async function openSignInLink(token: string): Promise<boolean> {
 export async function signedIn(): Promise<void> {
   const person = await port().signedIn();
   set({ person });
-  if (person !== null) await readOrders();
+  if (person !== null) await Promise.all([readOrders(), readMyPoints()]);
 }
 
 /** After an order is placed: the signed-in diner's orders, read again (nothing for a guest). */
 export async function ordersAfterPlacing(): Promise<void> {
-  if (get().person !== null) await readOrders();
+  if (get().person !== null) await Promise.all([readOrders(), readMyPoints()]);
 }
 
 export async function readOrders(): Promise<void> {
@@ -173,7 +174,10 @@ export async function readOrders(): Promise<void> {
     set({ orders: await port().myOrders() });
   } catch (error) {
     // A session that ended (idle, or signed out elsewhere) reads the diner's own rows as nobody's: "no such thing".
-    if (isApiError(error) && (error.status === 401 || error.code === "PUBLIC_REF_NOT_FOUND")) set({ person: null, orders: null, notice: "lapsed" });
+    if (isApiError(error) && (error.status === 401 || error.code === "PUBLIC_REF_NOT_FOUND")) {
+      set({ person: null, orders: null, notice: "lapsed" });
+      forgetPoints();
+    }
   }
 }
 
@@ -188,6 +192,7 @@ export async function signOut(): Promise<void> {
     // Signed out on this page whatever the answer: the tab's session is gone.
   }
   set({ person: null, orders: null, menuOpen: false, notice: null });
+  forgetPoints();
 }
 
 export function askSignOutAll(open: boolean): void {
@@ -200,6 +205,7 @@ export async function signOutEverywhere(): Promise<void> {
     await port().signOutEverywhere();
   } finally {
     set({ busy: false, person: null, orders: null, confirmSignOutAll: false, notice: "signedOutEverywhere" });
+    forgetPoints();
   }
 }
 
@@ -217,6 +223,7 @@ export async function deleteDetails(language: string): Promise<"deleted" | "step
   try {
     await port().forget();
     set({ busy: false, deleteAsk: false, person: null, orders: null, notice: "deleted", deletePending: false });
+    forgetPoints();
     return "deleted";
   } catch (error) {
     set({ busy: false, deleteAsk: false });

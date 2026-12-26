@@ -5,6 +5,7 @@
  */
 import { Icon } from "../components/Icon.tsx";
 import { useI18n } from "../i18n/index.tsx";
+import { Rich } from "../i18n/rich.tsx";
 import { groupSlots } from "../lib/day.ts";
 import { portionsOf, unitPrice, optionsText, type Dish } from "../lib/menu.ts";
 import type { Day } from "../lib/venueTime.ts";
@@ -32,6 +33,7 @@ import {
 import { goDiner, toast } from "../state/ui.ts";
 import { vatInside } from "./law.tsx";
 import { useFmt, useVenue } from "../app/venue.ts";
+import { RewardOff } from "./Points.tsx";
 import { Tile } from "./dish.tsx";
 import { MAX_PER_LINE, Stepper } from "./Sheet.tsx";
 import { useDay } from "./useDay.ts";
@@ -320,6 +322,9 @@ export function Totals({ gap, removable = false }: { gap: number; removable?: bo
   const vatIn = fresh !== null ? vatInside(fresh.data) : Number(settingsVat) === 1;
   const applied = fresh?.applied ?? [];
   const payment = fresh?.payment ?? null;
+  // A guest's own reward among them: the last one typed, by the name they know it by.
+  const reward = useDiner((s) => s.reward);
+  const rewardAt = reward === null ? -1 : applied.map((one) => one.typed && one.name.includes(reward.name)).lastIndexOf(true);
   // Paid online now, what the card leaves is left to pay there; else it is for the counter, as always.
   const payNow = useDiner(() => paysNow());
   /** After "Remove" the link it was is gone: the field's own opener takes the focus. */
@@ -350,9 +355,9 @@ export function Totals({ gap, removable = false }: { gap: number; removable?: bo
       {applied.map((one, i) => (
         <div key={`${one.name}-${String(i)}`} style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
           <span style={{ fontSize: "calc(var(--text-sm) + 0.5px)", fontWeight: "var(--weight-semibold)", color: "var(--pos)", minWidth: 0 }}>
-            <bdi>{one.name}</bdi>
+            {i === rewardAt ? <Rich text={t("points.co.row")} parts={{ reward: <bdi>{reward!.name}</bdi> }} /> : <bdi>{one.name}</bdi>}
           </span>
-          {removable && one.typed && removeLink("code", one.name)}
+          {removable && one.typed && (i === rewardAt ? <RewardOff name={reward!.name} /> : removeLink("code", one.name))}
           <span className="jk-mono" style={{ marginInlineStart: "auto", fontSize: "calc(var(--text-sm) + 0.5px)", fontWeight: "var(--weight-semibold)", color: "var(--pos)", whiteSpace: "nowrap" }}>−{fmt.money(one.amount)}</span>
         </div>
       ))}

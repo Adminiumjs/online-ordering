@@ -12,7 +12,7 @@
  * its receipt and hands its holidays to an app's screens.
  *
  * Offers & gift cards answers the price question of an order (the features
- * `codes` and `gift-cards`); Inventory holds and takes a dish's ingredients
+ * `codes` and `gift-cards`) and keeps the guests' points (`points`); Inventory holds and takes a dish's ingredients
  * (`ingredients`). Forms & surveys keeps the reviews diners send after a
  * pickup (`reviews`): offered ticked, and the review e-mails go only
  * while it is there.
@@ -28,6 +28,9 @@ export const ADD_ONS_RANGE = ">=1.0.6";
  * ticked: with both away the app takes orders as it always has.
  */
 export const LEDGER_ADD_ONS_RANGE = ">=1.0.10";
+
+/** Offers & gift cards from the release that keeps points, their rewards and what a guest does with them on the order page. */
+export const OFFERS_RANGE = ">=1.0.58";
 
 /** Forms & surveys keeps the diners' reviews, from the release that hides one its author asked to take down. */
 export const FORMS_RANGE = "^1.0.34";
@@ -47,8 +50,8 @@ export const ADD_ONS = {
     },
     {
       key: "offers",
-      range: LEDGER_ADD_ONS_RANGE,
-      reason: l("Take discount codes and gift cards at checkout and at the counter."),
+      range: OFFERS_RANGE,
+      reason: l("Take discount codes and gift cards at checkout and at the counter, and let guests collect points."),
     },
     {
       key: "inventory",
@@ -67,6 +70,8 @@ export const ADD_ONS = {
     { id: "holiday-closures", label: l("Public holidays as closures"), requires: ["holiday-calendars"] },
     { id: "codes", label: l("Discount codes and offers"), requires: ["offers"] },
     { id: "gift-cards", label: l("Gift cards"), requires: ["offers"] },
+    // points a finished order brings, kept by Offers & gift cards for every app on the server.
+    { id: "points", label: l("Points"), requires: ["offers"] },
     { id: "ingredients", label: l("Ingredient stock"), requires: ["inventory"] },
     // the review e-mails and the reviews on the order page, while Forms & surveys keeps them.
     { id: "reviews", label: l("Reviews"), requires: ["forms"] },

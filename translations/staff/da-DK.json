@@ -519,5 +519,6 @@
   "krv.st.delete.err": "Vælg først en grund.",
   "krv.st.delete.confirm": "Slet for altid",
   "krv.toast.deleted": "Anmeldelse slettet.",
-  "krv.deleteRefused": "Kun en Admin eller Super Admin kan slette en anmeldelse."
+  "krv.deleteRefused": "Kun en Admin eller Super Admin kan slette en anmeldelse.",
+  "kitchen.ticket.points": "{count} point|{count} point"
 }

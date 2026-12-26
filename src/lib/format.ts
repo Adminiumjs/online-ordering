@@ -21,6 +21,8 @@ export interface Formatter {
   wall(day: Day, time: string): string;
   /** "Tuesday, July 28". */
   dayLong(day: Day): string;
+  /** "July 28, 2029": a day that may be years away. */
+  dayYear(day: Day): string;
   /** "Tue, Jul 28". */
   dayShort(day: Day): string;
   /** "Tuesday". */
@@ -45,6 +47,7 @@ export function formatter(locale: string, zone: string, currency: string): Forma
   const money = new Intl.NumberFormat(locale, { style: "currency", currency });
   const time = new Intl.DateTimeFormat(locale, { timeZone: zone, hour: "numeric", minute: "2-digit" });
   const dayLong = new Intl.DateTimeFormat(locale, { timeZone: "UTC", weekday: "long", month: "long", day: "numeric" });
+  const dayYear = new Intl.DateTimeFormat(locale, { timeZone: "UTC", year: "numeric", month: "long", day: "numeric" });
   const dayShort = new Intl.DateTimeFormat(locale, { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" });
   const weekday = new Intl.DateTimeFormat(locale, { timeZone: "UTC", weekday: "long" });
   const percent = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 3 });
@@ -71,6 +74,7 @@ export function formatter(locale: string, zone: string, currency: string): Forma
     time: (instant) => time.format(new Date(toMs(instant))),
     wall: (day, t) => time.format(new Date(instantOf(day, t, zone))),
     dayLong: (day) => dayLong.format(dayDate(day)),
+    dayYear: (day) => dayYear.format(dayDate(day)),
     dayShort: (day) => dayShort.format(dayDate(day)),
     weekday: (day) => weekday.format(dayDate(day)),
     percent: (rate) => percent.format(Number(rate ?? 0) / 100),

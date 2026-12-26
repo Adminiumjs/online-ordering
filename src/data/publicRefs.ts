@@ -24,6 +24,7 @@ export const PUBLIC_REFS = {
   options: ["modifiers", ""],
   hours: ["hours", ""],
   closures: ["closures", ""],
+  pointsRules: ["points_rules", ""],
   // What is still free: a pickup slot, a dish's portions.
   slots: ["orders", "_availability"],
   portions: ["order_items", "_availability"],
@@ -52,6 +53,20 @@ export const PUBLIC_REFS = {
  * reviews and their totals. The add-on names them, whatever the app's tables are called.
  */
 export const REVIEW_REFS = { reviews: "forms_reviews", totals: "forms_review_totals" } as const;
+
+/**
+ * Offers & gift cards' entries on the order page's key for a guest's points: the rewards and levels anyone may see, the
+ * signed-in guest's own balance, months, entries and vouchers, and what they do (join, swap, undo, leave).
+ */
+export const POINTS_REFS = {
+  rewards: "offers_points_rewards",
+  levels: "offers_points_levels",
+  member: "offers_points_members_verified",
+  lots: "offers_points_lots_verified",
+  entries: "offers_points_entries_verified",
+  vouchers: "offers_vouchers_verified",
+  act: "offers_points_actions_verified",
+} as const;
 
 export type RefName = keyof typeof PUBLIC_REFS;
 export type Refs = Record<RefName, string>;

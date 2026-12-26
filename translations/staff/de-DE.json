@@ -519,5 +519,6 @@
   "krv.st.delete.err": "Wähle zuerst einen Grund.",
   "krv.st.delete.confirm": "Endgültig löschen",
   "krv.toast.deleted": "Bewertung gelöscht.",
-  "krv.deleteRefused": "Nur ein Admin oder der Super Admin kann eine Bewertung löschen."
+  "krv.deleteRefused": "Nur ein Admin oder der Super Admin kann eine Bewertung löschen.",
+  "kitchen.ticket.points": "{count} Punkt|{count} Punkte"
 }

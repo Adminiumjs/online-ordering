@@ -178,6 +178,8 @@ export const SETTINGS_SELECT = [
   // How a new review goes out: what the review page promises ("it goes up now" or "we read it first").
   "reviews_publish",
 ];
+/** The points program: whether it is on, what an order brings, how long points are kept, and the terms a diner says yes to. */
+export const POINTS_SELECT = ["points_on", "points_by", "points_each", "points_from", "points_months", "points_warn_days", "points_terms"];
 const VENUE_PHOTOS = ["photo_hero", "photo_street", "photo_closed", "photo_store"];
 
 /**
@@ -311,6 +313,9 @@ export const PUBLIC_ACCESS = [
   // Open on every customer surface, a closed one and one for invited diners too: the kitchen's name, address, phone and
   // look its gate, its legal pages and its footer say.
   { table: "settings", methods: ["GET"], select: SETTINGS_SELECT, pictures: VENUE_PHOTOS, everySurface: true },
+
+  // The points program's rules, beside Offers & gift cards' own entries for a diner's points.
+  { table: "points_rules", methods: ["GET"], select: POINTS_SELECT },
 
   // ── placing an order ─────────────────────────────────────────────────────────
   PLACE,

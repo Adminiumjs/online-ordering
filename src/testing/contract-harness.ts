@@ -30,9 +30,11 @@ const read = (path: string) => readFileSync(path, "utf8");
 
 export const ADMINIUM_REPO = process.env["ADMINIUM_REPO"] ?? "";
 export const ADD_ONS_REPO = process.env["ADD_ONS_REPO"] ?? join(REPO, "..", "add-ons");
+/** An add-ons checkout of the release before points (`v1.0.57`), built: an Offers that keeps none. */
+export const OLD_ADD_ONS_REPO = process.env["CONTRACT_OLD_ADD_ONS_REPO"] ?? "";
 const E2E_SERVER = join(ADMINIUM_REPO, "apps", "e2e", "scripts", "e2e-server.mjs");
 /** An add-on's package in the add-ons checkout, by its key. */
-const addOnDir = (key: string) => join(ADD_ONS_REPO, "packages", key);
+const addOnDir = (key: string, repo = ADD_ONS_REPO) => join(repo, "packages", key);
 
 /** Why the contract cannot run here, or null when it can. */
 export function missing(): string | null {
@@ -46,14 +48,14 @@ export function missing(): string | null {
 }
 
 /** Why the checks that need an add-on cannot run here, or null when they can: its build has every file its manifest names. */
-export function missingAddOn(key = "invoices"): string | null {
-  const dir = addOnDir(key);
-  if (!existsSync(join(dir, "manifest.json"))) return `no ${key} add-on in ${ADD_ONS_REPO}`;
+export function missingAddOn(key = "invoices", repo = ADD_ONS_REPO): string | null {
+  const dir = addOnDir(key, repo);
+  if (!existsSync(join(dir, "manifest.json"))) return `no ${key} add-on in ${repo}`;
   const manifest = JSON.parse(read(join(dir, "manifest.json"))) as { addOn?: { slots?: { client?: string }[] } };
   // Its screens; and a renderer's server half, which the host loads by its place in the package.
   const built = [...(manifest.addOn?.slots ?? []).map((s) => s.client), ...(existsSync(join(dir, "src", "server.ts")) ? ["dist/server.js"] : [])].filter((f): f is string => typeof f === "string");
   const absent = built.find((file) => !existsSync(join(dir, file)));
-  return absent === undefined && existsSync(join(dir, "dist")) ? null : `no built ${key} add-on in ${ADD_ONS_REPO}`;
+  return absent === undefined && existsSync(join(dir, "dist")) ? null : `no built ${key} add-on in ${repo}`;
 }
 
 /** `CONTRACT_ENGINES=postgres,mysql` runs only those (a machine with few free ports runs them one at a time). */
@@ -100,9 +102,12 @@ export function packedAddOnVersion(key = "invoices"): { version: string; rehears
   return { version: checkout, rehearsed: false };
 }
 
-/** An add-on, packed as its release packs it: `files[]`, the name rewritten, no dev-only fields. */
-export function addOnBundle(key = "invoices"): Bundle & { key: string; version: string } {
-  const dir = addOnDir(key);
+/**
+ * An add-on, packed as its release packs it: `files[]`, the name rewritten, no dev-only fields. From another checkout
+ * (`repo`), as the version that checkout says it is.
+ */
+export function addOnBundle(key = "invoices", repo = ADD_ONS_REPO): Bundle & { key: string; version: string } {
+  const dir = addOnDir(key, repo);
   const pkg = JSON.parse(read(join(dir, "package.json"))) as Record<string, unknown> & { name: string; version: string; files: string[] };
   const files: Record<string, Buffer> = {};
   const add = (path: string) => {
@@ -115,7 +120,7 @@ export function addOnBundle(key = "invoices"): Bundle & { key: string; version: 
     files[relative(dir, absolute).split("\\").join("/")] = readFileSync(absolute);
   };
   for (const entry of pkg.files) add(entry);
-  const { version } = packedAddOnVersion(key);
+  const version = repo === ADD_ONS_REPO ? packedAddOnVersion(key).version : pkg.version;
   const { devDependencies: _dev, scripts: _scripts, ...shipped } = pkg;
   files["package.json"] = Buffer.from(JSON.stringify({ ...shipped, name: pkg.name.replace(/^@adminium\//, "@adminiumjs/"), version }));
   const manifest = JSON.parse(read(join(dir, "manifest.json"))) as { key: string; version: string };

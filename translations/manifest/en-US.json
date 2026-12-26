@@ -270,7 +270,6 @@
   "Street photo": "Street photo",
   "Subtotal": "Subtotal",
   "Sunday": "Sunday",
-  "Take discount codes and gift cards at checkout and at the counter.": "Take discount codes and gift cards at checkout and at the counter.",
   "Tagline": "Tagline",
   "Taken": "Taken",
   "Taking no online orders, from today on": "Taking no online orders, from today on",
@@ -358,5 +357,18 @@
   "Check each one first": "Check each one first",
   "Publish at once, hold flagged ones": "Publish at once, hold flagged ones",
   "Publish at once, no filter": "Publish at once, no filter",
-  "Review publishing note answered": "Review publishing note answered"
+  "Review publishing note answered": "Review publishing note answered",
+  "Take discount codes and gift cards at checkout and at the counter, and let guests collect points.": "Take discount codes and gift cards at checkout and at the counter, and let guests collect points.",
+  "Points": "Points",
+  "Points are on": "Points are on",
+  "Points are counted by": "Points are counted by",
+  "Money spent": "Money spent",
+  "Points for each": "Points for each",
+  "Points from an order of": "Points from an order of",
+  "Months points are kept": "Months points are kept",
+  "Days a guest is told before points end": "Days a guest is told before points end",
+  "Terms of the points program": "Terms of the points program",
+  "Counts for points": "Counts for points",
+  "Brings points": "Brings points",
+  "Points program": "Points program"
 }

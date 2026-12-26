@@ -222,6 +222,7 @@ export async function loadKitchen(): Promise<void> {
     set({ person, zoneUnset: config.zoneSet === false, zone: config.timezone ?? sources().zone, currency: config.currency ?? sources().currency, settings, hours, closures, menuRows: menu, menu: menuModel(menu), holidays, receipts, menuShared, signedOut: false });
     await Promise.all([readOrders(true), readSlots(), readCounts()]);
     set({ load: "ok" });
+    void carryPoints();
   } catch (error) {
     if (!signedOutBy(error)) set({ load: "err" });
   }
@@ -328,10 +329,22 @@ export async function refreshAll(): Promise<void> {
     const [settings, hours, closures, textsReady] = await Promise.all([p.settings(), p.hours(), p.closures(), p.textsReady().catch(() => false), readOrders(), readSlots(), readCounts(), readMenu()]);
     set({ settings, hours, closures, textsReady });
     void readLegalNeeds();
+    void carryPoints();
   } catch (error) {
     signedOutBy(error);
   }
 }
+
+/**
+ * Carries the program for points over from Offers & gift cards for the order page, which may not read the add-on's own
+ * settings: while a kitchen screen is open, whoever stands at it. Never in the way: no answer is tried again later.
+ */
+export async function carryPoints(): Promise<void> {
+  pointsAt = Date.now();
+  await port().carryPoints().catch(() => undefined);
+}
+const CARRY_EVERY_MS = 10 * 60_000;
+let pointsAt = 0;
 
 /** What the kitchen's legal texts still need, asked of Adminium (a door that cannot ask, or no answer: nothing). */
 export async function readLegalNeeds(): Promise<void> {
@@ -366,7 +379,7 @@ export async function checkSession(): Promise<void> {
     if (get().signedOut) {
       set({ signedOut: false });
       void refreshAll();
-    }
+    } else if (Date.now() - pointsAt > CARRY_EVERY_MS) void carryPoints();
   } catch (error) {
     signedOutBy(error);
   }

@@ -519,5 +519,6 @@
   "krv.st.delete.err": "اختر سببًا أولًا.",
   "krv.st.delete.confirm": "حذف نهائيًا",
   "krv.toast.deleted": "تم حذف التقييم.",
-  "krv.deleteRefused": "لا يحذف التقييم إلا المسؤول (Admin) أو المسؤول الأعلى (Super Admin)."
+  "krv.deleteRefused": "لا يحذف التقييم إلا المسؤول (Admin) أو المسؤول الأعلى (Super Admin).",
+  "kitchen.ticket.points": "{count} نقطة|نقطة واحدة|نقطتان|{count} نقاط|{count} نقطة|{count} نقطة"
 }

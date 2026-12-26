@@ -18,7 +18,9 @@ import { addDays, instantOf, venueDay, venueMinutes, type Day } from "../lib/ven
 import { hoursOn, offeredSlots, type Slot } from "../lib/day.ts";
 import { mountKey } from "../lib/mountKey.ts";
 import { mainlandChina } from "../lib/textPhone.ts";
+import { heldCode } from "../data/points.ts";
 import { readLegal, shownVersion, useLegal } from "./legal.ts";
+import { readProgram } from "./points.ts";
 
 export interface CartLine {
   /** One line per dish, options and note: the same three merge into one line. */
@@ -144,13 +146,16 @@ interface DinerState {
   /** The code the diner applied, as Adminium took it; and the one gift card that is to pay. */
   code: string | null;
   card: string | null;
-  /** Which of the two is being asked about now: the totals wait for it. */
-  checking: "code" | "card" | null;
+  /** The reward the signed-in diner swapped points for and put on this order: sent beside a code, never as one they could read out. */
+  reward: { id: string; name: string } | null;
+  /** Which of them is being asked about now: the totals wait for it. */
+  checking: "code" | "card" | "reward" | null;
   /** What is typed in the code and the gift card fields and not applied yet: asked about before an order is placed, never dropped. */
   codeDraft: string;
   cardDraft: string;
   codeError: CodeError | null;
   cardError: CardError | null;
+  rewardError: CodeError | null;
   /** The order's price moved at the save because a code no longer applies: said above the button until the diner acts. */
   priceMoved: boolean;
 }
@@ -195,11 +200,13 @@ export const useDiner = create<DinerState>(() => ({
   placed: null,
   code: null,
   card: null,
+  reward: null,
   checking: null,
   codeDraft: "",
   cardDraft: "",
   codeError: null,
   cardError: null,
+  rewardError: null,
   priceMoved: false,
 }));
 
@@ -284,6 +291,8 @@ export async function loadDiner(): Promise<void> {
     set({ data: { zone: config.timezone, currency: config.currency ?? sources().currency, offers: config.offers === true, settings, menu: menuModel(menu), hours, closures } });
     void readPayments();
     void readTextsReady();
+    // The program for points, where the kitchen has one: Offers & gift cards' own.
+    if (config.offers === true) void readProgram();
     // The kitchen's legal texts beside the free times: the band, the pages and the version an order sends. Their read
     // never throws (no answer is no texts), so it never stops the menu.
     await Promise.all([refreshAvailability(sources().clock.now()), readLegal()]);
@@ -514,12 +523,15 @@ function quoteTime(): { day: Day; time: string } | null {
 }
 
 /** The order as it would be sent: the diner's values, each line with its options (a quote's at the time it is asked for). */
-export function orderBody(values: Record<string, unknown> = {}, forQuote = false, tried: { code?: string | null; card?: string | null } = {}): OrderBody {
+export function orderBody(values: Record<string, unknown> = {}, forQuote = false, tried: { code?: string | null; card?: string | null; reward?: string | null } = {}): OrderBody {
   const s = get();
   const pick = forQuote ? quoteTime() : s.pick;
   // What the diner applied — or, while one is being asked about, the one being tried.
   const code = tried.code === undefined ? s.code : tried.code;
   const card = tried.card === undefined ? s.card : tried.card;
+  const reward = tried.reward === undefined ? (s.reward?.id ?? null) : tried.reward;
+  // The code first and the reward after it: a refusal names its row by its place (`refusedCode`).
+  const typed = [...(code === null ? [] : [code]), ...(reward === null ? [] : [heldCode(reward)])];
   return {
     values: { ...values, ...(pick === null ? {} : { pickup_at: new Date(instantOf(pick.day, pick.time, zoneOf())).toISOString() }) },
     children: {
@@ -527,13 +539,13 @@ export function orderBody(values: Record<string, unknown> = {}, forQuote = false
         values: { menu_item_id: l.dishId, qty: l.qty, ...(l.note === "" ? {} : { note: l.note }) },
         ...(l.options.length === 0 ? {} : { children: { order_item_modifiers: l.options.map((id) => ({ values: { modifier_id: id } })) } }),
       })),
-      ...(code === null ? {} : { order_codes: [{ values: { typed: code } }] }),
+      ...(typed.length === 0 ? {} : { order_codes: typed.map((one) => ({ values: { typed: one } })) }),
       ...(card === null ? {} : { payments: [{ values: { card_code: card } }] }),
     },
   };
 }
 
-const quoteKeyOf = () => JSON.stringify([get().cart, get().pick ?? quoteTime(), get().code, get().card]);
+const quoteKeyOf = () => JSON.stringify([get().cart, get().pick ?? quoteTime(), get().code, get().card, get().reward?.id ?? null]);
 let quoteTimer: ReturnType<typeof setTimeout> | null = null;
 
 /** Asks Adminium for the order's figures once the cart has been still for a moment. */
@@ -582,6 +594,11 @@ const cardRefused = (reply: QuoteReply): boolean => (reply.postings ?? []).some(
 
 /** Whether a refusal is about the typed code (a child of the order named `order_codes`). */
 const aboutCode = (error: ApiError): boolean => error.code === "PUBLIC_WRITE_REFUSED" && (error.params["child"] === "order_codes" || error.params["column"] === "typed");
+/** Which of an order's typed rows a refusal is about, when it holds a code and a reward: the code is the first. */
+const refusedCode = (error: ApiError, code: string | null, reward: string | null): "code" | "reward" => {
+  if (code === null || reward === null) return code === null ? "reward" : "code";
+  return Number(error.params["index"] ?? 0) === 1 ? "reward" : "code";
+};
 /** …or about the gift card: its own refusal, or the payment's row. */
 const aboutCard = (error: ApiError): boolean => error.code === "PUBLIC_CARD_REFUSED" || (error.code === "PUBLIC_WRITE_REFUSED" && error.params["child"] === "payments");
 
@@ -589,6 +606,8 @@ const aboutCard = (error: ApiError): boolean => error.code === "PUBLIC_CARD_REFU
 export function codeErrorOf(error: ApiError): CodeError {
   if (error.code === "PUBLIC_RATE_LIMITED") return { kind: "busy" };
   const reason = error.params["reason"];
+  // Offers & gift cards is switched off, or gone: it takes nothing now, whatever was typed.
+  if (reason === "add-on-off" || reason === "add-on-unavailable") return { kind: "off" };
   if (reason === "needs-minimum") return { kind: "minimum", amount: String(error.params["amount"] ?? "") };
   if (reason === "not-for-these-items") return { kind: "items" };
   if (reason === "needs-sign-in") return { kind: "signin" };
@@ -596,12 +615,14 @@ export function codeErrorOf(error: ApiError): CodeError {
   return { kind: typeof reason === "string" ? "invalid" : "off" };
 }
 
-const cardErrorOf = (error: ApiError): CardError => (error.code === "PUBLIC_RATE_LIMITED" ? "busy" : error.code === "PUBLIC_CARD_REFUSED" ? "invalid" : "off");
+const cardErrorOf = (error: ApiError): CardError => (error.code === "PUBLIC_RATE_LIMITED" ? "busy" : error.params["reason"] === "add-on-off" ? "off" : error.code === "PUBLIC_CARD_REFUSED" ? "invalid" : "off");
 
-/** Takes off the applied code or card a refusal is about, and keeps why for its field. False when it is about neither. */
+/** Takes off the applied code, reward or card a refusal is about, and keeps why for its field. False when it is about neither. */
 function dropRefused(error: ApiError): boolean {
-  if (get().code !== null && aboutCode(error)) {
-    set({ code: null, codeError: codeErrorOf(error) });
+  const { code, reward } = get();
+  if ((code !== null || reward !== null) && aboutCode(error)) {
+    if (refusedCode(error, code, reward?.id ?? null) === "reward") set({ reward: null, rewardError: codeErrorOf(error) });
+    else set({ code: null, codeError: codeErrorOf(error) });
     return true;
   }
   if (get().card !== null && aboutCard(error)) {
@@ -647,7 +668,7 @@ export async function applyCode(text: string): Promise<boolean> {
     set({ checking: null });
     if (!isApiError(error) || error.status === 0 || error.status >= 500) set({ codeError: { kind: "busy" } });
     // About the code: its field says why. About the card already on the order: that is taken off, under its own field.
-    else if (aboutCode(error) || error.code === "PUBLIC_RATE_LIMITED") set({ codeError: codeErrorOf(error) });
+    else if ((aboutCode(error) && refusedCode(error, code, get().reward?.id ?? null) === "code") || error.code === "PUBLIC_RATE_LIMITED") set({ codeError: codeErrorOf(error) });
     else if (!dropRefused(error)) {
       // About the order itself (a dish ran out, the time filled up): said where it belongs, and the code is not blamed.
       await readRefusal(error, "quote").catch(() => false);
@@ -660,6 +681,44 @@ export async function applyCode(text: string): Promise<boolean> {
 export function removeCode(): void {
   if (pendingRetry()) return;
   set({ code: null, codeError: null, priceMoved: false });
+  scheduleQuote();
+}
+
+/** Puts a reward the diner swapped points for on this order, priced with it by Adminium; a refusal keeps nothing but why. */
+export async function applyReward(held: { id: string; name: string }): Promise<boolean> {
+  if (get().checking !== null || get().cart.length === 0 || quoteTime() === null || pendingRetry()) return false;
+  set({ checking: "reward", rewardError: null, priceMoved: false });
+  const asked = quoteKeyOf();
+  try {
+    const reply = await port().quote(orderBody({}, true, { reward: held.id }));
+    const same = quoteKeyOf() === asked;
+    set({ reward: { id: held.id, name: held.name }, checking: null });
+    if (same) set({ quote: { key: quoteKeyOf(), state: "ok", reply }, alerts: {} });
+    else scheduleQuote();
+    return true;
+  } catch (error) {
+    set({ checking: null });
+    if (!isApiError(error) || error.status === 0 || error.status >= 500) set({ rewardError: { kind: "busy" } });
+    else if ((aboutCode(error) && refusedCode(error, get().code, held.id) === "reward") || error.code === "PUBLIC_RATE_LIMITED") set({ rewardError: codeErrorOf(error) });
+    else if (!dropRefused(error)) {
+      await readRefusal(error, "quote").catch(() => false);
+      scheduleQuote();
+    } else scheduleQuote();
+    return false;
+  }
+}
+
+export function removeReward(): void {
+  if (pendingRetry()) return;
+  set({ reward: null, rewardError: null, priceMoved: false });
+  scheduleQuote();
+}
+
+/** The reward is not the diner's any more (undone, signed out, left the program): off the order with it. */
+export function forgetReward(still: readonly string[] = []): void {
+  const { reward } = get();
+  if (reward === null || still.includes(reward.id)) return;
+  set({ reward: null, rewardError: null });
   scheduleQuote();
 }
 
@@ -798,7 +857,7 @@ async function readRefusal(error: ApiError, during: "quote" | "place"): Promise<
       .filter((l) => l.from !== l.to);
     // No dish's price moved: the code ran out between the quote and the save. The strip says so, the code
     // is gone and its field says why; the diner looks at the new total and presses again.
-    if (changed.length === 0 && get().code !== null) {
+    if (changed.length === 0 && (get().code !== null || get().reward !== null)) {
       // (Which it was — the code, an offer that ended, the tax — the next price says: a code that no longer applies is refused there, and taken off with its reason.)
       set({ priceMoved: true });
       scheduleQuote();
@@ -878,7 +937,7 @@ export function touch(name: "name" | "email" | "phone"): void {
 }
 
 /** A retry key as the public API wants one: 32 characters of base64url. */
-function mintKey(): string {
+export function mintKey(): string {
   const bytes = new Uint8Array(24);
   crypto.getRandomValues(bytes);
   return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -953,7 +1012,7 @@ export async function placeOrder(language: string, shownTotal?: string): Promise
         replayed: reply.replayed === true,
         ...(payNow ? { payUrl: reply.payUrl ?? null } : {}),
       };
-      set({ placing: false, placed, cart: [], clientKey: null, quote: null, alerts: {}, priceChanged: null, pick: null, form: { ...get().form, note: "", optIn: false, textsOk: false, pay: "now", noReview: false }, touched: {}, code: null, card: null, codeDraft: "", cardDraft: "", codeError: null, cardError: null, priceMoved: false });
+      set({ placing: false, placed, cart: [], clientKey: null, quote: null, alerts: {}, priceChanged: null, pick: null, form: { ...get().form, note: "", optIn: false, textsOk: false, pay: "now", noReview: false }, touched: {}, code: null, card: null, reward: null, codeDraft: "", cardDraft: "", codeError: null, cardError: null, rewardError: null, priceMoved: false });
       // A signed-in diner's own list is read again: the new order was missing from "Order again" until a reload.
       void import("./account.ts").then((account) => account.ordersAfterPlacing()).catch(() => undefined);
       refreshAvailability(sources().clock.now()).catch(() => undefined);

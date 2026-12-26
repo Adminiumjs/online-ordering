@@ -519,5 +519,6 @@
   "krv.st.delete.err": "请先选择原因。",
   "krv.st.delete.confirm": "永久删除",
   "krv.toast.deleted": "评价已删除。",
-  "krv.deleteRefused": "只有管理员（Admin）或超级管理员（Super Admin）可以删除评价。"
+  "krv.deleteRefused": "只有管理员（Admin）或超级管理员（Super Admin）可以删除评价。",
+  "kitchen.ticket.points": "{count} 积分"
 }

@@ -33,6 +33,11 @@
 #                  `review-update.contract.test.ts`: the last release (0.3.10,
 #                  its package) with a review taken, updated in place to this
 #                  build, still checking each first.
+#   the points     `points.contract.test.ts`: a guest joins with a press, a
+#                  picked-up order brings points, refunds take back their part,
+#                  a swap, an undo, leaving, Offers switched off and on;
+#                  `points-update.contract.test.ts`: the last release beside an
+#                  Offers from before points, updated in place.
 #   the browser    the website's demo build, every screen swept by axe.
 #   the builds     both hosted sides and the website's demo (`demo.json`).
 #
@@ -58,10 +63,12 @@ on:
 
 env:
   # The Adminium release this version asks for, the add-ons release it was built against, and the release it updates.
-  ADMINIUM_REF: v0.4.0-rc.8
-  ADD_ONS_REF: v1.0.45
-  FROM_VERSION: 0.3.10
-  FROM_REF: v0.3.99
+  ADMINIUM_REF: v0.4.17
+  ADD_ONS_REF: v1.0.58
+  # The add-ons release before points: an update beside an Offers that keeps none.
+  OLD_ADD_ONS_REF: v1.0.57
+  FROM_VERSION: 0.3.12
+  FROM_REF: v0.4.15
   # The release the law's update proof starts from, on the Adminium this version asks for (`ADMINIUM_REF`).
   LAW_FROM_VERSION: 0.3.3
   # The last release, beside this build on one server (the two-install proof).
@@ -149,6 +156,13 @@ jobs:
           ref: ${{ env.ADD_ONS_REF }}
           path: .add-ons
 
+      - name: Check out the add-ons from before points
+        uses: actions/checkout@v4
+        with:
+          repository: Adminiumjs/add-ons
+          ref: ${{ env.OLD_ADD_ONS_REF }}
+          path: .add-ons-old
+
       # The e2e boot script serves the built server and the built dashboard, on
       # the engine it is asked for — the same composition `adminium start` runs.
       - name: Build Adminium (the server, the dashboard, the e2e boot)
@@ -177,6 +191,9 @@ jobs:
           cd .add-ons
           npm ci
           npm run build
+          cd ../.add-ons-old
+          npm ci
+          npm run build -w packages/offers
 
       # The skins and two-install contracts pack the built order page (it carries the skin contract and the kit) and
       # draw it in Chromium.
@@ -190,11 +207,13 @@ jobs:
           mv "$GITHUB_WORKSPACE/.adminium-product" "$RUNNER_TEMP/adminium-product"
           mv "$GITHUB_WORKSPACE/.adminium-from" "$RUNNER_TEMP/adminium-from"
           mv "$GITHUB_WORKSPACE/.add-ons" "$RUNNER_TEMP/add-ons"
+          mv "$GITHUB_WORKSPACE/.add-ons-old" "$RUNNER_TEMP/add-ons-old"
 
       - name: The contract on ${{ matrix.engine }}${{ matrix.files == '' && ', and the rest of the suite' || '' }}
         env:
           ADMINIUM_REPO: ${{ runner.temp }}/adminium-product
           ADD_ONS_REPO: ${{ runner.temp }}/add-ons
+          CONTRACT_OLD_ADD_ONS_REPO: ${{ runner.temp }}/add-ons-old
           ADMINIUM_REQUIRE_CONTRACT: "1"
           ADMINIUM_REQUIRE_VALIDATOR: "true"
           CONTRACT_FROM_ADMINIUM: ${{ runner.temp }}/adminium-from

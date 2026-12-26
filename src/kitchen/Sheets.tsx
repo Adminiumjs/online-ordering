@@ -10,14 +10,16 @@
  * came by. A paid order cancelled whose money is still held shows "Refund
  * owed". Nobody else sees anything extra.
  */
-import { useId, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { Icon, type IconName } from "../components/Icon.tsx";
+import { PointsMark } from "../components/PointsMark.tsx";
 import { Modal } from "../components/Modal.tsx";
 import { Switch } from "../components/Switch.tsx";
 import { Bdi } from "../components/Bdi.tsx";
 import type { OrderWithLines } from "../data/ports.ts";
-import { useNow } from "../data/sources.ts";
+import { sources, useNow } from "../data/sources.ts";
+import type { GuestPoints } from "../data/points.ts";
 import { useI18n, type TFunction } from "../i18n/index.tsx";
 import { firstName, maskEmail, telHref, type Formatter } from "../lib/format.ts";
 import { storedOptionsText, type MenuModel } from "../lib/menu.ts";
@@ -181,6 +183,7 @@ export function Ticket() {
             <span className="jk-mono" style={{ fontSize: 11, color: "var(--fg-subtle)", overflow: "hidden", textOverflow: "ellipsis" }}>
               {o["email"] ? String(o["email"]) : t("kitchen.ticket.noEmail")}
             </span>
+            {o["email"] ? <GuestPointsLine email={String(o["email"])} status={status} /> : null}
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 4, padding: "14px 15px", borderRadius: 13, background: "var(--surface-2)", border: "1px solid var(--border)" }}>
             <span className="jk-kicker">{t("confirm.pickup")}</span>
@@ -578,6 +581,36 @@ const PAYS: { id: "cash" | "card" | "gift"; key: string; icon: IconName }[] = [
   { id: "gift", key: "kitchen.handoff.gift", icon: "gift" },
 ];
 
+/** The guest's points under their address, where they collect them: read as the sheet opens, and again as the order moves on. */
+function GuestPointsLine({ email, status }: { email: string; status: string }) {
+  const { t } = useI18n();
+  const fmt = useKFmt();
+  const [points, setPoints] = useState<GuestPoints | null>(null);
+  useEffect(() => {
+    let live = true;
+    sources()
+      .kitchen.guestPoints(email)
+      .then((found) => live && setPoints(found), () => undefined);
+    return () => {
+      live = false;
+    };
+  }, [email, status]);
+  if (points === null) return null;
+  return (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12.5, fontWeight: 700, color: "var(--fg-muted)" }}>
+      <PointsMark size={13} />
+      <span>
+        {t("kitchen.ticket.points", { count: fmt.number(points.balance) }, points.balance)}
+        {points.level !== null && (
+          <>
+            {" "}· <bdi>{points.level}</bdi>
+          </>
+        )}
+      </span>
+    </span>
+  );
+}
+
 /** Why a gift card was not taken at the counter, in the words Adminium's reason has here. */
 const CARD_ERRORS: Record<string, string> = {
   "not-valid": "kitchen.handoff.cardErr.notValid",
@@ -587,6 +620,7 @@ const CARD_ERRORS: Record<string, string> = {
   empty: "kitchen.handoff.cardErr.empty",
   "not-allowed": "kitchen.handoff.cardErr.notAllowed",
   "add-on-unavailable": "kitchen.handoff.cardErr.off",
+  "add-on-off": "kitchen.handoff.cardErr.off",
 };
 
 export function HandOffSheet() {

@@ -139,6 +139,7 @@ export function OfferFields() {
   const fmt = useFmt();
   const on = useDiner((s) => s.data?.offers === true);
   const code = useDiner((s) => s.code);
+  const rewarded = useDiner((s) => s.reward !== null);
   const card = useDiner((s) => s.card);
   const checking = useDiner((s) => s.checking);
   const codeError = useDiner((s) => s.codeError);
@@ -192,7 +193,7 @@ export function OfferFields() {
             <bdi className="jk-mono">{t("offers.code.applied", { code })}</bdi>
           </span>
           {/* A code a better offer beat has no row among the totals to take it off from: taken off here. */}
-          {fresh !== null && !(fresh.applied ?? []).some((one) => one.typed) && (
+          {fresh !== null && (fresh.applied ?? []).filter((one) => one.typed).length <= (rewarded ? 1 : 0) && (
             <button className="jn-nav" onClick={() => { removeCode(); requestAnimationFrame(() => document.getElementById("jn-offer-code-open")?.focus()); }} aria-label={t("offers.remove.code", { name: code })} style={{ border: "none", background: "transparent", paddingBlock: 6, paddingInline: 6, marginBlock: -6, color: "var(--fg-subtle)", fontSize: "var(--text-xs)", fontWeight: "var(--weight-semibold)", textDecoration: "underline", cursor: "pointer", fontFamily: "inherit" }}>
               {t("offers.remove")}
             </button>

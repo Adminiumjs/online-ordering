@@ -26,6 +26,8 @@ import { YES_NO_NAMES } from "../data/columnKinds.ts";
 import { MANIFEST_RULES } from "./rules.ts";
 import { demoPage, demoPageList, pagesAsked } from "./pages.ts";
 import { DemoReviews } from "./reviews.ts";
+import { DemoPoints } from "./points.ts";
+import type { MyPoints, PointsAct, PointsProgram } from "../data/points.ts";
 import type { RvOpen, RvSent, RvSource, RvTaken } from "../reviews-module/index.ts";
 
 type Entry = (typeof MANIFEST_RULES.publicAccess)[number] & Record<string, unknown>;
@@ -105,6 +107,8 @@ export class DemoDiner implements DinerPort {
   readonly legalTexts: DemoLegal;
   /** The kitchen's reviews, shared with the kitchen's door: one published there shows here. */
   readonly reviews: DemoReviews;
+  /** The guests' points, shared with the kitchen's door. */
+  readonly points: DemoPoints;
   /** The reductions each order was placed with, by name: what Offers & gift cards would keep for it. */
   private readonly appliedBy = new Map<Id, DemoPriced["applied"]>();
   readonly engine: Engine;
@@ -114,6 +118,7 @@ export class DemoDiner implements DinerPort {
     this.latency = latency;
     this.legalTexts = new DemoLegal(() => engine.now);
     this.reviews = new DemoReviews(engine);
+    this.points = new DemoPoints(() => engine.now, () => engine.today(), () => engine.world.all("orders"));
     // A cancelled order's gift card money goes back: each payment's kept part to its card, and the order owes its total again.
     engine.onCancelled = (id) => {
       let back = 0;
@@ -138,6 +143,11 @@ export class DemoDiner implements DinerPort {
   }
   private wait(ms: number): Promise<void> {
     return ms <= 0 ? Promise.resolve() : new Promise((resolve) => setTimeout(resolve, ms));
+  }
+  /** The signed-in diner's address; null for a guest. */
+  private address(): string | null {
+    const email = this.signIn === null ? null : this.world.get("customers", this.signIn.customerId)?.["email"];
+    return typeof email === "string" ? email : null;
   }
   private today(): string {
     return this.engine.today();
@@ -240,7 +250,7 @@ export class DemoDiner implements DinerPort {
       readableOption: this.readable("modifiers"),
     });
     // What the demo's offers, the codes typed and the gift card make of it: the order's own figures, as the save would write them.
-    const priced: DemoPriced = priceDemoOrder(tree.order, tree.lines, body, { signedIn: this.signIn !== null, cards: this.cards });
+    const priced: DemoPriced = priceDemoOrder(tree.order, tree.lines, body, { signedIn: this.signIn !== null, cards: this.cards, reward: (typed) => this.points.reward(this.address(), typed) });
     Object.assign(tree.order, priced.figures);
     tree.lines.forEach((one, i) => (one.line["discount"] = priced.lineDiscounts[i] === 0 ? null : priced.lineDiscounts[i]));
     return { ...tree, priced };
@@ -315,6 +325,7 @@ export class DemoDiner implements DinerPort {
     this.linkSession = { orderId: order.id };
     // The codes the order keeps, and the card's payment: taken off the card now, as the save takes it.
     if (tree.priced.applied.length > 0) this.appliedBy.set(order.id, tree.priced.applied);
+    for (const typed of tree.priced.codes) this.points.use(this.address() ?? "", typed, order.id);
     for (const typed of tree.priced.codes) this.world.insert("order_codes", { order_id: order.id, typed, code_id: null, voucher_id: null, removed_at: null });
     const card = tree.priced.card;
     if (card !== null) {
@@ -579,6 +590,23 @@ export class DemoDiner implements DinerPort {
     }
     const customer = this.person(c.email) ?? this.person("kwame.b@mail.example")!;
     return this.open(customer);
+  }
+
+  async pointsProgram(): Promise<PointsProgram | null> {
+    await this.wait(this.latency.read);
+    return this.points.program;
+  }
+  async myPoints(): Promise<MyPoints> {
+    await this.wait(this.latency.read);
+    const email = this.address();
+    if (email === null) throw new ApiError(404, "PUBLIC_REF_NOT_FOUND", "No such record.");
+    return this.points.mine(email);
+  }
+  async pointsAct(act: PointsAct): Promise<void> {
+    await this.wait(this.latency.write);
+    const email = this.address();
+    if (email === null) throw new ApiError(404, "PUBLIC_REF_NOT_FOUND", "No such record.");
+    this.points.act(email, act);
   }
 
   async signedIn() {

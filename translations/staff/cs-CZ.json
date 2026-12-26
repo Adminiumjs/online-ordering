@@ -519,5 +519,6 @@
   "krv.st.delete.err": "Nejdřív vyberte důvod.",
   "krv.st.delete.confirm": "Smazat natrvalo",
   "krv.toast.deleted": "Recenze smazána.",
-  "krv.deleteRefused": "Recenzi může smazat jen Admin nebo Super Admin."
+  "krv.deleteRefused": "Recenzi může smazat jen Admin nebo Super Admin.",
+  "kitchen.ticket.points": "{count} bod|{count} body|{count} bodu|{count} bodů"
 }

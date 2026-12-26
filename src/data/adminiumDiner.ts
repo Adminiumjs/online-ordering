@@ -22,7 +22,9 @@ import { readPages, type PageEntry, type PagesAt, type ServedPage } from "../app
 import { mountKey } from "../lib/mountKey.ts";
 import { withYesNo } from "./columnKinds.ts";
 import type { DinerPort, Menu, OrderWithLines } from "./ports.ts";
-import { publicRefs, REVIEW_REFS, type Refs } from "./publicRefs.ts";
+import { venueDay } from "../lib/venueTime.ts";
+import { levelsOf, myPointsOf, rewardsOf, rulesOf, type MyPoints, type PointsAct, type PointsProgram } from "./points.ts";
+import { POINTS_REFS, publicRefs, REVIEW_REFS, type Refs } from "./publicRefs.ts";
 import { reviewsSource, takenOf, type RvOpen, type RvSent, type RvSource, type RvTaken } from "../reviews-module/index.ts";
 import type { OrderDoor } from "./ports.ts";
 import { ApiError, LEGAL_KINDS, NO_LEGAL, type Applied, type ClaimReply, type DishState, type Id, type LegalTexts, type OnlinePayments, type OrderBody, type PaymentState, type OrderReply, type PublicConfig, type QuoteReply, type Row, type SlotTime, type StockWord } from "./wire.ts";
@@ -615,6 +617,45 @@ export class AdminiumDiner implements DinerPort {
       await this.customer.forgetMe();
       // Their orders' own links were made afresh: the one this tab followed opens nothing now.
       this.dropAll();
+    });
+  }
+
+  // ── points ─────────────────────────────────────────────────────────────────
+
+  async pointsProgram(): Promise<PointsProgram | null> {
+    try {
+      const refs = (await this.clientConfig()).refs;
+      // Offers brings its entries to the page's key while it is in use for the app (those for a signed-in guest alone are
+      // not named to a visitor, so the ones anybody may know of are looked for); the rules are this app's own row.
+      if (![POINTS_REFS.rewards, POINTS_REFS.lots, this.refs.pointsRules].every((ref) => ref in refs)) return null;
+      const rules = rulesOf((await this.list(this.customer, this.refs.pointsRules))[0]);
+      if (rules === null) return null;
+      const [levels, rewards] = await Promise.all([this.list(this.customer, POINTS_REFS.levels), this.list(this.customer, POINTS_REFS.rewards)]);
+      return { rules, levels: levelsOf(levels), rewards: rewardsOf(rewards) };
+    } catch {
+      return null;
+    }
+  }
+
+  myPoints(program: PointsProgram, now: number): Promise<MyPoints> {
+    return answer(async () => {
+      if (this.customer.session() === null) throw gone();
+      const [members, lots, entries, vouchers] = await Promise.all([POINTS_REFS.member, POINTS_REFS.lots, POINTS_REFS.entries, POINTS_REFS.vouchers].map((ref) => this.list(this.customer, ref)));
+      const today = venueDay(now, (await this.clientConfig()).timezone);
+      this.slide();
+      return myPointsOf({ members: members!, lots: lots!, entries: entries!, vouchers: vouchers! }, program, today);
+    });
+  }
+
+  pointsAct(act: PointsAct, clientKey: string): Promise<void> {
+    const values =
+      act.kind === "join" ? { ...(act.name === null || act.name.trim() === "" ? {} : { name: act.name.trim().slice(0, 80) }), language: act.language }
+      : act.kind === "swap" ? { reward_id: Number(act.reward) }
+      : act.kind === "undo" ? { voucher_id: Number(act.voucher) }
+      : {};
+    return answer(async () => {
+      await this.customer.createTree<Row>(POINTS_REFS.act, { values: { kind: act.kind, ...values, client_key: clientKey } });
+      this.slide();
     });
   }
 

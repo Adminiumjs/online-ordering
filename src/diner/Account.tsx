@@ -36,9 +36,11 @@ import {
 } from "../state/account.ts";
 import { activeDay, useDiner } from "../state/diner.ts";
 import { showAccountOrder } from "../state/track.ts";
+import { usePoints } from "../state/points.ts";
 import { goDiner, toast, useUi } from "../state/ui.ts";
 import { useFmt } from "../app/venue.ts";
 import { useReorder } from "./Reorder.tsx";
+import { PointsCard } from "./Points.tsx";
 import { useDay } from "./useDay.ts";
 import { GateWhy } from "./Gate.tsx";
 
@@ -319,6 +321,8 @@ function Orders() {
   const busy = useAccount((s) => s.busy);
   const dishes = useDiner((s) => s.dishes);
   const menu = useDiner((s) => s.data?.menu ?? null);
+  const points = usePoints((s) => s.program !== null && s.mine !== null);
+  const member = usePoints((s) => s.mine?.member != null);
   const reorder = useReorder();
   const [shown, setShown] = useState(PAGE);
   const forDay = activeDay(day.now);
@@ -348,7 +352,7 @@ function Orders() {
 
   return (
     <div className="jn-view jk-shell">
-      <div style={{ maxWidth: 760, paddingBlock: "clamp(22px,4vw,40px) clamp(34px,5vw,62px)" }}>
+      <div style={{ maxWidth: points ? 1120 : 760, paddingBlock: "clamp(22px,4vw,40px) clamp(34px,5vw,62px)" }}>
         <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", padding: "9px 9px 9px 14px", paddingInlineStart: 14, borderRadius: "calc(var(--radius-block) + 2px)", background: "var(--surface)", border: "1px solid var(--border)", marginBlockEnd: 22 }}>
           <Icon name="user-round" size={15} style={{ color: "var(--fg-subtle)" }} />
           <span style={{ fontSize: "var(--text-sm)", color: "var(--fg-muted)" }}>
@@ -365,6 +369,10 @@ function Orders() {
         <h1 style={{ margin: 0, fontSize: "clamp(calc(var(--text-2xl) + 4px), 4vw, calc(var(--text-3xl) + 6px))", fontWeight: "var(--weight-heavy)", letterSpacing: "-.038em" }}>{t("orders.title")}</h1>
         <p style={{ margin: "10px 0 0", maxWidth: "52ch", fontSize: "var(--text-base)", lineHeight: 1.6, color: "var(--fg-muted)", textWrap: "pretty" }}>{t("orders.intro")}</p>
 
+        <div className={`jn-acct${points ? " has-points" : ""}`}>
+        {/* A guest's points: above their orders on a phone, beside them on a wide screen. */}
+        <div className="jn-acct-pts"><PointsCard /></div>
+        <div className="jn-acct-main">
         {orders !== null && list.length === 0 && (
           <div style={{ marginBlockStart: 24, display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: 12, padding: "clamp(46px,8vw,86px) 28px", border: "1px dashed var(--border-strong)", borderRadius: "var(--radius-card)", background: "var(--surface)" }}>
             <span style={{ width: 66, height: 66, borderRadius: "calc(var(--radius-card) - 1px)", background: "var(--surface-2)", border: "1px solid var(--border)", color: "var(--fg-subtle)", display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -445,6 +453,8 @@ function Orders() {
             {t("orders.older")}
           </button>
         )}
+        </div>
+        </div>
       </div>
       {confirmAll && (
         <ConfirmDialog
@@ -468,7 +478,7 @@ function Orders() {
       {deleteAsk && (
         <ConfirmDialog
           title={t("orders.delete.title")}
-          body={t("orders.delete.body")}
+          body={member ? `${t("orders.delete.body")} ${t("orders.delete.points")}` : t("orders.delete.body")}
           onClose={() => askDelete(false)}
           buttons={[
             { id: "delete", label: t("orders.delete"), kind: "danger", busy, onClick: () => void remove() },

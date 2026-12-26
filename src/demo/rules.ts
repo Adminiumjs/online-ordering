@@ -297,6 +297,12 @@ export const MANIFEST_RULES = {
         "open"
       ]
     },
+    "points_rules": {
+      "points_by": [
+        "money",
+        "order"
+      ]
+    },
     "menu_categories": {},
     "menu_items": {},
     "modifier_groups": {
@@ -556,6 +562,12 @@ export const MANIFEST_RULES = {
     },
     {
       "id": "gift-cards",
+      "requires": [
+        "offers"
+      ]
+    },
+    {
+      "id": "points",
       "requires": [
         "offers"
       ]
@@ -1352,6 +1364,21 @@ export const MANIFEST_RULES = {
         "photo_store"
       ],
       "everySurface": true
+    },
+    {
+      "table": "points_rules",
+      "methods": [
+        "GET"
+      ],
+      "select": [
+        "points_on",
+        "points_by",
+        "points_each",
+        "points_from",
+        "points_months",
+        "points_warn_days",
+        "points_terms"
+      ]
     },
     {
       "table": "orders",

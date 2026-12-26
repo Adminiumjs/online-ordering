@@ -26,6 +26,7 @@ import { SessionPortError, type SessionTransport } from "@adminiumjs/app-kit/sta
 import { deleteReview, readHolds, type RvHold, type RvReason } from "../reviews-module/index.ts";
 import type { StaffConfig } from "../staffConnection.ts";
 import { MOMENTS, YES_NO, yesNo } from "./columnKinds.ts";
+import { carriedRules, levelsOf, nextOf, pointsAddress, standsFor, toCarry, type GuestPoints } from "./points.ts";
 import { addDays, instantOf, zoneOffsetMs, type Day } from "../lib/venueTime.ts";
 import { ApiError, isApiError, type CardPayment, type Id, type KitchenStock, type LiveFrame, type OrderBody, type OrderReply, type QuoteReply, type Row, type SlotCount, type TreeRow } from "./wire.ts";
 
@@ -38,7 +39,7 @@ const WORDS_PAGE = 60;
 
 type Table =
   | "settings" | "menu_categories" | "menu_items" | "modifier_groups" | "modifiers" | "hours" | "closures" | "slot_pauses"
-  | "orders" | "order_items" | "order_item_modifiers" | "payments" | "payment_refunds" | "messages";
+  | "orders" | "order_items" | "order_item_modifiers" | "payments" | "payment_refunds" | "messages" | "points_rules";
 
 /** The tables whose changes the kitchen hears: every one it reads (a channel it may not read refuses the whole stream). */
 const LIVE: readonly Table[] = ["orders", "order_items", "order_item_modifiers", "slot_pauses", "menu_items", "modifiers", "modifier_groups", "menu_categories", "settings", "hours", "closures", "payment_refunds", "messages"];
@@ -100,6 +101,8 @@ export interface EventSourceLike {
 export class AdminiumKitchen implements KitchenPort {
   private readonly t: SessionTransport;
   private readonly cfg: StaffConfig;
+  /** The add-ons as the config read last says them: Offers may be attached, or switched off, while a tablet stays open. */
+  private addOns: StaffConfig["addOns"];
   private readonly opts: KitchenDoorOptions;
   private settingsId: Id | null = null;
   private dishIds: Id[] | null = null;
@@ -107,6 +110,7 @@ export class AdminiumKitchen implements KitchenPort {
   constructor(transport: SessionTransport, config: StaffConfig, options: KitchenDoorOptions = {}) {
     this.t = transport;
     this.cfg = config;
+    this.addOns = config.addOns;
     this.opts = options;
   }
 
@@ -208,6 +212,7 @@ export class AdminiumKitchen implements KitchenPort {
     // Asked every minute: the config read again says whether this screen is still signed in.
     const cfg = this.opts.reload === undefined ? this.cfg : await this.opts.reload();
     if (cfg === null || cfg.user === null) throw new ApiError(401, "UNAUTHENTICATED", "Sign in again.");
+    this.addOns = cfg.addOns;
     return this.personOf(cfg);
   }
 
@@ -321,6 +326,52 @@ export class AdminiumKitchen implements KitchenPort {
 
   cardUse(orderId: Id, code: string, clientKey: string): Promise<CardPayment> {
     return this.run(() => this.cardPayment(orderId, code, { dryRun: false, clientKey }));
+  }
+
+  // ── points ────────────────────────────────────────────────────────────────
+
+  /** Rows of one of Offers & gift cards' tables, by its real name where the config says one. */
+  private async offersRows(table: string, where?: unknown, limit = PAGE): Promise<Row[]> {
+    const conn = this.cfg.connectionId ?? (await this.t.connection());
+    const stored = (this.addOns["offers"] as { tables?: Record<string, string> } | undefined)?.tables?.[table] ?? this.cfg.tables[`offers:${table}`] ?? `offers_${table}`;
+    return (await this.t.get<{ data: Row[] }>(`/api/v1/data/${encodeURIComponent(conn)}/${encodeURIComponent(stored)}?limit=${String(limit)}${where === undefined ? "" : `&where=${q(where)}`}`)).data;
+  }
+
+  carryPoints(): Promise<void> {
+    return this.run(async () => {
+      // An install from before points has no row to keep the rules in, and a role that may not write it leaves it to another.
+      if (this.cfg.tables["points_rules"] === undefined || (this.cfg.access !== null && this.cfg.access.tables["points_rules"]?.includes("update") !== true)) return;
+      const settings = this.addOns["offers"] === undefined ? null : ((await this.offersRows("settings", undefined, 1))[0] ?? null);
+      const [kept] = await this.list("points_rules");
+      const change = toCarry(kept, carriedRules(settings));
+      if (change === null) return;
+      if (kept !== undefined) await this.change("points_rules", kept.id, change);
+      // Two tablets opening at once: the row is one, and the one that comes second finds it at its next look.
+      else {
+        await this.create("points_rules", change).catch(async (error: unknown) => {
+          if ((await this.list("points_rules")).length === 0) throw error;
+        });
+      }
+    });
+  }
+
+  guestPoints(email: string): Promise<GuestPoints | null> {
+    return this.run(async () => {
+      const address = pointsAddress(email);
+      if (address === null || this.addOns["offers"] === undefined || carriedRules((await this.offersRows("settings", undefined, 1))[0] ?? null)["points_on"] !== 1) return null;
+      for (const found of await this.offersRows("points_members", { column: "email", op: "eq", value: address }, 20)) {
+        let row: Row | undefined = found;
+        // Joined into another member: that one stands for them now.
+        for (let step = 0; row !== undefined && !standsFor(row) && step < 5; step += 1) {
+          const next = nextOf(row);
+          row = next === null ? undefined : (await this.offersRows("points_members", { column: "id", op: "eq", value: next }, 1))[0];
+        }
+        if (row === undefined || !standsFor(row)) continue;
+        const level = levelsOf(await this.offersRows("points_levels")).find((one) => one.id === String(row["level_id"] ?? ""));
+        return { name: (row["name"] as string | null) ?? null, balance: Number(row["balance"] ?? 0), level: level?.name ?? null };
+      }
+      return null;
+    });
   }
 
   // ── slots, portions, pauses ───────────────────────────────────────────────

@@ -19,6 +19,7 @@ import type { VisitChoiceClient } from "@adminiumjs/skin-kit/visits";
 import type { PageEntry, ServedPage } from "../app/pages.ts";
 import type { RvHold, RvMode, RvOpen, RvReason, RvSent, RvSource, RvTaken } from "../reviews-module/index.ts";
 
+import type { GuestPoints, MyPoints, PointsAct, PointsProgram } from "./points.ts";
 import type { Applied, CardPayment, ClaimReply, DishState, Id, KitchenStock, LegalTexts, LiveFrame, OnlinePayments, OrderBody, OrderReply, PaymentState, PublicConfig, QuoteReply, Row, SlotCount, SlotTime, StockWord } from "./wire.ts";
 
 /** The skin package the order page wears: its name, and whether the server's admin chose it for every install. */
@@ -174,6 +175,16 @@ export interface DinerPort {
   /** Empties the diner's details; a sign-in older than ten minutes is asked to sign in again first. */
   forget(): Promise<void>;
 
+  /**
+   * The points program, as anyone may read it: its rules, levels and rewards. Null while there is none (Offers & gift
+   * cards is not in use, keeps no points, or an install from before them). Never throws.
+   */
+  pointsProgram(): Promise<PointsProgram | null>;
+  /** The signed-in diner's own points. */
+  myPoints(program: PointsProgram, now: number): Promise<MyPoints>;
+  /** The diner joins, swaps, undoes a swap or leaves; `clientKey` keeps a press from counting twice. */
+  pointsAct(act: PointsAct, clientKey: string): Promise<void>;
+
   /** A large-order enquiry, sent. */
   enquire(values: Record<string, unknown>, clientKey: string): Promise<Row>;
 
@@ -235,6 +246,14 @@ export interface KitchenPort {
   cardCheck(orderId: Id, code: string): Promise<CardPayment>;
   /** The card pays: its own save, never part of the hand-over. `clientKey` makes a retry the same payment. */
   cardUse(orderId: Id, code: string, clientKey: string): Promise<CardPayment>;
+
+  /**
+   * The points program's rules carried over from Offers & gift cards into the row the order page reads, when they
+   * differ. An install from before points has no such row: nothing is written.
+   */
+  carryPoints(): Promise<void>;
+  /** The points of the guest with this address; null for nobody's, and where points are not kept. */
+  guestPoints(email: string): Promise<GuestPoints | null>;
 
   /** Each slot of a day and what it holds. */
   slotCounts(date: string): Promise<SlotCount[]>;

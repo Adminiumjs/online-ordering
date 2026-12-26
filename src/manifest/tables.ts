@@ -48,6 +48,8 @@ export interface Column {
   references?: string;
   default?: string | number | boolean;
   maxLength?: number;
+  /** Kept off the dashboard's forms and lists. */
+  hidden?: true;
   unique?: true;
   index?: true;
   scale?: number | "currency";
@@ -204,6 +206,15 @@ const REVIEW_ASK = {
     },
   ],
 };
+
+// ── points, kept by Offers & gift cards ─────────────────────────────────────
+//
+// An order hands its points over once it is picked up, and only when it was made while the kitchen's points were on
+// (`points_on`, copied from the program's row as it is made). Until that row says so nothing is handed over at all: an
+// Offers from before it kept points refuses every row that names them, and a pickup must never wait for an add-on.
+
+/** 1 once the order is picked up and was made while points were on; empty otherwise. */
+const POINTS_DUE = { if: [{ and: [{ eq: ["status", "picked_up"] }, { eq: ["points_on", 1] }] }, 1, EMPTY] };
 
 // ── prices with VAT inside (product research, not legal advice) ─
 //
@@ -485,6 +496,28 @@ export const TABLES: Table[] = [
       at("reviews_publish_asked", "Review publishing note answered", { ...opt, rules: { personal: false } }),
     ],
   },
+  {
+    // The points program as Offers & gift cards has it, in one row: Offers keeps its rules off every public page, and a
+    // diner must read the terms before they say yes. The kitchen's screens write the row as they open, and mark it off
+    // once Offers is gone or its points are (`src/state/pointsRules.ts`). It is set in Offers, never here.
+    ref: "points_rules",
+    label: l("Points program"),
+    labelPlural: l("Points program"),
+    keyField: "name",
+    columns: [
+      id,
+      // One row, whichever screen wrote it first.
+      text("name", 16, "Name", { default: "points", unique: true, rules: { personal: false } }),
+      // 1 while points are on in Offers, empty otherwise: every order keeps it as it was when it was made.
+      int("points_on", "Points are on", { ...opt, rules: { personal: false } }),
+      choice("points_by", "Points are counted by", { money: "Money spent", order: "Order" }, opt),
+      { ref: "points_each", type: "decimal", scale: 2, nullable: true, label: l("Points for each"), rules: { personal: false } },
+      { ref: "points_from", type: "decimal", scale: "currency", nullable: true, label: l("Points from an order of"), rules: { personal: false } },
+      int("points_months", "Months points are kept", { ...opt, rules: { personal: false } }),
+      int("points_warn_days", "Days a guest is told before points end", { ...opt, rules: { personal: false } }),
+      { ref: "points_terms", type: "text", nullable: true, label: l("Terms of the points program"), rules: { personal: false } },
+    ],
+  },
   posTable("menu_categories"),
   menuItems,
   posTable("modifier_groups"),
@@ -612,6 +645,15 @@ export const TABLES: Table[] = [
     postings: [
       // A code's use is taken when the order is placed and given back when it is cancelled.
       { id: "uses", into: { addOn: "offers", ledger: "value", action: "redeem" }, needs: "codes", post: { on: { create: true } }, reverse: { on: { to: ["cancelled"] } }, map: {} },
+      // A picked-up order brings its member points, for what its dishes came to before tax; a hand-over taken back takes them back.
+      {
+        id: "points",
+        into: { addOn: "offers", ledger: "points", action: "points-earn" },
+        needs: "points",
+        post: { on: { column: "points_due", set: true } },
+        reverse: { on: { to: ["ready"], from: ["picked_up"] } },
+        map: { email: "email", base: "net", app: { value: "ordering" }, label: "number" },
+      },
     ],
     states: {
       column: "status",
@@ -679,7 +721,8 @@ export const TABLES: Table[] = [
       text("name", 80, "Name", { semantic: "name" }),
       text("phone", 32, "Phone", { ...opt, rules: { validation: { format: "phone" } } }),
       // A phone order may have none; the diner's own order always has one.
-      text("email", 254, "Email", { ...opt, semantic: "email", rules: { validation: { format: "email" } } }),
+      // (Kept in one spelling, as the customers' is: points are kept by it.)
+      text("email", 254, "Email", { ...opt, semantic: "email", rules: { normalize: "email", validation: { format: "email" } } }),
       // Where it was made: through the order page (online), or by staff, the kitchen's phone order or the dashboard
       // (phone). Adminium's, stamped as it is made and never typed, so an order made on the dashboard never reads online
       //. Orders from before keep theirs.
@@ -812,6 +855,9 @@ export const TABLES: Table[] = [
       { ref: "review_ask", type: "int", nullable: true, label: l("Asked for a review"), rules: { personal: false, formula: REVIEW_ASK } },
       // Written by Adminium when the order's review is taken: an order is reviewed once.
       at("reviewed_at", "Reviewed", { ...opt, rules: { personal: false } }),
+      // Whether the kitchen's points were on when it was made (the program's row, kept with it), and whether it is to bring any.
+      int("points_on", "Counts for points", { ...opt, hidden: true, rules: { personal: false, default: { from: { table: "points_rules", column: "points_on" } } } }),
+      { ...flag("points_due", "Brings points", null), hidden: true, rules: { personal: false, formula: POINTS_DUE } },
     ],
   },
   {
@@ -958,6 +1004,17 @@ export const TABLES: Table[] = [
         // Money given back online is no card's: the refund says so as it is written.
         unlessSet: "method",
       },
+      // What was given back takes the order's points back in the same proportion, a second refund only what it adds; a
+      // refund the service never sent puts them back.
+      {
+        id: "points-back",
+        into: { addOn: "offers", ledger: "points", action: "points-return" },
+        needs: "points",
+        via: "order_id",
+        post: { on: { column: "points_on", set: true, own: true } },
+        reverse: { on: { column: "refund_state", in: ["not-sent"], own: true } },
+        map: { order: "order_id", amount: "amount", order_base: { parent: "net" }, order_total: { parent: "total" }, app: { value: "ordering" } },
+      },
     ],
     columns: [
       id,
@@ -979,6 +1036,8 @@ export const TABLES: Table[] = [
       text("provider_ref", 255, "Refund reference", opt),
       // What the refund counts for in what the payment kept: nothing, once the service would not send it.
       money("counted", "Counted", { formula: { if: [{ eq: ["refund_state", "not-sent"] }, 0, "amount"] } }),
+      // Whether the order was one points are kept for: only then is Offers told of what went back.
+      int("points_on", "Counts for points", { ...opt, hidden: true, rules: { personal: false, copy: { via: "order_id", from: "points_on", mode: "always" } } }),
     ],
   },
   {

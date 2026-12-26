@@ -68,21 +68,20 @@ const ADMIN = { email: process.env["E2E_ADMIN_EMAIL"] ?? "e2e@adminium.local", p
 const PREFIX = "ordering_";
 
 /**
- * What this build adds to 0.3.10's tables, from the manifest: how the kitchen's new reviews go out, and when its
- * one-time note about that was answered. The update's plan must be exactly this.
+ * What this build adds to 0.3.12's tables, from the manifest: the points program as the order page reads it, and on
+ * an order and a refund whether points count and are due. The update's plan must be exactly this.
  */
-const NEW_TABLES: string[] = [];
+const NEW_TABLES: string[] = ["points_rules"];
 const NEW_COLUMNS: Record<string, string[]> = {
-  settings: ["reviews_publish", "reviews_publish_asked"],
+  orders: ["points_due", "points_on"],
+  payment_refunds: ["points_on"],
 };
 const NEW_ENUM_VALUES: Record<string, Record<string, string[]>> = {};
 /**
- * The new columns an update fills on the rows already there: a setting's literal default ("check each first"). The
- * note's answer holds nothing on a row that was there.
+ * The new columns an update fills on the rows already there: none this time. An order from before the update brings no
+ * points.
  */
-const FILLED: Record<string, string[]> = {
-  settings: ["reviews_publish"],
-};
+const FILLED: Record<string, string[]> = {};
 /** A no as each engine spells a yes/no column's value read straight from the database. */
 const NO = ["0", "false", "f"];
 /** The new yes/no columns a row that was there holds a no in: none this time. */
@@ -93,8 +92,8 @@ const yesNoColumns = (ref: string): string[] => (TABLES.find((t) => t.ref === re
 const realNow = () => performance.timeOrigin + performance.now();
 
 const released = why === null ? releasedBundle() : null;
-const FROM = released?.version ?? "0.3.10";
-const TO = why === null ? appBundle().version : "0.3.12";
+const FROM = released?.version ?? "0.3.12";
+const TO = why === null ? appBundle().version : "0.3.13";
 const addOnsWhy = missingAddOn("offers") ?? missingAddOn("inventory");
 
 const RUNS = [
@@ -305,7 +304,7 @@ describe.skipIf(why !== null)(`the update of a live ${FROM} kitchen to ${TO}${wh
           addOns?: { key: string; need: string; action: string | null }[];
         };
 
-        it(`plans the update to ${TO}: the kitchen's two new settings, nothing dropped, renamed or rewritten`, async () => {
+        it(`plans the update to ${TO}: one new table and three new columns, nothing dropped, renamed or rewritten`, async () => {
           const app = appBundle();
           await upload("apps", app);
           plan = ok(await staff.post<{ plan: typeof plan }>("/api/v1/apps/plan", { key: app.key, version: app.version, connectionId })).plan;
@@ -334,17 +333,24 @@ describe.skipIf(why !== null)(`the update of a live ${FROM} kitchen to ${TO}${wh
         }, 120_000);
 
         it(`updates in place to ${TO}, as planned`, async () => {
-          const allowed = {
+          const allowed: Record<string, unknown> = {
             planChecksum: plan.checksum,
-            // What the new version lets a diner's page read (how the kitchen's reviews go out) is the operator's to allow.
-            publicAccess: true,
-            publicWider: true,
-            roleGrants: true,
             // The kitchen that set the add-ons up first connects them as it updates.
             ...(run.addOns ? { addOns: ["inventory", "offers"].map((key) => ({ key, version: addOnBundle(key).version })) } : {}),
           };
-          // Nobody's access to Forms & surveys' tables grows (no `roleTables`): the release already asked for it.
-          const reply = await staff.post<{ from: string; to: string; app: { version: string; schema?: { created: string[] }; rules?: { skipped: unknown[] } } }>("/api/v1/apps/ordering/update", allowed);
+          // What the new version lets a diner's page and the kitchen's roles do more is the operator's to allow: asked for by name.
+          const asked: string[] = [];
+          const send = () => staff.post<{ from: string; to: string; app: { version: string; schema?: { created: string[] }; rules?: { skipped: unknown[] } }; error?: { details?: { reason?: string } } }>("/api/v1/apps/ordering/update", allowed);
+          let reply = await send();
+          while (reply.status !== 200 && asked.length < 5) {
+            const reason = String(reply.body.error?.details?.reason);
+            const answer = { PUBLIC_ACCESS_REQUIRED: "publicAccess", PUBLIC_ACCESS: "publicAccess", PUBLIC_WIDER: "publicWider", ROLE_GRANTS_ADDED: "roleGrants", ROLE_TABLES_WIDER: "roleTables" }[reason];
+            if (answer === undefined || answer in allowed) break;
+            asked.push(reason);
+            allowed[answer] = true;
+            reply = await send();
+          }
+          console.info(`[update asks, ${engine}${run.title}] ${asked.join(", ")}`);
           expect(reply.status, JSON.stringify(reply.body).slice(0, 1500)).toBe(200);
           const updated = reply.body;
           console.info(`[update reply, ${engine}${run.title}] ${JSON.stringify({ from: updated.from, to: updated.to, schema: updated.app.schema, rulesSkipped: updated.app.rules?.skipped })}`);
@@ -356,7 +362,7 @@ describe.skipIf(why !== null)(`the update of a live ${FROM} kitchen to ${TO}${wh
           expect(Object.keys(staffConfig.addOns ?? {}).sort()).toEqual(run.addOns ? ["inventory", "offers"] : []);
         }, 240_000);
 
-        it("keeps every row that was there, byte for byte — every order's tax and total the cents it stored — and every column as it was; the new ones hold check, and no answer", async () => {
+        it("keeps every row that was there, byte for byte — every order's tax and total the cents it stored — and every column as it was; the new ones hold nothing", async () => {
           const after = await raw();
           const added: Record<string, string[]> = {};
           const redeclared: string[] = [];

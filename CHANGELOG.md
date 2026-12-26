@@ -3,6 +3,25 @@
 What changed in each release of Online Ordering, for the kitchen that runs it. Earlier releases are described in the
 README.
 
+## 0.3.13 (December 2026)
+
+It needs **Adminium 0.4.17 or later** (0.3.12 needed 0.4.0-rc.8): update Adminium first, then the app, then Offers &
+gift cards. It updates a kitchen on 0.3.12 in place and keeps every row.
+
+- **Guests collect points.** With Offers & gift cards 1.0.58 or later and its points switched on, a guest joins on
+  their "Order again" page with a press of their own, a picked-up order brings points, and a refund takes back its
+  part. The page shows what they have, what it is good for and when it ends; they swap points for a reward, undo it,
+  and leave. At checkout a reward goes on the order with one press.
+- **One program with your other apps.** A guest who collects at the till of Point of Sale under the same e-mail address
+  is one member with one balance.
+- **The kitchen sees a guest's points** on the order's ticket.
+- **Offers & gift cards switched off, not removed,** no longer stops orders: one with nothing of it is taken as ever,
+  and a code, a gift card or a reward is refused with words that say it can't be used right now.
+- **A page left open during an update** says so and offers "Load again", instead of going blank.
+- **Without Offers & gift cards nothing changes.**
+- **The update asks you to allow** visitors' pages to read the points program, and the kitchen's roles to keep it and to
+  read Offers' members and levels. Open the kitchen's screens once after you switch points on.
+
 ## 0.3.12 (December 2026)
 
 It needs **Adminium 0.4.0-rc.8 or later**, as 0.3.11 did. It updates a kitchen on 0.3.11 in place and keeps every row.

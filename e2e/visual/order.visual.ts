@@ -433,6 +433,13 @@ const STATES: State[] = [
   },
   { id: "history-replace", preset: "history-replace", proof: SHEET, overlay: true },
   { id: "history-delete", preset: "history-delete", proof: SHEET, overlay: true },
+  // Points beside the orders: a reward in hand, the question before a swap, somebody who has not joined; and at checkout.
+  { id: "points-held", preset: "points-held", proof: ".jn-pts-held", more: [DARK, PHONE, PHONE_AR] },
+  { id: "points-swap", preset: "points-swap", proof: SHEET, overlay: true, more: [PHONE] },
+  { id: "points-entries", preset: "points-entries", proof: SHEET, overlay: true, more: [PHONE_AR] },
+  { id: "points-join", preset: "points-join", proof: ".jn-pts", more: [DARK, PHONE, PHONE_AR] },
+  { id: "checkout-points", preset: "checkout-points", proof: ".jn-pts-offer", at: ".jn-pts-offer", more: [DARK, PHONE, PHONE_AR] },
+  { id: "checkout-reward", preset: "checkout-reward", proof: ORDER, at: BEFORE, more: [PHONE, PHONE_AR] },
   { id: "history-empty", preset: "history-empty", proof: "#main h1" },
 
   // ── Large orders: a phone enquiry, not an order ──

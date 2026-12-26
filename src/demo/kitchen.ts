@@ -12,6 +12,8 @@ import type { LegalNeedsFacts } from "@adminiumjs/legal-kit";
 
 import { DemoCards } from "./offers.ts";
 import { DemoLegal } from "./legal.ts";
+import { DemoPoints } from "./points.ts";
+import type { GuestPoints } from "../data/points.ts";
 import { DemoReviews } from "./reviews.ts";
 import type { RvHold, RvReason } from "../reviews-module/index.ts";
 import { ApiError, type CardPayment, type Id, type KitchenStock, type LiveFrame, type OrderBody, type OrderReply, type QuoteReply, type Row } from "../data/wire.ts";
@@ -37,11 +39,19 @@ export class DemoKitchen implements KitchenPort {
   private readonly legalTexts: DemoLegal;
   /** The kitchen's reviews, shared with the order page's door. */
   private readonly reviewStore: DemoReviews;
-  constructor(engine: Engine, cards: DemoCards = new DemoCards(), legal: DemoLegal = new DemoLegal(() => engine.now), reviews: DemoReviews = new DemoReviews(engine)) {
+  constructor(engine: Engine, cards: DemoCards = new DemoCards(), legal: DemoLegal = new DemoLegal(() => engine.now), reviews: DemoReviews = new DemoReviews(engine), points: DemoPoints = new DemoPoints(() => engine.now, () => engine.today(), () => engine.world.all("orders"))) {
     this.engine = engine;
     this.cards = cards;
     this.legalTexts = legal;
     this.reviewStore = reviews;
+    this.points = points;
+  }
+
+  /** The guests' points, shared with the order page's door: the demo's rules never move, so nothing is carried over. */
+  private readonly points: DemoPoints;
+  async carryPoints(): Promise<void> {}
+  async guestPoints(email: string): Promise<GuestPoints | null> {
+    return this.points.guest(email);
   }
 
   private get world() {

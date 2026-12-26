@@ -159,17 +159,24 @@ describe.skipIf(why !== null)(`with the add-ons away, or unable to answer${why =
         await stand?.server.stop();
       });
 
-      it("takes no order it could not price: one with no code is refused too, and nothing is written", async () => {
+      it("takes an order with nothing of Offers at its price; one with a code or a gift card is refused by name, and nothing is written", async () => {
         ok(await stand.staff.patch("/api/v1/add-ons/offers", { attachedTo: "ordering", enabled: false }));
         const diner = await stand.dinerOf();
+        const plain = await body(diner, "Di", engine, "12:30");
+        const quote = await diner.quote(plain);
+        expect(cents(quote.data["total"])).toBe("29.23");
+        expect((await diner.place({ ...plain, expect: { total: "29.23" } }, `di-unable-${engine}-0123456789ab`)).data.id).toBeGreaterThan(0);
         const before = (await stand.rows("orders")).length;
-        const refused = await refusal(diner.place(await body(diner, "Di", engine, "12:30"), `di-unable-${engine}-0123456789ab`));
-        expect(refused.status >= 400 && refused.status < 500).toBe(true);
+        for (const [name, children] of Object.entries({ code: { order_codes: [{ values: { typed: "WELCOME10" } }] }, card: { payments: [{ values: { card_code: "GC-0000-0000-0000" } }] } })) {
+          const refused = await refusal(diner.place({ ...plain, children: { ...plain.children, ...children }, expect: { total: "29.23" } }, `di-unable-${name}-${engine}-0123456789ab`));
+          console.info(`[Offers switched off, ${engine}, ${name}] ${JSON.stringify([refused.status, refused.code, refused.params])}`);
+          expect([name, refused.status >= 400 && refused.status < 500, refused.params["reason"]]).toEqual([name, true, "add-on-off"]);
+        }
         expect((await stand.rows("orders")).length).toBe(before);
       }, 120_000);
 
       it("takes orders again once it is switched back on", async () => {
-        ok(await stand.staff.patch("/api/v1/add-ons/offers", { attachedTo: "ordering", enabled: true }));
+        ok(await stand.staff.patch("/api/v1/add-ons/offers", { attachedTo: "ordering", enabled: true, publicAccess: true }));
         const diner = await stand.dinerOf();
         const order = await body(diner, "Eve", engine, "12:45");
         const quote = await diner.quote(order);

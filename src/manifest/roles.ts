@@ -7,8 +7,9 @@
  *             text went (never to whom). Moves an order along, cancels it
  *             with a reason, hands it over with how it was paid; takes a phone
  *             order; pauses and reopens slots; switches dishes and options on
- *             and off and sets today's portions. Never the settings, the hours,
- *             the closures or the customers;
+ *             and off and sets today's portions. Its screens carry the points
+ *             program's rules over from Offers & gift cards. Never the
+ *             settings, the hours, the closures or the customers;
  *   manager   everything: the dashboard section, the settings, the hours and
  *             closures, whether online orders are taken, the enquiries, the
  *             menu, the customers, the emails; giving back what a diner
@@ -28,7 +29,7 @@ const view = (page: string) => `page:@${page}:view`;
 const pii = (table: string) => `table:@${table}:read_pii`;
 
 /** What the kitchen reads to run the day. */
-const KITCHEN_READS = [...MENU_TABLES, "orders", "order_items", "order_item_modifiers", "payments", "payment_refunds", "settings", "hours", "closures", "slot_pauses"];
+const KITCHEN_READS = [...MENU_TABLES, "orders", "order_items", "order_item_modifiers", "payments", "payment_refunds", "settings", "hours", "closures", "slot_pauses", "points_rules"];
 
 /**
  * What a desk role reads of the add-ons' own tables, column by column. A code
@@ -43,11 +44,21 @@ const OFFERS_LOOK_UP = [
 ];
 /** The reductions of an order, as the dashboard's order page lists them: a manager's, never the kitchen screens'. */
 const APPLIED_READ = { addOn: "offers", table: "applied", actions: ["read"], limit: { readable: ["source_table", "source_row", "source_line", "name", "kind", "amount", "typed", "at"] } };
+/**
+ * A guest's points beside their order, and the program's own rules for the order page (`points_rules`): read, never
+ * changed. Who joins, swaps or leaves is the guest, on the order page.
+ */
+const POINTS_READ = [
+  { addOn: "offers", table: "settings", actions: ["read"], limit: { readable: ["points_state", "points_by", "points_each", "points_from", "points_months", "points_warn_days", "points_terms"] } },
+  { addOn: "offers", table: "points_members", actions: ["read", "read_pii"], limit: { readable: ["id", "name", "email", "state", "merged_into", "forgotten", "balance", "ever", "level_id"] } },
+  { addOn: "offers", table: "points_levels", actions: ["read"], limit: { readable: ["id", "name", "from_points"] } },
+];
 const KITCHEN_ADD_ON_TABLES = [
   // What a dish is made of and how much is in, for the kitchen's own stock words.
   { addOn: "inventory", table: "items", actions: ["read"], limit: { readable: ["id", "name", "unit", "decimals", "active"] } },
   { addOn: "inventory", table: "stock_points", actions: ["read"], limit: { readable: ["id", "item_id", "place_id", "on_hand", "available", "low", "state"] } },
   ...OFFERS_LOOK_UP,
+  ...POINTS_READ,
 ];
 
 /**
@@ -79,7 +90,10 @@ const DECIDED_ON_ORDERS: ReadonlySet<string> = new Set([
   "review_ask_from",
   "venue_id",
   "reviewed_at",
+  // whether points were on when it was made.
+  "points_on",
 ]);
+
 /** Said by staff when they make an order, and only then: that they told the diner about the review e-mail. */
 export const SAID_AT_SALE: readonly string[] = ["told_reviews"];
 /**
@@ -132,6 +146,8 @@ export const ROLES = [
       ...grant("slot_pauses", "create", "update"),
       ...grant("menu_items", "update"),
       ...grant("modifiers", "update"),
+      // The points program's row, kept for the order page.
+      ...grant("points_rules", "create", "update"),
     ],
     limits: {
       orders: {

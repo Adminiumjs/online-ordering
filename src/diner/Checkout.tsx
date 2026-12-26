@@ -49,6 +49,7 @@ import { Bdi } from "../components/Bdi.tsx";
 import { PickupCard } from "./Cart.tsx";
 import { Totals, useLineAmount, useLineStates } from "./cartParts.tsx";
 import { OfferFields, PriceMoved } from "./offerParts.tsx";
+import { BringsLine, CheckoutPoints } from "./Points.tsx";
 import { Tile } from "./dish.tsx";
 import { useDay } from "./useDay.ts";
 import { TextBox } from "./TextBox.tsx";
@@ -344,8 +345,10 @@ export function Checkout() {
                 })}
               </div>
               <div style={{ paddingBlockStart: 14, borderBlockStart: "1px solid var(--border)" }}>
+                <CheckoutPoints />
                 <Totals gap={10} removable />
                 <OfferFields />
+                <BringsLine />
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: 9, marginBlockStart: 16, padding: "12px 14px", borderRadius: "var(--radius-block)", background: "var(--surface-2)", border: "1px solid var(--border)" }}>
                 <Icon name="map-pin" size={15} style={{ color: "var(--accent-ink)" }} />

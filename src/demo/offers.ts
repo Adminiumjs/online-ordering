@@ -6,6 +6,7 @@
  *   Pizza pair   two Pepperoni & honey: the cheaper one is free, by itself;
  *   WELCOME10    10 % off, for a signed-in diner (a guest is told to sign in);
  *   LUNCH5       $5.00 off an order of $30.00 or more;
+ *   a reward     swapped for points (`points.ts`), typed as its number;
  *   the card     GC-7K2M-W3HN-Q4XP, holding $19.00 until the demo spends it.
  *
  * The figures an order comes to follow the manifest's own formulas: tax on
@@ -76,7 +77,7 @@ export function priceDemoOrder(
   order: Readonly<Record<string, unknown>>,
   lines: readonly { line: Readonly<Record<string, unknown>> }[],
   body: OrderBody,
-  ctx: { signedIn: boolean; cards: DemoCards; phone?: boolean },
+  ctx: { signedIn: boolean; cards: DemoCards; phone?: boolean; /** A reward the signed-in guest swapped points for, typed as `held:<number>`. */ reward?: (typed: string) => { name: string; amount: number } | null },
 ): DemoPriced {
   const subtotal = Number(order["subtotal"] ?? 0);
   const rate = Number(order["tax_rate"] ?? 0);
@@ -94,6 +95,13 @@ export function priceDemoOrder(
   const codes: string[] = [];
   (body.children.order_codes ?? []).forEach((row, index) => {
     const typed = String(row.values.typed ?? "");
+    const reward = ctx.reward?.(typed) ?? null;
+    if (reward !== null) {
+      const left = afterOffers - applied.filter((one) => one.typed).reduce((sum, one) => sum + Number(one.amount), 0);
+      applied.push({ line: null, name: reward.name, kind: "voucher", amount: money(Math.max(0, Math.min(reward.amount, left))), typed: true });
+      codes.push(typed);
+      return;
+    }
     const code = DEMO_CODES[bare(typed)];
     const refuse = (reason: string, more: Record<string, unknown> = {}) =>
       new ApiError(400, "PUBLIC_WRITE_REFUSED", "That write was refused.", { child: "order_codes", index, path: ["order_codes", index], column: "typed", reason, ...more });

@@ -38,9 +38,11 @@ import { textTemplates } from "./texts.ts";
  * surveys, read and published in the kitchen's Reviews tab and shown on the order page (0.3.10); and how new reviews
  * go out (checked first, published at once with flagged ones held, or published at once), what Adminium's filter
  * found under a review that waits, and a review deleted for good with a reason (0.3.11); and the first version
- * licensed under MIT, built on Adminium's MIT packages 0.4.4 (0.3.12).
+ * licensed under MIT, built on Adminium's MIT packages 0.4.4 (0.3.12); and points: a picked-up order brings them, a
+ * refund takes its part back, and a signed-in diner sees them, swaps them for a reward, joins and leaves, all kept by
+ * Offers & gift cards for every app on the server (0.3.13).
  */
-export const VERSION = "0.3.12";
+export const VERSION = "0.3.13";
 
 /**
  * The Adminium release that first reads everything below: an add-on asked
@@ -89,9 +91,12 @@ export const VERSION = "0.3.12";
  * Forms & surveys' reviews and totals, which an updated install needs to show
  * them; 0.4.0-rc.8 reads no new word: it is the floor because its holds and
  * delete routes take the reviews table's real name, as the Reviews tab sends it.
+ * And 0.4.17: an add-on's own doors for a signed-in diner (Offers & gift cards' points, their rewards and what the
+ * diner does with them), rows an add-on is handed for its points, and an add-on switched off for the app that lets an
+ * order with nothing of it through (`add-on-off`).
  * Written from the version that first reads each word, never guessed.
  */
-export const MIN_ADMINIUM = "0.4.0-rc.8";
+export const MIN_ADMINIUM = "0.4.17";
 
 /**
  * The skin contract the order page speaks (`public/skin-contract.json`, served
