@@ -17,7 +17,7 @@ import { DEMO_SIGN_IN } from "../demo/diner.ts";
 import { I18nProvider } from "../i18n/index.tsx";
 import { lineKey } from "../lib/menu.ts";
 import { signedIn, useAccount } from "../state/account.ts";
-import { applyCode, applyReward, loadDiner, orderBody, replaceCart, runQuote, setField, useDiner } from "../state/diner.ts";
+import { applyCode, applyReward, loadDiner, orderBody, placeOrder, replaceCart, runQuote, setField, useDiner } from "../state/diner.ts";
 import { doPoints, readMyPoints, usePoints } from "../state/points.ts";
 import { OrdersPage } from "./Account.tsx";
 import { CheckoutPoints, BringsLine } from "./Points.tsx";
@@ -196,6 +196,22 @@ describe("checkout", () => {
     // Still theirs, and offered as the reward in hand.
     await until(() => expect(document.body.textContent).toContain("You have a reward: $5.00 off"));
     expect(useDiner.getState().reward).toBeNull();
+  });
+
+  it("places nothing while a reward is being put on the order: the press waits for the price with it", async () => {
+    await open("kwame.b@mail.example");
+    await cart("Margherita", 3);
+    setField("name", "Kwame");
+    setField("email", "kwame.b@mail.example");
+    await doPoints({ kind: "swap", reward: "1" });
+    const held = usePoints.getState().mine!.held[0]!;
+    const before = demo.world.all("orders").length;
+    const asked = applyReward(held);
+    expect(await placeOrder("en-US")).toBeNull();
+    expect(demo.world.all("orders").length).toBe(before);
+    expect(await asked).toBe(true);
+    const placed = await placeOrder("en-US");
+    expect(demo.world.where("order_codes", (c) => c["order_id"] === placed!.id).map((c) => c["typed"])).toEqual([`held:${held.id}`]);
   });
 
   it("sends a code first and the reward after it, and a refusal takes off the one it names", async () => {

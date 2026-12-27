@@ -131,7 +131,8 @@ function useBlock(): string | null {
   if (cartCount(s.cart) > rules.maxItems) return t("sheet.full", { max: fmt.number(rules.maxItems) });
   if (validPick(day.now) === null) return t("co.block.time");
   if (s.quote?.state === "err") return t("co.block.prices");
-  if (freshQuote() === null) return t("totals.checking");
+  // Its price is on its way, or a code, a card or a reward is being put on it.
+  if (freshQuote() === null || s.checking !== null) return t("totals.checking");
   return null;
 }
 

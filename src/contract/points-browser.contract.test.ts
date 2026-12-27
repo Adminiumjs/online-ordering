@@ -97,10 +97,9 @@ describe.skipIf(why !== null)(`points on the served pages${why === null ? "" : `
         await page.getByRole("button", { name: /^Checkout/ }).first().click();
         await page.locator("#jn-co-name").fill("Ama");
         await page.locator("#main input[type=email]").fill(email);
-        await page.getByRole("button", { name: "Use it on this order" }).click();
-        await page.getByText("Reward: $5.00 off").first().waitFor();
-        await shot(page, "3-checkout");
         const orders = (await stand.rows("orders")).length;
+        await page.getByRole("button", { name: "Use it on this order" }).click();
+        // Pressed at once, while the reward is being priced: the order waits for the price with it.
         await page.locator("[data-kit-contract]").first().click();
         await page.locator("#jn-view-title").waitFor({ timeout: 30_000 }).catch(async (error: unknown) => {
           throw new Error(`${String(error)}\n${(await page.locator("#main").innerText()).slice(0, 2000)}`);

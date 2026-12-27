@@ -969,7 +969,8 @@ export async function placeOrder(language: string, shownTotal?: string): Promise
   }
   const s = get();
   const quote = freshQuote();
-  if (s.placing || quote === null || s.pick === null) return null;
+  // While a code, a card or a reward is being put on the order, the price shown is not yet the one with it.
+  if (s.placing || s.checking !== null || quote === null || s.pick === null) return null;
   const payNow = paysNow();
   const clientKey = s.clientKey ?? mintKey();
   set({ placing: true, placeError: null, clientKey, slotNotice: null, priceMoved: false });
