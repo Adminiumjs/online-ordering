@@ -80,9 +80,9 @@ jobs:
   contract:
     name: contract on ${{ matrix.engine }}
     runs-on: ubuntu-latest
-    # Measured on a developer's machine: about 30 minutes of contract per database (SQLite's leg adds the
-    # rest of the suite, about 3); the runner builds Adminium twice and the add-ons first (about 6).
-    timeout-minutes: 60
+    # The runner builds Adminium twice and the add-ons first (about 6 minutes); then 45 minutes of contract on
+    # SQLite and PostgreSQL, and near an hour on MySQL.
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
