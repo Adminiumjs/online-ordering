@@ -332,3 +332,6 @@ at 1280 (above them on a phone), and deleting the account says what happens to t
 
 Made in the Playwright image on the PC with `--update-snapshots=changed`: 342 passed, each of the 29 swept by axe
 (contrast and target size on), no `ALLOWED` entry added.
+
+`offer-checking` moved too: while a code, a gift card or a reward is being asked about, "Order and pay" waits for the
+price with it and says "Checking prices…". Taken from the visual run's actual shot; the other 341 passed.
