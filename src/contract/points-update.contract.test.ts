@@ -1,14 +1,15 @@
 /**
  * THE UPDATE OF A KITCHEN WHOSE OFFERS & GIFT CARDS KEEPS NO POINTS YET.
  *
- * The last release with the add-on's release before points
- * (`CONTRACT_OLD_ADD_ONS_REPO`), updated in place to this build and the
+ * 0.3.12 (`CONTRACT_POINTS_FROM`: the published bytes), the last release that goes in beside the add-on's release
+ * before points (`CONTRACT_OLD_ADD_ONS_REPO`), updated in place to this build and the
  * add-on left as it is: codes and gift cards work, no points are spoken of,
  * and orders, those taken before the update too, are handed over and
  * refunded. The add-on updated after it, and the program switched on: the
  * same guest joins and collects.
  */
 import { randomBytes } from "node:crypto";
+import { existsSync } from "node:fs";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -16,10 +17,11 @@ import type { AdminiumDiner } from "../data/adminiumDiner.ts";
 import type { Row } from "../data/wire.ts";
 import { DEMO_START, DEMO_ZONE } from "../demo/world.ts";
 import { instantOf, venueDay } from "../lib/venueTime.ts";
-import { addOnBundle, appBundle, ENGINES, missing, missingAddOn, ok, OLD_ADD_ONS_REPO, PORTS_PER_ENGINE, releasedBundle, releasedMissing, type Engine } from "../testing/contract-harness.ts";
+import { addOnBundle, appBundle, ENGINES, missing, missingAddOn, ok, OLD_ADD_ONS_REPO, PORTS_PER_ENGINE, releasedBundle, type Engine } from "../testing/contract-harness.ts";
 import { standUp, type Stand } from "../testing/contract-stand.ts";
 
-const why = missing() ?? releasedMissing() ?? missingAddOn("offers") ?? (OLD_ADD_ONS_REPO === "" ? "CONTRACT_OLD_ADD_ONS_REPO is not set" : missingAddOn("offers", OLD_ADD_ONS_REPO));
+const FROM = process.env["CONTRACT_POINTS_FROM"] ?? "";
+const why = missing() ?? (FROM === "" ? "CONTRACT_POINTS_FROM is not set (the published 0.3.12 package)" : existsSync(FROM) ? null : `no package at ${FROM}`) ?? missingAddOn("offers") ?? (OLD_ADD_ONS_REPO === "" ? "CONTRACT_OLD_ADD_ONS_REPO is not set" : missingAddOn("offers", OLD_ADD_ONS_REPO));
 if (why !== null && process.env["ADMINIUM_REQUIRE_CONTRACT"] === "1") throw new Error(`the contract must run here, and cannot: ${why}`);
 const PORT_BASE = Number(process.env["CONTRACT_POINTS_UPDATE_PORT_BASE"] ?? Number(process.env["CONTRACT_PORT_BASE"] ?? 4870) + 310);
 
@@ -60,7 +62,7 @@ describe.skipIf(why !== null)(`an Offers & gift cards from before points, and th
       };
 
       beforeAll(async () => {
-        stand = await standUp(engine as Engine, PORT_BASE + index * PORTS_PER_ENGINE, `oo_points_up_${engine}${process.env["CONTRACT_DB_SUFFIX"] ?? ""}`, { app: releasedBundle(), addOns: ["offers"], addOnsRepo: OLD_ADD_ONS_REPO });
+        stand = await standUp(engine as Engine, PORT_BASE + index * PORTS_PER_ENGINE, `oo_points_up_${engine}${process.env["CONTRACT_DB_SUFFIX"] ?? ""}`, { app: releasedBundle(FROM), addOns: ["offers"], addOnsRepo: OLD_ADD_ONS_REPO });
         await stand.server.setClock(DEMO_START - 30_000);
         const schema = ok(await stand.staff.get<{ model: { relations: { id: string; from: { tableId: string; columns: string[] } }[] } }>(`/api/v1/connections/${stand.connectionId}/schema`));
         const actions = schema.model.relations.find((relation) => relation.from.tableId === stand.ids["offers_card_actions"] && relation.from.columns.join() === "card_id")!.id;

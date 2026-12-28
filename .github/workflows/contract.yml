@@ -80,6 +80,8 @@ env:
   LAST_VERSION: 0.3.4
   # The last release, a review taken on it, updated in place to how reviews go out.
   REVIEW_FROM_VERSION: 0.3.10
+  # The last release that goes in beside an Offers & gift cards from before points (OLD_ADD_ONS_REF).
+  POINTS_FROM_VERSION: 0.3.12
 
 jobs:
   contract:
@@ -190,6 +192,7 @@ jobs:
           curl -fsSL "https://downloads.adminium.dev/apps/ordering/ordering-${LAW_FROM_VERSION}.tgz" -o "$RUNNER_TEMP/ordering-${LAW_FROM_VERSION}.tgz"
           curl -fsSL "https://downloads.adminium.dev/apps/ordering/ordering-${LAST_VERSION}.tgz" -o "$RUNNER_TEMP/ordering-${LAST_VERSION}.tgz"
           curl -fsSL "https://downloads.adminium.dev/apps/ordering/ordering-${REVIEW_FROM_VERSION}.tgz" -o "$RUNNER_TEMP/ordering-${REVIEW_FROM_VERSION}.tgz"
+          curl -fsSL "https://downloads.adminium.dev/apps/ordering/ordering-${POINTS_FROM_VERSION}.tgz" -o "$RUNNER_TEMP/ordering-${POINTS_FROM_VERSION}.tgz"
 
       - name: Build the add-ons
         run: |
@@ -226,6 +229,7 @@ jobs:
           CONTRACT_LAW_FROM_TARBALL: ${{ runner.temp }}/ordering-${{ env.LAW_FROM_VERSION }}.tgz
           CONTRACT_LAST_TARBALL: ${{ runner.temp }}/ordering-${{ env.LAST_VERSION }}.tgz
           CONTRACT_REVIEW_FROM: ${{ runner.temp }}/ordering-${{ env.REVIEW_FROM_VERSION }}.tgz
+          CONTRACT_POINTS_FROM: ${{ runner.temp }}/ordering-${{ env.POINTS_FROM_VERSION }}.tgz
           # Only this job's database: the others' legs are left out, not skipped quietly.
           CONTRACT_ENGINES: ${{ matrix.engine }}
           TEST_POSTGRES_URL: ${{ matrix.postgres }}
