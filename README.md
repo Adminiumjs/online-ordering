@@ -310,6 +310,8 @@ refunds and the points program's row, and fills those that are sums or days for 
 - **When an order was placed, picked up or cancelled, and its number,** are Adminium's to write, for a manager too.
 - **Open the kitchen's screens once as a manager** after the update, and again after Offers' own.
 - **"Collected" on the overview** is now less what was given back after the pickup.
+- **The update asks you to allow** one new thing: the order page reads whether your Offers takes the rate an order was
+  placed at.
 
 ### Updating to 0.3.13
 
