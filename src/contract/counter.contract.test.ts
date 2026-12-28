@@ -102,6 +102,8 @@ describe.skipIf(why !== null)(`the counter's refunds${why === null ? "" : ` — 
         // Four go back before it is picked up: then the counter takes more.
         await toCard("part", BEFORE);
         took("cards", 1000);
+        // MySQL keeps whole seconds; at a counter the two are minutes apart.
+        await new Promise((next) => setTimeout(next, 2_100));
         await handOver("part", "mixed", "cash");
         took("cash", TOTAL - 1000 + BEFORE);
         await placed("cancelled", "14:00", await h.cardWith("60.00"));
