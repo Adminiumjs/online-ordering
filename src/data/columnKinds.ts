@@ -12,7 +12,7 @@ export const MOMENTS: Readonly<Record<string, readonly string[]>> = {
   orders: ["pickup_at", "hold_until", "placed_at", "confirmed_at", "preparing_at", "ready_at", "picked_up_at", "cancelled_at", "not_collected_at", "link_expires", "terms_accepted_at", "review_ask_from", "reviewed_at"],
   order_codes: ["removed_at"],
   payments: ["made_at", "paid_at"],
-  payment_refunds: ["made_at"],
+  payment_refunds: ["made_at", "refund_done_at", "picked_at"],
   enquiries: ["created_at"],
   messages: ["due", "created_at", "sent_at"],
 };

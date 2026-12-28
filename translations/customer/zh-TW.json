@@ -571,6 +571,7 @@
   "points.kind.adjust": "由我們調整",
   "points.kind.end": "已失效",
   "points.kind.bring": "轉入",
+  "points.kind.leave": "退出時失效",
   "points.at.order": "訂單 #{number}",
   "points.co.reward": "你有一個獎勵：{reward}",
   "points.co.use": "用於這筆訂單",
@@ -583,5 +584,11 @@
   "points.err.items": "購物車裡沒有此獎勵對應的餐點",
   "points.err.off": "暫時無法使用獎勵",
   "points.err.invalid": "此獎勵不能用於這筆訂單",
-  "orders.delete.points": "你也在累積點數。該計畫是獨立的：如果也想刪除其中的資料，請先退出計畫。"
+  "orders.delete.points": "你也在累積點數。該計畫是獨立的：如果也想刪除其中的資料，請先退出計畫。",
+  "points.leave.owes": "你還欠 {count} 點。如果你退出，我們會將你的電子郵件和手機號碼保留一年；你再次加入時將從這個餘額開始。",
+  "points.leave.used": "你退出後，我們會將你的電子郵件和手機號碼保留 60 天，以防你購買的商品被退回。",
+  "points.leave.body.kept": "你將失去 {points}。已有的獎勵仍歸你。",
+  "points.leave.none.kept": "你沒有點數可失去。",
+  "points.leave.open.kept": "未使用的獎勵也會失效。",
+  "points.done.leftKept": "你已退出計畫。"
 }

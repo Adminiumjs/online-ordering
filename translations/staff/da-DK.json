@@ -520,5 +520,22 @@
   "krv.st.delete.confirm": "Slet for altid",
   "krv.toast.deleted": "Anmeldelse slettet.",
   "krv.deleteRefused": "Kun en Admin eller Super Admin kan slette en anmeldelse.",
-  "kitchen.ticket.points": "{count} point|{count} point"
+  "kitchen.ticket.points": "{count} point|{count} point",
+  "kpay.counter.button": "Giv penge tilbage",
+  "kpay.counter.title": "Giv penge tilbage for #{number}",
+  "kpay.counter.help": "Op til {amount}, det der er tilbage af beløbet fra afhentningen.",
+  "kpay.counter.how": "Sådan giver du dem tilbage",
+  "kpay.counter.confirm.cash": "Giv {name} {amount} kontant. Årsag: “{why}”.",
+  "kpay.counter.confirm.card": "Før {amount} tilbage til {name}s kort på din kortterminal. Årsag: “{why}”.",
+  "kpay.counter.note": "Siden skriver det kun ned og flytter ingen penge. Det kan ikke fortrydes.",
+  "kpay.counter.go": "Givet tilbage · {amount}",
+  "kpay.counter.toast": "{amount} givet tilbage og skrevet ned.",
+  "kpay.counter.cash": "Givet tilbage kontant",
+  "kpay.counter.card": "Givet tilbage på kortet",
+  "kpay.counter.failed": "Ikke skrevet ned. Luk vinduet og se på bestillingen igen, før du giver noget.",
+  "kitchen.done.title": "Udleveret",
+  "kitchen.done.intro": "Åbn en bestilling for at give penge tilbage. Dagens står her; en ældre åbnes med sit nummer.",
+  "kitchen.done.number": "Bestillingsnummer",
+  "kitchen.done.none": "Ingen bestilling har dette nummer.",
+  "kitchen.done.failed": "Den kunne ikke slås op. Prøv igen."
 }

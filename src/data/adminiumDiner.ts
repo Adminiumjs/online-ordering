@@ -23,7 +23,7 @@ import { mountKey } from "../lib/mountKey.ts";
 import { withYesNo } from "./columnKinds.ts";
 import type { DinerPort, Menu, OrderWithLines } from "./ports.ts";
 import { venueDay } from "../lib/venueTime.ts";
-import { levelsOf, myPointsOf, rewardsOf, rulesOf, type MyPoints, type PointsAct, type PointsProgram } from "./points.ts";
+import { levelsOf, myPointsOf, pointsKnown, rewardsOf, rulesOf, settingsRulesOf, type MyPoints, type PointsAct, type PointsProgram } from "./points.ts";
 import { POINTS_REFS, publicRefs, REVIEW_REFS, type Refs } from "./publicRefs.ts";
 import { reviewsSource, takenOf, type RvOpen, type RvSent, type RvSource, type RvTaken } from "../reviews-module/index.ts";
 import type { OrderDoor } from "./ports.ts";
@@ -626,12 +626,15 @@ export class AdminiumDiner implements DinerPort {
     try {
       const refs = (await this.clientConfig()).refs;
       // Offers brings its entries to the page's key while it is in use for the app (those for a signed-in guest alone are
-      // not named to a visitor, so the ones anybody may know of are looked for); the rules are this app's own row.
+      // not named to a visitor, so the ones anybody may know of are looked for). The rules are Offers' own; from one that
+      // shows them to no page, this app's row has them. The row also says whether an order hands its points over at all.
       if (![POINTS_REFS.rewards, POINTS_REFS.lots, this.refs.pointsRules].every((ref) => ref in refs)) return null;
-      const rules = rulesOf((await this.list(this.customer, this.refs.pointsRules))[0]);
+      const own = (await this.list(this.customer, this.refs.pointsRules))[0];
+      if (!pointsKnown(own)) return null;
+      const rules = POINTS_REFS.settings in refs ? settingsRulesOf((await this.list(this.customer, POINTS_REFS.settings))[0]) : rulesOf(own);
       if (rules === null) return null;
       const [levels, rewards] = await Promise.all([this.list(this.customer, POINTS_REFS.levels), this.list(this.customer, POINTS_REFS.rewards)]);
-      return { rules, levels: levelsOf(levels), rewards: rewardsOf(rewards) };
+      return { rules, rated: Number(own?.["points_rated"] ?? 0) === 1, levels: levelsOf(levels), rewards: rewardsOf(rewards) };
     } catch {
       return null;
     }

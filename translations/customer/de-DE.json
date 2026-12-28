@@ -571,6 +571,7 @@
   "points.kind.adjust": "Von uns geändert",
   "points.kind.end": "Verfallen",
   "points.kind.bring": "Mitgebracht",
+  "points.kind.leave": "Beim Austritt verfallen",
   "points.at.order": "Bestellung #{number}",
   "points.co.reward": "Du hast eine Prämie: {reward}",
   "points.co.use": "Für diese Bestellung nutzen",
@@ -583,5 +584,11 @@
   "points.err.items": "Das, wofür diese Prämie gilt, ist nicht im Warenkorb",
   "points.err.off": "Prämien können gerade nicht genutzt werden",
   "points.err.invalid": "Diese Prämie geht bei dieser Bestellung nicht",
-  "orders.delete.points": "Du sammelst auch Punkte. Das Programm ist davon getrennt: Tritt zuerst aus, wenn deine Daten auch dort gelöscht werden sollen."
+  "orders.delete.points": "Du sammelst auch Punkte. Das Programm ist davon getrennt: Tritt zuerst aus, wenn deine Daten auch dort gelöscht werden sollen.",
+  "points.leave.owes": "Es ist noch {count} Punkt offen. Wenn du austrittst, behalten wir deine E-Mail-Adresse und Handynummer ein Jahr lang. Kommst du wieder, beginnst du mit diesem Stand.|Es sind noch {count} Punkte offen. Wenn du austrittst, behalten wir deine E-Mail-Adresse und Handynummer ein Jahr lang. Kommst du wieder, beginnst du mit diesem Stand.",
+  "points.leave.used": "Wir behalten deine E-Mail-Adresse und Handynummer nach dem Austritt noch 60 Tage, falls etwas Gekauftes zurückkommt.",
+  "points.leave.body.kept": "Du verlierst {points}. Prämien, die du schon hast, bleiben dir.",
+  "points.leave.none.kept": "Du hast keine Punkte zu verlieren.",
+  "points.leave.open.kept": "Prämien, die du noch nicht genutzt hast, verfallen auch.",
+  "points.done.leftKept": "Du bist aus dem Programm ausgetreten."
 }

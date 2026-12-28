@@ -20,7 +20,8 @@
  *   - every figure is dated by the day of the order's pickup;
  *   - an "order" is any order but a cancelled one (an order nobody collected
  *     still counts);
- *   - "collected" is an order handed over and paid at the counter;
+ *   - "collected" is an order handed over: its total, less what was given
+ *     back of it since;
  *   - "still to collect" is an order for today not handed over yet;
  *   - "the last 7 days" are today and the six days before it.
  *
@@ -106,7 +107,7 @@ export const OVERVIEW_LAYOUT = {
       ...MONEY,
       iconName: "banknote",
       href: ordersPage(...TODAY_LINK, "f.status=eq:picked_up"),
-      binding: metric(sum("total", "collected"), { filters: [eq("status", "picked_up")], window: today("pickup_at") }),
+      binding: metric(sum("collected", "collected"), { filters: [eq("status", "picked_up")], window: today("pickup_at") }),
     }),
     card("to-collect", "kpi-stat-card", [6, 0, 3, 3], "Still to collect today", {
       ...MONEY,
@@ -132,7 +133,7 @@ export const OVERVIEW_LAYOUT = {
       ...MONEY,
       iconName: "banknote",
       href: ordersPage(...WEEK_LINK, "f.status=eq:picked_up"),
-      binding: metric(sum("total", "collected"), { filters: [eq("status", "picked_up")], window: week("pickup_at") }),
+      binding: metric(sum("collected", "collected"), { filters: [eq("status", "picked_up")], window: week("pickup_at") }),
     }),
     card("average-week", "kpi-stat-card", [6, 3, 3, 3], "Average order, last 7 days", {
       ...MONEY,
@@ -283,7 +284,7 @@ export const OVERVIEW_LAYOUT = {
         series: [{ label: "Collected", labels: others("Collected") }],
         binding: orders({
           shape: "timeseries",
-          aggregations: [sum("total", "collected")],
+          aggregations: [sum("collected", "collected")],
           bucket: { column: "pickup_at", unit: "day" },
           filters: [eq("status", "picked_up")],
           window: week("pickup_at"),

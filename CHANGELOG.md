@@ -3,6 +3,23 @@
 What changed in each release of Online Ordering, for the kitchen that runs it. Earlier releases are described in the
 README.
 
+## 0.3.14 (December 2026)
+
+It needs **Adminium 0.4.17 or later**, as 0.3.13 did: update the app, then Offers & gift cards. It updates a kitchen on
+0.3.13 in place and keeps every row.
+
+- **Give money back at the counter.** On the ticket of an order picked up, a manager writes down what they hand back,
+  in cash or on their own card terminal: up to what the counter took, with a reason. The guest's points and the
+  "Collected" figures follow it. An order with money given back after its pickup can't be taken back to the shelf.
+- **An order brings the points it was placed at.** Change the rate in Offers & gift cards (1.0.62 or later), and orders
+  already placed still count as the page said then. The order page reads the program from Offers itself, so a change
+  shows at once.
+- **"Every point" says why.** A guest reads the reason you wrote when you changed their points by hand, the reward's
+  name, and where else they collected. Before they leave, the page says what is kept and for how long.
+- **Payments and refunds stay as they were made.** No role of the app changes or deletes one, except to correct a
+  refund's reason, and only a manager's screens keep the points program's row.
+- **"Collected" on the overview** is less what was given back after the pickup.
+
 ## 0.3.13 (December 2026)
 
 It needs **Adminium 0.4.17 or later** (0.3.12 needed 0.4.0-rc.8): update Adminium first, then the app, then Offers &

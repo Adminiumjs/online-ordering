@@ -520,5 +520,22 @@
   "krv.st.delete.confirm": "Smazat natrvalo",
   "krv.toast.deleted": "Recenze smazána.",
   "krv.deleteRefused": "Recenzi může smazat jen Admin nebo Super Admin.",
-  "kitchen.ticket.points": "{count} bod|{count} body|{count} bodu|{count} bodů"
+  "kitchen.ticket.points": "{count} bod|{count} body|{count} bodu|{count} bodů",
+  "kpay.counter.button": "Vrátit peníze",
+  "kpay.counter.title": "Vrátit peníze za #{number}",
+  "kpay.counter.help": "Až {amount}, tolik zbývá z částky přijaté při vyzvednutí.",
+  "kpay.counter.how": "Jak je vrátíte",
+  "kpay.counter.confirm.cash": "Vydejte {amount} v hotovosti, jméno: {name}. Důvod: „{why}“.",
+  "kpay.counter.confirm.card": "Vraťte {amount} na kartu na platebním terminálu, jméno: {name}. Důvod: „{why}“.",
+  "kpay.counter.note": "Tady se to jen zapíše, žádné peníze se nepřesunou. Nelze to vzít zpět.",
+  "kpay.counter.go": "Vráceno · {amount}",
+  "kpay.counter.toast": "{amount} vráceno a zapsáno.",
+  "kpay.counter.cash": "Vráceno v hotovosti",
+  "kpay.counter.card": "Vráceno na kartu",
+  "kpay.counter.failed": "Nezapsalo se to. Zavřete okno a podívejte se na objednávku znovu, než něco vydáte.",
+  "kitchen.done.title": "Předané",
+  "kitchen.done.intro": "Otevřete objednávku, když vracíte peníze. Dnešní jsou v seznamu, starší otevřete podle čísla.",
+  "kitchen.done.number": "Číslo objednávky",
+  "kitchen.done.none": "Objednávka s tímto číslem neexistuje.",
+  "kitchen.done.failed": "Vyhledání se nepodařilo. Zkuste to znovu."
 }

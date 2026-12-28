@@ -61,6 +61,8 @@ export const REVIEW_REFS = { reviews: "forms_reviews", totals: "forms_review_tot
 export const POINTS_REFS = {
   rewards: "offers_points_rewards",
   levels: "offers_points_levels",
+  // The program itself, from the Offers that shows it to a page.
+  settings: "offers_settings",
   member: "offers_points_members_verified",
   lots: "offers_points_lots_verified",
   entries: "offers_points_entries_verified",

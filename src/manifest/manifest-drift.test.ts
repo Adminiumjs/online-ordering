@@ -211,7 +211,7 @@ describe("the order's life is Adminium's", () => {
       expect(back(from, to), `${from} → ${to}`).toEqual({ to, roles: ["kitchen", "manager"], undo: true, requires: { time: { before: { column: stamp, plus: { minutes: 1 } } } } });
     }
     // A hand-over taken back: a manager's, at any time, and unpaid again (how the rest was paid with it).
-    expect(back("picked_up", "ready")).toEqual({ to: "ready", roles: ["manager"], undo: true, clears: ["paid_method", "rest_paid_by"] });
+    expect(back("picked_up", "ready")).toEqual({ to: "ready", roles: ["manager"], undo: true, clears: ["paid_method", "rest_paid_by"], requires: { where: [{ column: "back_ok", eq: 1 }] } });
     // Nothing else of a finished order opens: how it was paid only by that move.
     expect(states().lock).toEqual({ when: ["picked_up", "cancelled", "not_collected"], except: ["link_stopped"] });
     for (const column of ["confirmed_at", "confirmed_by", "preparing_at", "ready_at", "ready_by", "picked_up_at", "picked_up_by"]) {

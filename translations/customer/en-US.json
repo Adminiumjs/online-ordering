@@ -571,6 +571,7 @@
   "points.kind.adjust": "Changed by us",
   "points.kind.end": "Ended",
   "points.kind.bring": "Brought along",
+  "points.kind.leave": "Lost when you left",
   "points.at.order": "Order #{number}",
   "points.co.reward": "You have a reward: {reward}",
   "points.co.use": "Use it on this order",
@@ -583,5 +584,11 @@
   "points.err.items": "What this reward is for is not in your cart",
   "points.err.off": "Rewards can't be used right now",
   "points.err.invalid": "This reward can't be used on this order",
-  "orders.delete.points": "You also collect points. The program is separate: leave it first if your details should go from there too."
+  "orders.delete.points": "You also collect points. The program is separate: leave it first if your details should go from there too.",
+  "points.leave.owes": "You still owe {count} point. If you leave, we keep your e-mail address and mobile number for one year, and you start again with this if you come back.|You still owe {count} points. If you leave, we keep your e-mail address and mobile number for one year, and you start again with this if you come back.",
+  "points.leave.used": "We keep your e-mail address and mobile number for 60 days after you leave, in case something you bought comes back.",
+  "points.leave.body.kept": "You lose {points}. Rewards you already have stay yours.",
+  "points.leave.none.kept": "You have no points to lose.",
+  "points.leave.open.kept": "Rewards you have not used go too.",
+  "points.done.leftKept": "You have left the program."
 }

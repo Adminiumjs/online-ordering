@@ -10,7 +10,7 @@
  */
 import { create } from "zustand";
 
-import { brings, type HeldReward, type MyPoints, type PointsAct, type PointsProgram, type PointsReward } from "../data/points.ts";
+import { brings, keptAfterLeaving, type HeldReward, type MyPoints, type PointsAct, type PointsProgram, type PointsReward } from "../data/points.ts";
 import { sources } from "../data/sources.ts";
 import { isApiError } from "../data/wire.ts";
 import { useAccount } from "./account.ts";
@@ -18,7 +18,7 @@ import { applyReward, forgetReward, mintKey } from "./diner.ts";
 
 /** What is asked before it is done: a swap (`use`: straight onto the order at checkout), an undo, leaving. */
 export type PointsAsk = { kind: "swap"; reward: PointsReward; use: boolean } | { kind: "undo"; held: HeldReward } | { kind: "leave" };
-export type PointsDone = "joined" | "swapped" | "undone" | "left";
+export type PointsDone = "joined" | "swapped" | "undone" | "left" | "leftKept";
 
 interface PointsState {
   program: PointsProgram | null;
@@ -40,9 +40,28 @@ const port = () => sources().diner;
 
 /** The kitchen's program, and the guest's own points where somebody is signed in already. Never throws. */
 export async function readProgram(): Promise<void> {
+  programAt = sources().clock.now();
   const program = await port().pointsProgram().catch(() => null);
   set({ program });
   await readMyPoints();
+}
+
+/** The program again, once what the page shows of it is a few minutes old: an owner may have changed the rate since. */
+const PROGRAM_GOOD_MS = 5 * 60_000;
+let programAt = 0;
+export async function refreshProgram(): Promise<void> {
+  const now = sources().clock.now();
+  if (get().program === null || Math.abs(now - programAt) < PROGRAM_GOOD_MS) return;
+  programAt = now;
+  const program = await port().pointsProgram().catch(() => null);
+  if (program !== null) set({ program });
+}
+
+/** The rate an order goes with: what the page shows, for Offers & gift cards to hold to the rates it had then. */
+export function shownRate(): Record<string, string> {
+  const program = get().program;
+  const rules = program?.rated === true ? program.rules : undefined;
+  return rules === undefined ? {} : { points_by: rules.by, points_each: String(rules.each), points_from: String(rules.from) };
 }
 
 /** The signed-in guest's points, again. True when they were read. */
@@ -101,7 +120,7 @@ export async function doPoints(act: PointsAct): Promise<boolean> {
   }
   const read = await readMyPoints();
   const did = read && came(act, before, get().mine);
-  set({ busy: false, failed: !did, ...(did ? { done: DONE[act.kind], ask: null } : {}) });
+  set({ busy: false, failed: !did, ...(did ? { done: act.kind === "leave" && keptAfterLeaving(before, sources().clock.now()) !== null ? "leftKept" : DONE[act.kind], ask: null } : {}) });
   return did;
 }
 

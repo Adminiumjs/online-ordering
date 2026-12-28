@@ -11,7 +11,7 @@
 import type { LegalNeedsFacts } from "@adminiumjs/legal-kit";
 import { create } from "zustand";
 
-import type { KitchenPayments, KitchenPerson, Menu, OrderWithLines, PaidBy, SkinPackage } from "../data/ports.ts";
+import type { CounterWay, KitchenPayments, KitchenPerson, Menu, OrderWithLines, PaidBy, SkinPackage } from "../data/ports.ts";
 import type { ApiError, CardPayment, Id, KitchenStock, OrderBody, QuoteReply, Row, SlotCount } from "../data/wire.ts";
 import { isApiError } from "../data/wire.ts";
 import { sources } from "../data/sources.ts";
@@ -91,6 +91,8 @@ interface KitchenState {
   /** Orders that just arrived: their cards pulse. */
   pulse: Id[];
   ticket: Id | null;
+  /** An order of another day, opened by its number: the board holds none of those. */
+  found: OrderWithLines | null;
   cancel: CancelDraft | null;
   /**
    * The hand-over sheet: how what is left is paid (`gift` opens the card field),
@@ -161,6 +163,7 @@ export const useKitchen = create<KitchenState>(() => ({
   slotDay: "today",
   pulse: [],
   ticket: null,
+  found: null,
   cancel: null,
   handoff: null,
   giftCards: false,
@@ -336,8 +339,8 @@ export async function refreshAll(): Promise<void> {
 }
 
 /**
- * Carries the program for points over from Offers & gift cards for the order page, which may not read the add-on's own
- * settings: while a kitchen screen is open, whoever stands at it. Never in the way: no answer is tried again later.
+ * Finds out whether the Offers & gift cards in use keeps points, and carries the program over for an order page an older
+ * one does not show it to: while a manager's screen is open. Never in the way: no answer is tried again later.
  */
 export async function carryPoints(): Promise<void> {
   pointsAt = Date.now();
@@ -766,8 +769,10 @@ export const closeLawSheet = () => {
 
 export interface RefundDraft {
   orderId: Id;
-  paymentId: Id;
-  /** As typed; what may be given back is the payment's kept part. */
+  /** The payment made online it is of; null for what the counter took, with how it is handed back. */
+  paymentId: Id | null;
+  way: CounterWay;
+  /** As typed; what may be given back is the payment's kept part, or what is left of the counter's. */
   amount: string;
   reason: string;
   step: 1 | 2;
@@ -797,12 +802,39 @@ export function startRefund(order: OrderWithLines): void {
   const payment = onlinePayment(order);
   if (payment === null) return;
   const kept = num(payment["kept"], num(payment["amount"]));
-  set({ refund: { orderId: order.order.id, paymentId: payment.id, amount: kept.toFixed(2), reason: "", step: 1, busy: false, error: null, key: null } });
+  set({ refund: { orderId: order.order.id, paymentId: payment.id, way: "cash", amount: kept.toFixed(2), reason: "", step: 1, busy: false, error: null, key: null } });
 }
 
-export function editRefund(patch: Partial<Pick<RefundDraft, "amount" | "reason" | "step">>): void {
+/** Opens the ticket of an order of any day by its number, as typed (`#2041`, ` 2041 `). */
+export async function openNumbered(typed: string): Promise<"open" | "none" | "failed"> {
+  const number = typed.replace(/[#\s]/g, "");
+  if (number === "") return "none";
+  try {
+    const found = await port().orderNumbered(number);
+    // One still waiting for its diner's payment is not the kitchen's yet.
+    if (found === null || found.order["status"] === "paying") return "none";
+    set({ found, ticket: found.order.id });
+    return "open";
+  } catch (error) {
+    signedOutBy(error);
+    return "failed";
+  }
+}
+
+/** What the counter took for an order handed over and has not given back; nothing for any other order. */
+export const atCounter = (order: OrderWithLines): number => (String(order.order["status"]) === "picked_up" ? num(order.order["rest_left"], 0) : 0);
+
+/** Money the counter took, given back: by the way it came, unless said otherwise. */
+export function startGiveBack(order: OrderWithLines): void {
+  const left = atCounter(order);
+  if (left <= 0) return;
+  const paidBy = String(order.order["rest_paid_by"] ?? order.order["paid_method"] ?? "");
+  set({ refund: { orderId: order.order.id, paymentId: null, way: paidBy === "card" ? "card" : "cash", amount: left.toFixed(2), reason: "", step: 1, busy: false, error: null, key: null } });
+}
+
+export function editRefund(patch: Partial<Pick<RefundDraft, "amount" | "reason" | "step" | "way">>): void {
   const r = get().refund;
-  if (r !== null) set({ refund: { ...r, ...patch, error: null, ...(patch.amount !== undefined && patch.amount !== r.amount ? { key: null } : {}) } });
+  if (r !== null) set({ refund: { ...r, ...patch, error: null, ...((patch.amount !== undefined && patch.amount !== r.amount) || (patch.way !== undefined && patch.way !== r.way) ? { key: null } : {}) } });
 }
 
 /** Step 1 to step 2: an amount from a cent to what the payment holds, and a line of why. */
@@ -820,7 +852,7 @@ export function nextRefundStep(max: number): boolean {
   return true;
 }
 
-/** The refund made: a refund row of the kitchen's, which Adminium sends back through the service the payment came by. */
+/** The refund made: a refund row of the kitchen's, which Adminium sends back through the service the payment came by; one of what the counter took is written down alone. */
 export async function confirmRefund(): Promise<{ ok: true; amount: number } | { ok: false }> {
   const r = get().refund;
   if (r === null || r.busy) return { ok: false };
@@ -828,7 +860,8 @@ export async function confirmRefund(): Promise<{ ok: true; amount: number } | { 
   const amount = Number(r.amount.replace(",", "."));
   set({ refund: { ...r, busy: true, key, error: null } });
   try {
-    await port().refund({ id: r.paymentId, orderId: r.orderId }, amount.toFixed(2), r.reason.trim(), key);
+    if (r.paymentId === null) await port().giveBack(r.orderId, r.way, amount.toFixed(2), r.reason.trim(), key);
+    else await port().refund({ id: r.paymentId, orderId: r.orderId }, amount.toFixed(2), r.reason.trim(), key);
     set({ refund: null });
     return { ok: true, amount };
   } catch (error) {
@@ -837,6 +870,8 @@ export async function confirmRefund(): Promise<{ ok: true; amount: number } | { 
     set({ refund: { ...r, busy: false, key, error: { refused: code } } });
     return { ok: false };
   } finally {
+    const found = get().found;
+    if (found !== null && found.order.id === r.orderId) set({ found: await port().order(r.orderId).catch(() => found) });
     await refreshNow(["orders", "payment_refunds"]);
   }
 }

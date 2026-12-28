@@ -7,7 +7,7 @@
  * DEMO BUILD ONLY — nothing in a real build imports it.
  */
 import { DEMO_HOLIDAYS } from "../data/demo.ts";
-import type { KitchenPayments, KitchenPerson, KitchenPort, Menu, OrderWithLines, PaidBy, ReviewChange, ReviewSettings, SkinPackage } from "../data/ports.ts";
+import type { CounterWay, KitchenPayments, KitchenPerson, KitchenPort, Menu, OrderWithLines, PaidBy, ReviewChange, ReviewSettings, SkinPackage } from "../data/ports.ts";
 import type { LegalNeedsFacts } from "@adminiumjs/legal-kit";
 
 import { DemoCards } from "./offers.ts";
@@ -157,6 +157,11 @@ export class DemoKitchen implements KitchenPort {
     return this.withLines(order);
   }
 
+  async orderNumbered(number: string): Promise<OrderWithLines | null> {
+    const [found] = this.world.where("orders", (o) => String(o["number"]) === number);
+    return found === undefined ? null : this.withLines(found);
+  }
+
   async move(id: Id, from: string, to: string): Promise<Row> {
     // A hand-over taken back is unpaid again: the move empties how it was paid.
     const values = { status: to };
@@ -174,7 +179,7 @@ export class DemoKitchen implements KitchenPort {
   }
 
   /** The demo takes payments (no money moves), and Sam, a manager, may give money back. */
-  paymentsOn: KitchenPayments = { on: true, refund: true };
+  paymentsOn: KitchenPayments = { on: true, refund: true, counter: true };
 
   async payments(): Promise<KitchenPayments> {
     return { ...this.paymentsOn };
@@ -199,6 +204,14 @@ export class DemoKitchen implements KitchenPort {
     const again = this.refundKeys.get(clientKey);
     if (again !== undefined) return { ...this.world.get("payment_refunds", again)! };
     const row = this.engine.refundOnline(payment.id, Number(amount), { automatic: false, reason, by: this.person.name });
+    this.refundKeys.set(clientKey, row.id);
+    return { ...row };
+  }
+  async giveBack(orderId: Id, how: CounterWay, amount: string, reason: string, clientKey: string): Promise<Row> {
+    this.manager("payment_refunds", "create");
+    const again = this.refundKeys.get(clientKey);
+    if (again !== undefined) return { ...this.world.get("payment_refunds", again)! };
+    const row = this.engine.giveBack(orderId, how, Number(amount), reason, this.person.name);
     this.refundKeys.set(clientKey, row.id);
     return { ...row };
   }

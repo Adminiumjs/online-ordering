@@ -370,5 +370,22 @@
   "Terms of the points program": "Bedingungen des Punkteprogramms",
   "Counts for points": "Zählt für Punkte",
   "Brings points": "Bringt Punkte",
-  "Points program": "Punkteprogramm"
+  "Points program": "Punkteprogramm",
+  "Refunded after pickup": "Nach der Abholung erstattet",
+  "Refunded at the service": "Beim Zahlungsdienst erstattet",
+  "Taken at the counter": "An der Theke kassiert",
+  "Given back at the counter": "An der Theke zurückgegeben",
+  "Left of what the counter took": "Rest des Kassierten",
+  "Hand-over may be taken back": "Übergabe rücknehmbar",
+  "Total without tax": "Summe ohne Steuer",
+  "Paid less refunds": "Bezahlt abzüglich Erstattungen",
+  "Order picked up": "Bestellung abgeholt",
+  "After pickup": "Nach der Abholung",
+  "At the counter": "An der Theke",
+  "Brings points at its rate": "Bringt Punkte zu ihrem Satz",
+  "Points for": "Punkte für",
+  "Points from": "Punkte ab",
+  "The rate of an order is kept": "Der Satz einer Bestellung bleibt",
+  "Counts at its rate": "Zählt zu ihrem Satz",
+  "Refund done": "Erstattung erledigt"
 }

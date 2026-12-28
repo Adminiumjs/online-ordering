@@ -7,8 +7,10 @@
  * payment step at the hand-over. Someone who may refund sees Refund on it:
  * two steps (the amount and why, then one sentence), written as the kitchen's
  * own refund row, which Adminium sends back through the service the payment
- * came by. A paid order cancelled whose money is still held shows "Refund
- * owed". Nobody else sees anything extra.
+ * came by. What the counter itself took is given back by hand: the same two
+ * steps write down how much, how and why, and move no money. A paid order
+ * cancelled whose money is still held shows "Refund owed". Nobody else sees
+ * anything extra.
  */
 import { useEffect, useId, useRef, useState } from "react";
 
@@ -27,6 +29,7 @@ import { addDays, venueDay } from "../lib/venueTime.ts";
 import {
   BOARD,
   NEXT,
+  atCounter,
   cancelOrder,
   confirmRefund,
   dayOf,
@@ -38,6 +41,7 @@ import {
   num,
   onlinePayment,
   refundOwed,
+  startGiveBack,
   startRefund,
   useKitchen,
   type BoardState,
@@ -111,11 +115,12 @@ export function Ticket() {
   const fmt = useKFmt();
   const now = useNow();
   const id = useKitchen((s) => s.ticket);
-  const order = useKitchen((s) => s.orders.find((o) => o.order.id === s.ticket));
+  const order = useKitchen((s) => s.orders.find((o) => o.order.id === s.ticket) ?? (s.found?.order.id === s.ticket ? s.found : undefined));
   const menu = useKitchen((s) => s.menu);
   const venue = String(useKitchen((s) => s.settings?.["venue_name"]) ?? "");
   const payments = useKitchen((s) => s.payments);
   const refundButton = useRef<HTMLButtonElement | null>(null);
+  const counterButton = useRef<HTMLButtonElement | null>(null);
   const titleId = useId();
   if (id === null || order === undefined) return null;
   const o = order.order;
@@ -124,7 +129,9 @@ export function Ticket() {
   const onlineAny = (order.payments ?? []).find((p) => p["method"] === "online") ?? null;
   const owedBack = refundOwed(order);
   const mayRefund = payments.on && payments.refund && online !== null;
-  const refunds = (order.refunds ?? []).filter((r) => r["method"] === "online");
+  // …and whether what the counter took may be given back, which is written down here and moves no money.
+  const mayGiveBack = payments.counter === true && atCounter(order) > 0;
+  const refunds = (order.refunds ?? []).filter((r) => r["method"] === "online" || r["method"] === "cash" || r["method"] === "card");
   const status = String(o["status"]);
   const today = kToday(now);
   const close = () => useKitchen.setState({ ticket: null });
@@ -257,7 +264,7 @@ export function Ticket() {
           <div key={r.id} style={{ display: "flex", flexDirection: "column", gap: 3, marginBlockStart: 10, padding: "11px 13px", borderRadius: 12, background: "var(--surface-2)", border: "1px solid var(--border)" }}>
             <span style={{ display: "flex", alignItems: "baseline", gap: 8, fontSize: 13, fontWeight: 800 }}>
               <Icon name="rotate-ccw" size={13} style={{ color: "var(--fg-muted)" }} />
-              {r["refund_state"] === "not-sent" ? t("kpay.notSent") : r["refund_state"] === "done" ? t("kpay.refunded") : t("kpay.pending")}
+              {r["method"] !== "online" ? t(r["method"] === "card" ? "kpay.counter.card" : "kpay.counter.cash") : r["refund_state"] === "not-sent" ? t("kpay.notSent") : r["refund_state"] === "done" ? t("kpay.refunded") : t("kpay.pending")}
               <span className="jk-mono" style={{ marginInlineStart: "auto", fontWeight: 600 }}>
                 −{fmt.money(r["amount"])}
               </span>
@@ -282,7 +289,7 @@ export function Ticket() {
             </button>
           )}
         </div>
-        {(onBoard || mayRefund) && (
+        {(onBoard || mayRefund || mayGiveBack) && (
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
             {onBoard && (
               <button className="jn-gi" onClick={() => useKitchen.setState({ cancel: { id: o.id, reason: null, dish: null, dishId: null, note: "", markSold: true, busy: false } })} style={{ display: "inline-flex", alignItems: "center", gap: 7, height: 38, paddingInline: 14, borderRadius: 10, border: "1px solid var(--border)", background: "transparent", color: "var(--danger)", fontSize: 12.5, fontWeight: 700, cursor: "pointer" }}>
@@ -296,10 +303,16 @@ export function Ticket() {
                 {t("kpay.refund")}
               </button>
             )}
+            {mayGiveBack && (
+              <button ref={counterButton} className="jn-gi" onClick={() => startGiveBack(order)} style={{ display: "inline-flex", alignItems: "center", gap: 7, height: 38, paddingInline: 14, borderRadius: 10, border: "1px solid var(--border-strong)", background: "var(--surface)", color: "var(--fg)", fontSize: 12.5, fontWeight: 800, cursor: "pointer" }}>
+                <Icon name="banknote" size={14} />
+                {t("kpay.counter.button")}
+              </button>
+            )}
           </div>
         )}
       </div>
-      <RefundSheet order={order} back={refundButton} />
+      <RefundSheet order={order} back={[refundButton, counterButton]} />
     </Modal>
   );
 }
@@ -316,32 +329,43 @@ function ProviderChip({ provider }: { provider: unknown }) {
   );
 }
 
+/** How the counter hands money back, in the hand-over's own words. */
+const COUNTER_WAYS = [
+  { id: "cash", icon: "banknote", key: "kitchen.handoff.cash" },
+  { id: "card", icon: "credit-card", key: "kitchen.handoff.card" },
+] as const;
+
 /**
  * Giving back what a diner paid online, in two steps: the amount (up to what
  * the payment still holds) and a line of why; then one sentence that says
- * what will happen, and Refund. Escape closes it, and the focus goes back to
- * the button that opened it.
+ * what will happen, and Refund. What the counter took is given back the same
+ * way, with how it is handed over; its sentence tells the person at the till
+ * what to do, since nothing is sent. Escape closes it, and the focus goes
+ * back to the button that opened it.
  */
-function RefundSheet({ order, back }: { order: OrderWithLines; back: React.RefObject<HTMLButtonElement | null> }) {
+function RefundSheet({ order, back }: { order: OrderWithLines; back: readonly React.RefObject<HTMLButtonElement | null>[] }) {
   const { t } = useI18n();
   const fmt = useKFmt();
   const r = useKitchen((s) => s.refund);
   const titleId = useId();
   const amountId = useId();
   const reasonId = useId();
+  const howId = useId();
   if (r === null || r.orderId !== order.order.id) return null;
   const payment = (order.payments ?? []).find((p) => p.id === r.paymentId);
-  const max = num(payment?.["kept"], num(payment?.["amount"]));
+  const counter = r.paymentId === null;
+  const max = counter ? atCounter(order) : num(payment?.["kept"], num(payment?.["amount"]));
   const provider = typeof payment?.["provider"] === "string" && payment["provider"] !== "" ? String(payment["provider"]) : t("kpay.service");
+  const focusBack = () => requestAnimationFrame(() => (back[counter ? 1 : 0]?.current ?? back[0]?.current)?.focus());
   const close = () => {
     useKitchen.setState({ refund: null });
-    requestAnimationFrame(() => back.current?.focus());
+    focusBack();
   };
   const go = async () => {
     const done = await confirmRefund();
     if (done.ok) {
-      toast(t("kpay.refundedToast", { amount: fmt.money(done.amount) }));
-      requestAnimationFrame(() => back.current?.focus());
+      toast(t(counter ? "kpay.counter.toast" : "kpay.refundedToast", { amount: fmt.money(done.amount) }));
+      focusBack();
     }
   };
   const amountText = fmt.money(Number(r.amount.replace(",", ".")));
@@ -350,7 +374,7 @@ function RefundSheet({ order, back }: { order: OrderWithLines; back: React.RefOb
       <div style={{ padding: "22px 22px 6px" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <h2 id={titleId} style={{ margin: 0, fontSize: 21, fontWeight: 800, letterSpacing: "-.03em" }}>
-            {t("kpay.refundTitle", { number: String(order.order["number"]) })}
+            {t(counter ? "kpay.counter.title" : "kpay.refundTitle", { number: String(order.order["number"]) })}
           </h2>
           <button className="jn-gi jk-iconbtn is-sm" onClick={close} aria-label={t("shell.close")} style={{ marginInlineStart: "auto" }}>
             <Icon name="x" size={16} />
@@ -379,10 +403,25 @@ function RefundSheet({ order, back }: { order: OrderWithLines; back: React.RefOb
                 </span>
               ) : (
                 <span id={`${amountId}-msg`} style={{ display: "block", marginBlockStart: 7, fontSize: 12, color: "var(--fg-subtle)" }}>
-                  {t("kpay.amountHelp", { amount: fmt.money(max) })}
+                  {t(counter ? "kpay.counter.help" : "kpay.amountHelp", { amount: fmt.money(max) })}
                 </span>
               )}
             </div>
+            {counter && (
+              <div>
+                <span id={howId} style={{ display: "block", fontSize: 12.5, fontWeight: 700, marginBlockEnd: 7 }}>
+                  {t("kpay.counter.how")}
+                </span>
+                <div role="radiogroup" aria-labelledby={howId} className="jk-seg" style={{ borderRadius: 11, width: "fit-content" }}>
+                  {COUNTER_WAYS.map((way) => (
+                    <button key={way.id} className="jn-chip jk-segbtn" role="radio" aria-checked={r.way === way.id} onClick={() => editRefund({ way: way.id })} style={{ height: 36, paddingInline: 15, fontSize: 13.5, ...(r.way === way.id ? { background: "var(--accent)", color: "var(--accent-fg)" } : {}) }}>
+                      <Icon name={way.icon} size={15} />
+                      {t(way.key)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             <div>
               <label htmlFor={reasonId} style={{ display: "block", fontSize: 12.5, fontWeight: 700, marginBlockEnd: 7 }}>
                 {t("kpay.reason")}
@@ -408,12 +447,12 @@ function RefundSheet({ order, back }: { order: OrderWithLines; back: React.RefOb
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBlockStart: 16 }}>
             <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.55, fontWeight: 700, textWrap: "pretty" }}>
-              {t("kpay.confirm", { amount: amountText, name: String(order.order["name"] ?? ""), provider, why: r.reason.trim() })}
+              {t(!counter ? "kpay.confirm" : r.way === "card" ? "kpay.counter.confirm.card" : "kpay.counter.confirm.cash", { amount: amountText, name: String(order.order["name"] ?? ""), provider, why: r.reason.trim() })}
             </p>
-            <p style={{ margin: 0, fontSize: 13, color: "var(--fg-muted)" }}>{t("kpay.cantUndo")}</p>
+            <p style={{ margin: 0, fontSize: 13, color: "var(--fg-muted)" }}>{t(counter ? "kpay.counter.note" : "kpay.cantUndo")}</p>
             {r.error?.refused !== undefined && (
               <p role="alert" style={{ margin: 0, fontSize: 12.5, fontWeight: 700, color: "var(--danger)" }}>
-                {r.error.refused === "PAYMENT_REFUND_NOT_ALLOWED" ? t("kpay.err.notAllowed") : t("kpay.err.failed")}
+                {counter ? t("kpay.counter.failed") : r.error.refused === "PAYMENT_REFUND_NOT_ALLOWED" ? t("kpay.err.notAllowed") : t("kpay.err.failed")}
               </p>
             )}
           </div>
@@ -435,8 +474,8 @@ function RefundSheet({ order, back }: { order: OrderWithLines; back: React.RefOb
               {t("kpay.back")}
             </button>
             <button className="jn-btn" onClick={() => void go()} disabled={r.busy} aria-busy={r.busy} style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, height: 46, borderRadius: 12, border: "none", background: "var(--danger)", color: "var(--on-danger)", fontSize: 14, fontWeight: 800, cursor: r.busy ? "wait" : "pointer" }}>
-              <Icon name="rotate-ccw" size={16} />
-              {t("kpay.refundGo", { amount: amountText })}
+              <Icon name={counter ? "banknote" : "rotate-ccw"} size={16} />
+              {t(counter ? "kpay.counter.go" : "kpay.refundGo", { amount: amountText })}
             </button>
           </>
         )}

@@ -102,6 +102,10 @@ export function packedAddOnVersion(key = "invoices"): { version: string; rehears
   return { version: checkout, rehearsed: false };
 }
 
+/** Whether an add-on of the checkout keeps a table: what it can be told is asked of that, not of its version. */
+export const addOnHasTable = (key: string, table: string, repo = ADD_ONS_REPO): boolean =>
+  (JSON.parse(read(join(addOnDir(key, repo), "manifest.json"))) as { requiredSchema: { tables: { ref: string }[] } }).requiredSchema.tables.some((one) => one.ref === table);
+
 /**
  * An add-on, packed as its release packs it: `files[]`, the name rewritten, no dev-only fields. From another checkout
  * (`repo`), as the version that checkout says it is.

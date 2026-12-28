@@ -571,6 +571,7 @@
   "points.kind.adjust": "Ændret af os",
   "points.kind.end": "Udløbet",
   "points.kind.bring": "Taget med",
+  "points.kind.leave": "Mistet, da du meldte dig ud",
   "points.at.order": "Bestilling #{number}",
   "points.co.reward": "Du har en belønning: {reward}",
   "points.co.use": "Brug den på denne bestilling",
@@ -583,5 +584,11 @@
   "points.err.items": "Det, belønningen gælder, ligger ikke i kurven",
   "points.err.off": "Belønninger kan ikke bruges lige nu",
   "points.err.invalid": "Belønningen kan ikke bruges på denne bestilling",
-  "orders.delete.points": "Du samler også point. Programmet er adskilt: Meld dig ud først, hvis dine oplysninger også skal slettes der."
+  "orders.delete.points": "Du samler også point. Programmet er adskilt: Meld dig ud først, hvis dine oplysninger også skal slettes der.",
+  "points.leave.owes": "Du skylder stadig {count} point. Hvis du melder dig ud, gemmer vi din e-mailadresse og dit mobilnummer i et år, og du begynder herfra, hvis du kommer igen.|Du skylder stadig {count} point. Hvis du melder dig ud, gemmer vi din e-mailadresse og dit mobilnummer i et år, og du begynder herfra, hvis du kommer igen.",
+  "points.leave.used": "Vi gemmer din e-mailadresse og dit mobilnummer i 60 dage, efter du har meldt dig ud, hvis noget, du har købt, kommer retur.",
+  "points.leave.body.kept": "Du mister {points}. Belønninger, du allerede har, beholder du.",
+  "points.leave.none.kept": "Du har ingen point at miste.",
+  "points.leave.open.kept": "Ubrugte belønninger forsvinder også.",
+  "points.done.leftKept": "Du har meldt dig ud af programmet."
 }

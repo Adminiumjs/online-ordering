@@ -520,5 +520,22 @@
   "krv.st.delete.confirm": "永久刪除",
   "krv.toast.deleted": "評價已刪除。",
   "krv.deleteRefused": "只有管理員（Admin）或超級管理員（Super Admin）可以刪除評價。",
-  "kitchen.ticket.points": "{count} 點"
+  "kitchen.ticket.points": "{count} 點",
+  "kpay.counter.button": "退還款項",
+  "kpay.counter.title": "退還 #{number} 的款項",
+  "kpay.counter.help": "最多 {amount}，即取餐時所收金額的剩餘部分。",
+  "kpay.counter.how": "退還方式",
+  "kpay.counter.confirm.cash": "將 {amount} 現金交給 {name}。原因：「{why}」。",
+  "kpay.counter.confirm.card": "在你的刷卡機上將 {amount} 退回 {name} 的卡片。原因：「{why}」。",
+  "kpay.counter.note": "此頁面只做記錄，不會轉移款項，且無法復原。",
+  "kpay.counter.go": "已退還 · {amount}",
+  "kpay.counter.toast": "已退還 {amount} 並記錄。",
+  "kpay.counter.cash": "已退還現金",
+  "kpay.counter.card": "已退回卡片",
+  "kpay.counter.failed": "未能記錄。請關閉視窗，重新查看訂單後再退錢。",
+  "kitchen.done.title": "已交付",
+  "kitchen.done.intro": "打開訂單以退還款項。今天的訂單列在這裡，更早的可按編號打開。",
+  "kitchen.done.number": "訂單編號",
+  "kitchen.done.none": "沒有這個編號的訂單。",
+  "kitchen.done.failed": "查詢失敗，請再試一次。"
 }

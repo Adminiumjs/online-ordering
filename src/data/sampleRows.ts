@@ -100,6 +100,7 @@ export type Formula =
   | { max: Formula[] }
   | { round: Formula | [Formula, number] }
   | { coalesce: [Formula, Formula] }
+  | { hoursBetween: [string, string] }
   | { if: [Condition, Formula, Formula] };
 
 export type Condition =
@@ -149,7 +150,7 @@ export interface Rules {
 // ── written by `npm run sample` from manifest.json; do not edit by hand ──
 export const COLUMNS: Record<string, Record<string, Fill>> = {
   settings: { venue_name: REQUIRED, headline: null, intro: null, about: null, address: REQUIRED, area: null, directions: null, phone: null, photo_hero: null, photo_street: null, photo_closed: null, photo_store: null, tagline: null, accent: null, accent_dark: null, skin: null, accent_2: null, accent_2_dark: null, page_bg: null, page_bg_dark: null, surface_bg: null, surface_bg_dark: null, heading_face: null, text_face: null, shape: null, home_sections: null, announcement_on: null, announcement_text: null, announcement_link: null, announcement_link_label: null, footer_contact: null, footer_links: null, tax_rate: 0, slot_minutes: 15, slot_capacity: 6, lead_minutes: 20, preorder_days: 1, prep_minutes: 15, max_items: 12, online_on: true, ready_email_on: true, receipt_email_on: true, ready_text_on: true, pay_hold_minutes: 10, auto_refund: true, first_order_number: 1001, home_country: null, sells_eu: null, eu_on: null, tax_mode: null, set_up_at: null, vat_convert: null, vat_in_prices: null, email: null, review_link: null, reviews_on: false, reviews_public: true, reviews_public_since: null, reviews_shown: null, reviews_publish: "check", reviews_publish_asked: null },
-  points_rules: { name: "points", points_on: null, points_by: null, points_each: null, points_from: null, points_months: null, points_warn_days: null, points_terms: null },
+  points_rules: { name: "points", points_on: null, points_rated: null, points_by: null, points_each: null, points_from: null, points_months: null, points_warn_days: null, points_terms: null },
   menu_categories: { slug: null, name: REQUIRED, position: 0, icon: null, tint: null },
   menu_items: { category_id: null, slug: null, name: REQUIRED, short_name: null, description: null, price: 0, image: null, available: true, featured: false, tags: null, position: 0, barcode: null, stock_today: null, stock_on: null, hue: null, allergens: null, online: true, popular: false },
   modifier_groups: { item_id: REQUIRED, slug: null, name: REQUIRED, kind: "radio", min: 0, max: 1, hint: null, position: 0 },
@@ -158,12 +159,12 @@ export const COLUMNS: Record<string, Record<string, Fill>> = {
   closures: { from_date: REQUIRED, to_date: REQUIRED, reason: null, active: true },
   slot_pauses: { slot_at: REQUIRED, active: true, paused_by: null, paused_at: null },
   customers: { email: null, name: null, phone: null, language: null, opt_in: false, forgotten_at: null, created_at: null },
-  orders: { number_seq: null, number: null, status: "placed", pickup_at: REQUIRED, name: REQUIRED, phone: null, email: null, channel: "online", note: null, item_count: null, subtotal: null, tax_rate: null, vat_in_prices: 0, discount: null, net: null, tax: null, total: null, net_subtotal: null, vat_inside: null, paid: null, due: null, online_taken: null, online_paid: null, online_refunded: null, card_paid: null, to_pay: null, paid_method: null, rest_paid_by: null, method_ok: null, prepaid: null, card_used: null, online_used: null, paid_as: null, confirm_as: null, customer_proved: null, hold_until: null, cancel_code: null, cancel_dish: null, cancel_note: null, placed_at: REQUIRED, confirmed_at: null, confirmed_by: null, preparing_at: null, ready_at: null, ready_by: null, picked_up_at: null, picked_up_by: null, cancelled_at: null, cancelled_by: null, not_collected_at: null, language: null, customer_id: null, link_token: null, link_expires: null, link_stopped: false, client_key: null, opt_in: false, texts_ok: false, legal_version: null, terms_accepted_at: null, legal_assumed: null, venue_id: null, review_ask_from: null, told_reviews: false, no_review_request: false, review_ask: null, reviewed_at: null, points_on: null, points_due: null },
+  orders: { number_seq: null, number: null, status: "placed", pickup_at: REQUIRED, name: REQUIRED, phone: null, email: null, channel: "online", note: null, item_count: null, subtotal: null, tax_rate: null, vat_in_prices: 0, discount: null, net: null, tax: null, total: null, net_subtotal: null, vat_inside: null, paid: null, due: null, online_taken: null, online_paid: null, online_refunded: null, card_paid: null, to_pay: null, paid_method: null, rest_paid_by: null, refunded_after: null, elsewhere: null, rest_taken: null, rest_back: null, rest_left: null, back_ok: null, collected: null, books_net: null, books_paid: null, method_ok: null, prepaid: null, card_used: null, online_used: null, paid_as: null, confirm_as: null, customer_proved: null, hold_until: null, cancel_code: null, cancel_dish: null, cancel_note: null, placed_at: REQUIRED, confirmed_at: null, confirmed_by: null, preparing_at: null, ready_at: null, ready_by: null, picked_up_at: null, picked_up_by: null, cancelled_at: null, cancelled_by: null, not_collected_at: null, language: null, customer_id: null, link_token: null, link_expires: null, link_stopped: false, client_key: null, opt_in: false, texts_ok: false, legal_version: null, terms_accepted_at: null, legal_assumed: null, venue_id: null, review_ask_from: null, told_reviews: false, no_review_request: false, review_ask: null, reviewed_at: null, points_on: null, points_rated: null, points_each: null, points_by: null, points_from: null, points_due: null, points_due_rated: null },
   order_items: { order_id: REQUIRED, position: null, menu_item_id: REQUIRED, qty: 1, note: null, name: null, unit_price: null, options_total: null, unit_total: null, line_total: null, discount: null, category_id: null },
   order_item_modifiers: { order_item_id: REQUIRED, modifier_id: REQUIRED, name: null, price_delta: null },
   order_codes: { order_id: REQUIRED, typed: null, code_id: null, voucher_id: null, removed_at: null },
   payments: { order_id: REQUIRED, method: "gift_card", client_key: null, card_code: null, card_id: null, card_last4: null, amount: null, card_balance_after: null, returned: null, refunded_elsewhere: null, kept: null, made_at: null, made_by: null, paid_at: null, payment_ref: null, provider: null },
-  payment_refunds: { payment_id: REQUIRED, client_key: null, order_id: REQUIRED, method: null, amount: REQUIRED, reason: null, made_at: null, made_by: null, automatic: false, refund_state: null, provider_ref: null, counted: null, points_on: null },
+  payment_refunds: { payment_id: null, client_key: null, order_id: REQUIRED, method: null, amount: REQUIRED, reason: null, made_at: null, made_by: null, automatic: false, refund_state: null, provider_ref: null, counted: null, refund_done_at: null, picked_at: null, after_pickup: null, at_counter: null, points_on: null },
   enquiries: { ref_seq: null, ref: null, status: "new", heads: REQUIRED, wanted_on: REQUIRED, notes: null, name: REQUIRED, phone: REQUIRED, email: REQUIRED, language: null, staff_note: null, handled_by: null, created_at: null, client_key: null },
   messages: { kind: REQUIRED, status: "queued", to_address: null, language: null, order_id: null, enquiry_id: null, customer_id: null, due: null, created_at: null, sent_at: null, error: null, repeat_key: null, text_reason: null, skip_reason: null },
 };
@@ -175,7 +176,9 @@ export const RULES: Rules = {
     { table: "order_items", column: "category_id", via: "menu_item_id", parent: "menu_items", from: "category_id", always: true },
     { table: "order_item_modifiers", column: "name", via: "modifier_id", parent: "modifiers", from: "name", always: true },
     { table: "order_item_modifiers", column: "price_delta", via: "modifier_id", parent: "modifiers", from: "price_delta", always: true },
+    { table: "payments", column: "paid_at", via: "order_id", parent: "orders", from: "placed_at", always: false },
     { table: "payment_refunds", column: "order_id", via: "payment_id", parent: "payments", from: "order_id", always: true },
+    { table: "payment_refunds", column: "picked_at", via: "order_id", parent: "orders", from: "picked_up_at", always: false },
     { table: "payment_refunds", column: "points_on", via: "order_id", parent: "orders", from: "points_on", always: true },
   ],
   defaults: [
@@ -183,6 +186,7 @@ export const RULES: Rules = {
     { table: "orders", column: "vat_in_prices", from: "app:settings.vat_in_prices" },
     { table: "orders", column: "venue_id", from: "app:settings.id" },
     { table: "orders", column: "points_on", from: "app:points_rules.points_on" },
+    { table: "orders", column: "points_rated", from: "app:points_rules.points_rated" },
   ],
   formulas: [
     { table: "settings", column: "eu_on", scale: 2, expr: {"if":[{"or":[{"eq":["sells_eu",true]},{"and":[{"isNull":"sells_eu"},{"or":[{"isNull":"home_country"},{"or":[{"or":[{"eq":["home_country","AT"]},{"eq":["home_country","BE"]},{"eq":["home_country","BG"]},{"eq":["home_country","HR"]},{"eq":["home_country","CY"]},{"eq":["home_country","CZ"]},{"eq":["home_country","DK"]},{"eq":["home_country","EE"]}]},{"or":[{"eq":["home_country","FI"]},{"eq":["home_country","FR"]},{"eq":["home_country","DE"]},{"eq":["home_country","GR"]},{"eq":["home_country","HU"]},{"eq":["home_country","IE"]},{"eq":["home_country","IT"]},{"eq":["home_country","LV"]}]},{"or":[{"eq":["home_country","LT"]},{"eq":["home_country","LU"]},{"eq":["home_country","MT"]},{"eq":["home_country","NL"]},{"eq":["home_country","PL"]},{"eq":["home_country","PT"]},{"eq":["home_country","RO"]},{"eq":["home_country","SK"]}]},{"or":[{"eq":["home_country","SI"]},{"eq":["home_country","ES"]},{"eq":["home_country","SE"]}]}]}]}]}]},1,{"div":[0,0]}]} },
@@ -195,6 +199,11 @@ export const RULES: Rules = {
     { table: "orders", column: "vat_inside", scale: 2, expr: {"if":[{"isNull":"status"},{"if":[{"eq":["vat_in_prices",1]},1,{"div":[0,0]}]},{"if":[{"eq":["vat_in_prices",1]},1,{"div":[0,0]}]}]} },
     { table: "orders", column: "card_paid", scale: "currency", expr: {"if":[{"isNull":"status"},{"max":[0,{"sub":[{"coalesce":["paid",0]},{"coalesce":["online_paid",0]}]}]},{"max":[0,{"sub":[{"coalesce":["paid",0]},{"coalesce":["online_paid",0]}]}]}]} },
     { table: "orders", column: "to_pay", scale: "currency", expr: {"if":[{"isNull":"status"},{"max":[0,{"sub":["total",{"coalesce":["paid",0]}]}]},{"max":[0,{"sub":["total",{"coalesce":["paid",0]}]}]}]} },
+    { table: "orders", column: "rest_taken", scale: "currency", expr: {"if":[{"eq":["status","picked_up"]},{"max":[0,{"sub":["total",{"add":[{"coalesce":["paid",0]},{"coalesce":["refunded_after",0]},{"coalesce":["elsewhere",0]}]}]}]},0]} },
+    { table: "orders", column: "back_ok", scale: 2, expr: {"if":[{"gt":[{"add":[{"coalesce":["refunded_after",0]},{"coalesce":["rest_back",0]}]},0]},0,1]} },
+    { table: "orders", column: "collected", scale: "currency", expr: {"if":[{"eq":["status","picked_up"]},{"sub":["total",{"add":[{"coalesce":["refunded_after",0]},{"coalesce":["elsewhere",0]},{"coalesce":["rest_back",0]}]}]},0]} },
+    { table: "orders", column: "books_net", scale: "currency", expr: {"sub":[{"coalesce":["total",0]},{"coalesce":["tax",0]}]} },
+    { table: "orders", column: "books_paid", scale: "currency", expr: {"sub":[{"coalesce":["paid",0]},{"coalesce":["rest_back",0]}]} },
     { table: "orders", column: "method_ok", scale: 2, expr: {"if":[{"eq":["paid_method","gift_card"]},{"if":[{"and":[{"and":[{"gt":[{"coalesce":["paid",0]},0]},{"gte":[{"coalesce":["paid",0]},{"coalesce":["total",0]}]}]},{"lte":[{"coalesce":["online_paid",0]},0]}]},1,0]},{"if":[{"eq":["paid_method","online"]},{"if":[{"and":[{"and":[{"gt":[{"coalesce":["paid",0]},0]},{"gte":[{"coalesce":["paid",0]},{"coalesce":["total",0]}]}]},{"gt":[{"coalesce":["online_paid",0]},0]}]},1,0]},{"if":[{"eq":["paid_method","mixed"]},{"if":[{"and":[{"gt":[{"coalesce":["paid",0]},0]},{"lt":[{"coalesce":["paid",0]},{"coalesce":["total",0]}]}]},1,0]},{"if":[{"lte":[{"coalesce":["paid",0]},0]},1,0]}]}]}]} },
     { table: "orders", column: "prepaid", scale: 2, expr: {"if":[{"isNull":"status"},{"if":[{"and":[{"and":[{"gt":[{"coalesce":["paid",0]},0]},{"gte":[{"coalesce":["paid",0]},{"coalesce":["total",0]}]}]},{"lte":[{"coalesce":["online_paid",0]},0]}]},1,0]},{"if":[{"and":[{"and":[{"gt":[{"coalesce":["paid",0]},0]},{"gte":[{"coalesce":["paid",0]},{"coalesce":["total",0]}]}]},{"lte":[{"coalesce":["online_paid",0]},0]}]},1,0]}]} },
     { table: "orders", column: "card_used", scale: 2, expr: {"if":[{"isNull":"status"},{"if":[{"gt":[{"sub":[{"coalesce":["paid",0]},{"coalesce":["online_paid",0]}]},0]},1,0]},{"if":[{"gt":[{"sub":[{"coalesce":["paid",0]},{"coalesce":["online_paid",0]}]},0]},1,0]}]} },
@@ -202,11 +211,14 @@ export const RULES: Rules = {
     { table: "orders", column: "paid_as", scale: 2, expr: {"if":[{"isNull":"status"},{"if":[{"and":[{"and":[{"gt":[{"coalesce":["paid",0]},0]},{"gte":[{"coalesce":["paid",0]},{"coalesce":["total",0]}]}]},{"gt":[{"coalesce":["online_paid",0]},0]}]},2,{"if":[{"and":[{"and":[{"gt":[{"coalesce":["paid",0]},0]},{"gte":[{"coalesce":["paid",0]},{"coalesce":["total",0]}]}]},{"lte":[{"coalesce":["online_paid",0]},0]}]},1,0]}]},{"if":[{"and":[{"and":[{"gt":[{"coalesce":["paid",0]},0]},{"gte":[{"coalesce":["paid",0]},{"coalesce":["total",0]}]}]},{"gt":[{"coalesce":["online_paid",0]},0]}]},2,{"if":[{"and":[{"and":[{"gt":[{"coalesce":["paid",0]},0]},{"gte":[{"coalesce":["paid",0]},{"coalesce":["total",0]}]}]},{"lte":[{"coalesce":["online_paid",0]},0]}]},1,0]}]}]} },
     { table: "orders", column: "confirm_as", scale: 2, expr: {"if":[{"eq":["channel","phone"]},0,{"if":[{"and":[{"and":[{"gt":[{"coalesce":["paid",0]},0]},{"gte":[{"coalesce":["paid",0]},{"coalesce":["total",0]}]}]},{"gt":[{"coalesce":["online_paid",0]},0]}]},3,{"if":[{"and":[{"and":[{"gt":[{"coalesce":["paid",0]},0]},{"gte":[{"coalesce":["paid",0]},{"coalesce":["total",0]}]}]},{"lte":[{"coalesce":["online_paid",0]},0]}]},2,1]}]}]} },
     { table: "orders", column: "review_ask", scale: 2, expr: {"if":[{"isNull":"review_ask_from"},0,{"if":[{"isNull":"customer_id"},0,{"if":[{"isNull":"venue_id"},0,{"if":[{"eq":["no_review_request",true]},0,{"if":[{"and":[{"eq":["status","picked_up"]},{"or":[{"eq":["channel","online"]},{"eq":["told_reviews",true]}]}]},1,0]}]}]}]}]} },
-    { table: "orders", column: "points_due", scale: 2, expr: {"if":[{"and":[{"eq":["status","picked_up"]},{"eq":["points_on",1]}]},1,{"div":[0,0]}]} },
+    { table: "orders", column: "points_due", scale: 2, expr: {"if":[{"and":[{"eq":["status","picked_up"]},{"eq":["points_on",1]},{"isNull":"points_rated"}]},1,{"div":[0,0]}]} },
+    { table: "orders", column: "points_due_rated", scale: 2, expr: {"if":[{"and":[{"eq":["status","picked_up"]},{"eq":["points_on",1]},{"eq":["points_rated",1]}]},1,{"div":[0,0]}]} },
     { table: "order_items", column: "unit_total", scale: "currency", expr: {"add":["unit_price",{"coalesce":["options_total",0]}]} },
     { table: "order_items", column: "line_total", scale: "currency", expr: {"mul":["qty","unit_total"]} },
     { table: "payments", column: "kept", scale: "currency", expr: {"sub":["amount",{"add":[{"coalesce":["returned",0]},{"coalesce":["refunded_elsewhere",0]}]}]} },
     { table: "payment_refunds", column: "counted", scale: "currency", expr: {"if":[{"eq":["refund_state","not-sent"]},0,"amount"]} },
+    { table: "payment_refunds", column: "after_pickup", scale: "currency", expr: {"if":[{"or":[{"isNull":"payment_id"},{"lt":[{"coalesce":[{"hoursBetween":["picked_at","made_at"]},-1]},0]}]},0,{"coalesce":["counted",0]}]} },
+    { table: "payment_refunds", column: "at_counter", scale: "currency", expr: {"if":[{"isNull":"payment_id"},{"coalesce":["counted",0]},0]} },
   ],
   rollups: [
     { table: "orders", column: "item_count", child: "order_items", via: "order_id", sum: "qty", scale: 2 },
@@ -215,6 +227,9 @@ export const RULES: Rules = {
     { table: "orders", column: "online_taken", child: "payments", via: "order_id", sum: "amount", scale: "currency" },
     { table: "orders", column: "online_paid", child: "payments", via: "order_id", sum: "kept", scale: "currency" },
     { table: "orders", column: "online_refunded", child: "payments", via: "order_id", sum: "returned", scale: "currency" },
+    { table: "orders", column: "refunded_after", child: "payment_refunds", via: "order_id", sum: "after_pickup", scale: "currency" },
+    { table: "orders", column: "elsewhere", child: "payments", via: "order_id", sum: "refunded_elsewhere", scale: "currency" },
+    { table: "orders", column: "rest_back", child: "payment_refunds", via: "order_id", sum: "at_counter", scale: "currency", balance: { column: "rest_left", of: "rest_taken" } },
     { table: "order_items", column: "options_total", child: "order_item_modifiers", via: "order_item_id", sum: "price_delta", scale: "currency" },
     { table: "payments", column: "returned", child: "payment_refunds", via: "payment_id", sum: "counted", scale: "currency" },
   ],
@@ -492,6 +507,11 @@ function evaluate(expr: Formula, row: Readonly<Record<string, unknown>>, scale: 
     case "coalesce": {
       const [first, second] = args as [Formula, Formula];
       return evaluate(first, row, scale) ?? evaluate(second, row, scale);
+    }
+    case "hoursBetween": {
+      // From one moment to a later one, in hours; empty when either is, or when they stand the other way round.
+      const [start, stop] = (args as [string, string]).map((column) => (row[column] === null || row[column] === undefined ? Number.NaN : new Date(row[column] as string).getTime()));
+      return Number.isNaN(start!) || Number.isNaN(stop!) || stop! < start! ? null : ratio(BigInt(stop! - start!), 3_600_000n);
     }
     case "if": {
       const [condition, then, otherwise] = args as [Condition, Formula, Formula];

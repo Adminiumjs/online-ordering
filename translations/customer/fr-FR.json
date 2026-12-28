@@ -571,6 +571,7 @@
   "points.kind.adjust": "Modifiés par nous",
   "points.kind.end": "Terminés",
   "points.kind.bring": "Repris d’avant",
+  "points.kind.leave": "Perdus à votre départ",
   "points.at.order": "Commande n° {number}",
   "points.co.reward": "Vous avez une récompense : {reward}",
   "points.co.use": "L’utiliser pour cette commande",
@@ -583,5 +584,11 @@
   "points.err.items": "Ce que couvre cette récompense n’est pas dans votre panier",
   "points.err.off": "Les récompenses ne sont pas utilisables pour le moment",
   "points.err.invalid": "Cette récompense n’est pas utilisable pour cette commande",
-  "orders.delete.points": "Vous collectez aussi des points. Le programme est à part : quittez-le d’abord si vos données doivent aussi en disparaître."
+  "orders.delete.points": "Vous collectez aussi des points. Le programme est à part : quittez-le d’abord si vos données doivent aussi en disparaître.",
+  "points.leave.owes": "Il vous reste {count} point à compenser. Si vous partez, nous gardons votre e-mail et votre numéro de mobile pendant un an, et vous repartirez de ce solde si vous revenez.|Il vous reste {count} points à compenser. Si vous partez, nous gardons votre e-mail et votre numéro de mobile pendant un an, et vous repartirez de ce solde si vous revenez.|Il vous reste {count} points à compenser. Si vous partez, nous gardons votre e-mail et votre numéro de mobile pendant un an, et vous repartirez de ce solde si vous revenez.",
+  "points.leave.used": "Nous gardons votre e-mail et votre numéro de mobile 60 jours après votre départ, au cas où un achat serait retourné.",
+  "points.leave.body.kept": "Vous perdez {points}. Les récompenses déjà obtenues restent à vous.",
+  "points.leave.none.kept": "Vous n’avez aucun point à perdre.",
+  "points.leave.open.kept": "Les récompenses non utilisées partent aussi.",
+  "points.done.leftKept": "Vous avez quitté le programme."
 }

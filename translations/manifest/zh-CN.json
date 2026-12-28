@@ -370,5 +370,22 @@
   "Terms of the points program": "积分计划条款",
   "Counts for points": "计入积分",
   "Brings points": "可得积分",
-  "Points program": "积分计划"
+  "Points program": "积分计划",
+  "Refunded after pickup": "取餐后退款",
+  "Refunded at the service": "在支付服务处退款",
+  "Taken at the counter": "柜台收款",
+  "Given back at the counter": "柜台退还",
+  "Left of what the counter took": "柜台收款余额",
+  "Hand-over may be taken back": "可撤回交付",
+  "Total without tax": "不含税总额",
+  "Paid less refunds": "已付减退款",
+  "Order picked up": "订单已取",
+  "After pickup": "取餐后",
+  "At the counter": "柜台",
+  "Brings points at its rate": "按其比率带来积分",
+  "Points for": "积分依据",
+  "Points from": "起计积分",
+  "The rate of an order is kept": "保留订单的比率",
+  "Counts at its rate": "按其比率计算",
+  "Refund done": "退款完成"
 }

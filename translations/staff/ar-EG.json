@@ -520,5 +520,22 @@
   "krv.st.delete.confirm": "حذف نهائيًا",
   "krv.toast.deleted": "تم حذف التقييم.",
   "krv.deleteRefused": "لا يحذف التقييم إلا المسؤول (Admin) أو المسؤول الأعلى (Super Admin).",
-  "kitchen.ticket.points": "{count} نقطة|نقطة واحدة|نقطتان|{count} نقاط|{count} نقطة|{count} نقطة"
+  "kitchen.ticket.points": "{count} نقطة|نقطة واحدة|نقطتان|{count} نقاط|{count} نقطة|{count} نقطة",
+  "kpay.counter.button": "إعادة المال",
+  "kpay.counter.title": "إعادة المال للطلب #{number}",
+  "kpay.counter.help": "حتى {amount}، المتبقي مما حصّلته عند الاستلام.",
+  "kpay.counter.how": "طريقة الإعادة",
+  "kpay.counter.confirm.cash": "سلّم {amount} نقدًا إلى {name}. السبب: «{why}».",
+  "kpay.counter.confirm.card": "أعد {amount} إلى بطاقة {name} من جهاز البطاقات لديك. السبب: «{why}».",
+  "kpay.counter.note": "هذه الصفحة تسجّل ذلك فقط ولا تنقل أي مال. ولا يمكن التراجع عنه.",
+  "kpay.counter.go": "أُعيد · {amount}",
+  "kpay.counter.toast": "أُعيد {amount} وسُجّل ذلك.",
+  "kpay.counter.cash": "أُعيد نقدًا",
+  "kpay.counter.card": "أُعيد إلى البطاقة",
+  "kpay.counter.failed": "لم يُسجَّل. أغلق النافذة وراجع الطلب مرة أخرى قبل تسليم أي شيء.",
+  "kitchen.done.title": "المسلّمة",
+  "kitchen.done.intro": "افتح طلبًا لإعادة المال. طلبات اليوم مدرجة هنا، والأقدم يُفتح برقمه.",
+  "kitchen.done.number": "رقم الطلب",
+  "kitchen.done.none": "لا يوجد طلب بهذا الرقم.",
+  "kitchen.done.failed": "تعذّر البحث. حاول مرة أخرى."
 }

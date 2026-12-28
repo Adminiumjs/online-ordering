@@ -434,6 +434,11 @@ export class Engine {
     // A backward move never stamps the state it returns to again.
     if (!backward) change = { ...change, ...this.stampsFor("orders", stored, { ...stored, ...change }, writer) };
     let row = this.world.update("orders", id, change);
+    if (to !== was) {
+      // What the counter took with this move, and what of it may be handed back.
+      settleFormulas("orders", row);
+      row["rest_left"] = round2(Number(row["rest_taken"] ?? 0) - Number(row["rest_back"] ?? 0));
+    }
     // Cancelled: what gift cards paid goes back to them, as the order's reversed payments do on a real Adminium.
     if (to === "cancelled" && was !== "cancelled" && this.onCancelled !== null) {
       this.onCancelled(id);
@@ -636,9 +641,23 @@ export class Engine {
         paid: round2(Math.max(0, Number(order["paid"] ?? 0) - amount)),
         online_paid: round2(Math.max(0, Number(order["online_paid"] ?? 0) - amount)),
         online_refunded: round2(Number(order["online_refunded"] ?? 0) + amount),
+        ...(order["status"] === "picked_up" ? { refunded_after: round2(Number(order["refunded_after"] ?? 0) + amount) } : {}),
       });
+      settleFormulas("orders", order);
     }
     this.produce("payment_refunds", null, row);
+    return row;
+  }
+
+  /** Money the counter took, handed back: written down with the order alone, never more than is left of it. */
+  giveBack(orderId: Id, method: "cash" | "card", amount: number, reason: string, by: string): Row {
+    const order = this.world.get("orders", orderId);
+    if (order === undefined) throw new ApiError(404, "NOT_FOUND", "No such order.");
+    const left = round2(Number(order["rest_taken"] ?? 0) - Number(order["rest_back"] ?? 0));
+    if (amount > left) throw new ApiError(409, "BALANCE_EXCEEDED", "More than the counter took.", { column: "rest_left" });
+    const row = this.world.insert("payment_refunds", { payment_id: null, order_id: orderId, method, amount, reason, made_at: iso(this.now), made_by: by, automatic: false, refund_state: null, provider_ref: null, counted: amount, picked_at: order["picked_up_at"], after_pickup: 0, at_counter: amount });
+    this.world.update("orders", orderId, { rest_back: round2(Number(order["rest_back"] ?? 0) + amount), rest_left: round2(left - amount) });
+    settleFormulas("orders", order);
     return row;
   }
 

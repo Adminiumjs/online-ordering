@@ -9,7 +9,7 @@ import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { brings, carriedRules, myPointsOf, rulesOf, toCarry } from "../data/points.ts";
+import { beside, brings, carriedRules, keptAfterLeaving, myPointsOf, rulesOf, settingsRulesOf, takesRate, toCarry, type MyPoints, type PointsEntry } from "../data/points.ts";
 import { setSources } from "../data/sources.ts";
 import { ApiError, type Row } from "../data/wire.ts";
 import { DemoAdminium } from "../demo/adminium.ts";
@@ -254,6 +254,47 @@ describe("the rules and the figures", () => {
     for (const off of [null, { ...settings, points_state: "off" } as unknown as Row, { id: 1 } as unknown as Row]) expect(rulesOf({ ...kept, ...toCarry(kept, carriedRules(off)) } as Row)).toBeNull();
     // A kitchen that never had a program writes no row at all.
     expect(toCarry(undefined, carriedRules(null))).toBeNull();
+  });
+
+  it("says whether the Offers in use keeps points and takes an order's rate, whatever the switch says; and leaves out what an earlier install has no place for", () => {
+    expect([{ id: 1, points_rates: null }, { id: 1, points_rates: "[]" }, { id: 1 }, null].map((one) => takesRate(one as unknown as Row | null))).toEqual([true, true, false, false]);
+    const off = { id: 1, points_state: "off", points_each: "1.00" } as unknown as Row;
+    const rated = { ...off, points_rates: null } as Row;
+    expect(carriedRules(rated)).toMatchObject({ points_on: 1, points_rated: 1, points_each: null });
+    expect(carriedRules(off)).toMatchObject({ points_on: 1, points_rated: null, points_each: null });
+    expect(carriedRules({ id: 1 } as unknown as Row)).toMatchObject({ points_on: null, points_rated: null });
+    // A first row is made without it, then read again; a row of an install from before it never gets it.
+    expect(toCarry(undefined, carriedRules(rated))).toEqual({ points_on: 1 });
+    expect(toCarry({ id: 1, points_on: 1 } as unknown as Row, carriedRules(rated))).toBeNull();
+    expect(toCarry({ id: 1, points_on: 1, points_rated: null } as unknown as Row, carriedRules(rated))).toEqual({ points_rated: 1 });
+    expect([settingsRulesOf(off), settingsRulesOf(undefined), settingsRulesOf({ ...off, points_state: "ending" } as Row), settingsRulesOf({ ...off, points_state: "on" } as Row)?.each]).toEqual([null, null, null, 1]);
+  });
+
+  it("says beside a line why it is there: the owner's words, the order, the reward or the place, never another app's bare number", () => {
+    const line = (more: Partial<PointsEntry>): PointsEntry => ({ id: "1", at: "2026-07-28T18:40:00Z", kind: "earn", points: 5, label: "2041", app: "ordering", said: null, ...more });
+    expect([
+      beside(line({})),
+      beside(line({ app: "pos" })),
+      beside(line({ app: "bookings", kind: "return" })),
+      beside(line({ app: "ecommerce-shop" })),
+      beside(line({ app: "fitness" })),
+      beside(line({ app: null })),
+      beside(line({ kind: "swap", label: "Coffee", app: "pos" })),
+      beside(line({ kind: "undo", label: "118", app: "pos" })),
+      beside(line({ kind: "adjust", label: null, app: null, said: "Sorry for the wait" })),
+    ]).toEqual([{ order: "2041" }, { place: "points.at.pos" }, { place: "points.at.bookings" }, { place: "points.at.shop" }, { place: "points.at.elsewhere" }, null, { reward: "Coffee" }, null, { said: "Sorry for the wait" }]);
+  });
+
+  it("knows what is kept of whoever leaves: a year while they owe points, 60 days after a swap, undone or not, and nothing an older Offers does not keep", () => {
+    const now = Date.parse("2026-07-28T18:40:00Z");
+    const mine = (balance: number, kinds: PointsEntry["kind"][], days = 3, said: { said?: string | null } = { said: null }): MyPoints => ({
+      member: { balance, ever: 0, level: null },
+      months: [],
+      entries: kinds.map((kind, i) => ({ id: String(i), at: new Date(now - days * 86_400_000).toISOString(), kind, points: 1, label: null, app: null, ...said })),
+      held: [],
+    });
+    const kept = (of: MyPoints | null) => keptAfterLeaving(of, now);
+    expect([kept(null), kept(mine(10, ["earn"])), kept(mine(10, ["earn", "swap"])), kept(mine(10, ["earn", "swap", "undo"])), kept(mine(10, ["earn", "swap"], 61)), kept(mine(-3, ["earn", "swap"], 61)), kept(mine(-3, ["earn", "swap"], 3, {}))]).toEqual([null, null, "days", "days", null, "year", null]);
   });
 
   it("reads a reward as open by its uses, its last day and its price in points", () => {

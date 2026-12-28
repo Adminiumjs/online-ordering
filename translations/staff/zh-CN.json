@@ -520,5 +520,22 @@
   "krv.st.delete.confirm": "永久删除",
   "krv.toast.deleted": "评价已删除。",
   "krv.deleteRefused": "只有管理员（Admin）或超级管理员（Super Admin）可以删除评价。",
-  "kitchen.ticket.points": "{count} 积分"
+  "kitchen.ticket.points": "{count} 积分",
+  "kpay.counter.button": "退还款项",
+  "kpay.counter.title": "退还 #{number} 的款项",
+  "kpay.counter.help": "最多 {amount}，即取餐时所收金额的剩余部分。",
+  "kpay.counter.how": "退还方式",
+  "kpay.counter.confirm.cash": "将 {amount} 现金交给 {name}。原因：“{why}”。",
+  "kpay.counter.confirm.card": "在你的刷卡机上将 {amount} 退回 {name} 的银行卡。原因：“{why}”。",
+  "kpay.counter.note": "此页面只做记录，不会转移款项，且无法撤销。",
+  "kpay.counter.go": "已退还 · {amount}",
+  "kpay.counter.toast": "已退还 {amount} 并记录。",
+  "kpay.counter.cash": "已退还现金",
+  "kpay.counter.card": "已退回银行卡",
+  "kpay.counter.failed": "未能记录。请关闭窗口，重新查看订单后再退钱。",
+  "kitchen.done.title": "已交付",
+  "kitchen.done.intro": "打开订单以退还款项。今天的订单列在这里，更早的可按编号打开。",
+  "kitchen.done.number": "订单编号",
+  "kitchen.done.none": "没有这个编号的订单。",
+  "kitchen.done.failed": "查找失败，请重试。"
 }

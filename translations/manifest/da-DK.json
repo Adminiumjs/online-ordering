@@ -370,5 +370,22 @@
   "Terms of the points program": "Vilkår for pointprogrammet",
   "Counts for points": "Tæller til point",
   "Brings points": "Giver point",
-  "Points program": "Pointprogram"
+  "Points program": "Pointprogram",
+  "Refunded after pickup": "Refunderet efter afhentning",
+  "Refunded at the service": "Refunderet hos betalingstjenesten",
+  "Taken at the counter": "Modtaget ved disken",
+  "Given back at the counter": "Givet tilbage ved disken",
+  "Left of what the counter took": "Rest af det modtagne",
+  "Hand-over may be taken back": "Udlevering kan fortrydes",
+  "Total without tax": "Total uden moms",
+  "Paid less refunds": "Betalt minus refunderinger",
+  "Order picked up": "Bestilling afhentet",
+  "After pickup": "Efter afhentning",
+  "At the counter": "Ved disken",
+  "Brings points at its rate": "Giver point efter sin sats",
+  "Points for": "Point for",
+  "Points from": "Point fra",
+  "The rate of an order is kept": "En bestillings sats beholdes",
+  "Counts at its rate": "Tæller efter sin sats",
+  "Refund done": "Refusion udført"
 }

@@ -224,6 +224,15 @@ export const MANIFEST_RULES = {
       "made_by": {
         "set": "user-name",
         "on": "create"
+      },
+      "refund_done_at": {
+        "set": "now",
+        "on": {
+          "column": "refund_state",
+          "values": [
+            "done"
+          ]
+        }
       }
     },
     "enquiries": {
@@ -373,7 +382,9 @@ export const MANIFEST_RULES = {
     },
     "payment_refunds": {
       "method": [
-        "online"
+        "online",
+        "cash",
+        "card"
       ],
       "refund_state": [
         "asked",
@@ -836,7 +847,15 @@ export const MANIFEST_RULES = {
             "clears": [
               "paid_method",
               "rest_paid_by"
-            ]
+            ],
+            "requires": {
+              "where": [
+                {
+                  "column": "back_ok",
+                  "eq": 1
+                }
+              ]
+            }
           }
         ]
       },
@@ -1372,6 +1391,7 @@ export const MANIFEST_RULES = {
       ],
       "select": [
         "points_on",
+        "points_rated",
         "points_by",
         "points_each",
         "points_from",
@@ -1433,7 +1453,10 @@ export const MANIFEST_RULES = {
         "opt_in",
         "texts_ok",
         "legal_version",
-        "no_review_request"
+        "no_review_request",
+        "points_each",
+        "points_by",
+        "points_from"
       ],
       "requires": [
         "name",
@@ -1878,7 +1901,10 @@ export const MANIFEST_RULES = {
         "opt_in",
         "texts_ok",
         "legal_version",
-        "no_review_request"
+        "no_review_request",
+        "points_each",
+        "points_by",
+        "points_from"
       ],
       "requires": [
         "name",
@@ -2192,8 +2218,6 @@ export const MANIFEST_RULES = {
       "limits": {
         "orders": {
           "writable": [
-            "number_seq",
-            "number",
             "status",
             "pickup_at",
             "name",
@@ -2203,31 +2227,16 @@ export const MANIFEST_RULES = {
             "tax_rate",
             "paid_method",
             "rest_paid_by",
-            "hold_until",
             "cancel_code",
             "cancel_dish",
             "cancel_note",
-            "placed_at",
-            "confirmed_at",
-            "confirmed_by",
-            "preparing_at",
-            "ready_at",
-            "ready_by",
-            "picked_up_at",
-            "picked_up_by",
-            "cancelled_at",
-            "cancelled_by",
-            "not_collected_at",
             "language",
             "customer_id",
             "link_token",
-            "link_expires",
             "link_stopped",
             "client_key"
           ],
           "creatable": [
-            "number_seq",
-            "number",
             "status",
             "pickup_at",
             "name",
@@ -2237,25 +2246,12 @@ export const MANIFEST_RULES = {
             "tax_rate",
             "paid_method",
             "rest_paid_by",
-            "hold_until",
             "cancel_code",
             "cancel_dish",
             "cancel_note",
-            "placed_at",
-            "confirmed_at",
-            "confirmed_by",
-            "preparing_at",
-            "ready_at",
-            "ready_by",
-            "picked_up_at",
-            "picked_up_by",
-            "cancelled_at",
-            "cancelled_by",
-            "not_collected_at",
             "language",
             "customer_id",
             "link_token",
-            "link_expires",
             "link_stopped",
             "client_key",
             "told_reviews"

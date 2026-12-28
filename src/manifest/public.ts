@@ -179,7 +179,7 @@ export const SETTINGS_SELECT = [
   "reviews_publish",
 ];
 /** The points program: whether it is on, what an order brings, how long points are kept, and the terms a diner says yes to. */
-export const POINTS_SELECT = ["points_on", "points_by", "points_each", "points_from", "points_months", "points_warn_days", "points_terms"];
+export const POINTS_SELECT = ["points_on", "points_rated", "points_by", "points_each", "points_from", "points_months", "points_warn_days", "points_terms"];
 const VENUE_PHOTOS = ["photo_hero", "photo_street", "photo_closed", "photo_store"];
 
 /**
@@ -219,7 +219,8 @@ const PLACE = {
   // column for this door (an install still on 0.3.4 takes none), and Adminium keeps it (`tables.ts`).
   // …and the diner's own "Don't ask me to review this order": this order only, no consent kept (the newsletter's
   // tick is this door's one consent box).
-  writable: ["name", "email", "phone", "language", "pickup_at", "note", "client_key", "opt_in", "texts_ok", "legal_version", "no_review_request"],
+  // …and the points program's rate as the page showed it: Offers & gift cards holds it to the rates it really had then.
+  writable: ["name", "email", "phone", "language", "pickup_at", "note", "client_key", "opt_in", "texts_ok", "legal_version", "no_review_request", "points_each", "points_by", "points_from"],
   requires: ["name", "email"],
   // The manager's switch in Hours; the kitchen's phone orders never pass here.
   requireSetting: [{ table: "settings", column: "online_on" }],

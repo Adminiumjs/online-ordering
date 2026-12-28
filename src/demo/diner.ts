@@ -600,7 +600,9 @@ export class DemoDiner implements DinerPort {
     await this.wait(this.latency.read);
     const email = this.address();
     if (email === null) throw new ApiError(404, "PUBLIC_REF_NOT_FOUND", "No such record.");
-    return this.points.mine(email);
+    const mine = this.points.mine(email);
+    // As an Offers that tells a guest the reason of a change by hand says it; none was made here.
+    return { ...mine, entries: mine.entries.map((entry) => ({ said: null, ...entry })) };
   }
   async pointsAct(act: PointsAct): Promise<void> {
     await this.wait(this.latency.write);

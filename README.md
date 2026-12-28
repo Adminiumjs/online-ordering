@@ -94,6 +94,10 @@ Junction Ave serving bowls and pizza, at 11:40 on a Tuesday lunch rush.
   step when it is handed over. A manager may refund it from its ticket (two
   steps: the amount and why, then one sentence). A paid order cancelled
   whose money has not gone back yet shows "Refund owed" above the board.
+- Money the counter took, given back: on the ticket of an order picked up, a
+  manager writes down what they hand back, in cash or on their own card
+  terminal, up to what was taken there. It moves no money; the figures and
+  the guest's points follow it.
 - For a manager, while the law needs their word: the kitchen's country, and
   whether the menu's prices include VAT, with a step that converts them (each
   price at the rate the kitchen already adds, previewed first); and which
@@ -247,6 +251,9 @@ order page and the kitchen read exactly as they always have.
   keeps its money: refunding it is a person's call. A manager can turn the
   automatic refunds off in Hours ("Refund free cancellations
   automatically"): every paid cancel then shows "Refund owed".
+- **What the counter took** goes back by hand: a manager presses "Give money
+  back" on the ticket and writes down how much, how and why. An order that had
+  money given back after its pickup can't be taken back to the shelf.
 - **Trying it.** Someone who manages payments can rehearse the checkout in
   test mode: their orders are sample data, and go when the sample is removed.
 
@@ -260,19 +267,21 @@ the add-on, or with its points off, nothing of this shows anywhere.
 - **Nobody becomes a member without saying yes.** A guest signs in on "Order again" and presses Join, beside the terms
   you wrote in Offers (without terms there, nobody can join). An account or an order alone joins nobody.
 - **A picked-up order brings points**, by the rate set in Offers, for what its dishes came to after reductions. The
-  checkout tells a member how many. A hand-over taken back takes them back; an order from before the update, or from
-  before points were switched on, brings none.
-- **A refund takes back its part**, and a second one only what it adds. This goes by the refunds Adminium records: of
-  money paid online or by gift card. Money handed back in cash at the counter is recorded nowhere, so a manager takes
-  its points back by hand in Offers.
-- **The guest's page** shows the balance, what it is good for, when points end, and every point there was. A swap makes
+  checkout tells a member how many. With Offers 1.0.62 or later it is the rate the order was placed at, also when you
+  change it before the pickup; an older one takes the rate of the pickup. A hand-over taken back takes the points back;
+  an order from before 0.3.13 brings none.
+- **A refund takes back its part**, and a second one only what it adds: of money paid online or by gift card, and of
+  what a manager writes down as given back at the counter.
+- **The guest's page** shows the balance, what it is good for, when points end, and every point there was, with the
+  reason you wrote when you changed them by hand (Offers 1.0.62 or later). A swap makes
   a reward that is theirs alone: used on an order at checkout, or undone until then. A cancelled order gives it back.
-  They can leave at any time; their name and e-mail address then go from the program.
+  They can leave at any time; their name and e-mail address then go from the program. Where Offers keeps an address
+  for a while, because points are owed or were swapped lately, the page says so before they leave.
 - **The kitchen sees** a guest's points on the order's ticket, and changes none: giving or taking points by hand is
   done in Offers.
-- **One thing keeps the order page up to date:** the kitchen's screens. While one is open, it carries the rate, the
-  terms and whether points are on from Offers to the order page, at once when it opens and every ten minutes after.
-  Open the kitchen's screens once after switching points on, off, or changing the terms.
+- **The order page reads the program from Offers itself** (1.0.60 or later): a changed rate or changed terms show at
+  once. Open the kitchen's screens once **as a manager** after you attach or update Offers: they tell the app that this
+  Offers keeps points. With an older Offers they also carry the rate and the terms over, every ten minutes while open.
 - **With the add-on switched off** (not removed), orders with nothing of Offers are taken, picked up and refunded as
   ever; a code, a gift card or a reward is refused, with words that say so. Switched on again, everybody has the points
   they had; orders picked up in between bring none.
@@ -288,6 +297,19 @@ add it later from the app's settings.
 Once installed, the kitchen's screens are served at `/apps/ordering/staff/`
 and the diners' side at `/apps/ordering/customer/`. A kitchen can also give
 the diners' side a domain of its own.
+
+### Updating to 0.3.14
+
+0.3.14 needs **Adminium 0.4.17 or later**, as 0.3.13 did: **update the app, then Offers & gift cards** where you use it.
+It updates a 0.3.13 install in place and keeps every row. It adds columns to orders,
+refunds and the points program's row, and fills those that are sums or days for the orders and refunds already there.
+
+- **Money given back at the counter** is written down on the order's ticket, by a manager.
+- **The kitchen's role** no longer keeps the points program's row, and nobody's role changes or deletes a payment or a
+  refund: what is wrong is put right by the next one. Only the reason of a refund can still be corrected.
+- **When an order was placed, picked up or cancelled, and its number,** are Adminium's to write, for a manager too.
+- **Open the kitchen's screens once as a manager** after the update, and again after Offers' own.
+- **"Collected" on the overview** is now less what was given back after the pickup.
 
 ### Updating to 0.3.13
 

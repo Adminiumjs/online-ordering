@@ -571,6 +571,7 @@
   "points.kind.adjust": "Upraveno námi",
   "points.kind.end": "Skončily",
   "points.kind.bring": "Převedeno",
+  "points.kind.leave": "Propadlo při odchodu",
   "points.at.order": "Objednávka č. {number}",
   "points.co.reward": "Máte odměnu: {reward}",
   "points.co.use": "Použít na tuto objednávku",
@@ -583,5 +584,11 @@
   "points.err.items": "To, na co odměna platí, nemáte v košíku",
   "points.err.off": "Odměny teď nelze použít",
   "points.err.invalid": "Tuto odměnu nelze na objednávku použít",
-  "orders.delete.points": "Sbíráte také body. Program je oddělený: nejdřív z něj odejděte, pokud mají vaše údaje zmizet i odtud."
+  "orders.delete.points": "Sbíráte také body. Program je oddělený: nejdřív z něj odejděte, pokud mají vaše údaje zmizet i odtud.",
+  "points.leave.owes": "Ještě dlužíte {count} bod. Když odejdete, ponecháme si váš e-mail a číslo mobilu jeden rok, a pokud se vrátíte, začnete s tímto stavem.|Ještě dlužíte {count} body. Když odejdete, ponecháme si váš e-mail a číslo mobilu jeden rok, a pokud se vrátíte, začnete s tímto stavem.|Ještě dlužíte {count} bodu. Když odejdete, ponecháme si váš e-mail a číslo mobilu jeden rok, a pokud se vrátíte, začnete s tímto stavem.|Ještě dlužíte {count} bodů. Když odejdete, ponecháme si váš e-mail a číslo mobilu jeden rok, a pokud se vrátíte, začnete s tímto stavem.",
+  "points.leave.used": "Váš e-mail a číslo mobilu si po odchodu ponecháme ještě 60 dní pro případ, že se něco z nákupu vrátí.",
+  "points.leave.body.kept": "Přijdete o {points}. Odměny, které už máte, vám zůstanou.",
+  "points.leave.none.kept": "Nemáte žádné body, o které byste přišli.",
+  "points.leave.open.kept": "Skončí i nevyužité odměny.",
+  "points.done.leftKept": "Odešli jste z programu."
 }

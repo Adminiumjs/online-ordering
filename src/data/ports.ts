@@ -59,7 +59,11 @@ export interface KitchenPayments {
   on: boolean;
   /** May give back what a diner paid online. */
   refund: boolean;
+  /** May write down money the counter handed back: a manager, whether or not the kitchen takes payments online. */
+  counter?: boolean;
 }
+/** How the counter hands money back. */
+export type CounterWay = "cash" | "card";
 
 /** How an order was paid at the hand-over: one way, a gift card and the rest another way, or all of it online before. */
 export type PaidBy = "cash" | "card" | "gift_card" | "mixed" | "online";
@@ -234,6 +238,8 @@ export interface KitchenPort {
   /** The orders picked up between two days (`YYYY-MM-DD`, both included), with lines and options. */
   orders(from: string, to: string): Promise<OrderWithLines[]>;
   order(id: Id): Promise<OrderWithLines>;
+  /** An order of any day by its number, as the ticket shows it; null where there is none. */
+  orderNumbered(number: string): Promise<OrderWithLines | null>;
 
   /** A move of an order's state; `from` is the state the screen showed. */
   move(id: Id, from: string, to: string): Promise<Row>;
@@ -302,6 +308,8 @@ export interface KitchenPort {
    * makes a retry the same refund.
    */
   refund(payment: { id: Id; orderId: Id }, amount: string, reason: string, clientKey: string): Promise<Row>;
+  /** A manager's: money the counter took handed back, in cash or to the customer's card on the counter's own terminal. Written down, sent nowhere. */
+  giveBack(orderId: Id, how: CounterWay, amount: string, reason: string, clientKey: string): Promise<Row>;
   /** A manager's: whether a paid order cancelled in time is refunded by itself. */
   setAutoRefund(on: boolean): Promise<Row>;
   /**

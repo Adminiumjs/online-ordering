@@ -520,5 +520,22 @@
   "krv.st.delete.confirm": "Delete for good",
   "krv.toast.deleted": "Review deleted.",
   "krv.deleteRefused": "Only an Admin or the Super Admin can delete a review.",
-  "kitchen.ticket.points": "{count} point|{count} points"
+  "kitchen.ticket.points": "{count} point|{count} points",
+  "kpay.counter.button": "Give money back",
+  "kpay.counter.title": "Give money back for #{number}",
+  "kpay.counter.help": "Up to {amount}, what is left of what you took at pickup.",
+  "kpay.counter.how": "How you give it back",
+  "kpay.counter.confirm.cash": "Hand {amount} in cash to {name}. Reason: “{why}”.",
+  "kpay.counter.confirm.card": "Put {amount} back on the card of {name}, at your card terminal. Reason: “{why}”.",
+  "kpay.counter.note": "This page only writes it down and moves no money. It can’t be undone.",
+  "kpay.counter.go": "Given back · {amount}",
+  "kpay.counter.toast": "{amount} given back, written down.",
+  "kpay.counter.cash": "Given back in cash",
+  "kpay.counter.card": "Given back to the card",
+  "kpay.counter.failed": "Not written down. Close this and look at the order again before you hand anything over.",
+  "kitchen.done.title": "Handed over",
+  "kitchen.done.intro": "Open an order to give money back. Today’s are listed; an older one opens by its number.",
+  "kitchen.done.number": "Order number",
+  "kitchen.done.none": "No order has this number.",
+  "kitchen.done.failed": "Couldn’t look it up. Try again."
 }

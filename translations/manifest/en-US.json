@@ -370,5 +370,22 @@
   "Terms of the points program": "Terms of the points program",
   "Counts for points": "Counts for points",
   "Brings points": "Brings points",
-  "Points program": "Points program"
+  "Points program": "Points program",
+  "Refunded after pickup": "Refunded after pickup",
+  "Refunded at the service": "Refunded at the service",
+  "Taken at the counter": "Taken at the counter",
+  "Given back at the counter": "Given back at the counter",
+  "Left of what the counter took": "Left of what the counter took",
+  "Hand-over may be taken back": "Hand-over may be taken back",
+  "Total without tax": "Total without tax",
+  "Paid less refunds": "Paid less refunds",
+  "Order picked up": "Order picked up",
+  "After pickup": "After pickup",
+  "At the counter": "At the counter",
+  "Brings points at its rate": "Brings points at its rate",
+  "Points for": "Points for",
+  "Points from": "Points from",
+  "The rate of an order is kept": "The rate of an order is kept",
+  "Counts at its rate": "Counts at its rate",
+  "Refund done": "Refund done"
 }

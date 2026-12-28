@@ -68,20 +68,24 @@ const ADMIN = { email: process.env["E2E_ADMIN_EMAIL"] ?? "e2e@adminium.local", p
 const PREFIX = "ordering_";
 
 /**
- * What this build adds to 0.3.12's tables, from the manifest: the points program as the order page reads it, and on
- * an order and a refund whether points count and are due. The update's plan must be exactly this.
+ * What this build adds to 0.3.13's tables, from the manifest: money given back at the counter (a refund with no payment,
+ * and what an order says of it), the sums and days a day is added up from, and the points rate an order was
+ * placed at. The update's plan must be exactly this.
  */
-const NEW_TABLES: string[] = ["points_rules"];
+const NEW_TABLES: string[] = [];
 const NEW_COLUMNS: Record<string, string[]> = {
-  orders: ["points_due", "points_on"],
-  payment_refunds: ["points_on"],
+  orders: ["back_ok", "books_net", "books_paid", "collected", "elsewhere", "points_by", "points_due_rated", "points_each", "points_from", "points_rated", "refunded_after", "rest_back", "rest_left", "rest_taken"],
+  payment_refunds: ["after_pickup", "at_counter", "picked_at", "refund_done_at"],
+  points_rules: ["points_rated"],
 };
-const NEW_ENUM_VALUES: Record<string, Record<string, string[]>> = {};
-/**
- * The new columns an update fills on the rows already there: none this time. An order from before the update brings no
- * points.
- */
-const FILLED: Record<string, string[]> = {};
+const NEW_ENUM_VALUES: Record<string, Record<string, string[]>> = { payment_refunds: { method: ["cash", "card"] } };
+/** The columns that need no value any more: a refund of what the counter took names no payment. */
+const NULLABLE: Record<string, string[]> = { payment_refunds: ["payment_id"] };
+/** The new columns the update fills on the rows already there; what they say is `counter.contract.test.ts`'s to prove. */
+const FILLED: Record<string, string[]> = {
+  orders: ["back_ok", "books_net", "books_paid", "collected", "elsewhere", "refunded_after", "rest_back", "rest_left", "rest_taken"],
+  payment_refunds: ["after_pickup", "at_counter", "picked_at"],
+};
 /** A no as each engine spells a yes/no column's value read straight from the database. */
 const NO = ["0", "false", "f"];
 /** The new yes/no columns a row that was there holds a no in: none this time. */
@@ -92,8 +96,8 @@ const yesNoColumns = (ref: string): string[] => (TABLES.find((t) => t.ref === re
 const realNow = () => performance.timeOrigin + performance.now();
 
 const released = why === null ? releasedBundle() : null;
-const FROM = released?.version ?? "0.3.12";
-const TO = why === null ? appBundle().version : "0.3.13";
+const FROM = released?.version ?? "0.3.13";
+const TO = why === null ? appBundle().version : "0.3.14";
 const addOnsWhy = missingAddOn("offers") ?? missingAddOn("inventory");
 
 const RUNS = [
@@ -304,7 +308,7 @@ describe.skipIf(why !== null)(`the update of a live ${FROM} kitchen to ${TO}${wh
           addOns?: { key: string; need: string; action: string | null }[];
         };
 
-        it(`plans the update to ${TO}: one new table and three new columns, nothing dropped, renamed or rewritten`, async () => {
+        it(`plans the update to ${TO}: new columns, two values of one list and one column that may stay empty; nothing dropped, renamed or rewritten`, async () => {
           const app = appBundle();
           await upload("apps", app);
           plan = ok(await staff.post<{ plan: typeof plan }>("/api/v1/apps/plan", { key: app.key, version: app.version, connectionId })).plan;
@@ -325,10 +329,10 @@ describe.skipIf(why !== null)(`the update of a live ${FROM} kitchen to ${TO}${wh
             const planned = byRef[ref]!;
             // The app's own table, kept where it is, under its name.
             expect([ref, planned.action, planned.class, planned.table, planned.renameExistingTo, planned.blocked]).toEqual([ref, "reuse", "own-leftover", `${PREFIX}${ref}`, undefined, []]);
-            // Only additions: a column, a value of a list. Never a column changed in type or width.
+            // Only additions: a column, a value of a list, a column that may stay empty. Never one changed in type or width.
             expect([ref, planned.edits.filter((e) => e.kind === "add-column").map((e) => e.column).sort()]).toEqual([ref, NEW_COLUMNS[ref] ?? []]);
             expect([ref, Object.fromEntries(planned.edits.filter((e) => e.kind === "enum-values").map((e) => [e.column, e.values]))]).toEqual([ref, NEW_ENUM_VALUES[ref] ?? {}]);
-            expect([ref, planned.edits.filter((e) => !["add-column", "enum-values"].includes(e.kind))]).toEqual([ref, []]);
+            expect([ref, planned.edits.filter((e) => !["add-column", "enum-values"].includes(e.kind)).map((e) => [e.kind, e.column])]).toEqual([ref, (NULLABLE[ref] ?? []).map((column) => ["drop-not-null", column])]);
           }
         }, 120_000);
 
@@ -362,7 +366,7 @@ describe.skipIf(why !== null)(`the update of a live ${FROM} kitchen to ${TO}${wh
           expect(Object.keys(staffConfig.addOns ?? {}).sort()).toEqual(run.addOns ? ["inventory", "offers"] : []);
         }, 240_000);
 
-        it("keeps every row that was there, byte for byte — every order's tax and total the cents it stored — and every column as it was; the new ones hold nothing", async () => {
+        it("keeps every row that was there, byte for byte — every order's tax and total the cents it stored — and every column as it was; the new ones hold nothing but what the update fills", async () => {
           const after = await raw();
           const added: Record<string, string[]> = {};
           const redeclared: string[] = [];
@@ -371,7 +375,7 @@ describe.skipIf(why !== null)(`the update of a live ${FROM} kitchen to ${TO}${wh
             expect(now, `${name} is still there`).toBeDefined();
             expect([name, now!.key]).toEqual([name, was.key]);
             added[name] = Object.keys(now!.columns).filter((c) => !(c in was.columns)).sort();
-            const widened = Object.keys(NEW_ENUM_VALUES[name.slice(PREFIX.length)] ?? {});
+            const widened = [...Object.keys(NEW_ENUM_VALUES[name.slice(PREFIX.length)] ?? {}), ...(NULLABLE[name.slice(PREFIX.length)] ?? [])];
             for (const [column, declared] of Object.entries(was.columns)) {
               expect(now!.columns[column], `${name}.${column} is still there`).toBeDefined();
               // A list that gained values is declared with them (MySQL's enum, a check elsewhere): that is the addition.

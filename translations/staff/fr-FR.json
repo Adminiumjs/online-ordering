@@ -520,5 +520,22 @@
   "krv.st.delete.confirm": "Supprimer définitivement",
   "krv.toast.deleted": "Avis supprimé.",
   "krv.deleteRefused": "Seul un Admin ou le Super Admin peut supprimer un avis.",
-  "kitchen.ticket.points": "{count} point|{count} points|{count} points"
+  "kitchen.ticket.points": "{count} point|{count} points|{count} points",
+  "kpay.counter.button": "Rendre l’argent",
+  "kpay.counter.title": "Rendre l’argent de #{number}",
+  "kpay.counter.help": "Jusqu’à {amount}, ce qui reste de l’encaissement au retrait.",
+  "kpay.counter.how": "Comment vous le rendez",
+  "kpay.counter.confirm.cash": "Remettez {amount} en espèces à {name}. Motif : « {why} ».",
+  "kpay.counter.confirm.card": "Recréditez {amount} sur la carte de {name}, sur votre terminal. Motif : « {why} ».",
+  "kpay.counter.note": "Cette page ne fait que le noter et ne déplace pas d’argent. Impossible d’annuler ensuite.",
+  "kpay.counter.go": "Rendu · {amount}",
+  "kpay.counter.toast": "{amount} rendus, c’est noté.",
+  "kpay.counter.cash": "Rendu en espèces",
+  "kpay.counter.card": "Rendu sur la carte",
+  "kpay.counter.failed": "Rien n’a été noté. Fermez et revérifiez la commande avant de remettre quoi que ce soit.",
+  "kitchen.done.title": "Remises",
+  "kitchen.done.intro": "Ouvrez une commande pour rendre de l’argent. Celles du jour sont listées ; une plus ancienne s’ouvre par son numéro.",
+  "kitchen.done.number": "Numéro de commande",
+  "kitchen.done.none": "Aucune commande ne porte ce numéro.",
+  "kitchen.done.failed": "La recherche a échoué. Réessayez."
 }

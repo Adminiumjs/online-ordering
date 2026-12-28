@@ -520,5 +520,22 @@
   "krv.st.delete.confirm": "Endgültig löschen",
   "krv.toast.deleted": "Bewertung gelöscht.",
   "krv.deleteRefused": "Nur ein Admin oder der Super Admin kann eine Bewertung löschen.",
-  "kitchen.ticket.points": "{count} Punkt|{count} Punkte"
+  "kitchen.ticket.points": "{count} Punkt|{count} Punkte",
+  "kpay.counter.button": "Geld zurückgeben",
+  "kpay.counter.title": "Geld für #{number} zurückgeben",
+  "kpay.counter.help": "Bis {amount}, der Rest von dem, was du bei der Abholung kassiert hast.",
+  "kpay.counter.how": "So gibst du es zurück",
+  "kpay.counter.confirm.cash": "Gib {name} {amount} bar. Grund: „{why}“.",
+  "kpay.counter.confirm.card": "Buche {amount} an deinem Kartengerät auf die Karte von {name} zurück. Grund: „{why}“.",
+  "kpay.counter.note": "Hier wird es nur festgehalten, es fließt kein Geld. Das lässt sich nicht rückgängig machen.",
+  "kpay.counter.go": "Zurückgegeben · {amount}",
+  "kpay.counter.toast": "{amount} zurückgegeben und festgehalten.",
+  "kpay.counter.cash": "Bar zurückgegeben",
+  "kpay.counter.card": "Auf die Karte zurückgegeben",
+  "kpay.counter.failed": "Nicht festgehalten. Schließ das Fenster und sieh dir die Bestellung noch einmal an, bevor du etwas herausgibst.",
+  "kitchen.done.title": "Übergeben",
+  "kitchen.done.intro": "Öffne eine Bestellung, um Geld zurückzugeben. Die von heute stehen hier, eine ältere findest du über ihre Nummer.",
+  "kitchen.done.number": "Bestellnummer",
+  "kitchen.done.none": "Zu dieser Nummer gibt es keine Bestellung.",
+  "kitchen.done.failed": "Die Suche hat nicht geklappt. Versuch es noch einmal."
 }

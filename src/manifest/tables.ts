@@ -161,6 +161,9 @@ const atEachMove = (formula: unknown) => ({ if: [{ isNull: "status" }, formula, 
  */
 const PAID = { coalesce: ["paid", 0] };
 const ONLINE = { coalesce: ["online_paid", 0] };
+/** What went back of an order's payments since it was picked up: by the kitchen's own refunds, and at the payment service. */
+const AFTER = { coalesce: ["refunded_after", 0] };
+const ELSEWHERE = { coalesce: ["elsewhere", 0] };
 const CARDS = { sub: [PAID, ONLINE] };
 const PAID_IN_FULL = { and: [{ gt: [PAID, 0] }, { gte: [PAID, { coalesce: ["total", 0] }] }] };
 const PAID_IN_PART = { and: [{ gt: [PAID, 0] }, { lt: [PAID, { coalesce: ["total", 0] }] }] };
@@ -213,8 +216,10 @@ const REVIEW_ASK = {
 // (`points_on`, copied from the program's row as it is made). Until that row says so nothing is handed over at all: an
 // Offers from before it kept points refuses every row that names them, and a pickup must never wait for an add-on.
 
-/** 1 once the order is picked up and was made while points were on; empty otherwise. */
-const POINTS_DUE = { if: [{ and: [{ eq: ["status", "picked_up"] }, { eq: ["points_on", 1] }] }, 1, EMPTY] };
+/** 1 once the order is picked up and was made while an Offers that keeps points was there; empty otherwise. */
+const POINTS_DUE = { if: [{ and: [{ eq: ["status", "picked_up"] }, { eq: ["points_on", 1] }, { isNull: "points_rated" }] }, 1, EMPTY] };
+/** The same for an order made since Offers takes the rate it was placed at: one of the two is set, never both. */
+const POINTS_DUE_RATED = { if: [{ and: [{ eq: ["status", "picked_up"] }, { eq: ["points_on", 1] }, { eq: ["points_rated", 1] }] }, 1, EMPTY] };
 
 // ── prices with VAT inside (product research, not legal advice) ─
 //
@@ -497,9 +502,9 @@ export const TABLES: Table[] = [
     ],
   },
   {
-    // The points program as Offers & gift cards has it, in one row: Offers keeps its rules off every public page, and a
-    // diner must read the terms before they say yes. The kitchen's screens write the row as they open, and mark it off
-    // once Offers is gone or its points are (`src/state/pointsRules.ts`). It is set in Offers, never here.
+    // Whether the Offers & gift cards in use keeps points, in one row a manager's screens write as they open: an order
+    // hands its points over only then. Beside it the program as Offers has it, for the order page of a kitchen whose
+    // Offers shows it to no page yet; from any newer one the page reads it there. It is set in Offers, never here.
     ref: "points_rules",
     label: l("Points program"),
     labelPlural: l("Points program"),
@@ -508,8 +513,10 @@ export const TABLES: Table[] = [
       id,
       // One row, whichever screen wrote it first.
       text("name", 16, "Name", { default: "points", unique: true, rules: { personal: false } }),
-      // 1 while points are on in Offers, empty otherwise: every order keeps it as it was when it was made.
+      // 1 while the Offers in use keeps points, empty otherwise: every order keeps it as it was when it was made.
       int("points_on", "Points are on", { ...opt, rules: { personal: false } }),
+      // 1 once that Offers also takes the rate an order was placed at.
+      int("points_rated", "The rate of an order is kept", { ...opt, rules: { personal: false } }),
       choice("points_by", "Points are counted by", { money: "Money spent", order: "Order" }, opt),
       { ref: "points_each", type: "decimal", scale: 2, nullable: true, label: l("Points for each"), rules: { personal: false } },
       { ref: "points_from", type: "decimal", scale: "currency", nullable: true, label: l("Points from an order of"), rules: { personal: false } },
@@ -654,6 +661,17 @@ export const TABLES: Table[] = [
         reverse: { on: { to: ["ready"], from: ["picked_up"] } },
         map: { email: "email", base: "net", app: { value: "ordering" }, label: "number" },
       },
+      // …and with the rate it was placed at, or the one the page showed while that changed: an order for Friday brings
+      // what was said on Monday. An Offers from before it takes the rate refuses a posting that names one, and the
+      // hand-over with it, so the row says which of the two is its own (`points_rated`).
+      {
+        id: "points-rated",
+        into: { addOn: "offers", ledger: "points", action: "points-earn" },
+        needs: "points",
+        post: { on: { column: "points_due_rated", set: true } },
+        reverse: { on: { to: ["ready"], from: ["picked_up"] } },
+        map: { email: "email", base: "net", app: { value: "ordering" }, label: "number", rated_at: "placed_at", rate: "points_each", rate_by: "points_by", rate_from: "points_from" },
+      },
     ],
     states: {
       column: "status",
@@ -680,7 +698,8 @@ export const TABLES: Table[] = [
           undo("preparing", "ready_at"),
         ],
         // A hand-over made by mistake: a manager takes it back, whenever it is noticed.
-        picked_up: [{ to: "ready", roles: ["manager"], undo: true, clears: ["paid_method", "rest_paid_by"] }],
+        // Not once money was given back after it: what was taken at the counter would no longer be what it says.
+        picked_up: [{ to: "ready", roles: ["manager"], undo: true, clears: ["paid_method", "rest_paid_by"], requires: { where: [{ column: "back_ok", eq: 1 }] } }],
       },
       // A finished order is never re-priced: its lines are locked with it. A
       // hand-over taken back empties how it was paid (`clears`), and nothing else opens it.
@@ -767,6 +786,21 @@ export const TABLES: Table[] = [
       choice("paid_method", "Paid by", { cash: "Cash", card: "Card", gift_card: "Gift card", mixed: "Gift card and more", online: "Online" }, opt),
       // With a gift card paying part: how the rest was paid.
       choice("rest_paid_by", "The rest paid by", { cash: "Cash", card: "Card" }, opt),
+      // What was taken at the counter as it was handed over, which is no payment row: the total less what was paid before.
+      // What was given back of those payments since does not make it more. Worked out at every move, for an order of any age.
+      { ...money("refunded_after", "Refunded after pickup", { rollup: { from: "payment_refunds", via: "order_id", sum: "after_pickup" } }), hidden: true },
+      { ...money("elsewhere", "Refunded at the service", { rollup: { from: "payments", via: "order_id", sum: "refunded_elsewhere" } }), hidden: true },
+      money("rest_taken", "Taken at the counter", { formula: { if: [{ eq: ["status", "picked_up"] }, { max: [0, { sub: ["total", { add: [PAID, AFTER, ELSEWHERE] }] }] }, 0] } }),
+      // What was handed back of that, and what is still there to hand back: never more than was taken.
+      money("rest_back", "Given back at the counter", { rollup: { from: "payment_refunds", via: "order_id", sum: "at_counter", balance: { column: "rest_left", of: "rest_taken" }, cap: true } }),
+      { ...amount("rest_left", "Left of what the counter took"), hidden: true },
+      // Whether a hand-over may still be taken back: 0 once money was given back after it.
+      { ...flag("back_ok", "Hand-over may be taken back", { if: [{ gt: [{ add: [AFTER, { coalesce: ["rest_back", 0] }] }, 0] }, 0, 1] }), hidden: true },
+      // What the order brought in once it was picked up: its total less all that was given back since.
+      money("collected", "Collected", { formula: { if: [{ eq: ["status", "picked_up"] }, { sub: ["total", { add: [AFTER, ELSEWHERE, { coalesce: ["rest_back", 0] }] }] }, 0] } }),
+      // For a day's sums: the total without its tax, whichever way the prices were read; and the payments less every refund row.
+      { ...money("books_net", "Total without tax", { formula: { sub: [{ coalesce: ["total", 0] }, { coalesce: ["tax", 0] }] } }), hidden: true },
+      { ...money("books_paid", "Paid less refunds", { formula: { sub: [PAID, { coalesce: ["rest_back", 0] }] } }), hidden: true },
       // Whether "Paid by" agrees with what was paid before the counter: the hand-over is refused when it does not.
       // (These read the total and what was paid, never `due`: a formula is not worked out again when a balance settles.)
       flag("method_ok", "Paid-by agrees", {
@@ -855,9 +889,15 @@ export const TABLES: Table[] = [
       { ref: "review_ask", type: "int", nullable: true, label: l("Asked for a review"), rules: { personal: false, formula: REVIEW_ASK } },
       // Written by Adminium when the order's review is taken: an order is reviewed once.
       at("reviewed_at", "Reviewed", { ...opt, rules: { personal: false } }),
-      // Whether the kitchen's points were on when it was made (the program's row, kept with it), and whether it is to bring any.
+      // Whether points were kept when it was made (the program's row, kept with it), and whether it is to bring any.
       int("points_on", "Counts for points", { ...opt, hidden: true, rules: { personal: false, default: { from: { table: "points_rules", column: "points_on" } } } }),
+      int("points_rated", "Counts at its rate", { ...opt, hidden: true, rules: { personal: false, default: { from: { table: "points_rules", column: "points_rated" } } } }),
+      // The rate the order page showed when it was placed: a rate changed in that hour still counts as it was promised.
+      { ref: "points_each", type: "decimal", scale: 2, nullable: true, label: l("Points for each"), hidden: true, rules: { personal: false } },
+      text("points_by", 8, "Points for", { ...opt, hidden: true, rules: { personal: false } }),
+      { ...amount("points_from", "Points from"), hidden: true, rules: { personal: false } },
       { ...flag("points_due", "Brings points", null), hidden: true, rules: { personal: false, formula: POINTS_DUE } },
+      { ...flag("points_due_rated", "Brings points at its rate", null), hidden: true, rules: { personal: false, formula: POINTS_DUE_RATED } },
     ],
   },
   {
@@ -980,15 +1020,19 @@ export const TABLES: Table[] = [
       money("kept", "Kept", { formula: { sub: ["amount", { add: [{ coalesce: ["returned", 0] }, { coalesce: ["refunded_elsewhere", 0] }] }] } }),
       at("made_at", "Made", { ...opt, rules: stamp("now", onCreate) }),
       text("made_by", 80, "Made by", { ...opt, rules: stamp({ byOrigin: { public: "customer", staff: "user-name" } }, onCreate) }),
-      // A payment made online: when, its reference (written once, by Adminium), and the service it went through.
-      at("paid_at", "Paid at", opt),
+      // When it was paid: online the moment Adminium took the money, a gift card with its order, as that was placed. The
+      // update that brought this filled it for every earlier gift card payment.
+      at("paid_at", "Paid at", { ...opt, rules: { copy: { via: "order_id", from: "placed_at", mode: "default" } } }),
+      // A payment made online: its reference (written once, by Adminium), and the service it went through.
       text("payment_ref", 64, "Online payment reference", { ...opt, unique: true }),
       text("provider", 40, "Paid through", opt),
     ],
   },
   {
     // Money given back: to a gift card (after an order nobody collected, or one made smaller), or of a payment made
-    // online — Adminium sends that back through the service it came by, and stamps the row with where it stands.
+    // online — Adminium sends that back through the service it came by, and stamps the row with where it stands. Or cash
+    // and card money handed back at the counter: that was no payment row, so the refund names the order alone, never more
+    // than the counter took (`rest_left` on the order).
     ref: "payment_refunds",
     keep: KEPT_FOR_TAX,
     label: l("Refund"),
@@ -1018,13 +1062,14 @@ export const TABLES: Table[] = [
     ],
     columns: [
       id,
-      { ref: "payment_id", type: "fk", references: "payments", label: l("Payment"), index: true },
+      // Empty only for money handed back at the counter.
+      { ref: "payment_id", type: "fk", references: "payments", nullable: true, label: l("Payment"), index: true, rules: { requiredWhen: { column: "method", in: ["online"] } } },
       text("client_key", 64, "Retry key", { ...opt, unique: true }),
       // The order of the payment it gives back, whoever writes it (Adminium's own refund of a cancellation names only the payment).
       fk("order_id", "orders", "Order", { rules: { copy: { via: "payment_id", from: "order_id", mode: "always" } } }),
       // Online, said by whoever writes a refund of a payment made online (and by Adminium for its own); empty, it goes back to
-      // the gift card, as every refund before online payments did.
-      choice("method", "Given back", { online: "Online" }, opt),
+      // the gift card, as every refund before online payments did. Cash or card: handed back at the counter.
+      choice("method", "Given back", { online: "Online", cash: "Cash", card: "Card" }, opt),
       { ref: "amount", type: "decimal", scale: "currency", label: l("Amount"), rules: { validation: { min: 0.01 } } },
       text("reason", 120, "Reason", opt),
       at("made_at", "Made", { ...opt, rules: stamp("now", onCreate) }),
@@ -1036,6 +1081,13 @@ export const TABLES: Table[] = [
       text("provider_ref", 255, "Refund reference", opt),
       // What the refund counts for in what the payment kept: nothing, once the service would not send it.
       money("counted", "Counted", { formula: { if: [{ eq: ["refund_state", "not-sent"] }, 0, "amount"] } }),
+      // When a refund asked of the payment service was done: another day than it was asked, sometimes.
+      at("refund_done_at", "Refund done", { ...opt, rules: { stamp: { set: "now", on: { column: "refund_state", values: ["done"] } } } }),
+      // When the order was picked up, as it stood when this was made; and what this gave back of its payments after that.
+      at("picked_at", "Order picked up", { ...opt, hidden: true, rules: { copy: { via: "order_id", from: "picked_up_at", mode: "default" } } }),
+      { ...money("after_pickup", "After pickup", { formula: { if: [{ or: [{ isNull: "payment_id" }, { lt: [{ coalesce: [{ hoursBetween: ["picked_at", "made_at"] }, -1] }, 0] }] }, 0, { coalesce: ["counted", 0] }] } }), hidden: true },
+      // …or what it gave back of the money the counter took.
+      { ...money("at_counter", "At the counter", { formula: { if: [{ isNull: "payment_id" }, { coalesce: ["counted", 0] }, 0] } }), hidden: true },
       // Whether the order was one points are kept for: only then is Offers told of what went back.
       int("points_on", "Counts for points", { ...opt, hidden: true, rules: { personal: false, copy: { via: "order_id", from: "points_on", mode: "always" } } }),
     ],

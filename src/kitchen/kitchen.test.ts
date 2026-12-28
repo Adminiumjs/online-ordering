@@ -13,16 +13,21 @@ import type { TFunction } from "../i18n/index.tsx";
 import { formatter } from "../lib/format.ts";
 import {
   addPhoneLine,
+  atCounter,
   cancelOrder,
+  confirmRefund,
+  editRefund,
   freshPhone,
   kToday,
   loadKitchen,
   markSoldOut,
   moveOrder,
+  nextRefundStep,
   pauseMany,
   placePhone,
   reopenMany,
   setPhone,
+  startGiveBack, openNumbered,
   useKitchen,
 } from "../state/kitchen.ts";
 import { chipFor } from "./Board.tsx";
@@ -143,5 +148,48 @@ describe("taking orders again after a stop", () => {
   it("takes every pause as the stop's when a pause carries no moment", () => {
     const slots = [slot("12:45", null, 1), slot("13:00", "2026-07-28T10:02:00.000Z", 2)];
     expect(stopPauses(slots).map((s) => s.time)).toEqual(["12:45", "13:00"]);
+  });
+});
+
+describe("money the counter took, given back", () => {
+  it("is written down with the order alone, up to what was taken, and holds the hand-over", async () => {
+    const ready = byNumber("2113");
+    const total = Number(ready.order["total"]);
+    // Nothing was taken yet: nothing to give back.
+    expect(atCounter(ready)).toBe(0);
+    startGiveBack(ready);
+    expect(useKitchen.getState().refund).toBeNull();
+    await demo.kitchen.handOff(ready.order.id, "card");
+    await loadKitchen();
+    expect(atCounter(byNumber("2113"))).toBe(total);
+    startGiveBack(byNumber("2113"));
+    // By the way it came, all of it, unless said otherwise.
+    expect(useKitchen.getState().refund).toMatchObject({ paymentId: null, way: "card", amount: total.toFixed(2), step: 1 });
+    expect(nextRefundStep(total)).toBe(false);
+    editRefund({ way: "cash", amount: (total + 0.01).toFixed(2), reason: "Cold" });
+    expect(nextRefundStep(total)).toBe(false);
+    editRefund({ amount: "4" });
+    expect(nextRefundStep(total)).toBe(true);
+    expect(await confirmRefund()).toEqual({ ok: true, amount: 4 });
+    const after = byNumber("2113");
+    expect([atCounter(after).toFixed(2), after.refunds!.map((r) => [r["method"], r["amount"], r["payment_id"], r["reason"]]), Number(after.order["collected"]).toFixed(2)]).toEqual([(total - 4).toFixed(2), [["cash", 4, null, "Cold"]], (total - 4).toFixed(2)]);
+    await expect(demo.kitchen.giveBack(after.order.id, "cash", total.toFixed(2), "More", "k")).rejects.toMatchObject({ code: "BALANCE_EXCEEDED" });
+    await expect(demo.kitchen.move(after.order.id, "picked_up", "ready")).rejects.toMatchObject({ code: "STATE_MOVE_REFUSED" });
+  });
+
+  it("an order of another day opens by its number, as it is typed", async () => {
+    const old = (await demo.kitchen.orders("2020-01-01", "2030-01-01")).find((one) => one.order["status"] === "picked_up" && !useKitchen.getState().orders.some((mine) => mine.order.id === one.order.id))!;
+    expect(await openNumbered(`# ${String(old.order["number"])} `)).toBe("open");
+    expect([useKitchen.getState().ticket, useKitchen.getState().found!.order.id]).toEqual([old.order.id, old.order.id]);
+    startGiveBack(useKitchen.getState().found!);
+    const taken = Number(old.order["rest_left"]);
+    expect(taken).toBeGreaterThan(1);
+    editRefund({ amount: "1", reason: "Cold" });
+    expect(nextRefundStep(taken)).toBe(true);
+    expect(await confirmRefund()).toEqual({ ok: true, amount: 1 });
+    // The open ticket says it at once, though the board holds none of that day.
+    expect([useKitchen.getState().found!.refunds!.length, atCounter(useKitchen.getState().found!).toFixed(2)]).toEqual([1, (taken - 1).toFixed(2)]);
+    expect(await openNumbered("999999")).toBe("none");
+    expect(await openNumbered(" # ")).toBe("none");
   });
 });

@@ -16,7 +16,8 @@ import { PointsMark, UndoMark } from "../components/PointsMark.tsx";
 import { Modal } from "../components/Modal.tsx";
 import { useI18n } from "../i18n/index.tsx";
 import { Rich } from "../i18n/rich.tsx";
-import { POINTS_APP, type HeldReward, type PointsReward } from "../data/points.ts";
+import { beside, keptAfterLeaving, type HeldReward, type PointsEntry, type PointsReward } from "../data/points.ts";
+import { sources } from "../data/sources.ts";
 import { venueDay } from "../lib/venueTime.ts";
 import { useAccount } from "../state/account.ts";
 import { applyReward, freshQuote, removeReward, useDiner, type CodeError } from "../state/diner.ts";
@@ -248,7 +249,7 @@ export function PointsCard() {
   const mine = usePoints((s) => s.mine);
   const done = usePoints((s) => s.done);
   if (program === null || mine === null) return null;
-  const words = done === null ? null : done === "swapped" ? t("points.done.swapped", { points: count(Math.max(0, mine.member?.balance ?? 0)) }) : done === "undone" ? t("points.done.undone") : done === "joined" ? t("points.done.joined") : t("points.done.left");
+  const words = done === null ? null : done === "swapped" ? t("points.done.swapped", { points: count(Math.max(0, mine.member?.balance ?? 0)) }) : done === "undone" ? t("points.done.undone") : done === "joined" ? t("points.done.joined") : t(done === "left" ? "points.done.left" : "points.done.leftKept");
   return (
     <div className="jn-pts-stack">
       {/* Always there, so a reader hears it change. */}
@@ -276,6 +277,7 @@ const KIND = {
   adjust: "points.kind.adjust",
   end: "points.kind.end",
   bring: "points.kind.bring",
+  leave: "points.kind.leave",
 } as const;
 
 /** The questions, every point there was, and the program's terms. */
@@ -334,11 +336,33 @@ function Ask() {
       </ConfirmDialog>
     );
   }
+  // Who owes points, or swapped some lately: what is kept of them after they leave, and for how long. Everyone else's goes at once.
+  const keeps = keptAfterLeaving(mine, sources().clock.now());
+  const kept = keeps === "year" ? t("points.leave.owes", { count: fmt.number(-balance) }, -balance) : keeps === "days" ? t("points.leave.used") : null;
+  const leaving = balance > 0 ? t(keeps === null ? "points.leave.body" : "points.leave.body.kept", { points: count(balance) }) : balance < 0 ? t(keeps === null ? "points.leave.open" : "points.leave.open.kept") : t(keeps === null ? "points.leave.none" : "points.leave.none.kept");
   return (
-    <ConfirmDialog title={t("points.leave.title")} body={balance > 0 ? t("points.leave.body", { points: count(balance) }) : balance < 0 ? t("points.leave.open") : t("points.leave.none")} buttons={[yes(t("points.leave.yes"), "danger"), back]} onClose={() => askPoints(null)}>
+    <ConfirmDialog
+      title={t("points.leave.title")}
+      body={
+        <>
+          {leaving}
+          {kept !== null && <> {kept}</>}
+        </>
+      }
+      buttons={[yes(t("points.leave.yes"), "danger"), back]}
+      onClose={() => askPoints(null)}
+    >
       {why}
     </ConfirmDialog>
   );
+}
+
+/** Beside a line of points: the reason the owner wrote, the order here, the reward, or where else it was. */
+function Beside({ entry }: { entry: PointsEntry }) {
+  const { t } = useI18n();
+  const what = beside(entry);
+  if (what === null) return null;
+  return <> · {"order" in what ? t("points.at.order", { number: what.order }) : "place" in what ? t(what.place) : <bdi>{"said" in what ? what.said : what.reward}</bdi>}</>;
 }
 
 function Sheet({ which }: { which: "entries" | "terms" }) {
@@ -371,7 +395,7 @@ function Sheet({ which }: { which: "entries" | "terms" }) {
                   <strong>{word(one.kind)}</strong>
                   <small>
                     {fmt.dayYear(venueDay(one.at, fmt.zone))}
-                    {one.app === POINTS_APP && (one.kind === "earn" || one.kind === "return") && one.label !== null ? <> · {t("points.at.order", { number: one.label })}</> : one.kind === "swap" || one.kind === "undo" ? one.label !== null && <> · <bdi>{one.label}</bdi></> : null}
+                    <Beside entry={one} />
                   </small>
                 </span>
                 <span className="jk-mono" dir="ltr">{one.points > 0 ? "+" : "−"}{fmt.number(Math.abs(one.points))}</span>

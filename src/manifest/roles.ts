@@ -7,13 +7,15 @@
  *             text went (never to whom). Moves an order along, cancels it
  *             with a reason, hands it over with how it was paid; takes a phone
  *             order; pauses and reopens slots; switches dishes and options on
- *             and off and sets today's portions. Its screens carry the points
- *             program's rules over from Offers & gift cards. Never the
- *             settings, the hours, the closures or the customers;
+ *             and off and sets today's portions. Never the settings, the
+ *             hours, the closures, the customers or the points program's rules;
  *   manager   everything: the dashboard section, the settings, the hours and
  *             closures, whether online orders are taken, the enquiries, the
  *             menu, the customers, the emails; giving back what a diner
- *             paid online; and reading and answering what diners text back.
+ *             paid, online or at the counter; carrying the points program's
+ *             rules over from Offers & gift cards; and reading and answering
+ *             what diners text back. A payment and a refund are made, never
+ *             changed or taken away: what is wrong is put right by the next.
  *
  * A one-person kitchen is simply the workspace's admin.
  *
@@ -68,7 +70,7 @@ const KITCHEN_ADD_ON_TABLES = [
  */
 const PAYMENT_READS = TABLES.find((t) => t.ref === "payments")!.columns.map((c) => c.ref).filter((ref) => ref !== "card_code");
 
-/** What a person writes of a refund: the payment, how much, back to a card or online, why. Never where it stands, nor "automatically". */
+/** What a person writes of a refund: the payment, how much, back to a card, online or at the counter, why. Never where it stands, nor "automatically". */
 const REFUND_WRITTEN = ["payment_id", "order_id", "client_key", "method", "amount", "reason"];
 
 /** What a person types of an order's line, as in 0.2.3: never what was taken off it, nor what Adminium adds up. */
@@ -81,6 +83,7 @@ const LINE_TYPED = ["order_id", "position", "menu_item_id", "qty", "note", "name
 const DECIDED_ON_ORDERS: ReadonlySet<string> = new Set([
   "discount",
   "due",
+  "rest_left",
   "customer_proved",
   "vat_in_prices",
   // how the order was made, when it could first be asked, what its review is about, and when it was
@@ -90,8 +93,12 @@ const DECIDED_ON_ORDERS: ReadonlySet<string> = new Set([
   "review_ask_from",
   "venue_id",
   "reviewed_at",
-  // whether points were on when it was made.
+  // whether points are kept, and the rate the order page showed when it was made.
   "points_on",
+  "points_rated",
+  "points_each",
+  "points_by",
+  "points_from",
 ]);
 
 /** Said by staff when they make an order, and only then: that they told the diner about the review e-mail. */
@@ -112,9 +119,11 @@ export const DINERS_OWN: Readonly<Record<string, readonly string[]>> = { orders:
  * nor the diner it is linked to — only the order, and Adminium's fixed sentence, which holds no number.
  */
 export const KITCHEN_MESSAGE_READS = ["id", "kind", "status", "order_id", "due", "sent_at", "error", "skip_reason", "text_reason"];
-/** Every column of an order a manager writes: never one Adminium works out, Offers & gift cards decides, or the diner gives. */
+/** What Adminium writes as an order is made and as it moves: its number, when, and by whom. The day of a sale and the rate of its points go by it. */
+const STAMPED = ["stamp", "sequence", "format"];
+/** Every column of an order a manager writes: never one Adminium works out or stamps, Offers & gift cards decides, or the diner gives. */
 const MANAGER_ORDERS = TABLES.find((t) => t.ref === "orders")!
-  .columns.filter((c) => c.ref !== "id" && !DECIDED_ON_ORDERS.has(c.ref) && !KEPT_AS_MADE["orders"]!.includes(c.ref) && !DINERS_OWN["orders"]!.includes(c.ref) && c.rules?.["rollup"] === undefined && c.rules?.["formula"] === undefined)
+  .columns.filter((c) => c.ref !== "id" && !DECIDED_ON_ORDERS.has(c.ref) && !KEPT_AS_MADE["orders"]!.includes(c.ref) && !DINERS_OWN["orders"]!.includes(c.ref) && c.rules?.["rollup"] === undefined && c.rules?.["formula"] === undefined && !STAMPED.some((rule) => c.rules?.[rule] !== undefined))
   .map((c) => c.ref);
 
 /**
@@ -146,8 +155,6 @@ export const ROLES = [
       ...grant("slot_pauses", "create", "update"),
       ...grant("menu_items", "update"),
       ...grant("modifiers", "update"),
-      // The points program's row, kept for the order page.
-      ...grant("points_rules", "create", "update"),
     ],
     limits: {
       orders: {
@@ -178,8 +185,9 @@ export const ROLES = [
     permissions: [
       "app:@:staff",
       ...TABLE_REFS.flatMap((table) =>
-        // The emails are the kitchen's record of what was sent: nobody deletes from it.
-        table === "messages" ? grant(table, "read", "create", "update") : grant(table, "read", "create", "update", "delete"),
+        // The emails are the kitchen's record of what was sent: nobody deletes from it. Nor from its record of money: a
+        // payment is made and stays as it was, and of a refund only its reason is put right.
+        table === "messages" || table === "payment_refunds" ? grant(table, "read", "create", "update") : table === "payments" ? grant(table, "read", "create") : grant(table, "read", "create", "update", "delete"),
       ),
       ...PAGE_REFS.flatMap((page) => [view(page), `page:@${page}:edit`]),
       ...["orders", "customers", "enquiries", "messages"].map(pii),

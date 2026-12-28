@@ -35,9 +35,14 @@
 #                  build, still checking each first.
 #   the points     `points.contract.test.ts`: a guest joins with a press, a
 #                  picked-up order brings points, refunds take back their part,
-#                  a swap, an undo, leaving, Offers switched off and on;
+#                  a swap, an undo, leaving, Offers switched off and on, the
+#                  rate an order was placed at;
 #                  `points-update.contract.test.ts`: the last release beside an
 #                  Offers from before points, updated in place.
+#   the counter    `counter.contract.test.ts`: orders paid every way on the last
+#                  release, refunds, the update in place, money given back at
+#                  the counter by a manager and refused to everybody else, and
+#                  those days added up by the way the money came, to the cent.
 #   the browser    the website's demo build, every screen swept by axe.
 #   the builds     both hosted sides and the website's demo (`demo.json`).
 #
@@ -64,11 +69,11 @@ on:
 env:
   # The Adminium release this version asks for, the add-ons release it was built against, and the release it updates.
   ADMINIUM_REF: v0.4.17
-  ADD_ONS_REF: v1.0.58
+  ADD_ONS_REF: v1.0.62
   # The add-ons release before points: an update beside an Offers that keeps none.
   OLD_ADD_ONS_REF: v1.0.57
-  FROM_VERSION: 0.3.12
-  FROM_REF: v0.4.15
+  FROM_VERSION: 0.3.13
+  FROM_REF: v0.4.17
   # The release the law's update proof starts from, on the Adminium this version asks for (`ADMINIUM_REF`).
   LAW_FROM_VERSION: 0.3.3
   # The last release, beside this build on one server (the two-install proof).

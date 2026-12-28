@@ -3,7 +3,7 @@
   "manifestVersion": 1,
   "key": "ordering",
   "name": "Online Ordering",
-  "version": "0.3.13",
+  "version": "0.3.14",
   "publisher": {
     "id": "adminium",
     "name": "Adminium",
@@ -2302,6 +2302,24 @@
             }
           },
           {
+            "ref": "points_rated",
+            "type": "int",
+            "label": {
+              "en-US": "The rate of an order is kept",
+              "de-DE": "Der Satz einer Bestellung bleibt",
+              "fr-FR": "Le taux d’une commande est gardé",
+              "da-DK": "En bestillings sats beholdes",
+              "cs-CZ": "Sazba objednávky zůstává",
+              "ar-EG": "يُحفَظ معدل الطلب",
+              "zh-CN": "保留订单的比率",
+              "zh-TW": "保留訂單的比率"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": false
+            }
+          },
+          {
             "ref": "points_by",
             "type": "enum",
             "enum": [
@@ -4009,6 +4027,43 @@
               },
               "label": "number"
             }
+          },
+          {
+            "id": "points-rated",
+            "into": {
+              "addOn": "offers",
+              "ledger": "points",
+              "action": "points-earn"
+            },
+            "needs": "points",
+            "post": {
+              "on": {
+                "column": "points_due_rated",
+                "set": true
+              }
+            },
+            "reverse": {
+              "on": {
+                "to": [
+                  "ready"
+                ],
+                "from": [
+                  "picked_up"
+                ]
+              }
+            },
+            "map": {
+              "email": "email",
+              "base": "net",
+              "app": {
+                "value": "ordering"
+              },
+              "label": "number",
+              "rated_at": "placed_at",
+              "rate": "points_each",
+              "rate_by": "points_by",
+              "rate_from": "points_from"
+            }
           }
         ],
         "states": {
@@ -4184,7 +4239,15 @@
                 "clears": [
                   "paid_method",
                   "rest_paid_by"
-                ]
+                ],
+                "requires": {
+                  "where": [
+                    {
+                      "column": "back_ok",
+                      "eq": 1
+                    }
+                  ]
+                }
               }
             ]
           },
@@ -5411,6 +5474,331 @@
                 }
               }
             }
+          },
+          {
+            "ref": "refunded_after",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "label": {
+              "en-US": "Refunded after pickup",
+              "de-DE": "Nach der Abholung erstattet",
+              "fr-FR": "Remboursé après le retrait",
+              "da-DK": "Refunderet efter afhentning",
+              "cs-CZ": "Vráceno po vyzvednutí",
+              "ar-EG": "المُعاد بعد الاستلام",
+              "zh-CN": "取餐后退款",
+              "zh-TW": "取餐後退款"
+            },
+            "rules": {
+              "rollup": {
+                "from": "payment_refunds",
+                "via": "order_id",
+                "sum": "after_pickup"
+              }
+            },
+            "hidden": true
+          },
+          {
+            "ref": "elsewhere",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "label": {
+              "en-US": "Refunded at the service",
+              "de-DE": "Beim Zahlungsdienst erstattet",
+              "fr-FR": "Remboursé chez le prestataire",
+              "da-DK": "Refunderet hos betalingstjenesten",
+              "cs-CZ": "Vráceno u platební služby",
+              "ar-EG": "المُعاد لدى خدمة الدفع",
+              "zh-CN": "在支付服务处退款",
+              "zh-TW": "在付款服務處退款"
+            },
+            "rules": {
+              "rollup": {
+                "from": "payments",
+                "via": "order_id",
+                "sum": "refunded_elsewhere"
+              }
+            },
+            "hidden": true
+          },
+          {
+            "ref": "rest_taken",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "label": {
+              "en-US": "Taken at the counter",
+              "de-DE": "An der Theke kassiert",
+              "fr-FR": "Encaissé au comptoir",
+              "da-DK": "Modtaget ved disken",
+              "cs-CZ": "Přijato na pultu",
+              "ar-EG": "المحصّل عند الكاونتر",
+              "zh-CN": "柜台收款",
+              "zh-TW": "櫃檯收款"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "eq": [
+                      "status",
+                      "picked_up"
+                    ]
+                  },
+                  {
+                    "max": [
+                      0,
+                      {
+                        "sub": [
+                          "total",
+                          {
+                            "add": [
+                              {
+                                "coalesce": [
+                                  "paid",
+                                  0
+                                ]
+                              },
+                              {
+                                "coalesce": [
+                                  "refunded_after",
+                                  0
+                                ]
+                              },
+                              {
+                                "coalesce": [
+                                  "elsewhere",
+                                  0
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "ref": "rest_back",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "label": {
+              "en-US": "Given back at the counter",
+              "de-DE": "An der Theke zurückgegeben",
+              "fr-FR": "Rendu au comptoir",
+              "da-DK": "Givet tilbage ved disken",
+              "cs-CZ": "Vráceno na pultu",
+              "ar-EG": "المُعاد عند الكاونتر",
+              "zh-CN": "柜台退还",
+              "zh-TW": "櫃檯退還"
+            },
+            "rules": {
+              "rollup": {
+                "from": "payment_refunds",
+                "via": "order_id",
+                "sum": "at_counter",
+                "balance": {
+                  "column": "rest_left",
+                  "of": "rest_taken"
+                },
+                "cap": true
+              }
+            }
+          },
+          {
+            "ref": "rest_left",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "label": {
+              "en-US": "Left of what the counter took",
+              "de-DE": "Rest des Kassierten",
+              "fr-FR": "Reste de l’encaissement",
+              "da-DK": "Rest af det modtagne",
+              "cs-CZ": "Zbývá z přijatého na pultu",
+              "ar-EG": "المتبقي من المحصّل عند الكاونتر",
+              "zh-CN": "柜台收款余额",
+              "zh-TW": "櫃檯收款餘額"
+            },
+            "hidden": true
+          },
+          {
+            "ref": "back_ok",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "Hand-over may be taken back",
+              "de-DE": "Übergabe rücknehmbar",
+              "fr-FR": "Remise annulable",
+              "da-DK": "Udlevering kan fortrydes",
+              "cs-CZ": "Předání lze vzít zpět",
+              "ar-EG": "يمكن التراجع عن التسليم",
+              "zh-CN": "可撤回交付",
+              "zh-TW": "可撤回交付"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "gt": [
+                      {
+                        "add": [
+                          {
+                            "coalesce": [
+                              "refunded_after",
+                              0
+                            ]
+                          },
+                          {
+                            "coalesce": [
+                              "rest_back",
+                              0
+                            ]
+                          }
+                        ]
+                      },
+                      0
+                    ]
+                  },
+                  0,
+                  1
+                ]
+              }
+            },
+            "hidden": true
+          },
+          {
+            "ref": "collected",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "label": {
+              "en-US": "Collected",
+              "de-DE": "Kassiert",
+              "fr-FR": "Encaissé",
+              "da-DK": "Opkrævet",
+              "cs-CZ": "Vybráno",
+              "ar-EG": "المحصّل",
+              "zh-CN": "已收款",
+              "zh-TW": "已收款"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "eq": [
+                      "status",
+                      "picked_up"
+                    ]
+                  },
+                  {
+                    "sub": [
+                      "total",
+                      {
+                        "add": [
+                          {
+                            "coalesce": [
+                              "refunded_after",
+                              0
+                            ]
+                          },
+                          {
+                            "coalesce": [
+                              "elsewhere",
+                              0
+                            ]
+                          },
+                          {
+                            "coalesce": [
+                              "rest_back",
+                              0
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "ref": "books_net",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "label": {
+              "en-US": "Total without tax",
+              "de-DE": "Summe ohne Steuer",
+              "fr-FR": "Total hors taxe",
+              "da-DK": "Total uden moms",
+              "cs-CZ": "Celkem bez daně",
+              "ar-EG": "الإجمالي بدون الضريبة",
+              "zh-CN": "不含税总额",
+              "zh-TW": "未稅總額"
+            },
+            "rules": {
+              "formula": {
+                "sub": [
+                  {
+                    "coalesce": [
+                      "total",
+                      0
+                    ]
+                  },
+                  {
+                    "coalesce": [
+                      "tax",
+                      0
+                    ]
+                  }
+                ]
+              }
+            },
+            "hidden": true
+          },
+          {
+            "ref": "books_paid",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "label": {
+              "en-US": "Paid less refunds",
+              "de-DE": "Bezahlt abzüglich Erstattungen",
+              "fr-FR": "Payé moins remboursements",
+              "da-DK": "Betalt minus refunderinger",
+              "cs-CZ": "Zaplaceno po odečtení vratek",
+              "ar-EG": "المدفوع ناقص المبالغ المُعادة",
+              "zh-CN": "已付减退款",
+              "zh-TW": "已付減退款"
+            },
+            "rules": {
+              "formula": {
+                "sub": [
+                  {
+                    "coalesce": [
+                      "paid",
+                      0
+                    ]
+                  },
+                  {
+                    "coalesce": [
+                      "rest_back",
+                      0
+                    ]
+                  }
+                ]
+              }
+            },
+            "hidden": true
           },
           {
             "ref": "method_ok",
@@ -7159,6 +7547,91 @@
             }
           },
           {
+            "ref": "points_rated",
+            "type": "int",
+            "label": {
+              "en-US": "Counts at its rate",
+              "de-DE": "Zählt zu ihrem Satz",
+              "fr-FR": "Compte à son taux",
+              "da-DK": "Tæller efter sin sats",
+              "cs-CZ": "Počítá se podle své sazby",
+              "ar-EG": "يُحسب بمعدله",
+              "zh-CN": "按其比率计算",
+              "zh-TW": "依其比率計算"
+            },
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "personal": false,
+              "default": {
+                "from": {
+                  "table": "points_rules",
+                  "column": "points_rated"
+                }
+              }
+            }
+          },
+          {
+            "ref": "points_each",
+            "type": "decimal",
+            "scale": 2,
+            "nullable": true,
+            "label": {
+              "en-US": "Points for each",
+              "de-DE": "Punkte je Einheit",
+              "fr-FR": "Points par unité",
+              "da-DK": "Point pr. enhed",
+              "cs-CZ": "Bodů za každou jednotku",
+              "ar-EG": "النقاط لكل وحدة",
+              "zh-CN": "每单位积分",
+              "zh-TW": "每單位點數"
+            },
+            "hidden": true,
+            "rules": {
+              "personal": false
+            }
+          },
+          {
+            "ref": "points_by",
+            "type": "text",
+            "maxLength": 8,
+            "label": {
+              "en-US": "Points for",
+              "de-DE": "Punkte für",
+              "fr-FR": "Points pour",
+              "da-DK": "Point for",
+              "cs-CZ": "Body za",
+              "ar-EG": "نقاط مقابل",
+              "zh-CN": "积分依据",
+              "zh-TW": "點數依據"
+            },
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "personal": false
+            }
+          },
+          {
+            "ref": "points_from",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "label": {
+              "en-US": "Points from",
+              "de-DE": "Punkte ab",
+              "fr-FR": "Points à partir de",
+              "da-DK": "Point fra",
+              "cs-CZ": "Body od",
+              "ar-EG": "نقاط ابتداءً من",
+              "zh-CN": "起计积分",
+              "zh-TW": "起計點數"
+            },
+            "hidden": true,
+            "rules": {
+              "personal": false
+            }
+          },
+          {
             "ref": "points_due",
             "type": "int",
             "nullable": true,
@@ -7187,6 +7660,61 @@
                       {
                         "eq": [
                           "points_on",
+                          1
+                        ]
+                      },
+                      {
+                        "isNull": "points_rated"
+                      }
+                    ]
+                  },
+                  1,
+                  {
+                    "div": [
+                      0,
+                      0
+                    ]
+                  }
+                ]
+              }
+            },
+            "hidden": true
+          },
+          {
+            "ref": "points_due_rated",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "Brings points at its rate",
+              "de-DE": "Bringt Punkte zu ihrem Satz",
+              "fr-FR": "Rapporte des points à son taux",
+              "da-DK": "Giver point efter sin sats",
+              "cs-CZ": "Přináší body podle své sazby",
+              "ar-EG": "تجلب نقاطًا بسعرها",
+              "zh-CN": "按其比率带来积分",
+              "zh-TW": "依其比率帶來點數"
+            },
+            "rules": {
+              "personal": false,
+              "formula": {
+                "if": [
+                  {
+                    "and": [
+                      {
+                        "eq": [
+                          "status",
+                          "picked_up"
+                        ]
+                      },
+                      {
+                        "eq": [
+                          "points_on",
+                          1
+                        ]
+                      },
+                      {
+                        "eq": [
+                          "points_rated",
                           1
                         ]
                       }
@@ -8181,7 +8709,14 @@
               "zh-CN": "付款时间",
               "zh-TW": "付款時間"
             },
-            "nullable": true
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "order_id",
+                "from": "placed_at",
+                "mode": "default"
+              }
+            }
           },
           {
             "ref": "payment_ref",
@@ -8317,6 +8852,7 @@
             "ref": "payment_id",
             "type": "fk",
             "references": "payments",
+            "nullable": true,
             "label": {
               "en-US": "Payment",
               "de-DE": "Zahlung",
@@ -8327,7 +8863,15 @@
               "zh-CN": "付款",
               "zh-TW": "付款"
             },
-            "index": true
+            "index": true,
+            "rules": {
+              "requiredWhen": {
+                "column": "method",
+                "in": [
+                  "online"
+                ]
+              }
+            }
           },
           {
             "ref": "client_key",
@@ -8372,7 +8916,9 @@
             "ref": "method",
             "type": "enum",
             "enum": [
-              "online"
+              "online",
+              "cash",
+              "card"
             ],
             "label": {
               "en-US": "Given back",
@@ -8397,6 +8943,26 @@
                     "ar-EG": "عبر الإنترنت",
                     "zh-CN": "在线",
                     "zh-TW": "線上"
+                  },
+                  "cash": {
+                    "en-US": "Cash",
+                    "de-DE": "Bar",
+                    "fr-FR": "Espèces",
+                    "da-DK": "Kontant",
+                    "cs-CZ": "Hotově",
+                    "ar-EG": "نقدًا",
+                    "zh-CN": "现金",
+                    "zh-TW": "現金"
+                  },
+                  "card": {
+                    "en-US": "Card",
+                    "de-DE": "Karte",
+                    "fr-FR": "Carte",
+                    "da-DK": "Kort",
+                    "cs-CZ": "Karta",
+                    "ar-EG": "بطاقة",
+                    "zh-CN": "刷卡",
+                    "zh-TW": "刷卡"
                   }
                 }
               }
@@ -8608,6 +9174,141 @@
                 ]
               }
             }
+          },
+          {
+            "ref": "refund_done_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Refund done",
+              "de-DE": "Erstattung erledigt",
+              "fr-FR": "Remboursement effectué",
+              "da-DK": "Refusion udført",
+              "cs-CZ": "Vrácení provedeno",
+              "ar-EG": "تم الاسترداد",
+              "zh-CN": "退款完成",
+              "zh-TW": "退款完成"
+            },
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": {
+                  "column": "refund_state",
+                  "values": [
+                    "done"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "ref": "picked_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Order picked up",
+              "de-DE": "Bestellung abgeholt",
+              "fr-FR": "Commande retirée",
+              "da-DK": "Bestilling afhentet",
+              "cs-CZ": "Objednávka vyzvednuta",
+              "ar-EG": "تم استلام الطلب",
+              "zh-CN": "订单已取",
+              "zh-TW": "訂單已取"
+            },
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "copy": {
+                "via": "order_id",
+                "from": "picked_up_at",
+                "mode": "default"
+              }
+            }
+          },
+          {
+            "ref": "after_pickup",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "label": {
+              "en-US": "After pickup",
+              "de-DE": "Nach der Abholung",
+              "fr-FR": "Après le retrait",
+              "da-DK": "Efter afhentning",
+              "cs-CZ": "Po vyzvednutí",
+              "ar-EG": "بعد الاستلام",
+              "zh-CN": "取餐后",
+              "zh-TW": "取餐後"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "or": [
+                      {
+                        "isNull": "payment_id"
+                      },
+                      {
+                        "lt": [
+                          {
+                            "coalesce": [
+                              {
+                                "hoursBetween": [
+                                  "picked_at",
+                                  "made_at"
+                                ]
+                              },
+                              -1
+                            ]
+                          },
+                          0
+                        ]
+                      }
+                    ]
+                  },
+                  0,
+                  {
+                    "coalesce": [
+                      "counted",
+                      0
+                    ]
+                  }
+                ]
+              }
+            },
+            "hidden": true
+          },
+          {
+            "ref": "at_counter",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "label": {
+              "en-US": "At the counter",
+              "de-DE": "An der Theke",
+              "fr-FR": "Au comptoir",
+              "da-DK": "Ved disken",
+              "cs-CZ": "Na pultu",
+              "ar-EG": "عند الكاونتر",
+              "zh-CN": "柜台",
+              "zh-TW": "櫃檯"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "isNull": "payment_id"
+                  },
+                  {
+                    "coalesce": [
+                      "counted",
+                      0
+                    ]
+                  },
+                  0
+                ]
+              }
+            },
+            "hidden": true
           },
           {
             "ref": "points_on",
@@ -9817,7 +10518,7 @@
                   "aggregations": [
                     {
                       "fn": "sum",
-                      "column": "total",
+                      "column": "collected",
                       "alias": "collected"
                     }
                   ],
@@ -10051,7 +10752,7 @@
                   "aggregations": [
                     {
                       "fn": "sum",
-                      "column": "total",
+                      "column": "collected",
                       "alias": "collected"
                     }
                   ],
@@ -10808,7 +11509,7 @@
                   "aggregations": [
                     {
                       "fn": "sum",
-                      "column": "total",
+                      "column": "collected",
                       "alias": "collected"
                     }
                   ],
@@ -11237,6 +11938,10 @@
                 {
                   "column": "paid_method",
                   "control": "segmented"
+                },
+                {
+                  "column": "rest_back",
+                  "control": "currency"
                 }
               ]
             },
@@ -12293,9 +12998,7 @@
         "table:@slot_pauses:create",
         "table:@slot_pauses:update",
         "table:@menu_items:update",
-        "table:@modifiers:update",
-        "table:@points_rules:create",
-        "table:@points_rules:update"
+        "table:@modifiers:update"
       ],
       "limits": {
         "orders": {
@@ -12597,12 +13300,9 @@
         "table:@order_codes:delete",
         "table:@payments:read",
         "table:@payments:create",
-        "table:@payments:update",
-        "table:@payments:delete",
         "table:@payment_refunds:read",
         "table:@payment_refunds:create",
         "table:@payment_refunds:update",
-        "table:@payment_refunds:delete",
         "table:@enquiries:read",
         "table:@enquiries:create",
         "table:@enquiries:update",
@@ -12648,8 +13348,6 @@
       "limits": {
         "orders": {
           "writable": [
-            "number_seq",
-            "number",
             "status",
             "pickup_at",
             "name",
@@ -12659,31 +13357,16 @@
             "tax_rate",
             "paid_method",
             "rest_paid_by",
-            "hold_until",
             "cancel_code",
             "cancel_dish",
             "cancel_note",
-            "placed_at",
-            "confirmed_at",
-            "confirmed_by",
-            "preparing_at",
-            "ready_at",
-            "ready_by",
-            "picked_up_at",
-            "picked_up_by",
-            "cancelled_at",
-            "cancelled_by",
-            "not_collected_at",
             "language",
             "customer_id",
             "link_token",
-            "link_expires",
             "link_stopped",
             "client_key"
           ],
           "creatable": [
-            "number_seq",
-            "number",
             "status",
             "pickup_at",
             "name",
@@ -12693,25 +13376,12 @@
             "tax_rate",
             "paid_method",
             "rest_paid_by",
-            "hold_until",
             "cancel_code",
             "cancel_dish",
             "cancel_note",
-            "placed_at",
-            "confirmed_at",
-            "confirmed_by",
-            "preparing_at",
-            "ready_at",
-            "ready_by",
-            "picked_up_at",
-            "picked_up_by",
-            "cancelled_at",
-            "cancelled_by",
-            "not_collected_at",
             "language",
             "customer_id",
             "link_token",
-            "link_expires",
             "link_stopped",
             "client_key",
             "told_reviews"
@@ -13354,6 +14024,7 @@
       ],
       "select": [
         "points_on",
+        "points_rated",
         "points_by",
         "points_each",
         "points_from",
@@ -13415,7 +14086,10 @@
         "opt_in",
         "texts_ok",
         "legal_version",
-        "no_review_request"
+        "no_review_request",
+        "points_each",
+        "points_by",
+        "points_from"
       ],
       "requires": [
         "name",
@@ -13860,7 +14534,10 @@
         "opt_in",
         "texts_ok",
         "legal_version",
-        "no_review_request"
+        "no_review_request",
+        "points_each",
+        "points_by",
+        "points_from"
       ],
       "requires": [
         "name",

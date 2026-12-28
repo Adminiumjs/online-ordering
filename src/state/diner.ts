@@ -20,7 +20,7 @@ import { mountKey } from "../lib/mountKey.ts";
 import { mainlandChina } from "../lib/textPhone.ts";
 import { heldCode } from "../data/points.ts";
 import { readLegal, shownVersion, useLegal } from "./legal.ts";
-import { readProgram } from "./points.ts";
+import { readProgram, refreshProgram, shownRate } from "./points.ts";
 
 export interface CartLine {
   /** One line per dish, options and note: the same three merge into one line. */
@@ -578,6 +578,7 @@ export async function runQuote(): Promise<void> {
       return scheduleQuote();
     }
     set({ quote: { key, state: "ok", reply }, alerts: {} });
+    void refreshProgram();
   } catch (error) {
     if (quoteKeyOf() !== key) return scheduleQuote();
     // A change of the cart made the applied code or card fail: it is taken off, its field says why, and the order is priced without it.
@@ -991,6 +992,8 @@ export async function placeOrder(language: string, shownTotal?: string): Promise
     // The diner's no to a review of this order: sent only ticked, and only to a kitchen that asks (its settings say so,
     // so its install has the column).
     ...(f.noReview && reviewsAsked() ? { no_review_request: true } : {}),
+    // The points rate the page shows, so that a change of it in this very hour does not break what it said.
+    ...shownRate(),
   };
   // The total the diner was shown, exactly as Adminium wrote it (a currency may have three places); and the version of
   // the kitchen's legal texts the page shows (the door sends it only where the install's config takes it).

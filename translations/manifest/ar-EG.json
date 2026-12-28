@@ -370,5 +370,22 @@
   "Terms of the points program": "شروط برنامج النقاط",
   "Counts for points": "يُحتسب للنقاط",
   "Brings points": "يمنح نقاطًا",
-  "Points program": "برنامج النقاط"
+  "Points program": "برنامج النقاط",
+  "Refunded after pickup": "المُعاد بعد الاستلام",
+  "Refunded at the service": "المُعاد لدى خدمة الدفع",
+  "Taken at the counter": "المحصّل عند الكاونتر",
+  "Given back at the counter": "المُعاد عند الكاونتر",
+  "Left of what the counter took": "المتبقي من المحصّل عند الكاونتر",
+  "Hand-over may be taken back": "يمكن التراجع عن التسليم",
+  "Total without tax": "الإجمالي بدون الضريبة",
+  "Paid less refunds": "المدفوع ناقص المبالغ المُعادة",
+  "Order picked up": "تم استلام الطلب",
+  "After pickup": "بعد الاستلام",
+  "At the counter": "عند الكاونتر",
+  "Brings points at its rate": "تجلب نقاطًا بسعرها",
+  "Points for": "نقاط مقابل",
+  "Points from": "نقاط ابتداءً من",
+  "The rate of an order is kept": "يُحفَظ معدل الطلب",
+  "Counts at its rate": "يُحسب بمعدله",
+  "Refund done": "تم الاسترداد"
 }

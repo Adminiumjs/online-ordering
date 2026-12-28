@@ -21,7 +21,7 @@
  */
 import type { LegalNeedsFacts } from "@adminiumjs/legal-kit";
 
-import type { KitchenPayments, KitchenPerson, KitchenPort, Menu, OrderWithLines, PaidBy, ReviewChange, ReviewSettings, SkinPackage } from "./ports.ts";
+import type { CounterWay, KitchenPayments, KitchenPerson, KitchenPort, Menu, OrderWithLines, PaidBy, ReviewChange, ReviewSettings, SkinPackage } from "./ports.ts";
 import { SessionPortError, type SessionTransport } from "@adminiumjs/app-kit/staff";
 import { deleteReview, readHolds, type RvHold, type RvReason } from "../reviews-module/index.ts";
 import type { StaffConfig } from "../staffConnection.ts";
@@ -257,8 +257,9 @@ export class AdminiumKitchen implements KitchenPort {
     // What gift cards and online payments paid: read only for the orders that say something was paid (or ever paid online).
     const carded = orders.filter((o) => Number(o["paid"] ?? 0) > 0 || Number(o["online_taken"] ?? 0) > 0).map((o) => o.id);
     const payments = carded.length === 0 ? [] : await this.listIn("payments", "order_id", carded, "made_at.asc");
-    // …and what went back of them, for the orders that had something paid.
-    const refunds = payments.length === 0 ? [] : await this.listIn("payment_refunds", "payment_id", payments.map((p) => p.id), "made_at.asc").catch(() => [] as Row[]);
+    // …and what went back of them, or of what the counter took.
+    const given = orders.filter((o) => Number(o["rest_back"] ?? 0) > 0 || carded.includes(o.id)).map((o) => o.id);
+    const refunds = given.length === 0 ? [] : await this.listIn("payment_refunds", "order_id", given, "made_at.asc").catch(() => [] as Row[]);
     // …and how each ready text went, for the orders whose diner asked for one. A role that may not read the outbox sees none.
     const texting = orders.filter((o) => yesNo(o["texts_ok"]) === true && o["status"] !== "placed" && o["status"] !== "paying").map((o) => o.id);
     const readable = this.mayRead("messages");
@@ -290,6 +291,13 @@ export class AdminiumKitchen implements KitchenPort {
 
   order(id: Id): Promise<OrderWithLines> {
     return this.run(async () => (await this.withLines([await this.one("orders", id)]))[0]!);
+  }
+
+  orderNumbered(number: string): Promise<OrderWithLines | null> {
+    return this.run(async () => {
+      const [found] = await this.list("orders", { where: { column: "number", op: "eq", value: number } });
+      return found === undefined ? null : (await this.withLines([found]))[0]!;
+    });
   }
 
   move(id: Id, from: string, to: string): Promise<Row> {
@@ -342,12 +350,14 @@ export class AdminiumKitchen implements KitchenPort {
       // An install from before points has no row to keep the rules in, and a role that may not write it leaves it to another.
       if (this.cfg.tables["points_rules"] === undefined || (this.cfg.access !== null && this.cfg.access.tables["points_rules"]?.includes("update") !== true)) return;
       const settings = this.addOns["offers"] === undefined ? null : ((await this.offersRows("settings", undefined, 1))[0] ?? null);
-      const [kept] = await this.list("points_rules");
-      const change = toCarry(kept, carriedRules(settings));
-      if (change === null) return;
-      if (kept !== undefined) await this.change("points_rules", kept.id, change);
-      // Two tablets opening at once: the row is one, and the one that comes second finds it at its next look.
-      else {
+      const wanted = carriedRules(settings);
+      // Twice at most: a first row is made, then read again for what it has a place for.
+      for (let turn = 0; turn < 2; turn += 1) {
+        const [kept] = await this.list("points_rules");
+        const change = toCarry(kept, wanted);
+        if (change === null) return;
+        if (kept !== undefined) return void (await this.change("points_rules", kept.id, change));
+        // Two tablets opening at once: the row is one, and the one that comes second finds it at its next look.
         await this.create("points_rules", change).catch(async (error: unknown) => {
           if ((await this.list("points_rules")).length === 0) throw error;
         });
@@ -358,7 +368,7 @@ export class AdminiumKitchen implements KitchenPort {
   guestPoints(email: string): Promise<GuestPoints | null> {
     return this.run(async () => {
       const address = pointsAddress(email);
-      if (address === null || this.addOns["offers"] === undefined || carriedRules((await this.offersRows("settings", undefined, 1))[0] ?? null)["points_on"] !== 1) return null;
+      if (address === null || this.addOns["offers"] === undefined || (await this.offersRows("settings", undefined, 1))[0]?.["points_state"] !== "on") return null;
       for (const found of await this.offersRows("points_members", { column: "email", op: "eq", value: address }, 20)) {
         let row: Row | undefined = found;
         // Joined into another member: that one stands for them now.
@@ -598,12 +608,18 @@ export class AdminiumKitchen implements KitchenPort {
   /** Whether the app takes payments (switched on in Payments) and whether this person may refund: the staff config says. */
   async payments(): Promise<KitchenPayments> {
     const said = this.cfg.payments ?? null;
-    return { on: said?.on === true, refund: said?.on === true && said.refund === true };
+    const counter = this.cfg.access === null || this.cfg.access.tables["payment_refunds"]?.includes("create") === true;
+    return { on: said?.on === true, refund: said?.on === true && said.refund === true, counter };
   }
 
   refund(payment: { id: Id; orderId: Id }, amount: string, reason: string, clientKey: string): Promise<Row> {
     // The refund says which payment, how much and why, and that it goes back online: Adminium sends it, and stamps where it stands.
     return this.run(() => this.create("payment_refunds", { payment_id: payment.id, order_id: payment.orderId, method: "online", amount, reason, client_key: clientKey }));
+  }
+
+  giveBack(orderId: Id, how: CounterWay, amount: string, reason: string, clientKey: string): Promise<Row> {
+    // What the counter took is no payment row: the refund names the order, and Adminium holds it to what was taken.
+    return this.run(() => this.create("payment_refunds", { order_id: orderId, method: how, amount, reason, client_key: clientKey }));
   }
 
   setAutoRefund(on: boolean): Promise<Row> {

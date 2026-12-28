@@ -40,9 +40,9 @@ import { textTemplates } from "./texts.ts";
  * found under a review that waits, and a review deleted for good with a reason (0.3.11); and the first version
  * licensed under MIT, built on Adminium's MIT packages 0.4.4 (0.3.12); and points: a picked-up order brings them, a
  * refund takes its part back, and a signed-in diner sees them, swaps them for a reward, joins and leaves, all kept by
- * Offers & gift cards for every app on the server (0.3.13).
+ * Offers & gift cards for every app on the server (0.3.13); and money given back at the counter (0.3.14).
  */
-export const VERSION = "0.3.13";
+export const VERSION = "0.3.14";
 
 /**
  * The Adminium release that first reads everything below: an add-on asked
