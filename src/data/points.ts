@@ -197,10 +197,10 @@ export function beside(one: PointsEntry): { said: string } | { order: string } |
 }
 
 /**
- * Whether this Offers takes the rate an order was placed at; an earlier one refuses a posting that names it. Told by what
- * its settings hold (the rates there were, with their days), never by a version's number.
+ * Whether this Offers takes the rate an order was placed at; an earlier one refuses a posting that names it. Told by the
+ * table it keeps its changes of rate in, which every role's screen hears of, never by a version's number.
  */
-export const takesRate = (settings: Row | null): boolean => settings !== null && "points_rates" in settings;
+export const takesRate = (offers: { tables?: Record<string, string> } | undefined): boolean => offers?.tables?.["points_rate_changes"] !== undefined;
 
 /**
  * The app's own row, from Offers' settings: whether the Offers in use keeps points (`points_on`, whatever they are
@@ -208,11 +208,11 @@ export const takesRate = (settings: Row | null): boolean => settings !== null &&
  * (`points_rated`), and the rules for a page an older Offers does not show them.
  * All empty where Offers is not attached, is switched off or keeps no points yet.
  */
-export function carriedRules(settings: Row | null): Record<string, unknown> {
+export function carriedRules(settings: Row | null, rated = false): Record<string, unknown> {
   const on = settings !== null && settings["points_state"] === "on";
   const of = (column: string): unknown => (on ? (settings[column] ?? null) : null);
   const known = settings !== null && text(settings["points_state"]) !== null;
-  return { points_on: known ? 1 : null, points_rated: known && takesRate(settings) ? 1 : null, points_by: of("points_by"), points_each: on ? (of("points_each") ?? 1) : null, points_from: of("points_from"), points_months: of("points_months"), points_warn_days: of("points_warn_days"), points_terms: of("points_terms") };
+  return { points_on: known ? 1 : null, points_rated: known && rated ? 1 : null, points_by: of("points_by"), points_each: on ? (of("points_each") ?? 1) : null, points_from: of("points_from"), points_months: of("points_months"), points_warn_days: of("points_warn_days"), points_terms: of("points_terms") };
 }
 
 /** The columns of it that differ, of those the row has (an install from before one of them has no place for it), whatever each engine spells a number as; null when the row says it already. */

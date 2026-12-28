@@ -26,7 +26,7 @@ import { SessionPortError, type SessionTransport } from "@adminiumjs/app-kit/sta
 import { deleteReview, readHolds, type RvHold, type RvReason } from "../reviews-module/index.ts";
 import type { StaffConfig } from "../staffConnection.ts";
 import { MOMENTS, YES_NO, yesNo } from "./columnKinds.ts";
-import { carriedRules, levelsOf, nextOf, pointsAddress, standsFor, toCarry, type GuestPoints } from "./points.ts";
+import { carriedRules, levelsOf, nextOf, pointsAddress, standsFor, takesRate, toCarry, type GuestPoints } from "./points.ts";
 import { addDays, instantOf, zoneOffsetMs, type Day } from "../lib/venueTime.ts";
 import { ApiError, isApiError, type CardPayment, type Id, type KitchenStock, type LiveFrame, type OrderBody, type OrderReply, type QuoteReply, type Row, type SlotCount, type TreeRow } from "./wire.ts";
 
@@ -350,7 +350,7 @@ export class AdminiumKitchen implements KitchenPort {
       // An install from before points has no row to keep the rules in, and a role that may not write it leaves it to another.
       if (this.cfg.tables["points_rules"] === undefined || (this.cfg.access !== null && this.cfg.access.tables["points_rules"]?.includes("update") !== true)) return;
       const settings = this.addOns["offers"] === undefined ? null : ((await this.offersRows("settings", undefined, 1))[0] ?? null);
-      const wanted = carriedRules(settings);
+      const wanted = carriedRules(settings, takesRate(this.addOns["offers"] as { tables?: Record<string, string> } | undefined));
       // Twice at most: a first row is made, then read again for what it has a place for.
       for (let turn = 0; turn < 2; turn += 1) {
         const [kept] = await this.list("points_rules");

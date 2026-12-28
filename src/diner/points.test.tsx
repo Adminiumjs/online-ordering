@@ -257,16 +257,15 @@ describe("the rules and the figures", () => {
   });
 
   it("says whether the Offers in use keeps points and takes an order's rate, whatever the switch says; and leaves out what an earlier install has no place for", () => {
-    expect([{ id: 1, points_rates: null }, { id: 1, points_rates: "[]" }, { id: 1 }, null].map((one) => takesRate(one as unknown as Row | null))).toEqual([true, true, false, false]);
+    expect([{ tables: { settings: "offers_settings", points_rate_changes: "offers_points_rate_changes" } }, { tables: { settings: "offers_settings" } }, {}, undefined].map((one) => takesRate(one as { tables?: Record<string, string> } | undefined))).toEqual([true, false, false, false]);
     const off = { id: 1, points_state: "off", points_each: "1.00" } as unknown as Row;
-    const rated = { ...off, points_rates: null } as Row;
-    expect(carriedRules(rated)).toMatchObject({ points_on: 1, points_rated: 1, points_each: null });
+    expect(carriedRules(off, true)).toMatchObject({ points_on: 1, points_rated: 1, points_each: null });
     expect(carriedRules(off)).toMatchObject({ points_on: 1, points_rated: null, points_each: null });
     expect(carriedRules({ id: 1 } as unknown as Row)).toMatchObject({ points_on: null, points_rated: null });
     // A first row is made without it, then read again; a row of an install from before it never gets it.
-    expect(toCarry(undefined, carriedRules(rated))).toEqual({ points_on: 1 });
-    expect(toCarry({ id: 1, points_on: 1 } as unknown as Row, carriedRules(rated))).toBeNull();
-    expect(toCarry({ id: 1, points_on: 1, points_rated: null } as unknown as Row, carriedRules(rated))).toEqual({ points_rated: 1 });
+    expect(toCarry(undefined, carriedRules(off, true))).toEqual({ points_on: 1 });
+    expect(toCarry({ id: 1, points_on: 1 } as unknown as Row, carriedRules(off, true))).toBeNull();
+    expect(toCarry({ id: 1, points_on: 1, points_rated: null } as unknown as Row, carriedRules(off, true))).toEqual({ points_rated: 1 });
     expect([settingsRulesOf(off), settingsRulesOf(undefined), settingsRulesOf({ ...off, points_state: "ending" } as Row), settingsRulesOf({ ...off, points_state: "on" } as Row)?.each]).toEqual([null, null, null, 1]);
   });
 
