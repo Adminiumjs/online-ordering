@@ -252,7 +252,8 @@ describe.skipIf(why !== null)(`the update of a live ${FROM} kitchen to ${TO}${wh
           server = await boot(engine as Engine, port, Math.round(DEMO_START + (realNow() - startedAt)), { database, keep: kitchen });
           ran.to = await signIn();
           console.info(`[upgrade, ${engine}${run.title}] Adminium ${ran.from} → ${ran.to}`);
-          expect(ran.to).not.toBe(ran.from);
+          // This build may need no newer Adminium than the release did: then it is a restart on the same data.
+          expect(ran.to.split(".").map(Number)[2]!).toBeGreaterThanOrEqual(ran.from.split(".").map(Number)[2]!);
           const apps = ok(await staff.get<{ apps: { key: string; version: string; connectionId: string }[] }>("/api/v1/apps"));
           expect(apps.apps.filter((a) => a.key === "ordering").map((a) => [a.version, a.connectionId])).toEqual([[FROM, connectionId]]);
           // The upgrade itself writes nothing into the app's tables.
@@ -339,6 +340,8 @@ describe.skipIf(why !== null)(`the update of a live ${FROM} kitchen to ${TO}${wh
         it(`updates in place to ${TO}, as planned`, async () => {
           const allowed: Record<string, unknown> = {
             planChecksum: plan.checksum,
+            // The box "Allow this public access" starts ticked for a kitchen whose order page is open.
+            publicAccess: true,
             // The kitchen that set the add-ons up first connects them as it updates.
             ...(run.addOns ? { addOns: ["inventory", "offers"].map((key) => ({ key, version: addOnBundle(key).version })) } : {}),
           };
@@ -383,7 +386,9 @@ describe.skipIf(why !== null)(`the update of a live ${FROM} kitchen to ${TO}${wh
             }
             expect([name, now!.rows.length]).toEqual([name, was.rows.length]);
             const kept = now!.rows.map((found) => Object.fromEntries(Object.keys(was.columns).map((c) => [c, found[c]])));
-            expect(kept, `the rows of ${name}`).toEqual(was.rows);
+            // A sample row of a table the update fills columns of is marked anew, so that it can still be taken away (proven below).
+            const marks = (rows: Record<string, unknown>[]) => (name !== `${PREFIX}sample_data` ? rows : rows.map(({ row_hash, col_hashes, ...rest }) => (Object.keys(FILLED).some((ref) => String(rest["table_ref"]).includes(ref)) ? rest : { ...rest, row_hash, col_hashes })));
+            expect(marks(kept), `the rows of ${name}`).toEqual(marks(was.rows));
             // A column the update adds holds, on a row that was there: nothing, unless it is filled above.
             for (const column of added[name]!.filter((c) => !(FILLED[name.slice(PREFIX.length)] ?? []).includes(c))) {
               const values = [...new Set(now!.rows.map((found) => found[column] ?? null))];

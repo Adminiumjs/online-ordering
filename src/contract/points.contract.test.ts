@@ -105,19 +105,23 @@ describe.skipIf(why !== null)(`points on a built Adminium${why === null ? "" : `
         // As the page sends it: what it shows, beside the order.
         const shown = program.rated === true ? { points_by: program.rules.by, points_each: String(program.rules.each), points_from: String(program.rules.from) } : {};
         const order = await h.place(guest, promised, "11:30:tomorrow", { values: shown });
+        // MySQL keeps whole seconds: the change is a while after the one order, and a while before the other.
+        const later = () => new Promise((done) => setTimeout(done, 2_100));
+        await later();
         await h.program({ points_each: "3.00" });
+        await later();
         await h.walk(cook.door, order.id);
         await cook.door.handOff(order.id, "cash");
         // An Offers from before it takes the rate gives today's; neither stops the hand-over.
         expect([(await h.orderRow(order.id))["status"], await h.balance(guest)]).toEqual(["picked_up", rated ? 27 : 81]);
         // Placed after the change, it brings the new one; what a browser makes up counts for nothing.
-        const later = await h.place(guest, promised, "11:45:tomorrow", { values: rated ? { points_by: "money", points_each: "500", points_from: "0" } : {} });
-        await h.walk(cook.door, later.id);
-        await cook.door.handOff(later.id, "cash");
+        const next = await h.place(guest, promised, "11:45:tomorrow", { values: rated ? { points_by: "money", points_each: "500", points_from: "0" } : {} });
+        await h.walk(cook.door, next.id);
+        await cook.door.handOff(next.id, "cash");
         expect(await h.balance(guest)).toBe(rated ? 27 + 81 : 162);
         // …and cash handed back at the counter takes its part again: half of the total, half of the points.
-        const total = Number((await h.orderRow(later.id))["total"]);
-        await manager.door.giveBack(later.id, "cash", total.toFixed(2), "Cold", key());
+        const total = Number((await h.orderRow(next.id))["total"]);
+        await manager.door.giveBack(next.id, "cash", total.toFixed(2), "Cold", key());
         expect(await h.balance(guest)).toBe(rated ? 27 : 81);
         await h.program({ points_each: "1.00" });
       }, 180_000);

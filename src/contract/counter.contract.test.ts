@@ -62,6 +62,8 @@ describe.skipIf(why !== null)(`the counter's refunds${why === null ? "" : ` — 
         });
         return o[name];
       };
+      /** MySQL keeps whole seconds; at a counter a hand-over and a refund are minutes apart. */
+      const later = () => new Promise((next) => setTimeout(next, 2_100));
       const toShelf = async (name: string) => h.walk(await stand.kitchenAgain(), o[name]!.id);
       const handOver = async (name: string, way: "cash" | "card" | "gift_card" | "online" | "mixed", rest?: "cash" | "card") => (await stand.kitchenAgain()).handOff(o[name]!.id, way, rest);
       const paymentOf = async (name: string) => (await stand.rows("payments")).find((one) => String(one["order_id"]) === String(o[name]!.id))!;
@@ -102,8 +104,7 @@ describe.skipIf(why !== null)(`the counter's refunds${why === null ? "" : ` — 
         // Four go back before it is picked up: then the counter takes more.
         await toCard("part", BEFORE);
         took("cards", 1000);
-        // MySQL keeps whole seconds; at a counter the two are minutes apart.
-        await new Promise((next) => setTimeout(next, 2_100));
+        await later();
         await handOver("part", "mixed", "cash");
         took("cash", TOTAL - 1000 + BEFORE);
         await placed("cancelled", "14:00", await h.cardWith("60.00"));
@@ -178,6 +179,7 @@ describe.skipIf(why !== null)(`the counter's refunds${why === null ? "" : ` — 
         await cook.door.handOff(o["new"]!.id, "cash");
         took("cash", TOTAL);
         expect(await h.balance(page)).toBe(before + 27);
+        await later();
         const press = key();
         await manager.door.giveBack(o["new"]!.id, "cash", "5.00", "A dish was missing", press);
         await manager.door.giveBack(o["new"]!.id, "cash", "5.00", "A dish was missing", press).catch(() => undefined);
@@ -228,12 +230,14 @@ describe.skipIf(why !== null)(`the counter's refunds${why === null ? "" : ` — 
         await h.walk(cook.door, o["carded"]!.id);
         await cook.door.handOff(o["carded"]!.id, "card");
         took("card", TOTAL);
+        await later();
         await byHand("carded", "card", TOTAL);
         await placed("both", "12:45:tomorrow", await h.cardWith("10.00"));
         await h.walk(cook.door, o["both"]!.id);
         await cook.door.handOff(o["both"]!.id, "mixed", "cash");
         took("cards", 1000);
         took("cash", TOTAL - 1000);
+        await later();
         await toCard("both", 1000);
         await byHand("both", "cash", TOTAL - 1000);
         const both = await h.orderRow(o["both"]!.id);
