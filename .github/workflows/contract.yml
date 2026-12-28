@@ -201,7 +201,11 @@ jobs:
           npm run build
           cd ../.add-ons-old
           npm ci
-          npm run build -w packages/offers
+          npm run build -w packages/offers -w packages/invoices
+          # Invoices & Receipts 1.0.61 and later need a newer Adminium than this app does: a kitchen on the
+          # Adminium built here keeps an earlier one, so that is the one the contract installs.
+          rm -rf ../.add-ons/packages/invoices
+          cp -R packages/invoices ../.add-ons/packages/invoices
 
       # The skins and two-install contracts pack the built order page (it carries the skin contract and the kit) and
       # draw it in Chromium.
