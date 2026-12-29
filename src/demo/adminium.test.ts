@@ -167,7 +167,7 @@ describe("placing an order", () => {
       },
     ];
     expect((await refusal(demo.diner.quote(kwame({}, pizza(["Pan, thick and crisp"]))))).params["reason"]).toBe("too-few");
-    const six = ['Large 18"', "Pan, thick and crisp", "Cup pepperoni", "Spicy salami", "Wild mushroom", "Roasted squash", "Broccolini", "Red onion"];
+    const six = ['Large 18"', "Pan, thick and crisp", "Roasted peppers", "Black olives", "Wild mushroom", "Roasted squash", "Broccolini", "Red onion"];
     expect((await refusal(demo.diner.quote(kwame({}, pizza(six))))).params["reason"]).toBe("too-many");
   });
 

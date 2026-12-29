@@ -61,9 +61,9 @@ function kwame(): void {
   setField("phone", "(555) 019-2205");
 }
 
-/** Juniper's worked order: two Pepperoni & honey, a Wild mushroom, Charred brussels, a Lemon tart and a Lemonade — $64.50. */
+/** Juniper's worked order: two Hot peppers & honey, a Wild mushroom, Charred brussels, a Lemon tart and a Lemonade — $64.50. */
 function workedCart(): void {
-  replaceCart([line(dish("Pepperoni & honey"), [], 2), line(dish("Wild mushroom"), []), line(dish("Charred brussels"), []), line(dish("Lemon tart"), []), line(dish("Lemonade"), [])]);
+  replaceCart([line(dish("Hot peppers & honey"), [], 2), line(dish("Wild mushroom"), []), line(dish("Charred brussels"), []), line(dish("Lemon tart"), []), line(dish("Lemonade"), [])]);
 }
 
 /** Opens the code field or the gift card field, as a press of its link does. */

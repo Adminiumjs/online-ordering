@@ -3,7 +3,7 @@
  * the demo's Adminium for an order — with the demo's own offer, codes and one
  * gift card, never the add-on's sample.
  *
- *   Pizza pair   two Pepperoni & honey: the cheaper one is free, by itself;
+ *   Pizza pair   two Hot peppers & honey: the cheaper one is free, by itself;
  *   WELCOME10    10 % off, for a signed-in diner (a guest is told to sign in);
  *   LUNCH5       $5.00 off an order of $30.00 or more;
  *   a reward     swapped for points (`points.ts`), typed as its number;
@@ -15,7 +15,7 @@
  */
 import { ApiError, type Applied, type CardPayment, type OrderBody, type Told } from "../data/wire.ts";
 
-export const DEMO_PAIR = { dish: "Pepperoni & honey", name: "Pizza pair" };
+export const DEMO_PAIR = { dish: "Hot peppers & honey", name: "Pizza pair" };
 export const DEMO_CODES: Record<string, { name: string; percent?: number; amount?: number; minimum?: number; signIn?: true }> = {
   WELCOME10: { name: "Welcome 10", percent: 10, signIn: true },
   LUNCH5: { name: "Lunch 5", amount: 5, minimum: 30 },

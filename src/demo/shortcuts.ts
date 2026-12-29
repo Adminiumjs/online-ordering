@@ -37,9 +37,9 @@ export function otherDiner(demo: DemoAdminium, name: string, email: string, dish
   return demo.engine.writeOrder(tree, GUEST).order;
 }
 
-/** "A new order arrives": Lena W. orders a Pepperoni & honey and a Craft cola. */
+/** "A new order arrives": Lena W. orders a Hot peppers & honey and a Craft cola. */
 export function arrive(demo: DemoAdminium): Row | null {
-  return otherDiner(demo, "Lena W.", "lena.w@mail.example", ["Pepperoni & honey", "Craft cola"]);
+  return otherDiner(demo, "Lena W.", "lena.w@mail.example", ["Hot peppers & honey", "Craft cola"]);
 }
 
 /**
@@ -59,7 +59,7 @@ export function lunchRush(demo: DemoAdminium): number {
   const names: [string, string[]][] = [
     ["Jonah P.", ["Margherita", "Lemonade"]],
     ["Mei L.", ["Smoky chili bowl"]],
-    ["Omar S.", ["Pepperoni & honey", "Rosemary focaccia"]],
+    ["Omar S.", ["Hot peppers & honey", "Rosemary focaccia"]],
     ["Clara D.", ["Sesame tofu bowl", "Hibiscus iced tea"]],
     ["Felix R.", ["Green pizza"]],
     ["Asha K.", ["Harvest squash bowl", "Lemon tart"]],

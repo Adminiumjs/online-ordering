@@ -3,13 +3,13 @@
  *
  * The app installed with Offers & gift cards ticked and the add-on's own
  * sample in (WELCOME10, its cards); the kitchen's own offer is made as its
- * owner makes one, in Offers' own tables (Pizza pair: two Pepperoni & honey,
+ * owner makes one, in Offers' own tables (Pizza pair: two Hot peppers & honey,
  * the cheaper one on us — an offer is the add-on's to keep, so no app ships
  * one in its sample). Everything else is asked through
  * the order page's own door, as a diner's browser asks it, on SQLite,
  * Postgres and MySQL.
  *
- * Juniper's worked order: two Pepperoni & honey, a Wild mushroom, Charred
+ * Juniper's worked order: two Hot peppers & honey, a Wild mushroom, Charred
  * brussels, a Lemon tart and a Lemonade — $64.50. Pizza pair takes $16.00
  * off by itself. WELCOME10 is for a diner's first order, so it needs to know
  * who is ordering: a guest is told to sign in, whatever address they typed,
@@ -74,7 +74,7 @@ describe.skipIf(why !== null)(`codes, offers and gift cards on a built Adminium$
           values: { language: "en-US", pickup_at: at("12:30"), ...values },
           children: {
             order_items: [
-              { values: { menu_item_id: dish("Pepperoni & honey"), qty: 2 } },
+              { values: { menu_item_id: dish("Hot peppers & honey"), qty: 2 } },
               { values: { menu_item_id: dish("Wild mushroom"), qty: 1 } },
               { values: { menu_item_id: dish("Charred brussels"), qty: 1 } },
               { values: { menu_item_id: dish("Lemon tart"), qty: 1 } },
@@ -96,16 +96,16 @@ describe.skipIf(why !== null)(`codes, offers and gift cards on a built Adminium$
       };
       const offersRows = async (table: string): Promise<Row[]> => ok(await stand.staff.get<{ data: Row[] }>(`${stand.data(`offers_${table}`)}?limit=200`)).data;
 
-      it("the owner makes the kitchen's own offer, beside the add-on's sample: two Pepperoni & honey, the cheaper one on us", async () => {
-        const pepperoni = (await stand.rows("menu_items")).find((dish) => dish["name"] === "Pepperoni & honey")!;
+      it("the owner makes the kitchen's own offer, beside the add-on's sample: two Hot peppers & honey, the cheaper one on us", async () => {
+        const peppers = (await stand.rows("menu_items")).find((dish) => dish["name"] === "Hot peppers & honey")!;
         const offer = ok(
           await stand.staff.post<{ data: Row }>(stand.data("offers_offers"), {
-            values: { name: "Pizza pair", public_name: { "en-US": "Two Pepperoni & honey, the cheaper one on us" }, gives: "bonus_item", buy_qty: 2, bonus_qty: 1, trigger: "automatic", applies_to: "lines", starts_on: "2026-01-01" },
+            values: { name: "Pizza pair", public_name: { "en-US": "Two Hot peppers & honey, the cheaper one on us" }, gives: "bonus_item", buy_qty: 2, bonus_qty: 1, trigger: "automatic", applies_to: "lines", starts_on: "2026-01-01" },
           }),
           201,
         ).data;
         // What it is for: one dish, named by the app's own table as Adminium stores it.
-        ok(await stand.staff.post(stand.data("offers_offer_targets"), { values: { offer_id: offer.id, kind: "item", source_table: "ordering:menu_items", source_row: String(pepperoni.id), label: "Pepperoni & honey" } }), 201);
+        ok(await stand.staff.post(stand.data("offers_offer_targets"), { values: { offer_id: offer.id, kind: "item", source_table: "ordering:menu_items", source_row: String(peppers.id), label: "Hot peppers & honey" } }), 201);
         // An offer starts as a draft, and is switched on once what it is for is said.
         ok(await stand.staff.patch(`${stand.data("offers_offers")}/${String(offer.id)}`, { values: { status: "active" } }));
         const offers = await offersRows("offers");
@@ -123,7 +123,7 @@ describe.skipIf(why !== null)(`codes, offers and gift cards on a built Adminium$
         const diner = await stand.dinerOf();
         const quote = await diner.quote(await worked(diner, { name: "Pat", email: `pat.${engine}@juniper-diners.dev` }));
         expect(figures(quote.data)).toEqual(["64.50", "16.00", "48.50", "4.00", "52.50"]);
-        expect((quote.applied ?? []).map((one) => [one.name, one.kind, cents(one.amount), one.typed])).toEqual([["Two Pepperoni & honey, the cheaper one on us", "offer", "16.00", false]]);
+        expect((quote.applied ?? []).map((one) => [one.name, one.kind, cents(one.amount), one.typed])).toEqual([["Two Hot peppers & honey, the cheaper one on us", "offer", "16.00", false]]);
         expect(quote.payment ?? null).toBeNull();
       }, 60_000);
 
@@ -148,7 +148,7 @@ describe.skipIf(why !== null)(`codes, offers and gift cards on a built Adminium$
         const made = await diner.place({ ...body, expect: { total: cents(quote.data["total"]) } }, `ama-offers-${engine}-0123456789abcdef`);
         // The confirmation names what came off, as Offers & gift cards recorded it for this order, and what is left to pay.
         const mail = flat((await stand.mailTo(ama, mailsBefore)).text);
-        for (const words of ["Two Pepperoni & honey, the cheaper one on us", "−$16.00", "−$4.85", "$47.25"]) expect(mail, words).toContain(words);
+        for (const words of ["Two Hot peppers & honey, the cheaper one on us", "−$16.00", "−$4.85", "$47.25"]) expect(mail, words).toContain(words);
         // One row for the code, though it took a little off every line; each name in the diner's language, and every figure as money.
         expect(mail).toContain("10 % off your first order — −$4.85");
         expect(mail).not.toContain('{"');
@@ -229,14 +229,14 @@ describe.skipIf(why !== null)(`codes, offers and gift cards on a built Adminium$
         // The receipt names what came off, under the dishes.
         const drawn = ok(await stand.staff.post<{ printUrl: string }>("/api/v1/apps/ordering/documents/render", { ref: "orders", kind: "receipt", pk: { id: carded } }), 201);
         const page = flat(String((await stand.staff.get(drawn.printUrl)).body).replace(/<style[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&"));
-        for (const words of ["Pepperoni & honey", "Two Pepperoni & honey, the cheaper one on us", "-$16.00", "$52.50"]) expect(page, `${words} in: ${page.slice(0, 1500)}`).toContain(words);
+        for (const words of ["Hot peppers & honey", "Two Hot peppers & honey, the cheaper one on us", "-$16.00", "$52.50"]) expect(page, `${words} in: ${page.slice(0, 1500)}`).toContain(words);
         expect(page).not.toContain('{"');
       }, 120_000);
 
       it("cancelled: the card's money goes back, once, and so does the code's use", async () => {
         const back = await cardWith("60.00");
         const diner = await stand.dinerOf();
-        // Two Pepperoni & honey alone: $32.00, the pair's $16.00 off, tax $1.32, $17.32.
+        // Two Hot peppers & honey alone: $32.00, the pair's $16.00 off, tax $1.32, $17.32.
         const whole = await worked(diner, { name: "Eli", email: `eli.${engine}@juniper-diners.dev`, pickup_at: at("13:15") }, { card: back.code });
         const body = { ...whole, children: { ...whole.children, order_items: whole.children.order_items.slice(0, 1) } };
         const made = await diner.place({ ...body, expect: { total: "17.32" } }, `eli-card-${engine}-0123456789abcdef`);
