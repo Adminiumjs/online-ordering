@@ -178,12 +178,12 @@ export function Ticket() {
         </button>
       </div>
       <div className="jn-scroll" style={{ flex: 1, minHeight: 0, overflowY: "auto", overflowX: "hidden", padding: "18px 20px" }}>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 11 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(172px,1fr))", gap: 11 }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 5, padding: "14px 15px", borderRadius: 13, background: "var(--surface-2)", border: "1px solid var(--border)", minWidth: 0 }}>
             <span className="jk-kicker">{t("kitchen.ticket.customer")}</span>
             <bdi style={{ fontSize: 14.5, fontWeight: 800, letterSpacing: "-.02em" }}>{String(o["name"] ?? "")}</bdi>
             {phone !== null ? (
-              <a href={telHref(phone)} className="jn-gi" style={{ alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 6, height: 30, paddingInline: 10, borderRadius: 9, border: "1px solid var(--border-strong)", background: "var(--surface)", color: "var(--fg)", fontSize: 12, fontWeight: 800 }}>
+              <a href={telHref(phone)} className="jn-gi" style={{ alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 6, height: 30, paddingInline: 10, borderRadius: 9, border: "1px solid var(--border-strong)", background: "var(--surface)", color: "var(--fg)", fontSize: 12, fontWeight: 800, whiteSpace: "nowrap" }}>
                 <Icon name="phone" size={13} />
                 {t("kitchen.ticket.call")}
                 <span className="jk-mono" style={{ fontWeight: 500, color: "var(--fg-muted)" }}>

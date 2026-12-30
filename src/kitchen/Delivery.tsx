@@ -178,11 +178,11 @@ function RoadRow({ order }: { order: OrderWithLines }) {
       {left > 0 && <span className="jk-mono" style={{ fontWeight: 600 }}>{fmt.money(left)}</span>}
       <span style={{ display: "inline-flex", gap: 8, flexWrap: "wrap" }}>
         {!there && o["status"] === "on_way" && (
-          <button className="jn-gi jk-btn-sm" onClick={() => useKitchen.setState({ askNotDelivered: o.id })} style={{ height: 36, paddingInline: 12, borderRadius: 10 }}>
+          <button className={failed ? "jn-btn jk-btn-sm is-primary" : "jn-gi jk-btn-sm"} onClick={() => useKitchen.setState({ askNotDelivered: o.id })} style={{ height: 36, paddingInline: 12, borderRadius: 10 }}>
             {t("kdoor.btn.not")}
           </button>
         )}
-        <button className="jn-btn jk-btn-sm is-primary" onClick={() => useKitchen.setState({ handoff: { id: o.id, paid: null, busy: false, card: NO_CARD } })} style={{ height: 36, paddingInline: 13, borderRadius: 10 }}>
+        <button className={failed ? "jn-gi jk-btn-sm" : "jn-btn jk-btn-sm is-primary"} onClick={() => useKitchen.setState({ handoff: { id: o.id, paid: null, busy: false, card: NO_CARD } })} style={{ height: 36, paddingInline: 13, borderRadius: 10 }}>
           <Icon name="check" size={14} />
           {t(there && left > 0 ? "kdoor.btn.howPaid" : "kdoor.btn.delivered")}
         </button>
@@ -232,8 +232,10 @@ export function TicketAddress({ order }: { order: OrderWithLines }) {
   return (
     <div style={{ marginBlockStart: 12, display: "flex", flexDirection: "column", gap: 5, padding: "14px 15px", borderRadius: 13, background: "var(--surface-2)", border: "1px solid var(--border)", minWidth: 0 }}>
       <span className="jk-kicker">{t("kdoor.address")}</span>
-      <bdi style={{ fontSize: 14.5, fontWeight: 800, letterSpacing: "-.02em", overflowWrap: "anywhere" }}>{where === "" ? t("kdoor.address.gone") : where}</bdi>
-      {o["door_note"] ? <bdi style={{ fontSize: 12.5, color: "var(--fg-muted)", overflowWrap: "anywhere" }}>{String(o["door_note"])}</bdi> : null}
+      <span style={{ fontSize: 14.5, fontWeight: 800, letterSpacing: "-.02em", overflowWrap: "anywhere" }}>
+        <bdi>{where === "" ? t("kdoor.address.gone") : where}</bdi>
+      </span>
+      {o["door_note"] ? <span style={{ fontSize: 12.5, color: "var(--fg-muted)", overflowWrap: "anywhere" }}><bdi>{String(o["door_note"])}</bdi></span> : null}
       <span style={{ fontSize: 12, color: "var(--fg-muted)" }}>
         <bdi>{String(o["area_name"] ?? "")}</bdi> · {t("kdoor.fee")} <span className="jk-mono">{fmt.money(o["delivery_fee"])}</span>
         {stop !== null && <> · {stop}</>}
@@ -392,9 +394,11 @@ function AreaLine({ row, manager, onEdit }: { row: Row; manager: boolean; onEdit
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", paddingBlock: 10 }}>
       <span style={{ flex: "1 1 180px", minWidth: 0, display: "flex", flexDirection: "column", gap: 2, opacity: active ? 1 : 0.6 }}>
-        <bdi style={{ fontSize: 14, fontWeight: 700 }}>{area.name}</bdi>
+        <span style={{ fontSize: 14, fontWeight: 700 }}>
+          <bdi>{area.name}</bdi>
+        </span>
         <span className={area.postcodes === "" ? undefined : "jk-mono"} style={{ fontSize: 12.5, color: "var(--fg-muted)", overflowWrap: "anywhere" }}>
-          {area.postcodes === "" ? t("kdoor.set.byName") : <bdi>{area.postcodes}</bdi>}
+          {area.postcodes === "" ? t("kdoor.set.byName") : <bdi dir="ltr">{area.postcodes}</bdi>}
         </span>
       </span>
       <span className="jk-mono" style={{ fontSize: 12.5, fontWeight: 600, color: "var(--fg-muted)" }}>
