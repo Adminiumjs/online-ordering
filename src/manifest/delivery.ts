@@ -74,6 +74,8 @@ export const VAN_ON_ORDERS = [
     into: into("address"),
     ...byVan,
     ...handedOver,
+    // On its way too: a change is only said again while the order stands where this rule posts.
+    post: { on: { to: ["ready", "on_way"] } },
     onChange: "repost",
     map: { name: "name", line1: "address_line1", line2: "address_line2", postcode: "postcode", town: "town", country: "country", phone: "phone", email: "email", note: "door_note", amount_open: "door_told", wanted_day: "deliver_on" },
   },
