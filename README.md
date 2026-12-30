@@ -301,16 +301,24 @@ the diners' side a domain of its own.
 ### Updating to 0.3.15
 
 0.3.15 needs **Adminium 0.4.25 or later** (0.3.14 needed 0.4.17): **update Adminium first; then Inventory, where you use
-it, to 1.0.65 or later; then the app**. With an older Inventory orders go on, but no stock is held for them until it is
-updated too; the update says so before you start it, and the kitchen's screens for as long as it is so. It updates a 0.3.14 install in place and keeps every row. It adds one column to
+it, to 1.0.65 or later; then the app**. It updates a 0.3.14 install in place and keeps every row. It adds one column to
 payments, what of it may still go back, and fills it for the payments already there.
+
+**Update the app and Inventory together.** Beside an Inventory older than 1.0.65 orders go on, but no stock is held for
+them and none is used up, so no dish runs out by itself, and more can be sold than is on the shelf. The update says so
+before you start it, and the kitchen's screens for as long as it is so. Once Inventory is updated, the orders taken,
+cooked or cancelled meanwhile are caught up by themselves within a few minutes.
 
 - **No more goes back than was paid**, whoever asks and however many at once. A payment more was given back of before
   the update stays as it is; nothing further goes back on it.
 - **The business's books**, where you connect them in Adminium, take this app's days: orders on the day they were
   picked up, money kept from orders cancelled or not collected, and each refund on its own day.
-  Coming from 0.3.13 or older: a gift card payment made before the update carries no day of its own, so if the books
-  start on an earlier day than the update, it goes in on the day the books first see it.
+  Coming from 0.3.13 or older, the gift card payments already there get their order's day at the update, so that the
+  books don't take them for new money.
+- **A payment by gift card counts on the day its order was placed,** also when the counter takes the card days later. In
+  the books that day's money grows then, with an entry of its own if the day has already gone in; and an order placed
+  before the books' first day and paid so after it stays in their list of what is sold and not yet paid, to be looked at
+  once.
 - **Points to check** list ten things to look at with a lawyer or a tax adviser. Nothing waits for them.
 
 ### Updating to 0.3.14

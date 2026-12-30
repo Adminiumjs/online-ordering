@@ -214,17 +214,6 @@ export const MANIFEST_RULES = {
           }
         },
         "on": "create"
-      },
-      "paid_at": {
-        "set": {
-          "addMinutes": {
-            "minutes": 0
-          }
-        },
-        "on": {
-          "column": "card_code",
-          "filled": true
-        }
       }
     },
     "payment_refunds": {

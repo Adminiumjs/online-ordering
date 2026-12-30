@@ -16,7 +16,7 @@ import type { PointsAct } from "../data/points.ts";
 import { ApiError, type OrderBody, type Row } from "../data/wire.ts";
 import { DEMO_START, DEMO_ZONE } from "../demo/world.ts";
 import { addDays, instantOf, venueDay } from "../lib/venueTime.ts";
-import { addOnHasTable, Caller, ok } from "./contract-harness.ts";
+import { addOnHasTable, Caller, ok, until } from "./contract-harness.ts";
 import type { Stand } from "./contract-stand.ts";
 
 export const TODAY = venueDay(DEMO_START, DEMO_ZONE);
@@ -80,7 +80,9 @@ export function helpers(stand: () => Stand, engine: string) {
     const diner = await stand().dinerOf();
     const before = await stand().mailCount();
     await diner.requestSignIn(email, "en-US");
-    await diner.verifyCode(email, /\b(\d{6})\b/.exec((await stand().mailTo(email, before)).text)?.[1] ?? "");
+    // The one with a code: an email about their order may come in between.
+    const code = await until(async () => (await stand().mailsTo(email, before, 1)).map((mail) => /\b(\d{6})\b/.exec(mail.text)?.[1]).find((found) => found !== undefined), "the sign-in code");
+    await diner.verifyCode(email, code);
     return diner;
   };
   /** Two Margheritas, $27.00 before tax, from the order page. */

@@ -10,7 +10,8 @@
  * line; and the page is told "out", "low" or nothing, as Inventory words it.
  *
  * Beside an Inventory older than this build asks for, the update says so and
- * orders are taken without holding stock, until Inventory is updated too.
+ * orders are taken without holding stock, until Inventory is updated too: then
+ * what happened meanwhile is caught up by itself.
  *
  * "Portions today" is untouched: it is the kitchen's own count of a dish, a
  * second and separate check, and the first cases here run with none set.
@@ -244,7 +245,10 @@ describe.skipIf(oldWhy !== null)(`the update of a kitchen whose Inventory is old
         for (const table of schema.model.tables) stand.ids[table.name] ??= table.id;
       };
       let link: Row;
-      const reserved = async () => Number((await inv("stock_points")).find((one) => one["item_id"] === link["item_id"] && one["place_id"] === link["place_id"])!["reserved"] ?? 0);
+      const point = async () => (await inv("stock_points")).find((one) => one["item_id"] === link["item_id"] && one["place_id"] === link["place_id"])!;
+      const reserved = async () => Number((await point())["reserved"] ?? 0);
+      const stock = async () => [Number((await point())["on_hand"]), await reserved()] as const;
+      let ana = 0;
       const place = async (who: string, time: string): Promise<number> => {
         const diner = await stand.dinerOf();
         const body: OrderBody = { values: { language: "en-US", name: who, email: `${who.toLowerCase()}.old.${engine}@juniper-diners.dev`, pickup_at: at(time) }, children: { order_items: [{ values: { menu_item_id: Number(link["source_row"]), qty: 2 } }] } };
@@ -258,7 +262,7 @@ describe.skipIf(oldWhy !== null)(`the update of a kitchen whose Inventory is old
         const point = (await inv("stock_points")).filter((one) => Number(one["available"]) >= 8).sort((a, b) => Number(a["available"]) - Number(b["available"]))[0]!;
         link = ok(await stand.staff.post<{ data: Row }>(stand.data("inventory_links"), { values: { source_table: "ordering:menu_items", source_row: String(dish.id), kind: "item", item_id: point["item_id"], qty: "1", place_id: point["place_id"] } }), 201).data;
         const before = await reserved();
-        await place("Ana", "12:30");
+        ana = await place("Ana", "12:30");
         expect(await reserved()).toBe(before + 2);
         const app = appBundle();
         const plan = ok(await stand.staff.post<{ plan: { installable: boolean; problems: unknown[]; checksum: string; addOns: { key: string; state: string; problems: { code: string; message: string }[] }[] } }>("/api/v1/apps/plan", { key: app.key, version: app.version, connectionId: stand.connectionId })).plan;
@@ -268,21 +272,28 @@ describe.skipIf(oldWhy !== null)(`the update of a kitchen whose Inventory is old
         ok(await stand.staff.post("/api/v1/apps/ordering/update", { planChecksum: plan.checksum, publicAccess: true, publicWider: true, roleGrants: true, roleTables: true }));
       }, 240_000);
 
-      it("orders go on until Inventory is updated too, and are held again from then on", async () => {
-        const before = await reserved();
+      it("orders go on until Inventory is updated too; what happened meanwhile is caught up then, and orders are held again", async () => {
+        const [onHand, held] = await stock();
         await place("Ben", "12:45");
-        // Taken, and nothing held for it: this build doesn't speak to an Inventory it can't work with. The kitchen's screens say so.
-        expect(await reserved()).toBe(before);
-        expect((await stand.kitchenAgain()).oldInventory()).toBe("1.0.57");
+        const kitchen = await stand.kitchenAgain();
+        await kitchen.cancel(ana, "placed", "too_busy", null, null);
+        const cai = await place("Cai", "12:45");
+        for (const [from, to] of [["placed", "confirmed"], ["confirmed", "preparing"], ["preparing", "ready"]] as const) await kitchen.move(cai, from, to);
+        await kitchen.handOff(cai, "cash");
+        // Taken, and nothing held, let go or used for them: this build doesn't speak to an Inventory it can't work with. The kitchen's screens say so.
+        expect(await stock()).toEqual([onHand, held]);
+        expect(kitchen.oldInventory()).toBe("1.0.57");
         const inventory = addOnBundle("inventory");
         expect([200, 201]).toContain((await stand.staff.post(`/api/v1/add-ons/upload?expectedSha512=${encodeURIComponent(inventory.integrity)}`, inventory.buffer)).status);
         const planned = ok(await stand.staff.post<{ checksum?: string }>("/api/v1/add-ons/inventory/update/plan", { to: inventory.version }));
         const reply = await stand.staff.post("/api/v1/add-ons/inventory/update", { to: inventory.version, ...(planned.checksum === undefined ? {} : { planChecksum: planned.checksum }), publicAccess: true, publicWider: true, roleTables: true });
         expect(reply.status, JSON.stringify(reply.body).slice(0, 1500)).toBe(200);
         await learn();
-        const now = await reserved();
+        // By itself, a moment later: Ana's two are let go, Ben's two held, and Cai's two gone from the shelf.
+        await until(async () => ((await stock()).join() === [onHand - 2, held].join() ? true : undefined), "what happened while Inventory was too old", 120_000).catch(() => undefined);
+        expect(await stock()).toEqual([onHand - 2, held]);
         await place("Cy", "13:15");
-        expect(await reserved()).toBe(now + 2);
+        expect(await reserved()).toBe(held + 2);
         expect((await stand.kitchenAgain()).oldInventory()).toBeNull();
       }, 240_000);
     });

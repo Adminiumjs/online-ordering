@@ -1023,10 +1023,10 @@ export const TABLES: Table[] = [
       money("kept", "Kept", { formula: { sub: ["amount", { add: [{ coalesce: ["returned", 0] }, { coalesce: ["refunded_elsewhere", 0] }] }] } }),
       at("made_at", "Made", { ...opt, rules: stamp("now", onCreate) }),
       text("made_by", 80, "Made by", { ...opt, rules: stamp({ byOrigin: { public: "customer", staff: "user-name" } }, onCreate) }),
-      // When it was paid: online the moment Adminium took the money, which it writes itself; a gift card the moment its
-      // code is given, with the order or days later at the counter. (`now` said as no minutes from now: a stamp of that
-      // kind leaves what Adminium writes for a payment made online as it is.)
-      at("paid_at", "Paid at", { ...opt, rules: stamp({ addMinutes: { minutes: 0 } }, { column: "card_code", filled: true }) }),
+      // When it was paid: online the moment Adminium took the money, which it writes itself; a gift card the moment its order
+      // was placed, also when the counter took the card later. Only a rule of this kind gives the payments from before it a
+      // day, once, at the update, and the books need one on every payment: one without a day would be new money to them.
+      at("paid_at", "Paid at", { ...opt, rules: { copy: { via: "order_id", from: "placed_at", mode: "default" } } }),
       // A payment made online: its reference (written once, by Adminium), and the service it went through.
       text("payment_ref", 64, "Online payment reference", { ...opt, unique: true }),
       text("provider", 40, "Paid through", opt),

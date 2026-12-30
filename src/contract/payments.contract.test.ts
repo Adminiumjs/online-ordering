@@ -30,8 +30,10 @@
  *   9. nobody but a payment writes an online payment's reference.
  *
  * It runs where the plain contract runs, and needs the tag `v0.3.2` in the
- * checkout (a shallow clone has none: then it says so and skips). Its servers
- * take ports from `CONTRACT_PAYMENTS_PORT_BASE`.
+ * checkout: a shallow clone has none and fetches it first
+ * (`git fetch --depth 1 origin tag v0.3.2`). Without it this says so and
+ * skips, or fails where the contract is required. Its servers take ports from
+ * `CONTRACT_PAYMENTS_PORT_BASE`.
  */
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -65,7 +67,7 @@ function released(path: string): string | null {
 const OLD_MANIFEST = released("manifest.json");
 const OLD_SAMPLE = released("seeds/ordering.sample.json");
 const why = missing() ?? (OLD_MANIFEST === null || OLD_SAMPLE === null ? `no ${RELEASED_TAG} tag in this checkout` : null);
-if (why !== null && REQUIRED && missing() !== null) throw new Error(`the payments contract must run here, and cannot: ${why}`);
+if (why !== null && REQUIRED) throw new Error(`the payments contract must run here, and cannot: ${why}`);
 
 /**
  * The released sample, with gift card money in it: what a kitchen on 0.3.2

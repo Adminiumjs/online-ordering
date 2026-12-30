@@ -6,14 +6,17 @@ README.
 ## 0.3.15 (December 2026)
 
 It needs **Adminium 0.4.25 or later** (0.3.14 needed 0.4.17): update Adminium first; then Inventory, where you use it,
-to 1.0.65 or later; then the app. With an older Inventory orders go on but hold no stock, and the kitchen's screens say
-so until it is updated. It updates a kitchen on 0.3.14 in place and keeps every row.
+to 1.0.65 or later; then the app. It updates a kitchen on 0.3.14 in place and keeps every row.
+
+**Update the app and Inventory together:** with an older Inventory orders go on, but no stock is held for them and no
+dish runs out by itself. The kitchen's screens say so until it is updated; then those orders are caught up by themselves.
 
 - **Never more given back than was paid.** Adminium refuses a refund larger than what that payment paid less what
   already went back, by cash, card, gift card or online, also when two people press at once. A refund the payment
   service never sent doesn't count.
 - **Your day in your books.** Where you connect the business's books in Adminium, each day's orders, their tax, the
-  money by the way it came and every refund go there, and Adminium compares the two for you.
+  money by the way it came and every refund go there, and Adminium compares the two for you. A payment by gift card
+  counts on the day its order was placed; coming from 0.3.13 or older, earlier ones get that day at the update.
 - **A stock movement names the order it was for,** so that a batch called back leads to who had it (Inventory 1.0.65 or
   later).
 - **Points to check.** What this app decided for every kitchen and a lawyer or a tax adviser should look at in your

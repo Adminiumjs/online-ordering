@@ -8739,16 +8739,10 @@
             },
             "nullable": true,
             "rules": {
-              "stamp": {
-                "set": {
-                  "addMinutes": {
-                    "minutes": 0
-                  }
-                },
-                "on": {
-                  "column": "card_code",
-                  "filled": true
-                }
+              "copy": {
+                "via": "order_id",
+                "from": "placed_at",
+                "mode": "default"
               }
             }
           },
@@ -29602,7 +29596,7 @@
         },
         "does": {
           "en-US": "Orders, payments and refunds stay with the name on them, also when a diner asks to be forgotten. The diner's account is emptied.",
-          "de-DE": "Bestellungen, Zahlungen und Erstattungen bleiben mit dem Namen darauf, auch wenn ein Gast gelöscht werden will. Das Konto des Gasts wird geleert.",
+          "de-DE": "Bestellungen, Zahlungen und Erstattungen bleiben mit dem Namen darauf, auch wenn ein Gast die Löschung seiner Daten verlangt. Das Konto des Gasts wird geleert.",
           "fr-FR": "Commandes, paiements et remboursements restent avec le nom qu’ils portent, même si un client demande l’oubli. Son compte est vidé.",
           "da-DK": "Bestillinger, betalinger og refunderinger bliver med navnet på, også når en gæst beder om at blive glemt. Gæstens konto tømmes.",
           "cs-CZ": "Objednávky, platby a vrácení zůstávají se jménem, i když host požádá o zapomenutí. Účet hosta se vyprázdní.",
