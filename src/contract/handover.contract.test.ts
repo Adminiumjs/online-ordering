@@ -184,7 +184,8 @@ describe.skipIf(why !== null)(`the hand-over of an order a gift card paid${why =
         expect(await balanceOf(card.id)).toBe("10.77");
         const [payment] = (await stand.rows("payments")).filter((one) => one["order_id"] === id);
         const over = await stand.staff.post(stand.data("payment_refunds"), { values: { payment_id: payment!.id, order_id: id, amount: "29.24", reason: "Not collected" } });
-        expect([over.status, over.code]).toEqual([409, "POSTING_REFUSED"]);
+        // The kitchen's own limit says so, before the card is asked.
+        expect([over.status, over.code]).toEqual([409, "BALANCE_EXCEEDED"]);
         expect(await balanceOf(card.id)).toBe("10.77");
         ok(await stand.staff.post(stand.data("payment_refunds"), { values: { payment_id: payment!.id, order_id: id, amount: "29.23", reason: "Not collected" } }), 201);
         expect(await balanceOf(card.id)).toBe("40.00");
