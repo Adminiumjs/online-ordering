@@ -53,7 +53,7 @@ const without = (row: Row, columns: readonly string[]) => Object.fromEntries(Obj
 const NEW_SETTINGS = ["reviews_publish", "reviews_publish_asked"];
 
 /** The sums of an order that the update works out on the rows already there (`counter.contract.test.ts`). */
-const SUMS = ["asked_again", "asked_then", "back_ok", "books_net", "books_paid", "charged", "charged_tax", "collected", "elsewhere", "given_before", "paid_in", "receipt_net", "refunded_after", "rest_back", "rest_left", "rest_taken"];
+const SUMS = ["asked_again", "back_ok", "books_net", "books_paid", "charged", "charged_tax", "collected", "elsewhere", "given_before", "paid_in", "receipt_net", "refunded_after", "rest_back", "rest_left", "rest_taken"];
 
 describe.skipIf(why !== null)(`0.3.10 updated to how reviews go out${why === null ? "" : ` — skipped: ${why}`}`, () => {
   ENGINES.forEach(([engine, available], index) => {
@@ -188,8 +188,9 @@ describe.skipIf(why !== null)(`0.3.10 updated to how reviews go out${why === nul
           const before = was.get(String(o.id));
           if (before === undefined) return [`${String(o.id)}: added`];
           return [...new Set([...Object.keys(o), ...Object.keys(before)])]
-            // The columns this build adds hold nothing of points on an order that was there; its sums are filled.
-            .filter((k) => (k.startsWith("points_") ? o[k] !== null : !(k in before) && SUMS.includes(k) ? o[k] === null : JSON.stringify(o[k]) !== JSON.stringify(before[k])))
+            // The columns this build adds hold nothing of points on an order that was there, nor what was to pay at a
+            // hand-over it did not see; its sums are filled.
+            .filter((k) => (k.startsWith("points_") || (k === "asked_then" && !(k in before)) ? o[k] !== null : !(k in before) && SUMS.includes(k) ? o[k] === null : JSON.stringify(o[k]) !== JSON.stringify(before[k])))
             .map((k) => `${String(o.id)}.${k}: ${JSON.stringify(before[k])} -> ${JSON.stringify(o[k])}`);
         });
         expect(moved).toEqual([]);
