@@ -26,6 +26,29 @@ function order(places: number, vatInside: boolean, feeTaxed: boolean, back: (tot
   return row;
 }
 
+describe("a refund and the hand-over in the same second", () => {
+  const refund = TABLES.find((one) => one.ref === "payment_refunds")!.columns.find((one) => one.ref === "after_pickup")!;
+  const after = (made_at: string | null, picked_at: string | null, payment_id: number | null = 7) =>
+    Number(workOut((refund.rules as { formula: unknown }).formula as never, { payment_id, counted: "5.00", made_at, picked_at }, 2));
+
+  it("counts as made after it, though MySQL stored the hand-over up to half a second late", () => {
+    // Handed over at 04 seconds and later, or at 03.5 and stored as 04.
+    expect(after("2026-07-29T18:41:04.000Z", "2026-07-29T18:41:04.000Z")).toBe(5);
+    expect(after("2026-07-29T18:41:03.700Z", "2026-07-29T18:41:04.000Z")).toBe(5);
+    expect(after("2026-07-29T18:41:03.500Z", "2026-07-29T18:41:04.000Z")).toBe(5);
+    expect(after("2026-07-29T18:51:04.000Z", "2026-07-29T18:41:04.000Z")).toBe(5);
+  });
+
+  it("made a second or more before it, or while nothing was handed over, it is not", () => {
+    expect(after("2026-07-29T18:41:03.000Z", "2026-07-29T18:41:04.000Z")).toBe(0);
+    expect(after("2026-07-29T18:31:04.000Z", "2026-07-29T18:41:04.000Z")).toBe(0);
+    expect(after("2026-07-29T18:41:04.000Z", null)).toBe(0);
+    expect(after(null, "2026-07-29T18:41:04.000Z")).toBe(0);
+    // Money the counter took is none of a payment's.
+    expect(after("2026-07-29T18:51:04.000Z", "2026-07-29T18:41:04.000Z", null)).toBe(0);
+  });
+});
+
 describe("money given back on the payment service's own page", () => {
   const after = (row: Record<string, unknown>) => {
     for (const column of ["elsewhere_after", "given_before", "charged", "collected"]) row[column] = workOut(formula(column) as never, row, 2);

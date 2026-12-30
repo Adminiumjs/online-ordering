@@ -13012,19 +13012,25 @@
                         "isNull": "payment_id"
                       },
                       {
-                        "lt": [
+                        "isNull": "picked_at"
+                      },
+                      {
+                        "isNull": "made_at"
+                      },
+                      {
+                        "gt": [
                           {
                             "coalesce": [
                               {
                                 "hoursBetween": [
-                                  "picked_at",
-                                  "made_at"
+                                  "made_at",
+                                  "picked_at"
                                 ]
                               },
-                              -1
+                              0
                             ]
                           },
-                          0
+                          0.00014
                         ]
                       }
                     ]

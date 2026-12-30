@@ -288,6 +288,30 @@ describe.skipIf(why !== null)(`money given back before the pickup${why === null 
         book("online", TOTAL - 500);
       }, 400_000);
 
+      it("given back in the second it was handed over: that is after it, on every database", async () => {
+        // MySQL rounds half a second up: handed over at 0.6 it is stored as the next second, and the refund comes before that.
+        const second = Math.ceil((instantOf(dayAt(today), "12:20", DEMO_ZONE)) / 1000) * 1000;
+        for (const [nth, part] of [500, 600, 700].entries()) {
+          const name = `tie${String(nth)}`;
+          await placed(name, "15:00");
+          await online(name);
+          await cooking(cook.door, name);
+          await ready(cook.door, name);
+          const payment = await paymentOf(name);
+          await stand.server.setClock(second + nth * 60_000 + part);
+          await cook.door.handOff(o[name]!.id, "online");
+          ok(await stand.staff.post(stand.data("payment_refunds"), { values: { payment_id: payment.id, order_id: o[name]!.id, method: "cash", amount: "5.00", reason: "Cold", client_key: key() } }), 201);
+          const [refund] = (await stand.rows("payment_refunds")).filter((one) => String(one["order_id"]) === String(o[name]!.id));
+          console.info(`[a tie, ${engine}] made ${String(refund!["made_at"])}, picked up ${String(refund!["picked_at"])}`);
+          expect([name, n(refund!["after_pickup"]), await read(name, "given_before", "refunded_after", "charged", "collected")]).toEqual([name, 500, [0, 500, TOTAL, TOTAL - 500]]);
+          sold(TOTAL);
+          sold(-500);
+          book("online", TOTAL);
+          book("cash", -500);
+          await later();
+        }
+      }, 200_000);
+
       it("the one from before is put right at the counter, and is off the list then; its points went with the first refund", async () => {
         const points = async () => Number((await stand.rows("offers_points_members")).find((one) => one["email"] === `old.back.${engine}@juniper-diners.dev`)!["balance"]);
         const had = await points();

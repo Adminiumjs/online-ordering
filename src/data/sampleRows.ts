@@ -255,7 +255,7 @@ export const RULES: Rules = {
     { table: "order_items", column: "line_total", scale: "currency", expr: {"mul":["qty","unit_total"]} },
     { table: "payments", column: "kept", scale: "currency", expr: {"sub":["amount",{"add":[{"coalesce":["returned",0]},{"coalesce":["refunded_elsewhere",0]}]}]} },
     { table: "payment_refunds", column: "counted", scale: "currency", expr: {"if":[{"eq":["refund_state","not-sent"]},0,"amount"]} },
-    { table: "payment_refunds", column: "after_pickup", scale: "currency", expr: {"if":[{"or":[{"isNull":"payment_id"},{"lt":[{"coalesce":[{"hoursBetween":["picked_at","made_at"]},-1]},0]}]},0,{"coalesce":["counted",0]}]} },
+    { table: "payment_refunds", column: "after_pickup", scale: "currency", expr: {"if":[{"or":[{"isNull":"payment_id"},{"isNull":"picked_at"},{"isNull":"made_at"},{"gt":[{"coalesce":[{"hoursBetween":["made_at","picked_at"]},0]},0.00014]}]},0,{"coalesce":["counted",0]}]} },
     { table: "payment_refunds", column: "at_counter", scale: "currency", expr: {"if":[{"isNull":"payment_id"},{"coalesce":["counted",0]},0]} },
     { table: "payment_refunds", column: "points_amount", scale: "currency", expr: {"if":[{"isNull":"payment_id"},{"max":[0,{"sub":["amount",{"coalesce":["again_then",0]}]}]},"amount"]} },
   ],

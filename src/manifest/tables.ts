@@ -192,6 +192,11 @@ const stamp = (set: unknown, on: unknown) => ({ stamp: { set, on } });
 const onCreate = "create";
 const onStatus = (...values: string[]) => ({ column: "status", values });
 const setting = (column: string) => ({ table: "settings", column });
+/**
+ * In hours, a hair over. MySQL keeps whole seconds and rounds half a second up, so a hand-over can be stored that much
+ * later than it was: a refund made right after it must not read as made before it.
+ */
+const HALF_A_SECOND = 0.00014;
 /** Nothing: `div` by zero is empty. */
 const EMPTY = { div: [0, 0] };
 /** The order was handed over: at the counter, or at the door. */
@@ -1327,7 +1332,7 @@ export const TABLES: Table[] = [
       at("refund_done_at", "Refund done", { ...opt, rules: { stamp: { set: "now", on: { column: "refund_state", values: ["done"] } } } }),
       // When the order was picked up, as it stood when this was made; and what this gave back of its payments after that.
       at("picked_at", "Order picked up", { ...opt, hidden: true, rules: { copy: { via: "order_id", from: "picked_up_at", mode: "default" } } }),
-      { ...money("after_pickup", "After pickup", { formula: { if: [{ or: [{ isNull: "payment_id" }, { lt: [{ coalesce: [{ hoursBetween: ["picked_at", "made_at"] }, -1] }, 0] }] }, 0, { coalesce: ["counted", 0] }] } }), hidden: true },
+      { ...money("after_pickup", "After pickup", { formula: { if: [{ or: [{ isNull: "payment_id" }, { isNull: "picked_at" }, { isNull: "made_at" }, { gt: [{ coalesce: [{ hoursBetween: ["made_at", "picked_at"] }, 0] }, HALF_A_SECOND] }] }, 0, { coalesce: ["counted", 0] }] } }), hidden: true },
       // …or what it gave back of the money the counter took.
       { ...money("at_counter", "At the counter", { formula: { if: [{ isNull: "payment_id" }, { coalesce: ["counted", 0] }, 0] } }), hidden: true },
       // Money the counter had asked for again (an order from before 0.3.15) took its points as it was first given back: put right
