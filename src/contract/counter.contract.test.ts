@@ -307,9 +307,11 @@ describe.skipIf(why !== null)(`the counter's refunds${why === null ? "" : ` — 
         const turned = await online("turned");
         const asked = ok(await stand.staff.post<{ data: Row }>(stand.data("payment_refunds"), { values: { payment_id: turned.id, order_id: o["turned"]!.id, method: "online", amount: cents(TOTAL / 100), reason: "Cold", client_key: key() } }), 201).data;
         await cook.door.handOff(o["turned"]!.id, "online");
-        expect(await figures("turned")).toEqual([0, 0, 0, 0]);
-        await asService("payment_refunds", asked.id, "refund_state = 'not-sent', counted = 0");
-        // One dollar of it goes back in cash now, and with that every sum of the order is worked out again.
+        // (Nothing stands behind this payment, so Adminium says by itself that it could not send it back: before the pickup or after.)
+        await until(async () => (await stand.rows("payment_refunds")).find((one) => one.id === asked.id && one["refund_state"] === "not-sent"), "the refund's stamp", 60_000);
+        expect(await figures("turned")).toEqual([TOTAL, 0, 0, TOTAL]);
+        // One dollar of it goes back in cash, later.
+        await later();
         ok(await stand.staff.post(stand.data("payment_refunds"), { values: { payment_id: turned.id, order_id: o["turned"]!.id, method: "cash", amount: "1.00", reason: "Cold", client_key: key() } }), 201);
         took("online", TOTAL);
         took("cash", -100);

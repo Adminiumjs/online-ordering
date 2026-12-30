@@ -153,12 +153,13 @@ describe.skipIf(why !== null)(`the kitchen's legal texts, kept by Adminium${why 
         await stand?.server.stop();
       });
 
-      it("names the column both doors take the version in, reads no texts while none is published, and takes an order with none", async () => {
+      it("names the column every door takes the version in, reads no texts while none is published, and takes an order with none", async () => {
         const { served, config } = await publicConfig();
         const doors = Object.entries(config.refs)
           .filter(([ref, e]) => ref.startsWith("ordering_orders") && (e.writable ?? []).includes("pickup_at"))
           .map(([ref]) => ref);
-        expect(doors).toHaveLength(2);
+        // Two for an order to be picked up, two for one to be brought.
+        expect(doors).toHaveLength(4);
         expect(config.legal).toMatchObject({ version: null });
         for (const ref of doors) expect(config.legal?.legalVersion?.[ref], ref).toBe("legal_version");
         // No door that changes an order names it: a diner's own change makes no new duty to pay.
@@ -334,8 +335,8 @@ describe.skipIf(why !== null)(`the kitchen's legal texts, kept by Adminium${why 
         expect([said.reads, said.needs?.identityMissing ?? false, said.needs?.importFailed ?? false]).toEqual([true, false, false]);
         const legal = await legalConfig();
         expect(legal?.version ?? null).toBeNull();
-        // Both doors an order is placed through take the version now.
-        expect(Object.values(legal?.legalVersion ?? {})).toEqual(["legal_version", "legal_version"]);
+        // Every door an order is placed through takes the version now.
+        expect(Object.values(legal?.legalVersion ?? {})).toEqual(Array(4).fill("legal_version"));
         const after = await rows("orders");
         expect(after.map((o) => o.id).sort()).toEqual(before.map((o) => o.id).sort());
         for (const o of after) expect([o["number"], o["legal_version"] ?? null, o["terms_accepted_at"] ?? null]).toEqual([o["number"], null, null]);

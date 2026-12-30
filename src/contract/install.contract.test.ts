@@ -127,7 +127,7 @@ describe.skipIf(why !== null)(`the app installs on a built Adminium${why === nul
 
       it("plans and installs 0.3.x: every table, every rule kept, both browser keys, the outbox", async () => {
         const { plan, installed } = await install();
-        // Five add-ons are offered, each for a feature; Invoices & Receipts and Forms & surveys (it keeps the reviews) ticked.
+        // Six add-ons are offered, each for a feature; Invoices & Receipts and Forms & surveys (it keeps the reviews) ticked.
         // None is here, and nothing waits on them.
         expect((plan.addOns ?? []).map((a) => [a.key, a.need, a.checked])).toEqual([
           ["invoices", "feature", true],
@@ -135,6 +135,7 @@ describe.skipIf(why !== null)(`the app installs on a built Adminium${why === nul
           ["offers", "feature", false],
           ["inventory", "feature", false],
           ["forms", "feature", true],
+          ["deliveries", "feature", false],
         ]);
         const created = installed.schema.created.map((name) => name.replace(/^ordering_/, ""));
         expect(created.sort()).toEqual(Object.keys(COLUMNS).sort());
