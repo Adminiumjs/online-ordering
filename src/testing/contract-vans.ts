@@ -54,11 +54,11 @@ export function vans(stand: () => Stand, engine: string) {
     return { area_id: row.id, deliver_at: iso(Date.parse(at(time)) + Number(row["minutes"]) * MINUTE), phone: "(555) 014-7710", ...ADDRESS_OF, ...more };
   };
   /** Two Margheritas to the door, as the order page sends them. */
-  const placeDelivery = async (page: AdminiumDiner, email: string, time: string, more: { card?: string; area?: string; values?: Record<string, unknown> } = {}): Promise<Row> => {
+  const placeDelivery = async (page: AdminiumDiner, email: string, time: string, more: { card?: string; area?: string; values?: Record<string, unknown>; way?: { payNow?: true; paidFirst?: true } } = {}): Promise<Row> => {
     const order = await h.body(page, email, time, { values: await door(time, more.area, more.values), ...(more.card === undefined ? {} : { card: more.card }) });
     const { address_line1: _1, address_line2: _2, postcode: _3, town: _4, door_note: _5, phone: _6, name: _7, email: _8, ...priced } = order.values as Record<string, unknown>;
-    const quote = await page.quote({ ...order, values: priced as typeof order.values }, { deliver: true });
-    return (await page.place({ ...order, expect: { total: cents(quote.data["total"]) } }, key(), { deliver: true })).data;
+    const quote = await page.quote({ ...order, values: priced as typeof order.values }, { deliver: true, ...more.way });
+    return (await page.place({ ...order, expect: { total: cents(quote.data["total"]) } }, key(), { deliver: true, ...more.way })).data;
   };
   const stopsOf = async (order: Row): Promise<Row[]> =>
     (await stand().rows("deliveries_stops")).filter((stop) => String(stop["source_row"]) === String(order.id)).sort((a, b) => Number(a.id) - Number(b.id));
