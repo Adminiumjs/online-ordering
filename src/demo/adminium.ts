@@ -25,6 +25,7 @@ export class DemoAdminium {
     // A receipt is Invoices & Receipts' to draw: the card switches the add-on, and the feature with it.
     // A feature is on while every add-on it needs is attached (the manifest names them).
     const attached = (addOn: string) => (addOn === "invoices" ? this.kitchen.addOns.invoices : addOn === "holiday-calendars" ? this.kitchen.addOns.holidays : addOn === "forms" ? this.kitchen.formsOn : false);
+    this.engine.vansOn = () => this.kitchen.addOns.deliveries;
     this.engine.featureOn = (feature) => {
       const needs = MANIFEST_RULES.features.find((f) => f.id === feature)?.requires;
       return needs !== undefined && needs.every(attached);
@@ -41,6 +42,15 @@ export class DemoAdminium {
     this.world.now = at;
     this.engine.runTimed();
     for (const listener of this.clockListeners) listener(at);
+  }
+
+  /** The card's Deliveries switch: the add-on comes with delivery switched on (Juniper Kitchen has its two areas), and leaves with it. */
+  setDeliveries(on: boolean): void {
+    this.kitchen.addOns.deliveries = on;
+    this.world.update("settings", this.world.settings().id, { delivery_on: on });
+    // Its nearer area is driven to free of charge from 50 on (the card shows what a kitchen can set).
+    const near = this.world.all("delivery_areas")[0];
+    if (near !== undefined) this.world.update("delivery_areas", near.id, { free_from: 50 });
   }
 
   /** The card's "+10 min". */

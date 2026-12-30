@@ -15,6 +15,7 @@ import { makeSlot } from "@adminiumjs/skin-kit/react";
 import type { ComponentType } from "react";
 
 import { useI18n, type TFunction } from "../../i18n/index.tsx";
+import { drives } from "../../state/diner.ts";
 import { skinFor } from "../skins/index.ts";
 import { useWorn } from "../skins/worn.ts";
 import { KITCHEN } from "./kitchen.tsx";
@@ -24,9 +25,9 @@ import type { SlotId, SlotProps } from "./props.ts";
 export const WORDS: { [K in SlotId]: (t: TFunction) => SlotProps[K]["t"] } = {
   announcement: (t) => ({ label: t("skin.announcement") }),
   header: () => ({}),
-  footer: (t) => ({ order: t("shell.footer.order"), pickupOnly: t("shell.footer.pickupOnly") }),
+  footer: (t) => ({ order: t("shell.footer.order"), pickupOnly: t(drives() ? "home.both.footer" : "shell.footer.pickupOnly") }),
   "home.hero": () => ({}),
-  "home.strip": (t) => ({ how: t("home.how"), findUs: t("home.findUs") }),
+  "home.strip": (t) => ({ how: t(drives() ? "home.both.how" : "home.how"), findUs: t("home.findUs") }),
   "home.featured": (t) => ({ title: t("home.featured"), sub: t("home.featured.sub") }),
   "home.categories": (t) => ({ title: t("home.sections") }),
   "home.hours": (t) => ({ title: t("hours.title"), today: t("hours.today") }),

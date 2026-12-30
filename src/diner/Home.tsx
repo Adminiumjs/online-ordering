@@ -13,7 +13,7 @@ import { Icon } from "../components/Icon.tsx";
 import { useI18n } from "../i18n/index.tsx";
 import { addDays, minutesOf, WEEKDAY_KEYS } from "../lib/venueTime.ts";
 import type { Row } from "../data/wire.ts";
-import { loadDiner, useDiner } from "../state/diner.ts";
+import { drives, loadDiner, useDiner } from "../state/diner.ts";
 import { useFmt, useVenue } from "../app/venue.ts";
 import type { HomeSection } from "../app/theme.ts";
 import { A_MONDAY, pictureOf, useDishItem, useHoursRows } from "./skin/build.ts";
@@ -76,18 +76,19 @@ function OpenHero({ day }: { day: DayFacts }) {
   const fmt = useFmt();
   const menu = useDiner((s) => s.data?.menu ?? null);
   const second = useSecond();
+  const both = useDiner(() => drives());
   const dishes = menu?.dishes.filter((d) => d.online) ?? [];
   const plants = dishes.length > 0 && dishes.filter((d) => d.tags.includes("V")).length * 4 >= dishes.length;
   const facts: SlotInput<"home.hero">["facts"] = [
     { icon: "timer", label: t("home.fact.ready", { minutes: fmt.number(day.notice) }) },
-    { icon: "shopping-bag", label: t("home.fact.pickup") },
+    { icon: "shopping-bag", label: t(both ? "home.both.fact" : "home.fact.pickup") },
     ...(plants ? [{ icon: "leaf" as const, label: t("home.fact.plants") }] : []),
   ];
   const cta = !day.online ? t("home.cta.menu") : day.state === "later" ? t("home.cta.today") : t("home.cta.build");
   const next = day.firstFreeToday !== null ? fmt.wall(day.today, day.firstFreeToday) : day.nextOpen !== null && day.nextFirst !== null ? fmt.wall(day.nextOpen, day.nextFirst) : "";
   const hero: SlotInput<"home.hero"> = {
     open: true,
-    eyebrow: t("home.eyebrow"),
+    eyebrow: t(both ? "home.both.eyebrow" : "home.eyebrow"),
     title: venue.headline ?? t("home.headline"),
     text: venue.intro ?? t("home.intro"),
     own: { title: venue.headline !== null, text: venue.intro !== null },
@@ -106,6 +107,7 @@ function StripPart({ day }: { day: DayFacts }) {
   const venue = useVenue();
   const fmt = useFmt();
   const hours = day.hours;
+  const both = useDiner(() => drives());
   const strip: SlotInput<"home.strip"> = {
     today: {
       label: t("home.today", { date: fmt.dayLong(day.today) }),
@@ -114,7 +116,7 @@ function StripPart({ day }: { day: DayFacts }) {
       phone: !day.online ? venue.phone : null,
     },
     place: { street: venue.street, area: venue.area, picture: pictureOf(venue.photos.street) },
-    steps: [t("home.how.1"), t("home.how.2"), t("home.how.3")],
+    steps: [t("home.how.1"), t("home.how.2"), t(both ? "home.both.3" : "home.how.3")],
     start: { label: t("home.how.start"), to: "menu" },
   };
   return <Slot id="home.strip" props={strip} />;

@@ -53,6 +53,8 @@ const WORDS: Record<string, [string, string, string, string, string, string, str
   "addon.invoices": ["Invoices & Receipts", "Rechnungen & Belege", "Factures et reçus", "Fakturaer og kvitteringer", "Faktury a účtenky", "الفواتير والإيصالات", "发票与收据", "發票與收據"],
   "addon.holiday-calendars": ["Holiday Calendars", "Feiertagskalender", "Calendriers des jours fériés", "Helligdagskalendere", "Kalendáře svátků", "تقويمات العطلات", "节假日日历", "假日日曆"],
 
+  "addon.deliveries": ["Deliveries", "Lieferungen", "Livraisons", "Leveringer", "Rozvozy", "التوصيل", "配送", "配送"],
+
   // What a shortcut says on the page when nothing else does.
   "toast.slot-fills": ["Next time you place it, {time} fills first", "Beim nächsten Absenden ist {time} zuerst voll", "Au prochain envoi, {time} sera complet", "Næste gang du bestiller, er {time} fyldt først", "Při dalším odeslání se {time} nejdřív zaplní", "في المرة القادمة يمتلئ الموعد {time} أولًا", "下次下单时，{time} 会先被订满", "下次下單時，{time} 會先被訂滿"],
   "toast.price-changes": ["Next time you place it, a price changes", "Beim nächsten Absenden ändert sich ein Preis", "Au prochain envoi, un prix change", "Næste gang du bestiller, ændres en pris", "Při dalším odeslání se změní cena", "في المرة القادمة يتغيّر سعر", "下次下单时，有价格变动", "下次下單時，有價格變動"],
@@ -127,5 +129,6 @@ export const DEMO_CARD: Omit<DemoEmitOptions, "messages"> = {
   addOns: [
     { key: "invoices", labelKey: "addon.invoices" },
     { key: "holiday-calendars", labelKey: "addon.holiday-calendars" },
+    { key: "deliveries", labelKey: "addon.deliveries" },
   ],
 };

@@ -11,7 +11,10 @@ import { useI18n } from "../i18n/index.tsx";
 import { dayOf, kToday, num, openNumbered, useKitchen, NO_CARD, owed } from "../state/kitchen.ts";
 import { useUi } from "../state/ui.ts";
 import { paidOnline, useBoard } from "./Board.tsx";
+import { isDelivery } from "../lib/delivery.ts";
+import { DeliveryTag, stopWord } from "./Delivery.tsx";
 import { useKFmt } from "./fmt.ts";
+import { advance } from "./moves.ts";
 
 export function Shelf() {
   const { t } = useI18n();
@@ -28,7 +31,9 @@ export function Shelf() {
         {ready.map((order) => {
           const o = order.order;
           const past = Math.floor((now - Date.parse(String(o["pickup_at"]))) / 60_000);
+          const brought = isDelivery(o);
           const late = past >= 30;
+          const stop = brought ? stopWord(t, fmt, o) : null;
           const onShelf = Math.max(0, Math.floor((now - Date.parse(String(o["ready_at"] ?? o["pickup_at"]))) / 60_000));
           const items = num(o["item_count"], order.lines.reduce((n, l) => n + num(l["qty"], 1), 0));
           return (
@@ -37,6 +42,7 @@ export function Shelf() {
                 <span className="jk-mono" style={{ fontSize: 24, fontWeight: 600, letterSpacing: "-.02em" }}>
                   {t("confirm.number", { number: String(o["number"]) })}
                 </span>
+                {brought && <DeliveryTag />}
                 <span style={{ marginInlineStart: "auto", padding: late ? "4px 9px" : 0, borderRadius: 999, background: late ? "var(--warn-soft)" : "transparent", color: late ? "var(--warn)" : "var(--fg-subtle)", fontSize: 11.5, fontWeight: late ? 800 : 600 }}>
                   {late ? t("kitchen.shelf.late", { minutes: fmt.number(past) }) : t("kitchen.shelf.waiting", { minutes: fmt.number(onShelf) })}
                 </span>
@@ -44,11 +50,17 @@ export function Shelf() {
               <div>
                 <bdi style={{ display: "block", fontSize: 15, fontWeight: 800, letterSpacing: "-.022em" }}>{String(o["name"] ?? "")}</bdi>
                 <span style={{ display: "block", marginBlockStart: 3, fontSize: 12.5, color: "var(--fg-muted)" }}>
-                  {t("kitchen.shelf.items", { count: fmt.number(items) }, items)} · {t("kitchen.pickup").toLocaleLowerCase()}{" "}
+                  {t("kitchen.shelf.items", { count: fmt.number(items) }, items)} · {t(brought ? "kdoor.readyBy" : "kitchen.pickup").toLocaleLowerCase()}{" "}
                   <span className="jk-mono" style={{ fontWeight: 600 }}>
                     {fmt.time(String(o["pickup_at"]))}
                   </span>
                 </span>
+                {brought && (
+                  <span style={{ display: "block", marginBlockStart: 3, fontSize: 12.5, color: "var(--fg-muted)" }}>
+                    <bdi>{String(o["area_name"] ?? "")}</bdi>
+                    {stop !== null && <> · {stop}</>}
+                  </span>
+                )}
               </div>
               {paidOnline(o) ? (
                 // Paid online: nothing to collect, and the shelf says so.
@@ -68,9 +80,9 @@ export function Shelf() {
                 </div>
               )}
               <div style={{ display: "flex", gap: 9 }}>
-                <button className="jn-btn" onClick={() => useKitchen.setState({ handoff: { id: o.id, paid: null, busy: false, card: NO_CARD } })} style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, height: 46, borderRadius: 12, border: "none", background: "var(--pos)", color: dark ? "#0f0f14" : "#ffffff", fontSize: 14, fontWeight: 800, cursor: "pointer" }}>
-                  <Icon name="scan-line" size={16} />
-                  {t("kitchen.btn.handOff")}
+                <button className="jn-btn" onClick={() => (brought ? void advance(t, fmt, o.id, "ready", "on_way") : useKitchen.setState({ handoff: { id: o.id, paid: null, busy: false, card: NO_CARD } }))} style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, height: 46, borderRadius: 12, border: "none", background: "var(--pos)", color: dark ? "#0f0f14" : "#ffffff", fontSize: 14, fontWeight: 800, cursor: "pointer" }}>
+                  <Icon name={brought ? "truck" : "scan-line"} size={16} />
+                  {t(brought ? "kdoor.btn.give" : "kitchen.btn.handOff")}
                 </button>
                 <button className="jn-gi jk-iconbtn" onClick={() => useKitchen.setState({ ticket: o.id })} aria-label={t("kitchen.openTicketShort", { number: String(o["number"]) })} title={t("kitchen.openTicketShort", { number: String(o["number"]) })} style={{ width: 46, height: 46, borderRadius: 12, borderColor: "var(--border-strong)" }}>
                   <Icon name="receipt-text" size={16} />
@@ -98,7 +110,7 @@ function HandedOver() {
   const field = useId();
   if (payments.counter !== true && !payments.refund) return null;
   const today = kToday(now);
-  const done = orders.filter((o) => o.order["status"] === "picked_up" && dayOf(o) === today).sort((a, b) => Date.parse(String(b.order["picked_up_at"] ?? 0)) - Date.parse(String(a.order["picked_up_at"] ?? 0)));
+  const done = orders.filter((o) => (o.order["status"] === "picked_up" || o.order["status"] === "delivered") && dayOf(o) === today).sort((a, b) => Date.parse(String(b.order["picked_up_at"] ?? 0)) - Date.parse(String(a.order["picked_up_at"] ?? 0)));
   const open = async () => {
     setBusy(true);
     const said = await openNumbered(typed);

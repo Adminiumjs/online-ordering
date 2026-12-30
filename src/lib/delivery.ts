@@ -75,6 +75,8 @@ export const doorOf = (settings: Record<string, unknown> | null | undefined): Do
 // ── an order ────────────────────────────────────────────────────────────────
 
 export const isDelivery = (order: Record<string, unknown> | null | undefined): boolean => order?.["way"] === "delivery";
+/** An address's fields on a screen, and the columns they are. */
+export const ADDRESS_FIELDS = { line1: "address_line1", line2: "address_line2", postcode: "postcode", town: "town", note: "door_note" } as const;
 /** Its address on one line, without what was let go. */
 export const addressLine = (order: Record<string, unknown>): string =>
   [order["address_line1"], order["address_line2"], [order["postcode"], order["town"]].filter((part) => typeof part === "string" && part !== "").join(" ")]

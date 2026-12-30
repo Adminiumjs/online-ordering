@@ -17,8 +17,9 @@ import { ConfirmDialog } from "../components/Confirm.tsx";
 import { Icon, type IconName } from "../components/Icon.tsx";
 import { useNarrow } from "../components/Modal.tsx";
 import type { OrderWithLines } from "../data/ports.ts";
-import { useI18n } from "../i18n/index.tsx";
+import { useI18n, type MessageKey } from "../i18n/index.tsx";
 import { Rich } from "../i18n/rich.tsx";
+import { addressLine, doorWay, isDelivery } from "../lib/delivery.ts";
 import { firstName, telHref } from "../lib/format.ts";
 import { storedOptionsText } from "../lib/menu.ts";
 import { venueDay } from "../lib/venueTime.ts";
@@ -27,6 +28,7 @@ import { cancelTracked, moving, payAtPickupTracked, payTracked, readTrack, useTr
 import { goDiner, toast } from "../state/ui.ts";
 import { vatInside } from "./law.tsx";
 import { useFmt, useVenue } from "../app/venue.ts";
+import { DOOR_BY } from "./Delivery.tsx";
 import { useReorder } from "./Reorder.tsx";
 import { useDay } from "./useDay.ts";
 
@@ -37,13 +39,41 @@ const BADGES: Record<string, Badge> = {
   confirmed: { key: "track.badge.kitchen", tone: "warn", icon: "chef-hat" },
   preparing: { key: "track.badge.kitchen", tone: "warn", icon: "chef-hat" },
   ready: { key: "track.badge.ready", tone: "pos", icon: "bell" },
+  on_way: { key: "door.badge.onWay", tone: "info", icon: "truck" },
   picked_up: { key: "track.badge.picked", tone: "neutral", icon: "check-circle-2" },
   cancelled: { key: "track.badge.cancelled", tone: "danger", icon: "circle-slash" },
+  delivered: { key: "door.badge.delivered", tone: "neutral", icon: "check-circle-2" },
   not_collected: { key: "track.badge.notCollected", tone: "warn", icon: "circle-slash" },
 };
-const FLOW = ["placed", "confirmed", "preparing", "ready", "picked_up"] as const;
-const STEP_ICONS: IconName[] = ["receipt-text", "check", "chef-hat", "bell", "hand-platter"];
-const STAMPS = ["placed_at", "confirmed_at", "preparing_at", "ready_at", "picked_up_at"];
+/** What an order that is brought says instead. */
+const DOOR_BADGES: Record<string, Badge> = {
+  ready: { key: "door.badge.ready", tone: "pos", icon: "bell" },
+  not_collected: { key: "door.badge.not", tone: "warn", icon: "circle-slash" },
+};
+/** The steps an order goes through: fetched, or brought. */
+interface Step {
+  id: string;
+  icon: IconName;
+  stamp: string;
+  title: MessageKey;
+  sub: MessageKey | null;
+}
+const COOKED: Step[] = [
+  { id: "placed", icon: "receipt-text", stamp: "placed_at", title: "track.step.placed", sub: "track.step.placed.sub" },
+  { id: "confirmed", icon: "check", stamp: "confirmed_at", title: "track.step.confirmed", sub: "track.step.confirmed.sub" },
+  { id: "preparing", icon: "chef-hat", stamp: "preparing_at", title: "track.step.preparing", sub: "track.step.preparing.sub" },
+];
+const FETCHED: Step[] = [
+  ...COOKED,
+  { id: "ready", icon: "bell", stamp: "ready_at", title: "track.step.ready", sub: "track.step.ready.sub" },
+  { id: "picked_up", icon: "hand-platter", stamp: "picked_up_at", title: "track.step.picked_up", sub: "track.step.picked_up.sub" },
+];
+const BROUGHT: Step[] = [
+  ...COOKED,
+  { id: "ready", icon: "bell", stamp: "ready_at", title: "track.step.ready", sub: "door.step.ready.sub" },
+  { id: "on_way", icon: "truck", stamp: "on_way_at", title: "door.badge.onWay", sub: "door.step.onWay.sub" },
+  { id: "delivered", icon: "home", stamp: "picked_up_at", title: "door.step.delivered", sub: null },
+];
 
 /** "Today, Tuesday, July 28" — the pickup day against the kitchen's today. */
 function useDayWord(): (instant: string) => string {
@@ -131,7 +161,11 @@ function Confirmation() {
   const name = firstName(placed?.name ?? o?.["name"]);
   const email = placed?.email ?? String(o?.["email"] ?? "");
   const number = String(o?.["number"] ?? placed?.number ?? "");
-  const pickup = String(o?.["pickup_at"] ?? placed?.pickupAt ?? "");
+  // Brought to the door: the time is the one at the door, and the place is theirs.
+  const deliverAt = String(o?.["deliver_at"] ?? placed?.deliverAt ?? "");
+  const brought = o === undefined ? deliverAt !== "" : isDelivery(o);
+  const takes = o === undefined ? "either" : doorWay(o["door_way"]);
+  const pickup = brought ? deliverAt : String(o?.["pickup_at"] ?? placed?.pickupAt ?? "");
   const total = o?.["total"] ?? placed?.total ?? 0;
   // What is left for the counter once a gift card paid: the order's own figure, else what the save answered.
   const toPay = o?.["to_pay"] ?? o?.["due"] ?? placed?.toPay ?? total;
@@ -139,14 +173,17 @@ function Confirmation() {
   const allPaid = cardPaid && Number(toPay) <= 0;
   const paidOnline = Number(o?.["online_paid"] ?? 0) > 0 && Number(toPay) <= 0;
   const big: React.CSSProperties = { fontFamily: "var(--app-font-mono)", unicodeBidi: "plaintext", fontSize: "var(--text-xl)", fontWeight: "var(--weight-semibold)" };
+  const address: React.CSSProperties = { fontSize: "calc(var(--text-base) + 0.5px)", fontWeight: "var(--weight-heavy)", letterSpacing: "-.02em" };
   const facts = [
     { label: t("confirm.order"), value: t("confirm.number", { number }), style: big, sub: null },
-    { label: t("confirm.pickup"), value: pickup === "" ? "" : fmt.time(pickup), style: big, sub: pickup === "" ? null : dayWord(pickup) },
+    { label: t(brought ? "door.confirm.at" : "confirm.pickup"), value: pickup === "" ? "" : fmt.time(pickup), style: big, sub: pickup === "" ? null : dayWord(pickup) },
     paidOnline
-      ? { label: t("pay.paid"), value: fmt.money(o?.["online_paid"]), style: big, sub: t("pay.nothingAtCounter") }
-      : { label: t("confirm.pay"), value: fmt.money(toPay), style: big, sub: allPaid ? t("confirm.paidByCard") : t("confirm.cashOrCard") },
-    { label: t("confirm.address"), value: venue.street !== "" ? venue.street : venue.address, style: { fontSize: "calc(var(--text-base) + 0.5px)", fontWeight: "var(--weight-heavy)", letterSpacing: "-.02em" } as React.CSSProperties, sub: venue.area },
-  ];
+      ? { label: t("pay.paid"), value: fmt.money(o?.["online_paid"]), style: big, sub: t(brought ? "door.nothing" : "pay.nothingAtCounter") }
+      : { label: t(brought ? "door.pay" : "confirm.pay"), value: fmt.money(toPay), style: big, sub: allPaid ? t("confirm.paidByCard") : t(brought ? DOOR_BY[takes] : "confirm.cashOrCard") },
+    brought
+      ? { label: t("door.to"), value: o === undefined ? "" : String(o["address_line1"] ?? ""), style: address, sub: o === undefined ? null : [o["postcode"], o["town"]].filter(Boolean).join(" ") || null }
+      : { label: t("confirm.address"), value: venue.street !== "" ? venue.street : venue.address, style: address, sub: venue.area },
+  ].filter((one) => one.value !== "" || one.label !== t("door.to"));
   useEffect(() => {
     document.getElementById("jn-view-title")?.focus();
   }, []);
@@ -240,10 +277,14 @@ function Tracking({ order }: { order: OrderWithLines }) {
   // What is left for the counter once a gift card paid; an order from before gift cards owes its total.
   const toPay = o["to_pay"] ?? o["due"] ?? o["total"];
   const status = String(o["status"]);
-  const badge = BADGES[status] ?? BADGES["placed"]!;
+  const brought = isDelivery(o);
+  const badge = (brought ? DOOR_BADGES[status] : undefined) ?? BADGES[status] ?? BADGES["placed"]!;
+  const steps = brought ? BROUGHT : FETCHED;
+  const over = status === "picked_up" || status === "delivered";
   const live = status !== "cancelled" && status !== "not_collected";
-  const cur = FLOW.indexOf(status as (typeof FLOW)[number]);
-  const pickup = String(o["pickup_at"]);
+  const cur = steps.findIndex((step) => step.id === status);
+  const pickup = String((brought ? o["deliver_at"] : null) ?? o["pickup_at"]);
+  const door = brought ? addressLine(o) : "";
   const phone = venue.phone;
   const callLink = (text: string) =>
     phone === null ? null : (
@@ -340,9 +381,9 @@ function Tracking({ order }: { order: OrderWithLines }) {
             <span style={{ width: 54, height: 54, borderRadius: "calc(var(--radius-block) + 4px)", background: "var(--warn-soft)", color: "var(--warn)", display: "flex", alignItems: "center", justifyContent: "center" }}>
               <Icon name="package-x" size={26} />
             </span>
-            <span style={{ fontSize: "calc(var(--text-xl) - 1px)", fontWeight: "var(--weight-heavy)", letterSpacing: "-.028em" }}>{t("track.badge.notCollected")}</span>
+            <span style={{ fontSize: "calc(var(--text-xl) - 1px)", fontWeight: "var(--weight-heavy)", letterSpacing: "-.028em" }}>{t(brought ? "door.badge.not" : "track.badge.notCollected")}</span>
             <p style={{ margin: 0, maxWidth: "48ch", fontSize: "var(--text-md)", lineHeight: 1.6, color: "var(--fg-muted)", textWrap: "pretty" }}>
-              {t("track.notCollected.body")} {callLink(t("track.notCollected.call"))}
+              {brought ? t("door.not.body") : t("track.notCollected.body")} {callLink(t("track.notCollected.call"))}
             </p>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 7 }}>
               {(["confirmed_at", "preparing_at", "ready_at", "not_collected_at"] as const)
@@ -362,20 +403,24 @@ function Tracking({ order }: { order: OrderWithLines }) {
         {live && status !== "paying" && (
           <div style={{ padding: "22px clamp(18px,3vw,26px)", borderRadius: "var(--radius-card)", background: "var(--surface)", border: "1px solid var(--border)" }}>
             <ol style={{ margin: 0, padding: 0, listStyle: "none" }}>
-              {FLOW.map((step, i) => {
-                const stamp = o[STAMPS[i]!];
-                const done = i < cur || (status === "picked_up" && i === 4);
-                const isCur = i === cur && status !== "picked_up";
+              {steps.map((step, i) => {
+                const last = i === steps.length - 1;
+                const stamp = o[step.stamp];
+                const done = i < cur || (over && last);
+                const isCur = i === cur && !over;
+                // On its way, with the window the round gave it.
+                const window = step.id === "on_way" && isCur && o["window_from"] && o["window_to"] ? { from: fmt.time(String(o["window_from"])), to: fmt.time(String(o["window_to"])) } : null;
+                const sub = window !== null ? t("door.step.onWay.window", window) : step.sub === null ? null : t(step.sub);
                 const later = i === 0 && venueDay(pickup, fmt.zone) !== venueDay(String(o["placed_at"] ?? pickup), fmt.zone);
                 return (
-                  <li key={step} aria-current={isCur ? "step" : undefined} style={{ position: "relative", display: "flex", gap: 12, paddingInlineStart: 44, paddingBlockEnd: i < 4 ? 22 : 0 }}>
+                  <li key={step.id} aria-current={isCur ? "step" : undefined} style={{ position: "relative", display: "flex", gap: 12, paddingInlineStart: 44, paddingBlockEnd: last ? 0 : 22 }}>
                     <span aria-hidden="true" style={{ position: "absolute", insetInlineStart: 0, insetBlockStart: 0, zIndex: 2, width: 30, height: 30, borderRadius: "var(--radius-pill)", display: "flex", alignItems: "center", justifyContent: "center", background: done ? "var(--pos-soft)" : isCur ? "var(--accent)" : "var(--surface-3)", color: done ? "var(--pos)" : isCur ? "var(--accent-fg)" : "var(--fg-subtle)", border: `1px solid ${done ? "var(--pos-soft)" : isCur ? "var(--accent)" : "var(--border)"}`, animation: isCur ? "jn-breathe 2.1s ease-in-out infinite" : "none" }}>
-                      <Icon name={done ? "check" : STEP_ICONS[i]!} size={14} />
+                      <Icon name={done ? "check" : step.icon} size={14} />
                     </span>
-                    {i < 4 && <span aria-hidden="true" style={{ position: "absolute", insetInlineStart: 14, insetBlockStart: 30, width: 2, insetBlockEnd: 0, background: i < cur ? "var(--pos)" : "var(--border)", opacity: i < cur ? 0.4 : 1 }} />}
+                    {!last && <span aria-hidden="true" style={{ position: "absolute", insetInlineStart: 14, insetBlockStart: 30, width: 2, insetBlockEnd: 0, background: i < cur ? "var(--pos)" : "var(--border)", opacity: i < cur ? 0.4 : 1 }} />}
                     <span style={{ display: "flex", flexDirection: "column", gap: 3, paddingBlock: 2 }}>
-                      <span style={{ fontSize: "var(--text-base)", fontWeight: isCur ? "var(--weight-heavy)" : "var(--weight-bold)", letterSpacing: "-.02em", color: done || isCur ? "var(--fg)" : "var(--fg-subtle)" }}>{t(`track.step.${step}`)}</span>
-                      <span style={{ fontSize: "calc(var(--text-xs) + 0.5px)", lineHeight: 1.5, color: "var(--fg-subtle)" }}>{later ? t("track.step.placed.later", { date: fmt.dayLong(venueDay(pickup, fmt.zone)) }) : t(`track.step.${step}.sub`)}</span>
+                      <span style={{ fontSize: "var(--text-base)", fontWeight: isCur ? "var(--weight-heavy)" : "var(--weight-bold)", letterSpacing: "-.02em", color: done || isCur ? "var(--fg)" : "var(--fg-subtle)" }}>{t(step.title)}</span>
+                      <span style={{ fontSize: "calc(var(--text-xs) + 0.5px)", lineHeight: 1.5, color: "var(--fg-subtle)" }}>{later && !brought ? t("track.step.placed.later", { date: fmt.dayLong(venueDay(pickup, fmt.zone)) }) : sub}</span>
                     </span>
                     {stamp !== null && stamp !== undefined && (
                       <span className="jk-mono" style={{ marginInlineStart: "auto", alignSelf: "center", fontSize: "calc(var(--text-xs) + 0.5px)", fontWeight: "var(--weight-medium)", color: "var(--fg-muted)" }}>
@@ -402,7 +447,7 @@ function Tracking({ order }: { order: OrderWithLines }) {
                   {t("track.cancel")}
                 </button>
               )}
-              {(status === "confirmed" || status === "preparing") && <span style={{ marginInlineStart: "auto", fontSize: "calc(var(--text-xs) + 0.5px)", color: "var(--fg-muted)" }}>{phone === null ? t("track.started.noPhone") : callLink(t("track.started"))}</span>}
+              {(status === "confirmed" || status === "preparing") && <span style={{ marginInlineStart: "auto", fontSize: "calc(var(--text-xs) + 0.5px)", color: "var(--fg-muted)" }}>{phone === null ? t(brought ? "door.started" : "track.started.noPhone") : callLink(t("track.started"))}</span>}
             </div>
           </div>
         )}
@@ -446,6 +491,8 @@ function Tracking({ order }: { order: OrderWithLines }) {
                 ...(order.applied ?? []).map((one, i) => ({ key: `off-${String(i)}`, label: one.name, value: `−${fmt.money(one.amount)}`, big: false, off: true })),
                 // …or, where their names are not told, the one figure the order itself keeps.
                 ...((order.applied ?? []).length === 0 && Number(o["discount"] ?? 0) > 0 ? [{ key: "off", label: t("track.reductions"), value: `−${fmt.money(o["discount"])}`, big: false, off: true }] : []),
+                // What the way costs: nothing is said of it on an order that is fetched.
+                ...(brought ? [{ key: "fee", label: t("door.fee"), value: Number(o["delivery_fee"] ?? 0) > 0 ? fmt.money(o["delivery_fee"]) : t("door.free"), big: false, off: false }] : []),
                 // Tax added on top: above the total. Prices with VAT inside (the order's own mark): the VAT the total holds, under it.
                 ...(vatInside(o) ? [] : [{ key: "tax", label: t("totals.tax", { rate: fmt.percent(o["tax_rate"]) }), value: fmt.money(o["tax"]), big: false, off: false }]),
                 { key: "total", label: t("totals.total"), value: fmt.money(o["total"]), big: true, off: false },
@@ -459,7 +506,7 @@ function Tracking({ order }: { order: OrderWithLines }) {
                   off: true,
                 })),
                 // What is left for the counter: said unless it was all paid online, which the card beside says.
-                ...((order.payments ?? []).length > 0 && !paidOnline ? [{ key: "due", label: t("offers.toPay"), value: fmt.money(toPay), big: false, off: false }] : []),
+                ...((order.payments ?? []).length > 0 && !paidOnline ? [{ key: "due", label: t(brought ? "door.toPay" : "offers.toPay"), value: fmt.money(toPay), big: false, off: false }] : []),
               ].map((r) => (
                 <div key={r.key} style={{ display: "flex", alignItems: "baseline", gap: 10, ...(r.big ? { paddingBlockStart: 10, borderBlockStart: "1px solid var(--border)" } : {}) }}>
                   <span style={{ fontSize: r.big ? "var(--text-lg)" : "calc(var(--text-sm) + 0.5px)", fontWeight: r.big ? "var(--weight-heavy)" : "var(--weight-semibold)", color: r.big ? "var(--fg)" : r.off ? "var(--pos)" : "var(--fg-muted)" }}>
@@ -472,27 +519,28 @@ function Tracking({ order }: { order: OrderWithLines }) {
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 12, minWidth: 0 }}>
             <div style={{ display: "flex", flexDirection: "column", gap: 5, padding: "17px 18px", borderRadius: "calc(var(--radius-block) + 4px)", background: "var(--surface)", border: "1px solid var(--border)" }}>
-              <span className="jk-kicker">{t("pick.title")}</span>
+              <span className="jk-kicker">{t(brought ? "door.confirm.at" : "pick.title")}</span>
               <span className="jk-mono" style={{ fontSize: "calc(var(--text-xl) - 1px)", fontWeight: "var(--weight-semibold)" }}>{fmt.time(pickup)}</span>
               <span style={{ fontSize: "var(--text-xs)", color: "var(--fg-muted)" }}>{dayWord(pickup)}</span>
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 5, padding: "17px 18px", borderRadius: "calc(var(--radius-block) + 4px)", background: "var(--surface)", border: "1px solid var(--border)" }}>
-              <span className="jk-kicker">{t("track.pickUpAt")}</span>
-              <span style={{ fontSize: "var(--text-base)", fontWeight: "var(--weight-heavy)", letterSpacing: "-.02em" }}>
-                <bdi>{venue.street !== "" ? venue.street : venue.name}</bdi>
+              <span className="jk-kicker">{t(brought ? "door.to" : "track.pickUpAt")}</span>
+              <span style={{ fontSize: "var(--text-base)", fontWeight: "var(--weight-heavy)", letterSpacing: "-.02em", overflowWrap: "anywhere" }}>
+                <bdi>{brought ? door : venue.street !== "" ? venue.street : venue.name}</bdi>
               </span>
-              {venue.area !== null && <span className="jk-own" style={{ fontSize: "var(--text-xs)", color: "var(--fg-muted)" }}>{venue.area}</span>}
+              {brought && Boolean(o["door_note"]) && <span style={{ fontSize: "var(--text-xs)", lineHeight: 1.45, color: "var(--fg-muted)", overflowWrap: "anywhere" }}>{String(o["door_note"])}</span>}
+              {!brought && venue.area !== null && <span className="jk-own" style={{ fontSize: "var(--text-xs)", color: "var(--fg-muted)" }}>{venue.area}</span>}
             </div>
             {paidOnline ? (
               <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "15px 18px", borderRadius: "calc(var(--radius-block) + 4px)", background: "var(--pos-soft)", border: "1px solid var(--pos-soft)", color: "var(--pos)" }}>
                 <Icon name="check-circle-2" size={16} />
-                <span style={{ fontSize: "calc(var(--text-sm) + 0.5px)", fontWeight: "var(--weight-bold)", lineHeight: 1.45 }}>{t("pay.paidOnline")}</span>
+                <span style={{ fontSize: "calc(var(--text-sm) + 0.5px)", fontWeight: "var(--weight-bold)", lineHeight: 1.45 }}>{t(brought ? "door.paidOnline" : "pay.paidOnline")}</span>
                 <span className="jk-mono" style={{ marginInlineStart: "auto", fontSize: "var(--text-base)", fontWeight: "var(--weight-semibold)" }}>{fmt.money(o["online_paid"])}</span>
               </div>
             ) : (
               <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "15px 18px", borderRadius: "calc(var(--radius-block) + 4px)", background: "var(--surface-2)", border: "1px solid var(--border)" }}>
                 <Icon name="wallet" size={16} style={{ color: "var(--fg-muted)" }} />
-                <span style={{ fontSize: "calc(var(--text-sm) + 0.5px)", fontWeight: "var(--weight-bold)" }}>{t("confirm.pay")}</span>
+                <span style={{ fontSize: "calc(var(--text-sm) + 0.5px)", fontWeight: "var(--weight-bold)" }}>{t(brought ? "door.pay" : "confirm.pay")}</span>
                 <span className="jk-mono" style={{ marginInlineStart: "auto", fontSize: "var(--text-base)", fontWeight: "var(--weight-semibold)" }}>{fmt.money(toPay)}</span>
               </div>
             )}
@@ -525,13 +573,16 @@ function Paying({ order }: { order: OrderWithLines }) {
   const fmt = useFmt();
   const pay = useTrack((s) => s.pay);
   const switching = useTrack((s) => s.switching);
-  const time = fmt.time(String(order.order["pickup_at"]));
+  const brought = isDelivery(order.order);
+  const time = fmt.time(String((brought ? order.order["deliver_at"] : null) ?? order.order["pickup_at"]));
+  // Nothing is taken at the door: paying online is the one way.
+  const canSwitch = !brought || doorWay(order.order["door_way"]) !== "none";
   const failed = pay === "failed" || pay === "refused" || pay === "busy";
   const busy = pay === "going" || switching;
   const instead = async () => {
     const result = await payAtPickupTracked();
     // Refused while a payment is open or paid: the line under the buttons says why.
-    if (result !== "busy") toast(result === "moved" ? t("pay.instead.done") : t("pay.instead.failed"), result === "moved" ? "ok" : "warn");
+    if (result !== "busy") toast(result === "moved" ? t(brought ? "door.instead.done" : "pay.instead.done") : t("pay.instead.failed"), result === "moved" ? "ok" : "warn");
   };
   if (pay === "checking") {
     return (
@@ -547,11 +598,11 @@ function Paying({ order }: { order: OrderWithLines }) {
         <Icon name={failed ? "alert-circle" : "hourglass"} size={26} />
       </span>
       <span style={{ fontSize: "calc(var(--text-xl) - 1px)", fontWeight: "var(--weight-heavy)", letterSpacing: "-.028em", textWrap: "pretty" }}>
-        {pay === "refused" ? t("pay.refused") : failed ? t("pay.failed") : <Rich text={t("pay.waiting")} parts={{ time: <span className="jk-mono">{time}</span> }} />}
+        {pay === "refused" ? t("pay.refused") : failed ? t("pay.failed") : <Rich text={t(brought ? "door.waiting" : "pay.waiting")} parts={{ time: <span className="jk-mono">{time}</span> }} />}
       </span>
       {failed && (
         <p style={{ margin: 0, maxWidth: "48ch", fontSize: "var(--text-md)", lineHeight: 1.6, color: "var(--fg-muted)", textWrap: "pretty" }}>
-          <Rich text={t("pay.keeping")} parts={{ time: <span className="jk-mono" style={{ fontWeight: "var(--weight-semibold)", color: "var(--fg)" }}>{time}</span> }} />
+          <Rich text={t(brought ? "door.keeping" : "pay.keeping")} parts={{ time: <span className="jk-mono" style={{ fontWeight: "var(--weight-semibold)", color: "var(--fg)" }}>{time}</span> }} />
         </p>
       )}
       <div style={{ display: "flex", flexWrap: "wrap", gap: 11, marginBlockStart: 6 }}>
@@ -559,16 +610,16 @@ function Paying({ order }: { order: OrderWithLines }) {
           <Icon name="lock" size={15} />
           {pay === "going" ? t("pay.taking") : t("pay.now")}
         </button>
-        {failed && (
+        {failed && canSwitch && (
           <button className="jn-gi jk-btn-ghost" onClick={() => void instead()} disabled={busy} aria-busy={switching} style={{ padding: "13px 19px", fontSize: "var(--text-md)", borderRadius: "var(--radius-control)" }}>
             <Icon name="wallet" size={15} />
-            {t("pay.instead")}
+            {t(brought ? "door.instead" : "pay.instead")}
           </button>
         )}
       </div>
       {pay === "busy" ? (
         <span role="status" style={{ fontSize: "var(--text-sm)", fontWeight: "var(--weight-bold)", lineHeight: 1.5, color: "var(--warn)" }}>
-          {t("pay.instead.busy")}
+          {t(brought ? "door.instead.busy" : "pay.instead.busy")}
         </span>
       ) : (
         <span style={{ fontSize: "calc(var(--text-xs) + 0.5px)", color: "var(--fg-subtle)" }}>{t("pay.now.sub")}</span>

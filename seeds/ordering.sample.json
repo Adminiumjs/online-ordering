@@ -97,6 +97,30 @@
       ]
     },
     {
+      "ref": "delivery_areas",
+      "onlyIfEmpty": true,
+      "rows": [
+        {
+          "name": "Riverside",
+          "postcodes": "92501, 92506",
+          "fee": 3.5,
+          "least": 15,
+          "minutes": 20,
+          "position": 1,
+          "active": true
+        },
+        {
+          "name": "Hillcrest",
+          "postcodes": "92503-92505, 9251*",
+          "fee": 5.9,
+          "least": 25,
+          "minutes": 35,
+          "position": 2,
+          "active": true
+        }
+      ]
+    },
+    {
       "ref": "slot_pauses",
       "rows": [
         {

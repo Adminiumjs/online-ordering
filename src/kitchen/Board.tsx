@@ -20,8 +20,10 @@ import { useNow } from "../data/sources.ts";
 import { useI18n, type TFunction } from "../i18n/index.tsx";
 import type { Formatter } from "../lib/format.ts";
 import { storedOptionsText } from "../lib/menu.ts";
-import { BOARD, NEXT, dayOf, kToday, num, owed, owedOrders, refundOwed, textsOffered, useKitchen, type BoardState, NO_CARD } from "../state/kitchen.ts";
+import { BOARD, nextOf, dayOf, kToday, num, owed, owedOrders, refundOwed, textsOffered, useKitchen, type BoardState, NO_CARD } from "../state/kitchen.ts";
 import { useUi } from "../state/ui.ts";
+import { isDelivery } from "../lib/delivery.ts";
+import { Cautions, DeliveryTag, DoorLine, OnTheRoad } from "./Delivery.tsx";
 import { useKFmt } from "./fmt.ts";
 import { advance, undo, useRecentMove } from "./moves.ts";
 import { OUTCOME_WORD, textOutcome, type TextOutcome } from "./textState.ts";
@@ -187,9 +189,11 @@ function Card({ order, column }: { order: OrderWithLines; column: BoardState }) 
   const open = () => useKitchen.setState({ ticket: o.id });
   const tone = chip.tone === "neutral" ? ["var(--surface-3)", "var(--fg-muted)"] : [`var(--${chip.tone}-soft)`, `var(--${chip.tone})`];
   const undoable = recent.id === o.id && Date.now() < recent.until && recent.to === column;
+  const brought = isDelivery(o);
+  const give = brought && column === "ready";
   const go = () => {
-    if (column === "ready") useKitchen.setState({ handoff: { id: o.id, paid: null, busy: false, card: NO_CARD } });
-    else void advance(t, fmt, o.id, column, NEXT[column]);
+    if (column === "ready" && !brought) useKitchen.setState({ handoff: { id: o.id, paid: null, busy: false, card: NO_CARD } });
+    else void advance(t, fmt, o.id, column, nextOf(o, column));
   };
   return (
     <article
@@ -204,6 +208,7 @@ function Card({ order, column }: { order: OrderWithLines; column: BoardState }) 
           <bdi style={{ fontSize: 13.5, fontWeight: 700, letterSpacing: "-.015em" }}>{name}</bdi>
         </button>
         {isNew && <span style={{ padding: "3px 8px", borderRadius: 999, background: "var(--accent)", color: "var(--accent-fg)", fontSize: 10, fontWeight: 800, letterSpacing: ".06em", textTransform: "uppercase" }}>{t("kitchen.new")}</span>}
+        {brought && <DeliveryTag />}
         {o["channel"] === "phone" && <PhoneTag />}
         {paidOnline(o) && <PaidTag />}
         <span style={{ marginInlineStart: "auto", display: "inline-flex", alignItems: "center", gap: 5, padding: "4px 9px", borderRadius: 999, background: tone[0], color: tone[1], fontSize: 11.5, fontWeight: 800, whiteSpace: "nowrap" }}>
@@ -220,15 +225,25 @@ function Card({ order, column }: { order: OrderWithLines; column: BoardState }) 
           <span style={{ fontSize: 12, fontWeight: 700, lineHeight: 1.45 }}><bdi>{String(o["note"])}</bdi></span>
         </div>
       ) : null}
-      {column === "ready" && <TextLine order={order} />}
+      {brought && <DoorLine order={order} />}
+      {brought && <Cautions order={order} />}
+      {column === "ready" && !brought && <TextLine order={order} />}
       <div style={{ display: "flex", alignItems: "center", gap: 9, flexWrap: "wrap", marginBlockEnd: 11 }}>
         <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 700, color: "var(--fg-muted)" }}>
           <Icon name="timer" size={13} style={{ color: "var(--accent-ink)" }} />
-          {t("kitchen.pickup")}{" "}
+          {t(brought ? "kdoor.readyBy" : "kitchen.pickup")}{" "}
           <span className="jk-mono" style={{ fontWeight: 600, color: "var(--fg)" }}>
             {fmt.time(String(o["pickup_at"]))}
           </span>
         </span>
+        {brought && Boolean(o["deliver_at"]) && (
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 700, color: "var(--fg-muted)" }}>
+            {t("kdoor.at")}{" "}
+            <span className="jk-mono" style={{ fontWeight: 600, color: "var(--fg)" }}>
+              {fmt.time(String(o["deliver_at"]))}
+            </span>
+          </span>
+        )}
         {undoable && (
           <button className="jn-nav" onClick={() => void undo(t, fmt)} style={{ display: "inline-flex", alignItems: "center", gap: 5, border: "none", background: "transparent", padding: 0, color: "var(--accent-ink)", fontSize: 12, fontWeight: 800, cursor: "pointer" }}>
             <Icon name="rotate-ccw" size={12} />
@@ -240,8 +255,8 @@ function Card({ order, column }: { order: OrderWithLines; column: BoardState }) 
         </span>
       </div>
       <button className="jn-btn" onClick={go} style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 9, height: 46, borderRadius: 12, border: "none", background: column === "ready" ? "var(--pos)" : "var(--accent)", color: column === "ready" ? (theme === "dark" ? "#0f0f14" : "#ffffff") : "var(--accent-fg)", fontSize: 14.5, fontWeight: 800, cursor: "pointer" }}>
-        <Icon name={COLUMNS[column].icon} size={16} />
-        {t(COLUMNS[column].button as "kitchen.btn.confirm")}
+        <Icon name={give ? "truck" : COLUMNS[column].icon} size={16} />
+        {t((give ? "kdoor.btn.give" : COLUMNS[column].button) as "kitchen.btn.confirm")}
       </button>
     </article>
   );
@@ -286,6 +301,7 @@ export function Board() {
   return (
     <>
     <RefundOwed />
+    <OnTheRoad />
     <div style={{ display: "grid", gridTemplateColumns: width < 760 ? "1fr" : width < 1120 ? "repeat(2,minmax(0,1fr))" : "repeat(4,minmax(0,1fr))", gap: "clamp(12px,1.6vw,18px)", alignItems: "start" }}>
       {BOARD.map((column) => {
         const list = board.filter((o) => o.order["status"] === column).sort((a, b) => Date.parse(String(a.order["pickup_at"])) - Date.parse(String(b.order["pickup_at"])) || num(a.order["number"]) - num(b.order["number"]));

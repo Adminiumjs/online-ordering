@@ -20,7 +20,7 @@ const doc = buildDemoJson({ ...DEMO_CARD, messages: CARD_MESSAGES });
 
 describe("demo.json", () => {
   it("passes the website's check", () => {
-    expect(demoJsonIssues(doc, { appKey: "ordering", dir: "online-ordering", addOnKeys: new Set(["invoices", "holiday-calendars"]), icons: ICONS })).toEqual([]);
+    expect(demoJsonIssues(doc, { appKey: "ordering", dir: "online-ordering", addOnKeys: new Set(["invoices", "holiday-calendars", "deliveries"]), icons: ICONS })).toEqual([]);
   });
 
   it("offers 17 screens, 14 shortcuts and 37 label sets", () => {
@@ -29,7 +29,7 @@ describe("demo.json", () => {
     expect(shortcuts).toHaveLength(14);
     expect(shortcuts.map((s) => s.id)).toContain("overorder");
     const sets = doc.screens.length + shortcuts.length + (doc.personas?.length ?? 0) + (doc.clock?.advance.length ?? 0) + 1 + (doc.addOns?.length ?? 0);
-    expect(sets).toBe(37);
+    expect(sets).toBe(38);
     expect(doc.base).toBe("/demo/online-ordering/app/");
   });
 

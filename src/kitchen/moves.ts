@@ -23,12 +23,16 @@ export const STATE_WORD: Record<string, string> = {
   confirmed: "kitchen.state.confirmed",
   preparing: "kitchen.state.preparing",
   ready: "kitchen.state.ready",
+  on_way: "kdoor.state.on_way",
   picked_up: "kitchen.state.picked_up",
+  delivered: "kdoor.state.delivered",
   cancelled: "kitchen.state.cancelled",
   not_collected: "kitchen.state.not_collected",
 };
 
-export function word(t: TFunction, state: string): string {
+/** A state's word; one that is brought was not "not collected". */
+export function word(t: TFunction, state: string, brought = false): string {
+  if (brought && state === "not_collected") return t("kdoor.state.not");
   return t((STATE_WORD[state] ?? "kitchen.state.placed") as "kitchen.state.placed");
 }
 

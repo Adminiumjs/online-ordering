@@ -8,12 +8,12 @@ import { DEMO_REVIEW_LINK } from "./reviews.ts";
 import { demoAdminium } from "../data/demo.ts";
 import type { Id } from "../data/wire.ts";
 import { instantOf, venueDay, addDays } from "../lib/venueTime.ts";
-import { afterClosing, fillSlot, moveOn, sellOut } from "./shortcuts.ts";
+import { afterClosing, deliveryBoard, fillSlot, moveOn, sellOut } from "./shortcuts.ts";
 import { DEMO_SIGN_IN } from "./diner.ts";
 import { openSignInLink, useAccount } from "../state/account.ts";
-import { applyCard, applyCode, applyReward, type CartLine, lineKey, openSheet, placeOrder, replaceCart, runQuote, setField, setOptIn, setTextsOk, toggleOption, useDiner } from "../state/diner.ts";
+import { applyCard, applyCode, applyReward, type CartLine, lineKey, openSheet, placeOrder, replaceCart, runQuote, setField, setOptIn, setTextsOk, setTo, setToArea, setWay, toggleOption, useDiner } from "../state/diner.ts";
 import { UNDO_MS, useRecentMove } from "../kitchen/moves.ts";
-import { freshPhone, addPhoneLine, setPhone, useKitchen, NO_CARD, loadKitchen, previewConversion } from "../state/kitchen.ts";
+import { addressDraftOf, freshPhone, addPhoneLine, setPhone, useKitchen, NO_CARD, loadKitchen, previewConversion } from "../state/kitchen.ts";
 import { lawFigures } from "../lib/vat.ts";
 import { setLarge, useLarge } from "../state/large.ts";
 import { useReorderAsk } from "../state/reorder.ts";
@@ -121,6 +121,47 @@ function readyWithText(number: string, minutesAgo: number, outcome: { status: st
     demo().world.insert("messages", { kind: "order-ready-text", status: outcome.status, to_address: null, language: "en-US", order_id: o.id, enquiry_id: null, customer_id: null, due: when, created_at: when, sent_at: outcome.status === "sent" ? when : null, error: outcome.error, text_reason: outcome.code, skip_reason: null, repeat_key: null });
   }
 }
+
+const door = { line1: "48 Cedar Street", line2: "2nd floor", postcode: "92501", town: "Riverside", note: "Side door, the bell is broken" };
+
+/** Kwame at checkout, his order brought to Cedar Street. */
+async function deliveryCheckout(to: Partial<typeof door> = {}): Promise<void> {
+  kwameCart();
+  kwame();
+  setWay("delivery");
+  setTo({ ...door, ...to });
+  await quoted();
+  goDiner("checkout");
+}
+
+/** …placed, and carried as far as the last of `steps`. */
+async function deliveryPlaced(steps: ("cooked" | "planned" | "on_way" | "delivered" | "failed")[]): Promise<void> {
+  await deliveryCheckout();
+  const placed = await placeOrder("en-US");
+  if (placed === null) return;
+  await followPlaced(placed);
+  await until(() => useTrack.getState().state === "ok");
+  const id = useTrack.getState().order!.order.id;
+  let minute = demo().now;
+  for (const step of steps) {
+    minute += 7 * 60_000;
+    demo().advanceTo(minute);
+    if (step === "cooked") for (let i = 0; i < 3; i += 1) moveOn(demo(), id);
+    else demo().engine.vanSays(id, step, step === "failed" ? "nobody_there" : null);
+  }
+  await openTrack(useTrack.getState().token!);
+}
+
+const brings = (doorCard = false) => {
+  demo().setDeliveries(true);
+  if (doorCard) demo().world.update("settings", demo().world.settings().id, { door_card: true });
+};
+/** The kitchen's board with an order to the door in every place. */
+let onBoard: ReturnType<typeof deliveryBoard> | null = null;
+const boardWithVans = () => {
+  brings(true);
+  onBoard = deliveryBoard(demo());
+};
 
 const sample = { heads: 30, headsText: "30", other: "", notes: "Office party — mostly pizza, a few vegan bowls", name: "Maya Chen", phone: "(555) 010-4471", email: "maya@riverside-studio.example" };
 
@@ -298,6 +339,41 @@ const PRESETS: Record<string, Preset> = {
   "k-law-country": { kitchen: true, world: () => euKitchen("country") },
   "k-law-vat": { kitchen: true, world: () => euKitchen("plus") },
   "k-law-convert": { kitchen: true, world: () => euKitchen("plus"), ui: async () => { await previewConversion(); } },
+  // To the door: Deliveries is there and delivery is on (cash at the door).
+  "home-delivery": { world: () => brings() },
+  "cart-delivery": { world: () => brings(), ui: async () => { await deliveryCheckout(); goDiner("cart"); } },
+  "checkout-delivery": { world: () => brings(), ui: () => deliveryCheckout() },
+  "checkout-delivery-empty": { world: () => brings(), ui: async () => { kwameCart(); kwame(); setWay("delivery"); await quoted(); goDiner("checkout"); } },
+  "checkout-delivery-outside": { world: () => brings(), ui: () => deliveryCheckout({ postcode: "90210" }) },
+  "checkout-delivery-least": { world: () => brings(), ui: async () => { await deliveryCheckout({ postcode: "92504" }); } },
+  "checkout-delivery-named": {
+    world: () => { brings(); for (const row of demo().world.all("delivery_areas")) demo().world.update("delivery_areas", row.id, { postcodes: null }); },
+    ui: async () => { await deliveryCheckout(); setToArea(demo().world.all("delivery_areas")[0]!.id); await quoted(); },
+  },
+  "confirm-delivery": { world: () => brings(), ui: () => deliveryPlaced([]) },
+  "track-delivery": { world: () => brings(), ui: async () => { await deliveryPlaced(["cooked", "planned"]); useTrack.setState({ first: false }); } },
+  "track-on-way": { world: () => brings(), ui: async () => { await deliveryPlaced(["cooked", "planned", "on_way"]); useTrack.setState({ first: false }); } },
+  "track-delivered": { world: () => brings(), ui: async () => { await deliveryPlaced(["cooked", "planned", "on_way", "delivered"]); useTrack.setState({ first: false }); } },
+  "track-not-delivered": { world: () => brings(), ui: async () => { await deliveryPlaced(["cooked", "planned", "on_way", "failed"]); useTrack.setState({ first: false }); } },
+  // …and in the kitchen: the board, a ticket, the hand-over, an address put right, the shelf, a phone order, the settings.
+  "k-delivery": { kitchen: true, world: boardWithVans },
+  "k-delivery-ticket": { kitchen: true, world: boardWithVans, ui: () => useKitchen.setState({ ticket: onBoard!.placed.id }) },
+  "k-delivery-road": { kitchen: true, world: boardWithVans, ui: () => useKitchen.setState({ ticket: onBoard!.failed.id }) },
+  "k-delivery-handoff": { kitchen: true, world: boardWithVans, ui: () => useKitchen.setState({ handoff: { id: onBoard!.there.id, paid: null, busy: false, card: NO_CARD } }) },
+  "k-delivery-not": { kitchen: true, world: boardWithVans, ui: () => useKitchen.setState({ askNotDelivered: onBoard!.failed.id }) },
+  "k-delivery-address": { kitchen: true, world: boardWithVans, ui: () => useKitchen.setState({ ticket: onBoard!.placed.id, addressDraft: addressDraftOf(demo().world.get("orders", onBoard!.placed.id)!) }) },
+  "k-delivery-shelf": { kitchen: true, world: boardWithVans, ui: () => useKitchen.setState({ tab: "shelf" }) },
+  "k-delivery-hours": { kitchen: true, world: () => brings(), ui: () => useKitchen.setState({ tab: "hours" }) },
+  "k-delivery-phone": {
+    kitchen: true,
+    world: () => brings(),
+    ui: () => {
+      useKitchen.setState({ phone: freshPhone() });
+      addPhoneLine(dish("Margherita"), [], 2);
+      addPhoneLine(dish("Lemonade"), [], 1);
+      setPhone({ way: "delivery", line1: "9 Summit Road", postcode: "92507", town: "Riverside", time: "12:30", name: "Dana R.", phone: "(555) 017-4410" });
+    },
+  },
   // States 4 — Track and Find
   confirm: { ui: kwamePlaces },
   track: { ui: async () => { await kwamePlaces(); useTrack.setState({ first: false }); } },

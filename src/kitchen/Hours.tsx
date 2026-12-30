@@ -15,6 +15,7 @@ import { hoursOn, lastPickup } from "../lib/day.ts";
 import { addDays, hhmm, minutesOf, venueMinutes, weekdayOf, WEEKDAY_KEYS, type Day } from "../lib/venueTime.ts";
 import { BOARD, addClosure, dayOf, isManager, kToday, num, setAutoRefund, setClosure, setHours, setOnline, useKitchen } from "../state/kitchen.ts";
 import { toast } from "../state/ui.ts";
+import { DeliverySettings } from "./Delivery.tsx";
 import { useKFmt } from "./fmt.ts";
 
 const A_MONDAY: Day = "2026-07-27";
@@ -121,6 +122,13 @@ export function Hours() {
               onToggle={() => void setAutoRefund(!autoRefund).then((ok) => toast(ok ? (autoRefund ? t("kpay.hours.off") : t("kpay.hours.on")) : t("kitchen.hours.saveFailed"), ok ? "ok" : "warn"))}
             />
           </div>
+        </Section>
+      )}
+
+      {/* Only while Deliveries is there: without it the kitchen hears nothing of delivery. */}
+      {k.deliveries && (
+        <Section id="jn-kh-delivery" title={t("kdoor.set.title")}>
+          <DeliverySettings />
         </Section>
       )}
 

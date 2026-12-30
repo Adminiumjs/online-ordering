@@ -18,7 +18,7 @@ import { DemoReviews } from "./reviews.ts";
 import type { RvHold, RvReason } from "../reviews-module/index.ts";
 import { ApiError, type CardPayment, type Id, type KitchenStock, type LiveFrame, type OrderBody, type OrderReply, type QuoteReply, type Row } from "../data/wire.ts";
 import { venueDay } from "../lib/venueTime.ts";
-import { Engine, type Writer } from "./engine.ts";
+import { Engine, settleFormulas, type Writer } from "./engine.ts";
 import { MANIFEST_RULES } from "./rules.ts";
 import { lawFigures } from "../lib/vat.ts";
 import { PREVIEW_COLUMNS as LOOK_COLUMNS } from "../app/theme.ts";
@@ -28,7 +28,7 @@ type Limit = { writable: readonly string[]; writableValues?: Record<string, read
 export class DemoKitchen implements KitchenPort {
   readonly person: KitchenPerson = { name: "Sam", roles: ["kitchen", "manager"] };
   /** Add-ons the demo card has switched on. */
-  addOns = { invoices: true, holidays: true };
+  addOns = { invoices: true, holidays: true, deliveries: false };
   private live: "live" | "reconnecting" = "live";
   private stateListeners = new Set<(state: "live" | "reconnecting") => void>();
 
@@ -286,6 +286,34 @@ export class DemoKitchen implements KitchenPort {
     const values = { status: "picked_up", paid_method: paid, ...(paid === "mixed" && rest !== undefined ? { rest_paid_by: rest } : {}) };
     this.held("orders", values);
     return { ...this.engine.updateOrder(id, values, this.writer, { from: "ready" }) };
+  }
+
+  async delivered(id: Id, from: string, paid: PaidBy, rest?: "cash" | "card"): Promise<Row> {
+    const values = { status: "delivered", paid_method: paid, ...(paid === "mixed" && rest !== undefined ? { rest_paid_by: rest } : {}) };
+    this.held("orders", values);
+    return { ...this.engine.updateOrder(id, values, this.writer, { from }) };
+  }
+
+  async deliveries(): Promise<boolean> {
+    return this.addOns.deliveries;
+  }
+  async areas(): Promise<Row[]> {
+    return this.world.all("delivery_areas").map((r) => ({ ...r })).sort((a, b) => Number(a["position"] ?? 0) - Number(b["position"] ?? 0) || a.id - b.id);
+  }
+  async saveDelivery(values: Record<string, boolean>): Promise<Row> {
+    this.manager("settings");
+    const settings = this.world.settings();
+    const row = this.world.update("settings", settings.id, values);
+    settleFormulas("settings", row);
+    return { ...row };
+  }
+  async saveArea(id: Id | null, values: Record<string, unknown>): Promise<Row> {
+    this.manager("delivery_areas", id === null ? "create" : "update");
+    return { ...(id === null ? this.world.insert("delivery_areas", values) : this.world.update("delivery_areas", id, values)) };
+  }
+  async putAddress(orderId: Id, values: Record<string, string | null>): Promise<Row> {
+    this.held("orders", values);
+    return { ...this.engine.updateOrder(orderId, values, this.writer) };
   }
 
   async giftCards(): Promise<boolean> {

@@ -71,7 +71,7 @@ export const useTrack = create<TrackStore>(() => ({
 
 /** Per install, as the cart is (`lib/mountKey.ts`). */
 const LAST_LINK = mountKey("online-ordering-last-order");
-const FINAL = ["picked_up", "cancelled", "not_collected"];
+const FINAL = ["picked_up", "delivered", "cancelled", "not_collected"];
 
 /** The link this device keeps for "Track an order". */
 export function lastLink(): string | null {

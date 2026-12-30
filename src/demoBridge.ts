@@ -78,7 +78,7 @@ export function reportState(): void {
       persona: ui.persona,
       mode: null,
       online: true,
-      toggles: { invoices: d.kitchen.addOns.invoices, "holiday-calendars": d.kitchen.addOns.holidays, "orders-off": d.world.settings()["online_on"] === false },
+      toggles: { invoices: d.kitchen.addOns.invoices, "holiday-calendars": d.kitchen.addOns.holidays, deliveries: d.kitchen.addOns.deliveries, "orders-off": d.world.settings()["online_on"] === false },
       locale: locale(),
       theme: ui.theme,
       clockLabel: `${fmt.dayShort(day)} · ${fmt.time(d.now)}`,
@@ -218,6 +218,11 @@ async function apply(message: DemoMessage): Promise<void> {
         if (message.addOn.key === "invoices") k.addOns.invoices = message.addOn.on;
         if (message.addOn.key === "holiday-calendars") k.addOns.holidays = message.addOn.on;
         useKitchen.setState({ receipts: k.addOns.invoices, holidays: await k.holidays() });
+        if (message.addOn.key === "deliveries") {
+          demo().setDeliveries(message.addOn.on);
+          useKitchen.setState({ deliveries: message.addOn.on, areaRows: await k.areas(), settings: await k.settings() });
+          await dinerCatchUp();
+        }
       }
       break;
     }

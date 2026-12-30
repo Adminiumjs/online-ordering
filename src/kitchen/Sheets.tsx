@@ -28,7 +28,7 @@ import { storedOptionsText, type MenuModel } from "../lib/menu.ts";
 import { addDays, venueDay } from "../lib/venueTime.ts";
 import {
   BOARD,
-  NEXT,
+  nextOf,
   atCounter,
   cancelOrder,
   confirmRefund,
@@ -55,17 +55,19 @@ import {
 import { mailable } from "../lib/plainText.ts";
 import { toast, useUi } from "../state/ui.ts";
 import { LineList, PaidTag, PhoneTag, paidOnline } from "./Board.tsx";
+import { addressLine, isDelivery } from "../lib/delivery.ts";
+import { Cautions, DeliveryTag, TicketAddress } from "./Delivery.tsx";
 import { useKFmt } from "./fmt.ts";
 import { advance, sayRefused, word } from "./moves.ts";
 
-const TONES: Record<string, string> = { placed: "info", confirmed: "accent", preparing: "warn", ready: "pos", cancelled: "danger", not_collected: "warn" };
+const TONES: Record<string, string> = { placed: "info", confirmed: "accent", preparing: "warn", ready: "pos", on_way: "accent", cancelled: "danger", not_collected: "warn" };
 
-function StatusChip({ status }: { status: string }) {
+function StatusChip({ status, brought = false }: { status: string; brought?: boolean }) {
   const { t } = useI18n();
   const tone = TONES[status];
   return (
     <span style={{ display: "inline-flex", alignItems: "center", padding: "6px 12px", borderRadius: 999, background: tone === undefined ? "var(--surface-3)" : `var(--${tone}-soft)`, color: tone === undefined ? "var(--fg-muted)" : tone === "accent" ? "var(--accent-ink)" : `var(--${tone})`, fontSize: 11.5, fontWeight: 800, letterSpacing: ".04em", textTransform: "uppercase" }}>
-      {word(t, status)}
+      {word(t, status, brought)}
     </span>
   );
 }
@@ -88,7 +90,7 @@ function printTicket(t: TFunction, fmt: Formatter, order: OrderWithLines, venue:
     })
     .join("");
   const dir = document.documentElement.dir === "rtl" ? "rtl" : "ltr";
-  const html = `<!doctype html><html lang="${esc(document.documentElement.lang)}" dir="${dir}"><head><meta charset="utf-8"><title>#${esc(o["number"])}</title><style>@page{margin:6mm}body{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12px;margin:0;padding:8px;width:280px;color:#000}h1{font-size:30px;margin:0}td{vertical-align:top;padding:4px 0}.q{width:36px;font-weight:700}.n{font-weight:700}div{margin-top:2px}hr{border:0;border-top:1px dashed #000;margin:10px 0}</style></head><body><div>${esc(venue)}${o["channel"] === "phone" ? ` · ${esc(t("kitchen.phone"))}` : ""}</div><h1>#${esc(o["number"])}</h1><div><b>${esc(o["name"])}</b></div><div>${esc(t("kitchen.pickup"))} ${esc(fmt.time(String(o["pickup_at"])))} · ${esc(dayLine(t, fmt, String(o["pickup_at"]), today))}</div><div>${esc(t("kitchen.ticket.placed"))} ${esc(fmt.time(String(o["placed_at"] ?? "")))}</div>${o["note"] ? `<hr><div class="n">${esc(o["note"])}</div>` : ""}<hr><table>${lines}</table><hr><div><b>${esc(num(o["paid"], 0) > 0 && !paidOnline(o) ? t("kitchen.collect") : t("totals.total"))} ${esc(fmt.money(paidOnline(o) ? o["total"] : owed(o)))}</b> · ${esc(paidOnline(o) ? t("kpay.paidOnline") : num(o["paid"], 0) > 0 && owed(o) <= 0 ? t("kitchen.handoff.paidAll") : t("kitchen.ticket.payAtPickup"))}</div></body></html>`;
+  const html = `<!doctype html><html lang="${esc(document.documentElement.lang)}" dir="${dir}"><head><meta charset="utf-8"><title>#${esc(o["number"])}</title><style>@page{margin:6mm}body{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12px;margin:0;padding:8px;width:280px;color:#000}h1{font-size:30px;margin:0}td{vertical-align:top;padding:4px 0}.q{width:36px;font-weight:700}.n{font-weight:700}div{margin-top:2px}hr{border:0;border-top:1px dashed #000;margin:10px 0}</style></head><body><div>${esc(venue)}${o["channel"] === "phone" ? ` · ${esc(t("kitchen.phone"))}` : ""}</div><h1>#${esc(o["number"])}</h1><div><b>${esc(o["name"])}</b></div><div>${esc(t(isDelivery(o) ? "kdoor.readyBy" : "kitchen.pickup"))} ${esc(fmt.time(String(o["pickup_at"])))} · ${esc(dayLine(t, fmt, String(o["pickup_at"]), today))}</div><div>${esc(t("kitchen.ticket.placed"))} ${esc(fmt.time(String(o["placed_at"] ?? "")))}</div>${isDelivery(o) ? `<hr><div class="n">${esc(t("kdoor.tag"))} · ${esc(o["area_name"])}</div><div>${esc(addressLine(o))}</div>${o["phone"] ? `<div>${esc(o["phone"])}</div>` : ""}${o["door_note"] ? `<div>${esc(o["door_note"])}</div>` : ""}${o["deliver_at"] ? `<div>${esc(t("kdoor.at"))} ${esc(fmt.time(String(o["deliver_at"])))}</div>` : ""}` : ""}${o["note"] ? `<hr><div class="n">${esc(o["note"])}</div>` : ""}<hr><table>${lines}</table><hr><div><b>${esc(num(o["paid"], 0) > 0 && !paidOnline(o) ? t("kitchen.collect") : t("totals.total"))} ${esc(fmt.money(paidOnline(o) ? o["total"] : owed(o)))}</b> · ${esc(paidOnline(o) ? t("kpay.paidOnline") : num(o["paid"], 0) > 0 && owed(o) <= 0 ? t("kitchen.handoff.paidAll") : t(isDelivery(o) ? "kdoor.payAtDoor" : "kitchen.ticket.payAtPickup"))}</div></body></html>`;
   const frame = document.createElement("iframe");
   frame.setAttribute("aria-hidden", "true");
   frame.style.cssText = "position:fixed;inset-inline-end:0;bottom:0;width:0;height:0;border:0;";
@@ -135,20 +137,23 @@ export function Ticket() {
   const status = String(o["status"]);
   const today = kToday(now);
   const close = () => useKitchen.setState({ ticket: null });
-  const onBoard = (BOARD as readonly string[]).includes(status);
+  const brought = isDelivery(o);
+  const onWay = status === "on_way";
+  const onBoard = onWay || (BOARD as readonly string[]).includes(status);
   const stamps: { key: string; at: unknown; by: unknown }[] = [
     { key: "confirmed", at: o["confirmed_at"], by: o["confirmed_by"] },
     { key: "preparing", at: o["preparing_at"], by: null },
     { key: "ready", at: o["ready_at"], by: o["ready_by"] },
-    { key: "picked_up", at: o["picked_up_at"], by: o["picked_up_by"] },
+    { key: "on_way", at: o["on_way_at"], by: null },
+    { key: brought ? "delivered" : "picked_up", at: o["picked_up_at"], by: o["picked_up_by"] },
     { key: "cancelled", at: o["cancelled_at"], by: o["cancel_code"] === "self" ? t("kitchen.ticket.byDiner") : o["cancel_code"] === "closed" ? null : o["cancelled_by"] },
     { key: "not_collected", at: o["not_collected_at"], by: null },
   ].filter((s) => s.at !== null && s.at !== undefined && s.at !== "");
   const next = () => {
-    if (status === "ready") useKitchen.setState({ handoff: { id: o.id, paid: null, busy: false, card: NO_CARD } });
+    if (onWay || (status === "ready" && !brought)) useKitchen.setState({ handoff: { id: o.id, paid: null, busy: false, card: NO_CARD } });
     else {
       close();
-      void advance(t, fmt, o.id, status, NEXT[status as BoardState]);
+      void advance(t, fmt, o.id, status, nextOf(o, status as BoardState));
     }
   };
   const phone = o["phone"] ? String(o["phone"]) : null;
@@ -158,7 +163,8 @@ export function Ticket() {
         <h2 id={titleId} className="jk-mono" style={{ margin: 0, fontSize: 20, fontWeight: 600, letterSpacing: "-.02em" }}>
           {t("confirm.number", { number: String(o["number"]) })}
         </h2>
-        <StatusChip status={status} />
+        <StatusChip status={status} brought={brought} />
+        {brought && <DeliveryTag />}
         {o["channel"] === "phone" && <PhoneTag />}
         {paidOnline(o) && <PaidTag />}
         {payments.on && owedBack > 0 && (
@@ -193,10 +199,15 @@ export function Ticket() {
             {o["email"] ? <GuestPointsLine email={String(o["email"])} status={status} /> : null}
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 4, padding: "14px 15px", borderRadius: 13, background: "var(--surface-2)", border: "1px solid var(--border)" }}>
-            <span className="jk-kicker">{t("confirm.pickup")}</span>
+            <span className="jk-kicker">{t(brought ? "kdoor.readyBy" : "confirm.pickup")}</span>
             <span className="jk-mono" style={{ fontSize: 16, fontWeight: 600 }}>
               {fmt.time(String(o["pickup_at"]))}
             </span>
+            {brought && Boolean(o["deliver_at"]) && (
+              <span style={{ fontSize: 12.5, fontWeight: 700 }}>
+                {t("kdoor.at")} <span className="jk-mono">{fmt.time(String(o["deliver_at"]))}</span>
+              </span>
+            )}
             <span style={{ fontSize: 12, color: "var(--fg-muted)" }}>{dayLine(t, fmt, String(o["pickup_at"]), today)}</span>
             {o["placed_at"] ? (
               <span style={{ fontSize: 12, color: "var(--fg-subtle)" }}>
@@ -205,7 +216,13 @@ export function Ticket() {
               </span>
             ) : null}
           </div>
+          {brought && <TicketAddress order={order} />}
         </div>
+        {brought && (
+          <div style={{ marginBlockStart: 14, marginBlockEnd: -11 }}>
+            <Cautions order={order} />
+          </div>
+        )}
         {o["note"] ? (
           <div className="jk-notice" style={{ marginBlockStart: 14, background: "var(--warn-soft)", color: "var(--warn)" }}>
             <Icon name="message-square" size={14} style={{ marginBlockStart: 1 }} />
@@ -232,7 +249,7 @@ export function Ticket() {
             <div style={{ display: "flex", flexWrap: "wrap", gap: 7, marginBlockStart: 12 }}>
               {stamps.map((s) => (
                 <span key={s.key} style={{ display: "inline-flex", alignItems: "center", gap: 7, padding: "6px 11px", borderRadius: 9, background: "var(--surface-2)", border: "1px solid var(--border)", fontSize: 12, fontWeight: 700, color: "var(--fg-muted)" }}>
-                  {s.key === "cancelled" && o["cancel_code"] === "closed" ? t("kitchen.ticket.cancelledAtClosing") : word(t, s.key)}
+                  {s.key === "cancelled" && o["cancel_code"] === "closed" ? t("kitchen.ticket.cancelledAtClosing") : word(t, s.key, brought)}
                   <span className="jk-mono" style={{ fontWeight: 600, color: "var(--fg)" }}>
                     {fmt.time(String(s.at))}
                   </span>
@@ -257,7 +274,7 @@ export function Ticket() {
             <span className="jk-mono" style={{ marginInlineStart: "auto", fontSize: 16, fontWeight: 600 }}>
               {fmt.money(owed(o))}
             </span>
-            <span style={{ fontSize: 12.5, color: "var(--fg-muted)" }}>· {num(o["paid"], 0) > 0 && owed(o) <= 0 ? t("kitchen.handoff.paidAll") : t("kitchen.ticket.payAtPickup")}</span>
+            <span style={{ fontSize: 12.5, color: "var(--fg-muted)" }}>· {num(o["paid"], 0) > 0 && owed(o) <= 0 ? t("kitchen.handoff.paidAll") : t(brought ? "kdoor.payAtDoor" : "kitchen.ticket.payAtPickup")}</span>
           </div>
         )}
         {refunds.map((r) => (
@@ -285,7 +302,7 @@ export function Ticket() {
           {onBoard && (
             <button className="jn-btn jk-btn-primary" onClick={next} style={{ flex: 1, minWidth: 150, height: 46, padding: 0, borderRadius: 12, fontSize: 14 }}>
               <Icon name="arrow-right" size={16} className="jk-flip" />
-              {t(`kitchen.btn.${status === "placed" ? "confirm" : status === "confirmed" ? "start" : status === "preparing" ? "ready" : "handOff"}` as "kitchen.btn.confirm")}
+              {t((onWay ? "kdoor.btn.delivered" : brought && status === "ready" ? "kdoor.btn.give" : `kitchen.btn.${status === "placed" ? "confirm" : status === "confirmed" ? "start" : status === "preparing" ? "ready" : "handOff"}`) as "kitchen.btn.confirm")}
             </button>
           )}
         </div>
@@ -295,6 +312,12 @@ export function Ticket() {
               <button className="jn-gi" onClick={() => useKitchen.setState({ cancel: { id: o.id, reason: null, dish: null, dishId: null, note: "", markSold: true, busy: false } })} style={{ display: "inline-flex", alignItems: "center", gap: 7, height: 38, paddingInline: 14, borderRadius: 10, border: "1px solid var(--border)", background: "transparent", color: "var(--danger)", fontSize: 12.5, fontWeight: 700, cursor: "pointer" }}>
                 <Icon name="circle-slash" size={14} />
                 {t("kitchen.ticket.cancel")}
+              </button>
+            )}
+            {onWay && (
+              <button className="jn-gi jk-btn-sm" onClick={() => useKitchen.setState({ askNotDelivered: o.id })} style={{ height: 38, paddingInline: 14, borderRadius: 10 }}>
+                <Icon name="package-x" size={14} />
+                {t("kdoor.btn.not")}
               </button>
             )}
             {mayRefund && (
@@ -556,7 +579,7 @@ export function CancelSheet() {
         {paidBack > 0 && (
           <div className="jk-notice" style={{ marginBlockStart: 12, background: "var(--info-soft)", color: "var(--info)", fontSize: 12.5, fontWeight: 700 }}>
             <Icon name="info" size={14} style={{ marginBlockStart: 1 }} />
-            <span>{autoRefund && payments.refund ? t("kpay.cancel.auto", { amount: fmt.money(paidBack) }) : t("kpay.cancel.owed", { amount: fmt.money(paidBack) })}</span>
+            <span>{autoRefund && payments.refund && o["status"] !== "on_way" ? t("kpay.cancel.auto", { amount: fmt.money(paidBack) }) : t("kpay.cancel.owed", { amount: fmt.money(paidBack) })}</span>
           </div>
         )}
         <div role="radiogroup" aria-label={t("kitchen.cancel.reason")} style={{ display: "flex", flexWrap: "wrap", gap: 7, marginBlockStart: 16 }}>
@@ -683,6 +706,7 @@ export function HandOffSheet() {
   const online = num(o["online_paid"]);
   const onlineAll = online > 0 && left <= 0;
   const onlineRow = (order.payments ?? []).find((p) => p["method"] === "online") ?? null;
+  const brought = isDelivery(o);
   const close = () => useKitchen.setState({ handoff: null });
   const go = async () => {
     const result = await handOff();
@@ -708,17 +732,17 @@ export function HandOffSheet() {
     <Modal labelledBy={titleId} width={440} z={560} onClose={close}>
       <div style={{ padding: "24px 24px 0", overflowY: "auto" }}>
         <span className="jk-kicker" style={{ display: "flex", alignItems: "center", gap: 9 }}>
-          <Icon name="scan-line" size={14} style={{ color: "var(--pos)" }} />
-          {t("kitchen.handoff.title")}
+          <Icon name={brought ? "truck" : "scan-line"} size={14} style={{ color: "var(--pos)" }} />
+          {t(brought ? "kdoor.handoff.title" : "kitchen.handoff.title")}
         </span>
         <h2 id={titleId} className="jk-mono" style={{ display: "block", margin: "12px 0 0", fontSize: 38, fontWeight: 600, letterSpacing: "-.03em" }}>
           {t("confirm.number", { number: String(o["number"]) })}
         </h2>
         <bdi style={{ display: "block", marginBlockStart: 4, fontSize: 19, fontWeight: 800, letterSpacing: "-.028em" }}>{String(o["name"] ?? "")}</bdi>
         <span style={{ display: "block", marginBlockStart: 4, fontSize: 12.5, color: "var(--fg-muted)" }}>
-          {t("kitchen.pickup")}{" "}
+          {brought ? <bdi>{addressLine(o) || String(o["area_name"] ?? "")}</bdi> : t("kitchen.pickup")}{" "}
           <span className="jk-mono" style={{ fontWeight: 600 }}>
-            {fmt.time(String(o["pickup_at"]))}
+            {fmt.time(String((brought ? o["deliver_at"] : null) ?? o["pickup_at"]))}
           </span>
         </span>
         <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBlockStart: 16, padding: "14px 15px", borderRadius: 13, background: "var(--surface-2)", border: "1px solid var(--border)" }}>
@@ -741,7 +765,7 @@ export function HandOffSheet() {
           <div role="status" style={{ display: "flex", flexDirection: "column", gap: 8, marginBlockStart: 16, padding: "14px 15px", borderRadius: 13, background: "var(--pos-soft)", color: "var(--pos)" }}>
             <span style={{ display: "flex", alignItems: "baseline", gap: 10, fontSize: 15, fontWeight: 800 }}>
               <Icon name="check-circle-2" size={16} />
-              {t("kpay.handover")}
+              {t(brought ? "kdoor.handoff.paid" : "kpay.handover")}
               <span className="jk-mono" style={{ marginInlineStart: "auto", fontSize: 24, fontWeight: 600 }}>
                 {fmt.money(o["total"])}
               </span>
@@ -827,10 +851,12 @@ export function HandOffSheet() {
             ) : null}
           </div>
         )}
-        <div className="jk-notice" style={{ marginBlockStart: 14, background: "var(--warn-soft)", color: "var(--warn)", fontSize: 12.5 }}>
-          <Icon name="alert-circle" size={14} style={{ marginBlockStart: 1 }} />
-          <span>{t("kitchen.handoff.checkName")}</span>
-        </div>
+        {!(brought && !asks) && (
+          <div className="jk-notice" style={{ marginBlockStart: 14, background: "var(--warn-soft)", color: "var(--warn)", fontSize: 12.5 }}>
+            <Icon name="alert-circle" size={14} style={{ marginBlockStart: 1 }} />
+            <span>{t(brought ? "kdoor.handoff.ask" : "kitchen.handoff.checkName")}</span>
+          </div>
+        )}
         {receipts && o["email"] ? (
           <span style={{ display: "flex", alignItems: "center", gap: 7, marginBlockStart: 10, fontSize: 12, color: "var(--fg-muted)" }}>
             <Icon name="receipt" size={13} />
@@ -910,7 +936,8 @@ export function TomorrowSheet() {
               </div>
               <span style={{ fontSize: 13, lineHeight: 1.5, color: "var(--fg-muted)" }}>{lines}</span>
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <StatusChip status={status} />
+                <StatusChip status={status} brought={isDelivery(o)} />
+                {isDelivery(o) && <DeliveryTag />}
                 {status === "placed" && (
                   <button
                     className="jn-btn jk-btn-sm is-primary"

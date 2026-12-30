@@ -36,6 +36,7 @@ import { useFmt, useVenue } from "../app/venue.ts";
 import { RewardOff } from "./Points.tsx";
 import { Tile } from "./dish.tsx";
 import { MAX_PER_LINE, Stepper } from "./Sheet.tsx";
+import { useDoor, useShownTime } from "./Delivery.tsx";
 import { useDay } from "./useDay.ts";
 
 export interface LineState {
@@ -194,6 +195,8 @@ export function PickupPicker({ compact }: { compact: boolean }) {
   const slotNotice = useDiner((s) => s.slotNotice);
   useDiner((s) => s.slots);
   useDiner((s) => s.pickDay);
+  const door = useDoor();
+  const shown = useShownTime();
   const rules = rulesOf();
   const forDay = activeDay(day.now);
   const todayAny = slotsOn(day.today, day.now).some((s) => !s.off);
@@ -206,20 +209,20 @@ export function PickupPicker({ compact }: { compact: boolean }) {
     ? null
     : !tomorrowOk
       ? phone === null
-        ? t("pick.noneNoPhone")
-        : t("pick.none", { phone })
+        ? t(door.on ? "door.time.noneNoPhone" : "pick.noneNoPhone")
+        : t(door.on ? "door.time.none" : "pick.none", { phone })
       : day.stopped
         ? phone === null
           ? t("home.closed.title.paused")
           : `${t("home.closed.title.paused")} ${t("home.closed.body.pausedCall", { phone })}`
-        : t("pick.tomorrowBelow");
+        : t(door.on ? "door.time.tomorrow" : "pick.tomorrowBelow");
   const groups = groupSlots(slotsOn(forDay, day.now));
   const days: { id: "today" | "tomorrow"; label: string; off: boolean; on: boolean }[] = [
     { id: "today", label: t("pick.today"), off: !todayAny, on: forDay === day.today && todayAny },
     { id: "tomorrow", label: tomorrowOk ? t("pick.tomorrow") : t("pick.closedTomorrow"), off: !tomorrowOk, on: forDay === day.tomorrow },
   ];
   const size = compact ? { h: 34, p: 11, fontSize: "calc(var(--text-xs) + 0.5px)" } : { h: 38, p: 14, fontSize: "var(--text-sm)" };
-  const hint = valid === null ? t("pick.hint", { minutes: fmt.number(rules.slot) }) : t("pick.hintPicked", { minutes: fmt.number(rules.slot), prep: fmt.number(rules.prep), time: fmt.wall(valid.day, valid.time) });
+  const hint = door.on ? t("door.time.hint") : valid === null ? t("pick.hint", { minutes: fmt.number(rules.slot) }) : t("pick.hintPicked", { minutes: fmt.number(rules.slot), prep: fmt.number(rules.prep), time: fmt.wall(valid.day, valid.time) });
   const noteId = compact ? "jn-pick-note-drawer" : "jn-pick-note";
   const open = groups.flatMap((g) => g.slots).filter((x) => !x.off);
   /** The one time Tab reaches: the chosen one, or the first free. */
@@ -236,6 +239,8 @@ export function PickupPicker({ compact }: { compact: boolean }) {
     choose(next.day, next.time);
     e.currentTarget.querySelector<HTMLElement>(`[data-time="${next.time}"]`)?.focus();
   };
+  // Where it goes says how long the way takes: until then there is no time to show.
+  if (door.on && door.area === null) return <p style={{ margin: compact ? "12px 0 0" : "14px 0 0", fontSize: "calc(var(--text-sm) + 0.5px)", lineHeight: 1.55, color: "var(--fg-muted)" }}>{t("door.time.first")}</p>;
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 12, marginBlockStart: compact ? 12 : 14 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
@@ -247,13 +252,13 @@ export function PickupPicker({ compact }: { compact: boolean }) {
           ))}
         </div>
         <span className="jk-mono" style={{ fontSize: "var(--text-sm)", fontWeight: "var(--weight-bold)", color: "var(--fg)" }}>
-          {valid === null ? t("pick.none.summary") : t("pick.summary", { day: word(valid.day), time: fmt.wall(valid.day, valid.time) })}
+          {valid === null ? t("pick.none.summary") : t("pick.summary", { day: word(valid.day), time: shown(valid.day, valid.time) })}
         </span>
       </div>
       {lapsed !== null && (
         <div role="alert" style={{ display: "flex", alignItems: "flex-start", gap: 9, padding: compact ? "10px 12px" : "11px 13px", borderRadius: "calc(var(--radius-block) - 1px)", background: "var(--warn-soft)", color: "var(--warn)", fontSize: compact ? "calc(var(--text-xs) + 0.5px)" : "var(--text-sm)", fontWeight: "var(--weight-bold)", lineHeight: 1.5 }}>
           <Icon name="timer-off" size={14} style={{ marginBlockStart: 2 }} />
-          <span>{t(lapsedKey(slotNotice?.reason), { time: fmt.wall(lapsed.day, lapsed.time) })}</span>
+          <span>{t(lapsedKey(slotNotice?.reason), { time: shown(lapsed.day, lapsed.time) })}</span>
         </div>
       )}
       {dayNote !== null && (
@@ -262,14 +267,14 @@ export function PickupPicker({ compact }: { compact: boolean }) {
           <span>{dayNote}</span>
         </div>
       )}
-      <div role="radiogroup" aria-label={t("pick.times")} onKeyDown={moveBetweenTimes} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      <div role="radiogroup" aria-label={t(door.on ? "door.times" : "pick.times")} onKeyDown={moveBetweenTimes} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         {groups.map((g) => (
           <div key={g.id} style={{ display: "flex", flexDirection: "column", gap: 7 }}>
             <span className="jk-kicker" aria-hidden="true">{t(`pick.group.${g.id}`)}</span>
             <div style={{ display: "flex", flexWrap: "wrap", gap: compact ? 7 : 8 }}>
               {g.slots.map((s) => {
                 const on = valid !== null && valid.day === s.day && valid.time === s.time;
-                const label = fmt.wall(s.day, s.time);
+                const label = shown(s.day, s.time);
                 return (
                   <button
                     key={s.time}
@@ -327,6 +332,7 @@ export function Totals({ gap, removable = false }: { gap: number; removable?: bo
   const rewardAt = reward === null ? -1 : applied.map((one) => one.typed && one.name.includes(reward.name)).lastIndexOf(true);
   // Paid online now, what the card leaves is left to pay there; else it is for the counter, as always.
   const payNow = useDiner(() => paysNow());
+  const door = useDoor();
   /** After "Remove" the link it was is gone: the field's own opener takes the focus. */
   const remove = (what: "code" | "card") => {
     if (what === "code") removeCode();
@@ -361,6 +367,13 @@ export function Totals({ gap, removable = false }: { gap: number; removable?: bo
           <span className="jk-mono" style={{ marginInlineStart: "auto", fontSize: "calc(var(--text-sm) + 0.5px)", fontWeight: "var(--weight-semibold)", color: "var(--pos)", whiteSpace: "nowrap" }}>−{fmt.money(one.amount)}</span>
         </div>
       ))}
+      {/* What the way costs, as the quote for its area says it. */}
+      {door.area !== null && (
+        <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
+          <span style={light}>{t("door.fee")}</span>
+          {fresh !== null && <span className="jk-mono" style={{ marginInlineStart: "auto", ...light }}>{Number(fresh.data["delivery_fee"] ?? 0) > 0 ? fmt.money(fresh.data["delivery_fee"]) : t("door.free")}</span>}
+        </div>
+      )}
       {!vatIn && (
         <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
           <span style={light}>{t("totals.tax", { rate: fmt.percent(rate) })}</span>
@@ -398,7 +411,7 @@ export function Totals({ gap, removable = false }: { gap: number; removable?: bo
             <span className="jk-mono" style={{ marginInlineStart: "auto", fontSize: "calc(var(--text-sm) + 0.5px)", fontWeight: "var(--weight-semibold)", color: "var(--pos)", whiteSpace: "nowrap" }}>−{fmt.money(payment.amount)}</span>
           </div>
           <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
-            <span style={{ fontSize: "var(--text-base)", fontWeight: "var(--weight-heavy)", color: "var(--fg)" }}>{payNow ? t("pay.leftToPay") : t("offers.toPay")}</span>
+            <span style={{ fontSize: "var(--text-base)", fontWeight: "var(--weight-heavy)", color: "var(--fg)" }}>{payNow ? t("pay.leftToPay") : t(door.on ? "door.toPay" : "offers.toPay")}</span>
             <span className="jk-mono" style={{ marginInlineStart: "auto", fontSize: "var(--text-base)", fontWeight: "var(--weight-semibold)" }}>{fmt.money(payment.due)}</span>
           </div>
         </>

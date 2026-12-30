@@ -15,6 +15,7 @@ import type { CounterWay, KitchenPayments, KitchenPerson, Menu, OrderWithLines, 
 import type { ApiError, CardPayment, Id, KitchenStock, OrderBody, QuoteReply, Row, SlotCount } from "../data/wire.ts";
 import { isApiError } from "../data/wire.ts";
 import { sources } from "../data/sources.ts";
+import { ADDRESS_FIELDS, areaFor, areaOfRow, atDoor, isDelivery, type Area } from "../lib/delivery.ts";
 import { buildPlan, doneText, minorDigits, nowOf, planText, readPlan, stepOf, type Plan } from "../lib/convert.ts";
 import { lineKey, menuModel, type MenuModel } from "../lib/menu.ts";
 import { addDays, instantOf, minutesOf, venueDay, venueMinutes, type Day } from "../lib/venueTime.ts";
@@ -26,6 +27,8 @@ export type BoardState = (typeof BOARD)[number];
 
 /** The move each column's button makes. */
 export const NEXT: Record<BoardState, string> = { placed: "confirmed", confirmed: "preparing", preparing: "ready", ready: "picked_up" };
+/** …and an order's: one that is brought goes to the driver, not over the counter. */
+export const nextOf = (order: Row, column: BoardState): string => (column === "ready" && isDelivery(order) ? "on_way" : NEXT[column]);
 
 export interface PhoneLine {
   key: string;
@@ -42,6 +45,14 @@ export interface PhoneDraft {
   phone: string;
   email: string;
   note: string;
+  /** Fetched, or brought: then where to, and the area (found by the postcode, or picked). */
+  way: "pickup" | "delivery";
+  line1: string;
+  line2: string;
+  postcode: string;
+  town: string;
+  doorNote: string;
+  areaId: Id | null;
   category: Id | "all";
   sheet: { dishId: Id; options: Id[]; qty: number } | null;
   quote: { key: string; state: "busy" | "ok" | "err"; reply: QuoteReply | null } | null;
@@ -85,6 +96,13 @@ interface KitchenState {
   oldInventory: string | null;
   holidays: { date: string; name: string }[] | null;
   receipts: boolean;
+  /** Whether the kitchen can bring orders (Deliveries is there), and every area it keeps, one out of use too. */
+  deliveries: boolean;
+  areaRows: Row[];
+  /** An order's address being put right. */
+  addressDraft: AddressDraft | null;
+  /** "Close as not delivered?" is being asked of this order. */
+  askNotDelivered: Id | null;
   /** The menu is another app's too (the till's). */
   menuShared: boolean;
   conn: "live" | "reconnecting";
@@ -160,6 +178,10 @@ export const useKitchen = create<KitchenState>(() => ({
   oldInventory: null,
   holidays: null,
   receipts: false,
+  deliveries: false,
+  areaRows: [],
+  addressDraft: null,
+  askNotDelivered: null,
   menuShared: false,
   conn: "live",
   tab: "queue",
@@ -224,6 +246,8 @@ export async function loadKitchen(): Promise<void> {
     const [person, config, settings, hours, closures, menu, holidays, receipts, menuShared] = await Promise.all([p.me(), p.config(), p.settings(), p.hours(), p.closures(), p.menu(), p.holidays(), p.receipts(), p.menuShared()]);
     // Whether gift cards are taken here; a door that cannot say takes none. Likewise payments, and the right to refund them.
     set({ giftCards: await p.giftCards().catch(() => false), payments: await p.payments().catch(() => ({ on: false, refund: false })), textsReady: await p.textsReady().catch(() => false) });
+    // Delivery is read apart: an install from before it, or a door that cannot say, brings nothing.
+    set({ deliveries: await p.deliveries().catch(() => false), areaRows: await p.areas().catch(() => []) });
     void readLegalNeeds();
     set({ person, zoneUnset: config.zoneSet === false, zone: config.timezone ?? sources().zone, currency: config.currency ?? sources().currency, settings, hours, closures, menuRows: menu, menu: menuModel(menu), holidays, receipts, menuShared, oldInventory: p.oldInventory(), signedOut: false });
     await Promise.all([readOrders(true), readSlots(), readCounts()]);
@@ -241,7 +265,8 @@ async function readOrders(first = false): Promise<void> {
   const today = kToday();
   const asked = ++ordersAsked;
   // An order waiting for its diner's payment is not the kitchen's yet: it reaches the board when the payment makes it new.
-  const orders = (await port().orders(today, addDays(today, 6))).filter((o) => o.order["status"] !== "paying");
+  // One day back too: an order that is still with the driver after midnight stays on the board until it is closed.
+  const orders = (await port().orders(addDays(today, -1), addDays(today, 6))).filter((o) => o.order["status"] !== "paying");
   // An older read that answers last is never shown over a newer one.
   if (asked < ordersShown) return;
   ordersShown = asked;
@@ -290,6 +315,7 @@ const QUERIES: Record<string, (() => Promise<void>)[]> = {
   // A ready text sent, or not: the card says how it went.
   messages: [() => readOrders()],
   slot_pauses: [readSlots],
+  delivery_areas: [async () => set({ areaRows: await port().areas() })],
   menu_items: [readMenu, readCounts],
   modifiers: [readMenu],
   modifier_groups: [readMenu],
@@ -332,8 +358,8 @@ export function textsOffered(s: Pick<KitchenState, "settings" | "textsReady"> = 
 export async function refreshAll(): Promise<void> {
   try {
     const p = port();
-    const [settings, hours, closures, textsReady] = await Promise.all([p.settings(), p.hours(), p.closures(), p.textsReady().catch(() => false), readOrders(), readSlots(), readCounts(), readMenu()]);
-    set({ settings, hours, closures, textsReady });
+    const [settings, hours, closures, textsReady, deliveries, areaRows] = await Promise.all([p.settings(), p.hours(), p.closures(), p.textsReady().catch(() => false), p.deliveries().catch(() => false), p.areas().catch(() => []), readOrders(), readSlots(), readCounts(), readMenu()]);
+    set({ settings, hours, closures, textsReady, deliveries, areaRows });
     void readLegalNeeds();
     void carryPoints();
   } catch (error) {
@@ -478,7 +504,10 @@ export async function handOff(): Promise<{ ok: true; order: OrderWithLines; paid
   const paid: PaidBy = cards > 0 ? (left > 0 ? "mixed" : online > 0 ? "online" : "gift_card") : (rest ?? "cash");
   set({ handoff: { ...h, busy: true } });
   try {
-    await port().handOff(h.id, paid, paid === "mixed" ? (rest ?? undefined) : undefined);
+    const second = paid === "mixed" ? (rest ?? undefined) : undefined;
+    // Brought: written down as delivered, from wherever it stood (the driver may never have said that they set off).
+    if (isDelivery(order.order)) await port().delivered(h.id, String(order.order["status"]), paid, second);
+    else await port().handOff(h.id, paid, second);
     set({ handoff: null, ticket: null });
     return { ok: true, order, paid, collected: left };
   } catch (error) {
@@ -488,6 +517,63 @@ export async function handOff(): Promise<{ ok: true; order: OrderWithLines; paid
     await refreshNow(["orders"]);
   }
 }
+
+// ── orders that are brought ─────────────────────────────────────────────────
+
+export interface AddressDraft {
+  id: Id;
+  line1: string;
+  line2: string;
+  postcode: string;
+  town: string;
+  note: string;
+  busy: boolean;
+}
+export interface AreaValues {
+  name?: string;
+  postcodes?: string | null;
+  fee?: string;
+  free_from?: string | null;
+  least?: string | null;
+  minutes?: number;
+  position?: number;
+  active?: boolean;
+}
+
+const filled = (values: Record<string, string>): Record<string, string> => Object.fromEntries(Object.entries(values).map(([key, value]) => [key, value.trim()]).filter(([, value]) => value !== ""));
+
+export const addressDraftOf = (order: Row): AddressDraft => ({ id: order.id, ...(Object.fromEntries(Object.entries(ADDRESS_FIELDS).map(([field, column]) => [field, String(order[column] ?? "")])) as Record<keyof typeof ADDRESS_FIELDS, string>), busy: false });
+
+/** The address as it was put right: only what changed is sent. True once it is saved. */
+export async function saveAddressDraft(): Promise<boolean> {
+  const draft = get().addressDraft;
+  const order = get().orders.find((o) => o.order.id === draft?.id) ?? get().found ?? undefined;
+  if (draft === null || draft.busy || order === undefined) return false;
+  const values: Record<string, string | null> = {};
+  for (const [field, column] of Object.entries(ADDRESS_FIELDS) as [keyof typeof ADDRESS_FIELDS, string][]) {
+    const said = draft[field].trim();
+    if (said !== String(order.order[column] ?? "")) values[column] = said === "" ? null : said;
+  }
+  if (Object.keys(values).length === 0) {
+    set({ addressDraft: null });
+    return true;
+  }
+  set({ addressDraft: { ...draft, busy: true } });
+  try {
+    await port().putAddress(draft.id, values);
+    set({ addressDraft: null });
+    return true;
+  } catch (error) {
+    signedOutBy(error);
+    set({ addressDraft: { ...draft, busy: false } });
+    return false;
+  } finally {
+    await refreshNow(["orders"]);
+  }
+}
+
+/** Closed as not delivered: the driver brought it back, and nobody tries again. The money stays until a person gives it back. */
+export const closeNotDelivered = (id: Id): Promise<MoveResult> => moveOrder(id, "on_way", "not_collected");
 
 /** What is still to collect of an order: its total, less what gift cards paid. An order from before gift cards owes its total. */
 export function owed(order: Row): number {
@@ -688,6 +774,8 @@ export const setHours = (id: Id, values: { open?: boolean; opens?: string; close
 export const addClosure = (values: { from_date: string; to_date: string; reason: string | null }) => managerWrite(() => port().addClosure(values), ["closures"]);
 export const setClosure = (id: Id, active: boolean) => managerWrite(() => port().setClosure(id, active), ["closures"]);
 export const setOnline = (on: boolean) => managerWrite(() => port().setOnline(on), ["settings"]);
+export const saveDelivery = (values: Parameters<ReturnType<typeof port>["saveDelivery"]>[0]) => managerWrite(() => port().saveDelivery(values), ["settings"]);
+export const saveArea = (id: Id | null, values: AreaValues) => managerWrite(() => port().saveArea(id, { ...values }), ["delivery_areas"]);
 export const setAutoRefund = (on: boolean) => managerWrite(() => port().setAutoRefund(on), ["settings"]);
 
 // ── the order page's skin (a manager's: the Skin tab) ─────────────────────────
@@ -826,7 +914,7 @@ export async function openNumbered(typed: string): Promise<"open" | "none" | "fa
 }
 
 /** What the counter took for an order handed over and has not given back; nothing for any other order. */
-export const atCounter = (order: OrderWithLines): number => (String(order.order["status"]) === "picked_up" ? num(order.order["rest_left"], 0) : 0);
+export const atCounter = (order: OrderWithLines): number => (["picked_up", "delivered"].includes(String(order.order["status"])) ? num(order.order["rest_left"], 0) : 0);
 
 /** Money the counter took, given back: by the way it came, unless said otherwise. */
 export function startGiveBack(order: OrderWithLines): void {
@@ -882,7 +970,7 @@ export async function confirmRefund(): Promise<{ ok: true; amount: number } | { 
 
 // ── the phone order ─────────────────────────────────────────────────────────
 
-export const freshPhone = (): PhoneDraft => ({ day: "today", time: null, lines: [], name: "", phone: "", email: "", note: "", category: "all", sheet: null, quote: null, placing: false, error: null, clientKey: mintKey() });
+export const freshPhone = (): PhoneDraft => ({ day: "today", time: null, lines: [], name: "", phone: "", email: "", note: "", way: "pickup", line1: "", line2: "", postcode: "", town: "", doorNote: "", areaId: null, category: "all", sheet: null, quote: null, placing: false, error: null, clientKey: mintKey() });
 
 /** A retry key as the data API wants one: 32 characters of base64url. */
 function mintKey(): string {
@@ -891,17 +979,25 @@ function mintKey(): string {
   return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
+const PHONE_DOOR = ["way", "line1", "line2", "postcode", "town", "doorNote", "areaId"] as const;
+/** The areas in use, in their order. */
+export const liveAreas = (rows: readonly Row[] = get().areaRows): Area[] => rows.filter((row) => row["active"] === true || row["active"] === 1).map(areaOfRow);
+/** The area a phone order goes to; null for one that is fetched, and while none is known. */
+export const phoneArea = (p: PhoneDraft): Area | null => (p.way === "delivery" ? (liveAreas().find((one) => one.id === p.areaId) ?? null) : null);
+
 export function setPhone(patch: Partial<PhoneDraft>): void {
   const p = get().phone;
   if (p === null) return;
   // Changing what may already be on the board would make a second order: press again first.
-  if (p.pending === true && ("lines" in patch || "time" in patch || "day" in patch || "name" in patch || "phone" in patch || "email" in patch || "note" in patch)) {
+  if (p.pending === true && ("lines" in patch || "time" in patch || "day" in patch || "name" in patch || "phone" in patch || "email" in patch || "note" in patch || PHONE_DOOR.some((one) => one in patch))) {
     set({ phone: { ...p, error: "pending" } });
     return;
   }
   const next = { ...p, ...patch };
+  // The postcode says the area; one picked by hand stays until the postcode is typed again.
+  if ("postcode" in patch && !("areaId" in patch)) next.areaId = areaFor(liveAreas(), next.postcode)?.id ?? null;
   set({ phone: next });
-  if ("lines" in patch || "time" in patch || "day" in patch) schedulePhoneQuote();
+  if ("lines" in patch || "time" in patch || "day" in patch || "way" in patch || next.areaId !== p.areaId) schedulePhoneQuote();
 }
 
 export function addPhoneLine(dishId: Id, options: Id[], qty: number): void {
@@ -937,8 +1033,11 @@ function quoteTime(p: PhoneDraft): string | null {
 export function phoneBody(p: PhoneDraft, values: Record<string, unknown> = {}, forQuote = false): OrderBody {
   const day = phoneDay(p);
   const time = forQuote ? quoteTime(p) : p.time;
+  const area = phoneArea(p);
+  // Brought: which area, and when at the door. Its fee and its minutes are Adminium's to read.
+  const door = area === null || time === null ? {} : { way: "delivery", area_id: area.id, deliver_at: atDoor(slotAt(day, time), area.minutes) };
   return {
-    values: { ...values, ...(time === null ? {} : { pickup_at: slotAt(day, time) }) },
+    values: { ...values, ...(time === null ? {} : { pickup_at: slotAt(day, time) }), ...door },
     children: {
       order_items: p.lines.map((l) => ({
         values: { menu_item_id: l.dishId, qty: l.qty },
@@ -949,7 +1048,7 @@ export function phoneBody(p: PhoneDraft, values: Record<string, unknown> = {}, f
 }
 
 let quoteTimer: ReturnType<typeof setTimeout> | null = null;
-const phoneKey = (p: PhoneDraft) => JSON.stringify([p.lines, p.day, p.time ?? quoteTime(p)]);
+const phoneKey = (p: PhoneDraft) => JSON.stringify([p.lines, p.day, p.time ?? quoteTime(p), p.way, phoneArea(p)?.id ?? null]);
 
 function schedulePhoneQuote(): void {
   if (quoteTimer !== null) clearTimeout(quoteTimer);
@@ -1018,6 +1117,7 @@ export async function placePhone(): Promise<{ number: string; id: Id; confirmed:
       phone: p.phone.trim(),
       ...(p.email.trim() === "" ? {} : { email: p.email.trim() }),
       ...(p.note.trim() === "" ? {} : { note: p.note.trim() }),
+      ...(phoneArea(p) === null ? {} : filled({ address_line1: p.line1, address_line2: p.line2, postcode: p.postcode, town: p.town, door_note: p.doorNote })),
     };
     // The total the screen showed: a price moved since writes nothing.
     const quote = freshPhoneQuote(p);

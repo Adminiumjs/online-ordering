@@ -10,6 +10,7 @@
  * DEMO BUILD ONLY — nothing in a real build imports it.
  */
 import type { Id, OrderBody, Row } from "../data/wire.ts";
+import { atDoor } from "../lib/delivery.ts";
 import { instantOf, venueDay } from "../lib/venueTime.ts";
 import type { DemoAdminium } from "./adminium.ts";
 import type { Writer } from "./engine.ts";
@@ -22,11 +23,16 @@ const today = (demo: DemoAdminium) => venueDay(demo.now, demo.world.zone);
 const iso = (ms: number) => new Date(ms).toISOString();
 
 /** An order another diner places now, for the first free time (or the one given). */
-export function otherDiner(demo: DemoAdminium, name: string, email: string, dishes: string[], at?: string): Row | null {
+export function otherDiner(demo: DemoAdminium, name: string, email: string, dishes: string[], at?: string, door?: { area: string; line1: string; postcode: string; town: string; note?: string; phone: string }): Row | null {
   const slot = at ?? demo.engine.slotAnswer(today(demo)).find((s) => s.state === "free")?.time;
   if (slot === undefined) return null;
+  const area = door === undefined ? undefined : demo.world.all("delivery_areas").find((row) => row["name"] === door.area);
+  const brought =
+    door === undefined || area === undefined
+      ? {}
+      : { way: "delivery", area_id: area.id, deliver_at: atDoor(instantOf(today(demo), slot, demo.world.zone), Number(area["minutes"])), address_line1: door.line1, postcode: door.postcode, town: door.town, door_note: door.note ?? null };
   const body: OrderBody = {
-    values: { name, email, phone: null, language: "en-US", pickup_at: iso(instantOf(today(demo), slot, demo.world.zone)) },
+    values: { name, email, phone: door?.phone ?? null, language: "en-US", pickup_at: iso(instantOf(today(demo), slot, demo.world.zone)), ...brought },
     children: { order_items: dishes.map((d) => ({ values: { menu_item_id: dishId(demo, d), qty: 1 } })) },
   };
   const tree = demo.engine.orderTree(body.values, body.children.order_items.map((l) => ({ values: l.values, options: [] })), GUEST, {
@@ -93,9 +99,37 @@ export function fillSlot(demo: DemoAdminium, time: string): void {
   }
 }
 
+/** Orders to the door, one in each place a kitchen meets them: new, cooking, ready on a round, with the driver, handed over, not delivered. */
+export function deliveryBoard(demo: DemoAdminium): Record<"placed" | "cooking" | "ready" | "way" | "there" | "failed", Row> {
+  const home = (area: string, line1: string, postcode: string, phone: string, note?: string) => ({ area, line1, postcode, town: "Riverside", phone, ...(note === undefined ? {} : { note }) });
+  const made = {
+    placed: otherDiner(demo, "Ines M.", "ines@mail.example", ["Margherita", "Lemonade"], "12:15", home("Riverside", "48 Cedar Street", "92501", "(555) 014-7710", "Side door, the bell is broken"))!,
+    cooking: otherDiner(demo, "Tom H.", "tom.h@mail.example", ["Hot peppers & honey", "Craft cola", "Lemon tart"], "12:00", home("Hillcrest", "9 Summit Road", "92507", "(555) 014-2280"))!,
+    ready: otherDiner(demo, "Aya N.", "aya@mail.example", ["Smoky chili bowl", "Hibiscus iced tea"], "12:00", home("Riverside", "210 Mill Lane, 3rd floor", "92506", "(555) 014-9031"))!,
+    way: otherDiner(demo, "Paul G.", "paul.g@mail.example", ["Green pizza", "Sesame tofu bowl"], "12:15", home("Riverside", "77 Orchard Way", "92506", "(555) 014-5562"))!,
+    there: otherDiner(demo, "Rosa V.", "rosa@mail.example", ["Harvest squash bowl", "Rosemary focaccia"], "12:15", home("Hillcrest", "31 Ridge Avenue", "92504", "(555) 014-3349"))!,
+    failed: otherDiner(demo, "Jon B.", "jon.b@mail.example", ["Margherita", "Charred brussels"], "12:00", home("Riverside", "5 Station Square", "92501", "(555) 014-8126"))!,
+  };
+  const walk = (row: Row, states: string[]) => states.forEach((status) => demo.engine.updateOrder(row.id, { status }, SAM));
+  walk(made.cooking, ["confirmed", "preparing"]);
+  for (const row of [made.ready, made.way, made.there, made.failed]) walk(row, ["confirmed", "preparing", "ready"]);
+  demo.engine.vanSays(made.ready.id, "planned");
+  for (const row of [made.way, made.there, made.failed]) demo.engine.vanSays(row.id, "on_way");
+  // Cash or card at the door: which it was is the kitchen's to write down, so this one waits for that.
+  demo.engine.vanSays(made.there.id, "delivered");
+  demo.engine.vanSays(made.failed.id, "failed", "nobody_there");
+  return made;
+}
+
 /** "The kitchen moves it on": the diner's order, one step further, by Sam. */
 export function moveOn(demo: DemoAdminium, id: Id): Row | null {
   const order = demo.world.get("orders", id);
+  // Brought to the door: from here on it is Deliveries that says how far it is.
+  if (order !== undefined && order["way"] === "delivery" && ["ready", "on_way"].includes(String(order["status"]))) {
+    const stage = Number(order["delivery_stage"] ?? 0);
+    if (stage === 4) return null;
+    return demo.engine.vanSays(id, stage < 2 ? "planned" : stage === 2 ? "on_way" : "delivered");
+  }
   const next: Record<string, string> = { placed: "confirmed", confirmed: "preparing", preparing: "ready", ready: "picked_up" };
   const to = order === undefined ? undefined : next[String(order["status"])];
   if (to === undefined) return null;

@@ -253,6 +253,19 @@ export interface KitchenPort {
   cancel(id: Id, from: string, code: string, dish: string | null, note: string | null): Promise<Row>;
   /** `rest`: with a gift card paying part (`mixed`), how the rest was paid. */
   handOff(id: Id, paid: PaidBy, rest?: "cash" | "card"): Promise<Row>;
+  /** The same at the door: an order brought there is written down as delivered, from the state the screen showed. */
+  delivered(id: Id, from: string, paid: PaidBy, rest?: "cash" | "card"): Promise<Row>;
+
+  /** Whether the kitchen can bring orders: Deliveries is there, and the install keeps the areas. */
+  deliveries(): Promise<boolean>;
+  /** Every area, one out of use too, in its order; none on an install from before delivery. */
+  areas(): Promise<Row[]>;
+  /** A manager's: whether orders are brought, what the driver takes, and the tax on the fee. */
+  saveDelivery(values: { delivery_on?: boolean; door_cash?: boolean; door_card?: boolean; tax_on_fee?: boolean }): Promise<Row>;
+  /** A manager's: an area changed, or a new one (`null`). */
+  saveArea(id: Id | null, values: Record<string, unknown>): Promise<Row>;
+  /** An order's address put right, while the food is not there yet. */
+  putAddress(orderId: Id, values: Record<string, string | null>): Promise<Row>;
   /** Whether gift cards are taken here: Offers & gift cards is in use for the app. */
   giftCards(): Promise<boolean>;
   /** What a gift card would pay of an order, and what would be left: asked, nothing written. */

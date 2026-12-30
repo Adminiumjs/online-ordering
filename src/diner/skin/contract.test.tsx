@@ -62,7 +62,7 @@ describe("the order page's skin contract", () => {
   it("is a contract the kit reads", () => {
     expect(contractProblems(contract)).toEqual([]);
     const parsed = parseContract(contract);
-    expect([parsed.app, parsed.contract, parsed.kit, parsed.container]).toEqual(["ordering", "1.5", "1.3", "kitchen"]);
+    expect([parsed.app, parsed.contract, parsed.kit, parsed.container]).toEqual(["ordering", "1.6", "1.3", "kitchen"]);
   });
 
   it("names what the page's own code draws (the kit's conformance check)", () => {
@@ -225,8 +225,9 @@ describe("the order page's skin contract", () => {
   });
 
   it("adds the reviews' two rules screens and their route, and changes nothing else (1.5): a 1.4 skin fits as it is", () => {
-    expect([contract.contract, contract.kit]).toEqual(["1.5", "1.3"]);
-    const changes = diffContracts(read("skin-contracts/1.4.json") as SkinContract, contract);
+    const reviews = read("skin-contracts/1.5.json") as SkinContract;
+    expect([reviews.contract, reviews.kit]).toEqual(["1.5", "1.3"]);
+    const changes = diffContracts(read("skin-contracts/1.4.json") as SkinContract, reviews);
     expect(changes.every((c) => c.kind === "additive"), JSON.stringify(changes)).toBe(true);
     expect(changes.map((c) => c.path).filter((p) => !/route|screen|rules/.test(p))).toEqual([]);
     expect(contract.routes).toContain("reviews");
@@ -239,6 +240,15 @@ describe("the order page's skin contract", () => {
     const fern = read("skins/fernlight/skin.json") as Record<string, unknown>;
     const files = (read("skins/fernlight/manifest.json") as { addOn: { skin: { assets: string[] } } }).addOn.skin.assets;
     expect(checkSkin(contract, fern, files)).toEqual({ ok: true, problems: [] });
+  });
+
+  it("adds the truck, and nothing else (1.6): a 1.5 skin fits as it is", () => {
+    expect([contract.contract, contract.kit]).toEqual(["1.6", "1.3"]);
+    const before = read("skin-contracts/1.5.json") as SkinContract;
+    expect(diffContracts(before, contract).every((c) => c.kind === "additive")).toBe(true);
+    const same = (c: SkinContract) => ({ ...c, $comment: "", contract: "", icons: [] });
+    expect(same(contract)).toEqual(same(before));
+    expect((contract.icons ?? []).filter((icon) => !(before.icons ?? []).includes(icon))).toEqual(["truck"]);
   });
 
   it("shows pages at /pages/ in the site format kit 1.3 reads, the order page's one parameter path, held to the kit's address rule", () => {
@@ -254,7 +264,7 @@ describe("the order page's skin contract", () => {
     const manifest = read("skins/fernlight/manifest.json") as { key: string; addOn: { attaches: { app: string }[]; skin: { of: unknown; data: string; assets: string[] } } };
     expect(manifest.key).toMatch(/^local-/);
     expect(manifest.addOn.attaches).toEqual([{ app: "ordering" }]);
-    // Written for 1.0, it fits 1.5 unchanged: a minor only adds.
+    // Written for 1.0, it fits 1.6 unchanged: a minor only adds.
     expect(manifest.addOn.skin.of).toEqual({ app: "ordering", contract: "1.0" });
     const files = manifest.addOn.skin.assets;
     expect(checkSkin(contract, fern, files)).toEqual({ ok: true, problems: [] });
@@ -295,6 +305,6 @@ describe("the order page's skin contract", () => {
     expect(SKIN_CONTRACT).toBe(contract.contract);
     expect(manifest.frontends.find((f) => f.side === "customer")?.skin).toEqual({ contract: contract.contract });
     expect(manifest.frontends.find((f) => f.side === "staff")?.skin).toBeUndefined();
-    expect((read("manifest.json") as typeof manifest).frontends.find((f) => f.side === "customer")?.skin).toEqual({ contract: "1.5" });
+    expect((read("manifest.json") as typeof manifest).frontends.find((f) => f.side === "customer")?.skin).toEqual({ contract: "1.6" });
   });
 });

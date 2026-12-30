@@ -4,7 +4,7 @@
  * any slot, a paused one too, from the next quarter-hour — who is calling,
  * and Adminium's figures before it goes on the board.
  */
-import { useId, useState } from "react";
+import { useId, useState, type CSSProperties } from "react";
 
 import { ConfirmDialog } from "../components/Confirm.tsx";
 import { Icon } from "../components/Icon.tsx";
@@ -17,7 +17,8 @@ import { groupSlots } from "../lib/day.ts";
 import { fromPrice, missingGroup, optionsText, unitPrice, type Dish, type Group } from "../lib/menu.ts";
 import { minutesOf, venueMinutes } from "../lib/venueTime.ts";
 import { EMAIL } from "../lib/format.ts";
-import { addPhoneLine, freshPhoneQuote, kToday, num, phoneDay, placePhone, setPhone, useKitchen, type PhoneDraft } from "../state/kitchen.ts";
+import { addPhoneLine, freshPhoneQuote, kToday, num, phoneDay, placePhone, liveAreas, phoneArea, setPhone, slotAt, useKitchen, type PhoneDraft } from "../state/kitchen.ts";
+import { atDoor } from "../lib/delivery.ts";
 import { toast } from "../state/ui.ts";
 import { useKFmt } from "./fmt.ts";
 import { vatInside } from "../lib/vat.ts";
@@ -177,10 +178,64 @@ function block(t: ReturnType<typeof useI18n>["t"], p: PhoneDraft): string | null
   if (p.time === null) return t("co.block.time");
   if (p.name.trim().length < 2) return t("kitchen.phoneOrder.needName");
   if (p.phone.replace(/[^0-9]/g, "").length < 6) return t("kitchen.phoneOrder.needPhone");
+  if (p.way === "delivery") {
+    if (p.line1.trim().length < 3) return t("kdoor.phone.needAddress");
+    if (phoneArea(p) === null) return p.postcode.trim() === "" ? t("kdoor.phone.needArea") : t("kdoor.phone.none", { postcode: `\u2068${p.postcode.trim()}\u2069` });
+  }
   if (p.email.trim() !== "" && !EMAIL.test(p.email.trim())) return t("kitchen.phoneOrder.badEmail");
   if (p.quote?.state === "err") return t("co.block.prices");
   if (freshPhoneQuote(p) === null) return t("totals.checking");
   return null;
+}
+
+/** Fetched or brought, and for one that is brought where to. Only while the shop brings orders at all. */
+function Way({ p, field }: { p: PhoneDraft; field: CSSProperties }) {
+  const { t } = useI18n();
+  const fmt = useKFmt();
+  useKitchen((s) => s.areaRows);
+  const label = { display: "block", fontSize: 12.5, fontWeight: 700, marginBlockEnd: 7 } as const;
+  const text = (id: "line1" | "line2" | "postcode" | "town" | "doorNote", words: string, max: number, wide: boolean) => (
+    <div key={id} style={wide ? { gridColumn: "1/-1" } : {}}>
+      <label htmlFor={`jn-po-${id}`} style={label}>
+        {words}
+      </label>
+      <input id={`jn-po-${id}`} className="jn-fld" maxLength={max} value={p[id]} onChange={(e) => setPhone({ [id]: e.target.value })} style={field} />
+    </div>
+  );
+  return (
+    <div>
+      <span className="jk-kicker">{t("kdoor.phone.which")}</span>
+      <div role="group" aria-label={t("kdoor.phone.which")} className="jk-seg" style={{ display: "inline-flex", marginBlockStart: 10 }}>
+        {(["pickup", "delivery"] as const).map((way) => (
+          <button key={way} className="jn-chip jk-segbtn" aria-pressed={p.way === way} onClick={() => setPhone({ way })}>
+            {t(way === "pickup" ? "kdoor.phone.pickup" : "kdoor.tag")}
+          </button>
+        ))}
+      </div>
+      {p.way === "delivery" && (
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 10, marginBlockStart: 12 }}>
+          {text("line1", t("kdoor.line1"), 120, true)}
+          {text("line2", t("kdoor.line2"), 120, true)}
+          {text("postcode", t("kdoor.postcode"), 16, false)}
+          {text("town", t("kdoor.town"), 80, false)}
+          <div style={{ gridColumn: "1/-1" }}>
+            <label htmlFor="jn-po-area" style={label}>
+              {t("kdoor.phone.area")}
+            </label>
+            <select id="jn-po-area" className="jn-fld" value={p.areaId ?? ""} onChange={(e) => setPhone({ areaId: e.target.value === "" ? null : Number(e.target.value) })} style={field}>
+              <option value="">{t("kdoor.phone.areaPick")}</option>
+              {liveAreas().map((area) => (
+                <option key={area.id} value={area.id}>
+                  {t("kdoor.phone.areaOption", { area: area.name, fee: fmt.money(area.fee), minutes: fmt.number(area.minutes) })}
+                </option>
+              ))}
+            </select>
+          </div>
+          {text("doorNote", t("kdoor.note"), 140, true)}
+        </div>
+      )}
+    </div>
+  );
 }
 
 export function PhoneOrder() {
@@ -192,6 +247,9 @@ export function PhoneOrder() {
   const menu = useKitchen((s) => s.menu);
   const slots = useKitchen((s) => s.slots);
   const zone = useKitchen((s) => s.zone);
+  const settings = useKitchen((s) => s.settings);
+  const deliveries = useKitchen((s) => s.deliveries);
+  const areaRows = useKitchen((s) => s.areaRows);
   const [askClose, setAskClose] = useState(false);
   const titleId = useId();
   if (p === null) return null;
@@ -199,6 +257,8 @@ export function PhoneOrder() {
   const today = kToday(now);
   const firstMinute = day === today ? Math.ceil(venueMinutes(now, zone) / 15) * 15 : 0;
   const times = (slots[day] ?? []).filter((s) => minutesOf(s.time) >= firstMinute);
+  const brings = deliveries && (settings?.["delivery_on"] === true || settings?.["delivery_on"] === 1) && liveAreas(areaRows).length > 0;
+  const area = phoneArea(p);
   const quote = freshPhoneQuote(p);
   const reason = block(t, p);
   const close = () => (p.lines.length > 0 ? setAskClose(true) : useKitchen.setState({ phone: null }));
@@ -273,8 +333,10 @@ export function PhoneOrder() {
               })}
             </div>
           </div>
+          {brings && <Way p={p} field={field} />}
           <div>
-            <span className="jk-kicker">{t("confirm.pickup")}</span>
+            <span className="jk-kicker">{t(area === null ? "confirm.pickup" : "kdoor.at")}</span>
+            {area !== null && <span style={{ display: "block", marginBlockStart: 4, fontSize: 12.5, color: "var(--fg-muted)" }}>{t("kdoor.phone.timeHint")}</span>}
             <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBlockStart: 10 }}>
               <div role="group" aria-label={t("pick.day")} className="jk-seg" style={{ alignSelf: "flex-start" }}>
                 {(["today", "tomorrow"] as const).map((d) => (
@@ -291,7 +353,8 @@ export function PhoneOrder() {
                     {g.slots.map((s) => {
                       const full = s.taken >= s.size;
                       const on = p.time === s.time && !full;
-                      const label = fmt.wall(day, s.time);
+                      // The kitchen's slots, said as the caller hears them: when the food is at the door.
+                      const label = area === null ? fmt.wall(day, s.time) : fmt.time(atDoor(slotAt(day, s.time), area.minutes));
                       return (
                         <button key={s.time} className="jn-chip jk-mono" onClick={() => setPhone({ time: s.time })} disabled={full} aria-pressed={on} aria-label={full ? t("pick.fullAria", { day: "", time: label }).trim() : s.pause !== null ? t("kitchen.phoneOrder.pausedAria", { time: label }) : label} style={{ display: "inline-flex", alignItems: "center", gap: 6, flex: "none", height: 34, paddingInline: 11, borderRadius: 10, cursor: full ? "not-allowed" : "pointer", fontSize: 12.5, fontWeight: 600, border: `1px solid ${on ? "transparent" : full ? "var(--border)" : "var(--border-strong)"}`, background: on ? "var(--accent)" : full ? "var(--surface-3)" : "var(--surface)", color: on ? "var(--accent-fg)" : full ? "var(--fg-subtle)" : "var(--fg-muted)", opacity: full ? 0.7 : 1 }}>
                           {label}
@@ -341,6 +404,7 @@ export function PhoneOrder() {
             { key: "sub", label: t("totals.subtotal"), value: quote.data["subtotal"], size: 13 },
             // What offers took off, as Adminium priced it: without this row the total would not be the sum of the others.
             ...(Number(quote.data["discount"] ?? 0) > 0 ? [{ key: "off", label: t("kitchen.phone.reductions"), value: -Number(quote.data["discount"]), size: 13 }] : []),
+            ...(p.way === "delivery" ? [{ key: "fee", label: t("kdoor.fee"), value: quote.data["delivery_fee"] ?? 0, size: 13 }] : []),
             // Tax added on top before the total; prices with VAT inside, the VAT the total holds after it.
             ...(vatInside(quote.data) ? [] : [{ key: "tax", label: t("totals.tax", { rate: fmt.percent(quote.data["tax_rate"]) }), value: quote.data["tax"], size: 13 }]),
             { key: "total", label: t("totals.total"), value: quote.data["total"], size: 15 },

@@ -533,14 +533,14 @@ export function choosePickDay(which: "today" | "tomorrow"): void {
 
 // ── to the door ─────────────────────────────────────────────────────────────
 
-/**
- * Whether the kitchen brings orders to the door: Deliveries is there, delivery is switched on, there is an area to
- * drive to, and there is a way to pay (online, or at the door).
- */
+/** Whether the kitchen brings orders to the door: Deliveries is there, delivery is switched on, and there is an area to drive to. */
+export function drives(s: Pick<DinerState, "data"> = get()): boolean {
+  const on = s.data?.settings["delivery_on"];
+  return s.data !== null && s.data.deliveries && (on === true || on === 1) && s.data.areas.length > 0;
+}
+/** …and there is a way to pay for it: online, or at the door. */
 export function deliveryOffered(s: Pick<DinerState, "data" | "payments"> = get()): boolean {
-  const d = s.data;
-  const on = d?.settings["delivery_on"];
-  return d !== null && d.deliveries && (on === true || on === 1) && d.areas.length > 0 && (s.payments?.online === true || doorOf(d.settings) !== "none");
+  return drives(s) && (s.payments?.online === true || doorOf(s.data?.settings) !== "none");
 }
 /** Whether this order is to be brought: chosen, and still offered. */
 export const delivering = (): boolean => get().way === "delivery" && deliveryOffered();

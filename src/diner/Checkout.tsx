@@ -22,6 +22,7 @@ import {
   acceptNewPrice,
   cartCount,
   closeSoldOut,
+  delivering,
   dismissPriceChanged,
   freshQuote,
   paysNow,
@@ -41,6 +42,7 @@ import {
   validPick,
   type Placed,
 } from "../state/diner.ts";
+import type { DoorWay } from "../lib/delivery.ts";
 import { sources } from "../data/sources.ts";
 import { goPay, openTrack, showWithoutLink, useTrack } from "../state/track.ts";
 import { goDiner, toast } from "../state/ui.ts";
@@ -51,6 +53,7 @@ import { Totals, useLineAmount, useLineStates } from "./cartParts.tsx";
 import { OfferFields, PriceMoved } from "./offerParts.tsx";
 import { BringsLine, CheckoutPoints } from "./Points.tsx";
 import { Tile } from "./dish.tsx";
+import { AddressCard, DOOR_PAY, useDoor, useDoorBlock, useShownTime, WayChoice } from "./Delivery.tsx";
 import { useDay } from "./useDay.ts";
 import { TextBox } from "./TextBox.tsx";
 import { textReadable } from "../lib/textPhone.ts";
@@ -112,12 +115,14 @@ function useBlock(): string | null {
   const day = useDay();
   const s = useDiner();
   const { states } = useLineStates();
+  const door = useDoor();
+  const doorBlock = useDoorBlock();
   const f = s.form;
   const rules = rulesOf();
   const lines = [...states.values()];
   if (s.cart.length === 0) return t("co.block.empty");
   if (!day.online) return t("sheet.offline");
-  if (f.name.trim().length < 2) return t("co.block.name");
+  if (f.name.trim().length < 2) return t(door.on ? "door.block.name" : "co.block.name");
   if (!EMAIL.test(f.email.trim())) return t("co.block.email");
   if (phoneBad(f.phone)) return t("co.block.phone");
   if (lines.some((l) => l.sold)) return t("co.block.sold");
@@ -129,6 +134,7 @@ function useBlock(): string | null {
   const over = lines.find((l) => l.over !== null || l.fewer);
   if (over !== undefined) return t("co.block.over", { name: over.dish?.name ?? "" });
   if (cartCount(s.cart) > rules.maxItems) return t("sheet.full", { max: fmt.number(rules.maxItems) });
+  if (doorBlock !== null) return doorBlock;
   if (validPick(day.now) === null) return t("co.block.time");
   if (s.quote?.state === "err") return t("co.block.prices");
   // Its price is on its way, or a code, a card or a reward is being put on it.
@@ -180,14 +186,17 @@ export function Checkout() {
   const amount = useLineAmount();
   const block = useBlock();
   const reasonId = useId();
+  const door = useDoor();
+  const shown = useShownTime();
   const f = s.form;
   const nameErr = (s.touched.name === true && f.name.trim().length < 2) || s.fieldErrors.name !== undefined;
   const emailErr = (s.touched.email === true && !EMAIL.test(f.email.trim())) || s.fieldErrors.email !== undefined;
-  const phoneErr = (f.phone.trim().length > 3 && phoneBad(f.phone)) || s.fieldErrors.phone !== undefined;
+  const phoneMissing = door.on && s.touched.phone === true && f.phone.trim() === "";
+  const phoneErr = phoneMissing || (f.phone.trim().length > 3 && phoneBad(f.phone)) || s.fieldErrors.phone !== undefined;
   // The box for texts ticked, for a number it can be for: the hint says the kitchen will text too.
-  const texting = f.textsOk && textsOffered(s.data) && textBoxShown(f.phone);
+  const texting = !door.on && f.textsOk && textsOffered(s.data) && textBoxShown(f.phone);
   const pick = validPick(day.now);
-  const pickWord = pick === null ? t("co.pickATime") : t("co.pickup", { day: pick.day === day.today ? t("pick.today") : pick.day === day.tomorrow ? t("pick.tomorrow") : fmt.weekday(pick.day), time: fmt.wall(pick.day, pick.time) });
+  const pickWord = pick === null ? t("co.pickATime") : t("co.pickup", { day: pick.day === day.today ? t("pick.today") : pick.day === day.tomorrow ? t("pick.tomorrow") : fmt.weekday(pick.day), time: shown(pick.day, pick.time) });
   const total = fresh === null ? null : fmt.money(fresh.data["total"]);
   // With a gift card on the order: what it leaves for the counter, as Adminium answered it. The total otherwise.
   const payment = fresh?.payment ?? null;
@@ -231,14 +240,15 @@ export function Checkout() {
         <h1 style={{ margin: "0 0 22px", fontSize: "clamp(calc(var(--text-2xl) + 4px), 4vw, calc(var(--text-3xl) + 6px))", fontWeight: "var(--weight-heavy)", letterSpacing: "-.038em" }}>{t("co.title")}</h1>
         <div style={{ display: "grid", gridTemplateColumns: narrow ? "1fr" : "minmax(0,1fr) 340px", gap: "clamp(16px,2.5vw,28px)", alignItems: "start" }}>
           <fieldset disabled={s.placing} style={{ border: 0, padding: 0, margin: 0, minWidth: 0, display: "flex", flexDirection: "column", gap: 16 }}>
-            <legend className="jn-sr">{t("co.legend")}</legend>
+            <legend className="jn-sr">{t(door.on ? "door.legend" : "co.legend")}</legend>
+            <WayChoice locked={s.clientKey !== null || s.placing || taking} />
             <div style={{ padding: 22, borderRadius: "calc(var(--radius-card) - 2px)", background: "var(--surface)", border: "1px solid var(--border)" }}>
               <span className="jk-cardlabel" style={{ gap: 8 }}>
                 <Icon name="user-round" size={14} style={{ color: "var(--accent-ink)" }} />
                 {t("co.details")}
               </span>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: 16, marginBlockStart: 16 }}>
-                <Field id="jn-co-name" label={t("co.name")} hint={t("co.name.hint")} error={nameErr ? t(s.fieldErrors.name === "plain" ? "co.name.plain" : "co.name.error") : null}>
+                <Field id="jn-co-name" label={t("co.name")} hint={t("co.name.hint")} error={nameErr ? t(s.fieldErrors.name === "plain" ? "co.name.plain" : door.on ? "door.name.error" : "co.name.error") : null}>
                   <input id="jn-co-name" className="jn-fld" autoComplete="given-name" value={f.name} maxLength={NAME_MAX} onChange={(e) => setField("name", e.target.value)} onBlur={() => touch("name")} placeholder={t("co.name.placeholder")} aria-invalid={nameErr} aria-describedby="jn-co-name-msg" style={fieldStyle(nameErr)} />
                 </Field>
                 <Field id="jn-co-email" label={t("co.email")} hint={t("co.email.hint")} error={emailErr ? t("co.email.error") : null}>
@@ -247,13 +257,13 @@ export function Checkout() {
                 <Field
                   id="jn-co-phone"
                   label={t("co.phone")}
-                  optional
-                  hint={texting ? t("co.phone.hint.texts") : t("co.phone.hint")}
-                  error={phoneErr ? t("co.phone.error") : null}
+                  optional={!door.on}
+                  hint={door.on ? t("door.phone.hint") : texting ? t("co.phone.hint.texts") : t("co.phone.hint")}
+                  error={phoneMissing ? t("door.phone.error") : phoneErr ? t("co.phone.error") : null}
                   warn={texting && !textReadable(f.phone) ? t("co.texts.check") : null}
-                  after={<TextBox />}
+                  after={door.on ? null : <TextBox />}
                 >
-                  <input id="jn-co-phone" className="jn-fld" type="tel" autoComplete="tel" dir="ltr" value={f.phone} maxLength={PHONE_MAX} onChange={(e) => setField("phone", asciiDigits(e.target.value))} placeholder={t("co.phone.placeholder")} aria-invalid={phoneErr} aria-describedby="jn-co-phone-msg" style={fieldStyle(phoneErr)} />
+                  <input id="jn-co-phone" className="jn-fld" type="tel" autoComplete="tel" dir="ltr" value={f.phone} maxLength={PHONE_MAX} onChange={(e) => setField("phone", asciiDigits(e.target.value))} onBlur={() => touch("phone")} placeholder={t("co.phone.placeholder")} aria-invalid={phoneErr} aria-describedby="jn-co-phone-msg" style={fieldStyle(phoneErr)} />
                 </Field>
                 <div style={{ gridColumn: "1/-1" }}>
                   <div style={{ display: "flex", alignItems: "baseline", gap: 9, marginBlockEnd: 7 }}>
@@ -291,23 +301,24 @@ export function Checkout() {
                 )}
               </div>
             </div>
+            <AddressCard />
             <PickupCard compact={false} />
             {offerPay ? (
-              <PayChoice due={due ?? ""} locked={s.clientKey !== null || s.placing || taking} />
+              <PayChoice due={due ?? ""} takes={door.on ? door.takes : null} locked={s.clientKey !== null || s.placing || taking} />
             ) : (
             <div style={{ display: "flex", alignItems: "flex-start", gap: 14, padding: "20px 22px", borderRadius: "calc(var(--radius-card) - 2px)", background: "var(--surface-2)", border: "1px solid var(--border)" }}>
               <span style={{ flex: "none", width: 38, height: 38, borderRadius: "calc(var(--radius-block) - 1px)", background: "var(--surface)", border: "1px solid var(--border)", color: "var(--fg-muted)", display: "flex", alignItems: "center", justifyContent: "center" }}>
                 <Icon name="wallet" size={17} />
               </span>
               <span style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                <span style={{ fontSize: "var(--text-base)", fontWeight: "var(--weight-heavy)", letterSpacing: "-.02em" }}>{t("co.pay")}</span>
+                <span style={{ fontSize: "var(--text-base)", fontWeight: "var(--weight-heavy)", letterSpacing: "-.02em" }}>{t(door.on ? "door.pay" : "co.pay")}</span>
                 <span style={{ fontSize: "calc(var(--text-sm) + 0.5px)", lineHeight: 1.55, color: "var(--fg-muted)" }}>
                   {due === null ? (
-                    t("co.pay.checking")
+                    t(door.on ? "door.pay.checking" : "co.pay.checking")
                   ) : cardPaysAll ? (
-                    t("co.pay.card")
+                    t(door.on ? "door.pay.gift" : "co.pay.card")
                   ) : (
-                    <Rich text={t("co.pay.body")} parts={{ total: <span className="jk-mono" style={{ fontWeight: "var(--weight-semibold)", color: "var(--fg)" }}>{due}</span> }} />
+                    <Rich text={t(door.on ? DOOR_PAY[door.takes] : "co.pay.body")} parts={{ total: <span className="jk-mono" style={{ fontWeight: "var(--weight-semibold)", color: "var(--fg)" }}>{due}</span> }} />
                   )}
                 </span>
               </span>
@@ -352,14 +363,14 @@ export function Checkout() {
                 <BringsLine />
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: 9, marginBlockStart: 16, padding: "12px 14px", borderRadius: "var(--radius-block)", background: "var(--surface-2)", border: "1px solid var(--border)" }}>
-                <Icon name="map-pin" size={15} style={{ color: "var(--accent-ink)" }} />
+                <Icon name={door.on ? "truck" : "map-pin"} size={15} style={{ color: "var(--accent-ink)" }} />
                 <span style={{ fontSize: "calc(var(--text-xs) + 0.5px)", lineHeight: 1.45, color: "var(--fg-muted)" }}>
                   <Rich
-                    text={t("co.strip")}
+                    text={t(door.on ? "door.strip" : "co.strip")}
                     parts={{
                       place: (
                         <strong style={{ color: "var(--fg)" }}>
-                          <bdi>{venue.street !== "" ? venue.street : venue.name}</bdi>
+                          <bdi>{door.on ? (s.to.line1.trim() === "" ? t("door.strip.somewhere") : s.to.line1.trim()) : venue.street !== "" ? venue.street : venue.name}</bdi>
                         </strong>
                       ),
                       time: <span className="jk-mono" style={{ fontWeight: "var(--weight-semibold)", color: "var(--fg)" }}>{pickWord}</span>,
@@ -373,9 +384,9 @@ export function Checkout() {
               {/* Directly above the order button: what is paid and how, in mono, and the EU's lines; above the total, how the
                   contract is made (folded to its title) and the pages to read first. */}
               <BeforeOrder
-                label={payment === null || cardPaysAll ? t("totals.total") : payNow ? t("pay.leftToPay") : t("offers.toPay")}
+                label={payment === null || cardPaysAll ? t("totals.total") : payNow ? t("pay.leftToPay") : t(door.on ? "door.toPay" : "offers.toPay")}
                 amount={payment === null || cardPaysAll ? total : due}
-                how={fresh === null ? t("totals.checking") : cardPaysAll ? t("law.pay.card") : payNow ? t("law.pay.now") : t("law.pay.pickup")}
+                how={fresh === null ? t("totals.checking") : cardPaysAll ? t("law.pay.card") : payNow ? t("law.pay.now") : t(door.on ? "door.law.pay" : "law.pay.pickup")}
               >
                 <StepsFold />
                 <ReadFirst />
@@ -411,14 +422,16 @@ export function Checkout() {
  * arrows move the choice. Locked while a press is unanswered, so a retry
  * lands on the same order.
  */
-function PayChoice({ due, locked }: { due: string; locked: boolean }) {
+function PayChoice({ due, takes, locked }: { due: string; takes: DoorWay | null; locked: boolean }) {
   const { t } = useI18n();
-  const pay = useDiner((s) => s.form.pay);
+  const wish = useDiner((s) => s.form.pay);
+  // Brought, and the driver takes nothing: online is the one way.
+  const pay = takes === "none" ? "now" : wish;
   const headId = useId();
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const options = [
     { id: "now" as const, title: t("pay.now"), sub: t("pay.now.sub") },
-    { id: "pickup" as const, title: t("co.pay"), sub: <Rich text={t("co.pay.body")} parts={{ total: <span className="jk-mono" style={{ fontWeight: "var(--weight-semibold)", color: "var(--fg)" }}>{due}</span> }} /> },
+    ...(takes === "none" ? [] : [{ id: "pickup" as const, title: t(takes === null ? "co.pay" : "door.pay"), sub: <Rich text={t(takes === null ? "co.pay.body" : DOOR_PAY[takes])} parts={{ total: <span className="jk-mono" style={{ fontWeight: "var(--weight-semibold)", color: "var(--fg)" }}>{due}</span> }} /> }]),
   ];
   const move = (from: number, by: number) => {
     const next = (from + by + options.length) % options.length;
@@ -489,7 +502,7 @@ function PlaceError() {
   const venue = useVenue();
   const error = useDiner((s) => s.placeError);
   if (error === null) return null;
-  const warn = error === "toomany" || error === "busy" || error === "limit" || error === "pending" || error === "payOff";
+  const warn = error === "toomany" || error === "busy" || error === "limit" || error === "pending" || error === "payOff" || error === "area";
   const phone = venue.phone;
   const call =
     phone === null ? (
@@ -516,7 +529,9 @@ function PlaceError() {
           : error === "pending"
             ? t("co.err.pending")
           : error === "payOff"
-            ? t("pay.off")
+            ? t(delivering() ? "door.payOff" : "pay.off")
+          : error === "area"
+            ? t("door.err.area")
           : error === "busy"
             ? t("co.err.busy")
             : error === "limit"

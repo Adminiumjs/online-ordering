@@ -40,10 +40,10 @@ const WORDS_PAGE = 60;
 
 type Table =
   | "settings" | "menu_categories" | "menu_items" | "modifier_groups" | "modifiers" | "hours" | "closures" | "slot_pauses"
-  | "orders" | "order_items" | "order_item_modifiers" | "payments" | "payment_refunds" | "messages" | "points_rules";
+  | "orders" | "order_items" | "order_item_modifiers" | "payments" | "payment_refunds" | "messages" | "points_rules" | "delivery_areas";
 
 /** The tables whose changes the kitchen hears: every one it reads (a channel it may not read refuses the whole stream). */
-const LIVE: readonly Table[] = ["orders", "order_items", "order_item_modifiers", "slot_pauses", "menu_items", "modifiers", "modifier_groups", "menu_categories", "settings", "hours", "closures", "payment_refunds", "messages"];
+const LIVE: readonly Table[] = ["orders", "order_items", "order_item_modifiers", "slot_pauses", "menu_items", "modifiers", "modifier_groups", "menu_categories", "settings", "hours", "closures", "payment_refunds", "messages", "delivery_areas"];
 
 /** The outbox kind the board reads: the ready text, for the orders whose diner asked for one. */
 const READY_TEXT = "order-ready-text";
@@ -313,6 +313,40 @@ export class AdminiumKitchen implements KitchenPort {
   handOff(id: Id, paid: PaidBy, rest?: "cash" | "card"): Promise<Row> {
     // How it was paid is said; whether that agrees with what gift cards paid is Adminium's to judge.
     return this.run(() => this.change("orders", id, { status: "picked_up", paid_method: paid, ...(paid === "mixed" && rest !== undefined ? { rest_paid_by: rest } : {}) }, "ready"));
+  }
+
+  delivered(id: Id, from: string, paid: PaidBy, rest?: "cash" | "card"): Promise<Row> {
+    return this.run(() => this.change("orders", id, { status: "delivered", paid_method: paid, ...(paid === "mixed" && rest !== undefined ? { rest_paid_by: rest } : {}) }, from));
+  }
+
+  // ── delivery ──────────────────────────────────────────────────────────────
+
+  /** An install from before delivery, served this build, has no table for the areas. */
+  private get keepsAreas(): boolean {
+    return this.cfg.tables["delivery_areas"] !== undefined && this.mayRead("delivery_areas");
+  }
+
+  async deliveries(): Promise<boolean> {
+    return this.keepsAreas && this.addOns["deliveries"] !== undefined;
+  }
+
+  areas(): Promise<Row[]> {
+    return this.run(async () => (this.keepsAreas ? (await this.list("delivery_areas", { order: "position.asc,id.asc" })).sort(byPosition) : []));
+  }
+
+  saveDelivery(values: { delivery_on?: boolean; door_cash?: boolean; door_card?: boolean; tax_on_fee?: boolean }): Promise<Row> {
+    return this.run(async () => {
+      const id = this.settingsId ?? (await this.settings()).id;
+      return this.change("settings", id, values);
+    });
+  }
+
+  saveArea(id: Id | null, values: Record<string, unknown>): Promise<Row> {
+    return this.run(() => (id === null ? this.create("delivery_areas", values) : this.change("delivery_areas", id, values)));
+  }
+
+  putAddress(orderId: Id, values: Record<string, string | null>): Promise<Row> {
+    return this.run(() => this.change("orders", orderId, values));
   }
 
   async giftCards(): Promise<boolean> {

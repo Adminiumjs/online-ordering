@@ -11,15 +11,17 @@ import { useI18n } from "../i18n/index.tsx";
 import { cartCount, setDrawer, useDiner } from "../state/diner.ts";
 import { goDiner } from "../state/ui.ts";
 import { useFmt } from "../app/venue.ts";
+import { useDoor } from "./Delivery.tsx";
 import { CartLineRow, EmptyCart, PickupPicker, Totals, useCheckoutBlock, useLineStates } from "./cartParts.tsx";
 
 export function PickupCard({ compact }: { compact: boolean }) {
   const { t } = useI18n();
+  const door = useDoor();
   return (
     <div style={compact ? { marginBlockStart: 16, padding: 15, borderRadius: "calc(var(--radius-block) + 3px)", background: "var(--surface-2)", border: "1px solid var(--border)" } : { padding: 20, borderRadius: "calc(var(--radius-card) - 2px)", background: "var(--surface)", border: "1px solid var(--border)" }}>
       <span className="jk-cardlabel" style={compact ? { fontSize: "calc(var(--text-2xs) - 0.5px)", gap: 8 } : { gap: 8 }}>
         <Icon name="timer" size={compact ? 13 : 14} style={{ color: "var(--accent-ink)" }} />
-        {t("pick.title")}
+        {t(door.on ? "door.time" : "pick.title")}
       </span>
       <PickupPicker compact={compact} />
     </div>

@@ -65,6 +65,12 @@ export const HOURS: [string, boolean, string, string][] = [
   ["sun", true, "11:00", "21:00"],
 ];
 
+/** Where the kitchen would drive to: nothing of it shows until Deliveries is there and a manager switches delivery on. */
+export const AREAS: { name: string; postcodes: string; fee: number; least: number; minutes: number }[] = [
+  { name: "Riverside", postcodes: "92501, 92506", fee: 3.5, least: 15, minutes: 20 },
+  { name: "Hillcrest", postcodes: "92503-92505, 9251*", fee: 5.9, least: 25, minutes: 35 },
+];
+
 /** The day the demo stands on: Tuesday 28 July 2026, 11:40 in Riverside. */
 export const DEMO_DAY = { y: 2026, m: 7, d: 28 };
 export const DEMO_TIME = "11:40";
@@ -572,6 +578,7 @@ export function sampleBundle(): SampleBundle {
       // A kitchen that set its own hours keeps them: the week's seven go in only when there are none (Adminium 0.3.8).
       { ref: "hours", onlyIfEmpty: true, rows: HOURS.map(([weekday, open, opens, closes]) => ({ weekday, open, opens, closes })) },
       { ref: "closures", rows: [{ from_date: { "@day": 14 }, to_date: { "@day": 14 }, reason: "Private event", active: true }] },
+      { ref: "delivery_areas", onlyIfEmpty: true, rows: AREAS.map((area, i) => ({ ...area, position: i + 1, active: true })) },
       { ref: "slot_pauses", rows: [{ slot_at: wall(0, "13:00"), active: true, paused_by: BY, paused_at: ago("11:05") }] },
       { ref: "menu_categories", rows: CATEGORIES.map(([slug, name, icon], i) => ({ "@label": `category:${slug}`, slug, name, icon, position: i + 1 })) },
       {

@@ -11,6 +11,7 @@ import { Icon } from "../components/Icon.tsx";
 import { useI18n } from "../i18n/index.tsx";
 import { Rich } from "../i18n/rich.tsx";
 import type { OrderWithLines } from "../data/ports.ts";
+import { addressLine, isDelivery } from "../lib/delivery.ts";
 import { asciiDigits } from "../lib/format.ts";
 import { EMAIL } from "../lib/format.ts";
 import { portionsOf, storedOptionsText } from "../lib/menu.ts";
@@ -22,6 +23,7 @@ import {
   askDelete,
   askSignOutAll,
   deleteDetails,
+  dropAddress,
   openCode,
   restartFind,
   sendLink,
@@ -238,16 +240,54 @@ const DINER_STATUS: Record<string, string> = {
   confirmed: "track.badge.kitchen",
   preparing: "track.badge.kitchen",
   ready: "track.badge.ready",
+  on_way: "door.badge.onWay",
   picked_up: "orders.status.picked",
+  delivered: "orders.delivered",
   cancelled: "track.badge.cancelled",
   not_collected: "track.badge.notCollected",
 };
+/** What an order that is brought says instead. */
+const DOOR_STATUS: Record<string, string> = { ready: "door.badge.ready", not_collected: "door.badge.not" };
 
 /** Order again: the signed-in diner's orders; signed out, Find my order in its place. */
 export function OrdersPage() {
   const person = useAccount((s) => s.person);
   if (person === null) return <FindPage />;
   return <Orders />;
+}
+
+/** Where their food was brought to before: theirs to remove, one press each. */
+function Addresses() {
+  const { t } = useI18n();
+  const rows = useAccount((s) => s.addresses);
+  const [going, setGoing] = useState<number | string | null>(null);
+  if (rows.length === 0) return null;
+  const drop = async (id: (typeof rows)[number]["id"]) => {
+    setGoing(id);
+    const gone = await dropAddress(id);
+    setGoing(null);
+    toast(gone ? t("orders.addresses.gone") : t("orders.addresses.failed"), gone ? "ok" : "warn");
+  };
+  return (
+    <section aria-labelledby="jn-addresses" style={{ marginBlockStart: 26, padding: 20, borderRadius: "calc(var(--radius-card) - 2px)", background: "var(--surface)", border: "1px solid var(--border)" }}>
+      <h2 id="jn-addresses" style={{ margin: 0, fontSize: "var(--text-base)", fontWeight: "var(--weight-heavy)", letterSpacing: "-.02em" }}>{t("orders.addresses")}</h2>
+      <p style={{ margin: "5px 0 0", fontSize: "calc(var(--text-xs) + 0.5px)", lineHeight: 1.5, color: "var(--fg-subtle)" }}>{t("orders.addresses.note")}</p>
+      <ul style={{ listStyle: "none", margin: "12px 0 0", padding: 0 }}>
+        {rows.map((row) => (
+          <li key={row.id} style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 52, borderBlockStart: "1px solid var(--border)" }}>
+            <Icon name="map-pin" size={15} style={{ color: "var(--fg-subtle)" }} />
+            <span style={{ flex: 1, minWidth: 0, paddingBlock: 9, display: "flex", flexDirection: "column", gap: 2, overflowWrap: "anywhere" }}>
+              <bdi style={{ fontSize: "calc(var(--text-sm) + 0.5px)", fontWeight: "var(--weight-bold)" }}>{addressLine(row)}</bdi>
+              {Boolean(row["door_note"]) && <bdi style={{ fontSize: "var(--text-xs)", color: "var(--fg-muted)" }}>{String(row["door_note"])}</bdi>}
+            </span>
+            <button className="jn-gi jk-btn-sm" onClick={() => void drop(row.id)} disabled={going !== null} aria-label={t("orders.addresses.removeAria", { address: `\u2068${addressLine(row)}\u2069` })} style={{ height: 38, paddingInline: 14, borderRadius: "calc(var(--radius-control) - 2px)" }}>
+              {t("orders.addresses.remove")}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
 }
 
 function AccountMenu() {
@@ -344,6 +384,7 @@ function Orders() {
       return dish === undefined || !dish.online || portionsOf(dishes[forDay] ?? null, dish.id).soldOut;
     }).length;
 
+  const brings = useAccount((s) => s.addresses.length > 0) || list.some((o) => isDelivery(o.order));
   const remove = async () => {
     const result = await deleteDetails(locale);
     if (result === "deleted") goDiner("find");
@@ -389,20 +430,23 @@ function Orders() {
         <div style={{ display: "flex", flexDirection: "column", gap: 14, marginBlockStart: 24 }}>
           {list.slice(0, shown).map((o) => {
             const st = String(o.order["status"]);
-            const done = st === "picked_up";
+            const brought = isDelivery(o.order);
+            const done = st === "picked_up" || st === "delivered";
+            // Paid online in full: nothing was, or is, taken at the counter or the door.
+            const online = st !== "cancelled" && st !== "not_collected" && Number(o.order["online_paid"] ?? 0) > 0 && Number(o.order["to_pay"] ?? 0) <= 0;
             const tag = tagOf(o);
             const miss = missing(o);
-            const live = ["placed", "confirmed", "preparing", "ready"].includes(st);
+            const live = ["placed", "confirmed", "preparing", "ready", "on_way"].includes(st);
             return (
               <div key={o.order.id} className="jn-card" style={{ padding: 20, borderRadius: "calc(var(--radius-card) - 2px)", background: "var(--surface)", border: "1px solid var(--border)" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
                   <span className="jk-mono" style={{ fontSize: "var(--text-base)", fontWeight: "var(--weight-semibold)" }}>{t("confirm.number", { number: String(o.order["number"]) })}</span>
                   <span style={{ fontSize: "calc(var(--text-sm) + 0.5px)", fontWeight: "var(--weight-bold)", color: "var(--fg-muted)" }}>{fmt.dayLong(venueDay(String(o.order["pickup_at"]), fmt.zone))}</span>
                   {tag !== null && <span style={{ padding: "4px 10px", borderRadius: "var(--radius-pill)", background: "var(--accent-soft)", color: "var(--accent-ink)", fontSize: "calc(var(--text-2xs) - 0.5px)", fontWeight: "var(--weight-heavy)", letterSpacing: ".05em", textTransform: "uppercase", whiteSpace: "nowrap" }}>{tag}</span>}
-                  <span style={{ padding: "4px 10px", borderRadius: "var(--radius-pill)", background: done ? "var(--pos-soft)" : "var(--surface-3)", color: done ? "var(--pos)" : "var(--fg-muted)", fontSize: "var(--text-2xs)", fontWeight: "var(--weight-heavy)", whiteSpace: "nowrap" }}>{t((DINER_STATUS[st] ?? "track.badge.placed") as "track.badge.placed")}</span>
+                  <span style={{ padding: "4px 10px", borderRadius: "var(--radius-pill)", background: done ? "var(--pos-soft)" : "var(--surface-3)", color: done ? "var(--pos)" : "var(--fg-muted)", fontSize: "var(--text-2xs)", fontWeight: "var(--weight-heavy)", whiteSpace: "nowrap" }}>{t(((brought ? DOOR_STATUS[st] : undefined) ?? DINER_STATUS[st] ?? "track.badge.placed") as "track.badge.placed")}</span>
                   <span style={{ marginInlineStart: "auto", display: "flex", flexDirection: "column", alignItems: "flex-end", lineHeight: 1.2 }}>
                     <span className="jk-mono" style={{ fontSize: "var(--text-base)", fontWeight: "var(--weight-semibold)" }}>{fmt.money(o.order["total"])}</span>
-                    <span style={{ fontSize: "var(--text-2xs)", fontWeight: "var(--weight-bold)", color: "var(--fg-subtle)" }}>{done ? t("orders.paid") : st === "cancelled" || st === "not_collected" ? t("orders.nothingCharged") : t("orders.toPay")}</span>
+                    <span style={{ fontSize: "var(--text-2xs)", fontWeight: "var(--weight-bold)", color: "var(--fg-subtle)" }}>{online ? t("pay.paid") : done ? t(brought ? "orders.paidDoor" : "orders.paid") : st === "cancelled" || st === "not_collected" ? t("orders.nothingCharged") : t(brought ? "orders.toPayDoor" : "orders.toPay")}</span>
                   </span>
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", gap: 10, paddingBlock: 14, marginBlock: 14, borderBlock: "1px solid var(--border)" }}>
@@ -453,6 +497,7 @@ function Orders() {
             {t("orders.older")}
           </button>
         )}
+        <Addresses />
         </div>
         </div>
       </div>
@@ -478,7 +523,7 @@ function Orders() {
       {deleteAsk && (
         <ConfirmDialog
           title={t("orders.delete.title")}
-          body={member ? `${t("orders.delete.body")} ${t("orders.delete.points")}` : t("orders.delete.body")}
+          body={[t("orders.delete.body"), ...(member ? [t("orders.delete.points")] : []), ...(brings ? [t("orders.delete.addresses")] : [])].join(" ")}
           onClose={() => askDelete(false)}
           buttons={[
             { id: "delete", label: t("orders.delete"), kind: "danger", busy, onClick: () => void remove() },

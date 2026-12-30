@@ -120,7 +120,7 @@ export const MIN_ADMINIUM = "0.4.25";
  * in the site page format; 1.5 the kitchen's reviews page (`reviews`) and the page a review e-mail's link
  * opens (`review`), both rules screens with no slot of their own. A skin written for 1.0 to 1.4 fits 1.5 unchanged.
  */
-export const SKIN_CONTRACT = "1.5";
+export const SKIN_CONTRACT = "1.6";
 
 /**
  * The legal texts the order page shows (Adminium 0.3.86+, kept per install, written in Studio › Legal texts): a legal

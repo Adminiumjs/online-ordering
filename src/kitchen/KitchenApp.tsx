@@ -20,6 +20,7 @@ import { Board, useBoard } from "./Board.tsx";
 import { Hours } from "./Hours.tsx";
 import { LawCards } from "./Law.tsx";
 import { PhoneOrder } from "./Phone.tsx";
+import { AddressSheet, NotDeliveredDialog } from "./Delivery.tsx";
 import { CancelSheet, HandOffSheet, Ticket, TomorrowSheet } from "./Sheets.tsx";
 import { Shelf } from "./Shelf.tsx";
 import { Slots } from "./Slots.tsx";
@@ -414,6 +415,8 @@ export default function KitchenApp() {
           <Ticket />
           <CancelSheet />
           <HandOffSheet />
+          <AddressSheet />
+          <NotDeliveredDialog />
           <TomorrowSheet />
           <PhoneOrder />
         </>
