@@ -410,7 +410,8 @@ describe.skipIf(why !== null)(`two kitchens on one server, one a release behind$
           await page.goto(`${server.base}${mount.next}`);
           await page.waitForSelector('[data-kit-slot="header"]', { timeout: 30_000 });
           expect(await page.getAttribute("html", "data-kit-skin")).toBe("local-next-skin");
-          expect(await page.locator('[data-kit-slot="header"]').textContent()).toContain("Bowls by the station");
+          // The header is there before the kitchen's settings are; its line comes with them.
+          await page.waitForSelector('[data-kit-slot="header"]:has-text("Bowls by the station")', { timeout: 30_000 });
           // The skin's "Popular" on the dishes the updated kitchen marks.
           await page.waitForSelector('[data-kit-slot="dish.card"]', { timeout: 20_000 });
           expect(errors).toEqual([]);

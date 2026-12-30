@@ -165,7 +165,7 @@ describe.skipIf(why !== null)(`several customer surfaces, on a built Adminium${w
           await drawn('main#main h1:has-text("This page is closed")');
           expect(await page.locator(".jn-head-nav .jn-head-link").count()).toBe(0);
           // The kitchen's name, from the settings every surface keeps open.
-          expect(await page.locator(".jn-gate-line").textContent()).toContain("Juniper Kitchen");
+          await drawn('.jn-gate-line:has-text("Juniper Kitchen")');
           // A legal page opens behind the closed gate, as on any surface.
           await page.goto(`${stand.server.base}/legal/terms`);
           await drawn('main#main [data-legal-page="terms"]');
@@ -173,7 +173,7 @@ describe.skipIf(why !== null)(`several customer surfaces, on a built Adminium${w
           host = MEMBERS;
           await page.goto(`${stand.server.base}/menu`);
           await drawn('main#main input[type="email"]');
-          expect(await page.locator(".jn-gate-why").textContent()).toContain("Juniper Kitchen keeps this page for its diners.");
+          await drawn('.jn-gate-why:has-text("Juniper Kitchen keeps this page for its diners.")');
           expect(errors).toEqual([]);
         } finally {
           await browser.close();
