@@ -1,15 +1,18 @@
 # Online Ordering
 
-A pickup kitchen's order page and its kitchen screens, installed into
+A kitchen's order page and its kitchen screens, installed into
 [Adminium](https://adminium.dev). Diners order from the menu, pick a pickup
 time and pay at the counter — or, once the kitchen takes payments, online as
 they order; the kitchen confirms, cooks, shelves and hands over each order on
-a tablet. Adminium decides every price, total, order number, pickup slot and
+a tablet. With the Deliveries add-on the kitchen's own drivers bring orders to
+the door as well. Adminium decides every price, total, order number, pickup slot and
 status — the pages only ask.
 
-**Pickup only.** There is no delivery and no card form anywhere in it. An
-order is handed over a counter, and paid for there or on Adminium's own pay
-page before it. The one text message it sends is "your order is ready", to a
+**Pickup, and the kitchen's own vans.** By itself the app is for pickup alone.
+With Deliveries beside it, and once a manager switches it on, an order can be
+brought (see [Deliveries](#deliveries)); it works with no courier service. There
+is no card form anywhere in it: an order is paid for at the counter, at the
+door, or on Adminium's own pay page before. The one text message it sends is "your order is ready", to a
 diner who asked for it (see [Texts](#texts)).
 
 The demo is dressed as **Juniper Kitchen**, a fictional pickup kitchen on
@@ -20,7 +23,7 @@ Junction Ave serving bowls and pizza, at 11:40 on a Tuesday lunch rush.
 ## What it needs
 
 - Adminium **0.4.25** or later, on SQLite, Postgres or MySQL.
-- Nothing else. Four add-ons are offered at install, and the app is whole
+- Nothing else. Five add-ons are offered at install, and the app is whole
   without any of them:
   - **Offers & gift cards** — diners type a code at checkout, automatic offers
     reduce the order by themselves, and a gift card pays for all or part of an
@@ -32,6 +35,9 @@ Junction Ave serving bowls and pizza, at 11:40 on a Tuesday lunch rush.
     and the dashboard prints one.
   - **Holiday calendars** — the kitchen's Hours tab lists the coming public
     holidays, each a closure in a tap.
+  - **Deliveries** — the kitchen's own drivers bring orders to the door: rounds,
+    the driver's page on a phone, and what happened at each door (version 1.0.59
+    or later; a later one puts an order on the next round by itself).
 
 ## What it does
 
@@ -214,7 +220,7 @@ are the order page's and which the kitchen's.
   Kitchen settings or the kitchen screen's Skin tab. A kitchen's own skin
   package, chosen in Studio › Skins, is worn in place of a built-in one
   (`skins/fernlight/` is an example; the contract it fits is
-  `public/skin-contract.json`, 1.4). Pages that price or order are drawn by the
+  `public/skin-contract.json`, 1.6). Pages that price or order are drawn by the
   app under every skin: a package draws only their header and footer, and the
   order button keeps its words, face and shape.
 - **The Skin tab** (a manager's): the tagline, colours held readable over the
@@ -257,6 +263,42 @@ order page and the kitchen read exactly as they always have.
 - **Trying it.** Someone who manages payments can rehearse the checkout in
   test mode: their orders are sample data, and go when the sample is removed.
 
+## Deliveries
+
+Install **Deliveries** beside the app and set it up: a van, a driver. Then, as a
+manager on the kitchen's Hours tab, add the areas you drive to and switch on
+"We deliver".
+
+- **An area** has its postcodes, a fee, the least order, the minutes the way
+  takes and, if you like, a sum from which it is free. What a diner agreed to
+  stays on their order: a new fee counts for new orders.
+- **The diner** picks pickup or delivery, says where, and picks a time. The time
+  is when the food is there: the kitchen's own slots plus the minutes of the way.
+  An address outside your areas is told so, with pickup beside it.
+- **Paying**: online as they order, by gift card, or at the door, in cash or by
+  card as you allow. The driver reads the amount to take.
+- **The kitchen** cooks it like any order. When it is ready, its stop is there in
+  Deliveries. When the driver sets off, the order says "On its way", and
+  "Delivered" when it is handed over. Without signal, or without a driver's
+  phone, the kitchen presses the same steps on the board.
+- **The next round by itself**: where your Deliveries can do it, the order goes on
+  the first round today that has room and is there in time. If there is none, it
+  waits in Deliveries' list. You can switch this off there.
+- **Cancelled**: a paid order gives everything back, the fee too. Cancelled when
+  it is already on its way, money paid online is not returned by itself: a
+  manager gives it back on the ticket. **Not delivered** (nobody there, refused):
+  what was paid stays until a manager decides.
+- **Tax** on the fee follows the food's rate, inside the price or on top as your
+  prices are. Where tax is added on top you can switch it off for the fee.
+- **The address** is seen by the kitchen, by whoever plans the rounds, and by the
+  driver while the round runs. It is emptied from the order 30 days after the
+  order is over; set another period in Adminium, under *Record keeping*. Deliveries
+  keeps its own note of the stop, with the address, for 400 days. A diner who asks
+  to be forgotten takes the addresses they saved with them.
+
+Remove Deliveries, or switch "We deliver" off, and the page offers pickup alone. An
+order that was already under way is finished on the board by hand.
+
 ## Guests' points
 
 With **Offers & gift cards** (1.0.58 or later) in use and its points switched on, guests collect points with their
@@ -297,6 +339,19 @@ add it later from the app's settings.
 Once installed, the kitchen's screens are served at `/apps/ordering/staff/`
 and the diners' side at `/apps/ordering/customer/`. A kitchen can also give
 the diners' side a domain of its own.
+
+### Updating to 0.3.16
+
+0.3.16 needs **Adminium 0.4.25 or later**, as 0.3.15 did. It updates a 0.3.15 or a 0.3.14 install in place and keeps
+every row; from 0.3.14, read the part on 0.3.15 below first. It adds two tables, the areas and the addresses a diner
+saves, and columns to orders and to the settings. Orders already there are orders to collect, and their money is what
+it was.
+
+- **Nothing changes for your diners until you want it.** Delivery needs the Deliveries add-on, an area and the switch
+  on the Hours tab.
+- **The update asks you to allow** what the order page and the kitchen's roles do more: the areas, a diner's saved
+  addresses and an order to the door. Leave "Allow this public access" ticked.
+- **A skin package of your own** goes on working as it is.
 
 ### Updating to 0.3.15
 

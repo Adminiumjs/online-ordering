@@ -3,6 +3,23 @@
 What changed in each release of Online Ordering, for the kitchen that runs it. Earlier releases are described in the
 README.
 
+## 0.3.16
+
+It needs **Adminium 0.4.25 or later**, as 0.3.15 did. It updates a kitchen on 0.3.15 or 0.3.14 in place and keeps every
+row.
+
+- **Bring orders to the door, with your own drivers.** Install the Deliveries add-on, add the areas you drive to and
+  switch it on: diners then choose between pickup and delivery. Each area has its fee, its least order and its minutes.
+- **The time counts the way.** A diner picks when the food should be there, and the kitchen sees when it has to be ready.
+- **Paid online, by gift card or at the door.** The driver reads what to take, and you choose cash, card or both.
+- **The driver's phone moves the order.** On its way, delivered or nobody there: the board and the diner's page follow
+  by themselves. Every step can be pressed in the kitchen too.
+- **On the next round by itself,** where your version of Deliveries can do it.
+- **Phone orders** can be deliveries as well, with the addresses the guest had before.
+- **The delivery fee is in the figures**: with its tax, on the receipt and in your books.
+- **Addresses don't stay.** An order's address is emptied 30 days after it is over, or after the period you set.
+- **Without Deliveries nothing changes**: a kitchen to collect from, as before.
+
 ## 0.3.15 (December 2026)
 
 It needs **Adminium 0.4.25 or later** (0.3.14 needed 0.4.17): update Adminium first; then Inventory, where you use it,
