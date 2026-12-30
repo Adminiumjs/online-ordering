@@ -184,8 +184,10 @@ describe.skipIf(why !== null)(`money given back before the pickup${why === null 
           if (name === "part") await until(async () => (await stand.mailsTo(who, mails, 1)).some((mail) => mail.text.includes("27.40") && !mail.text.includes("32.40")) || undefined, "the receipt's sum", 60_000);
           // …and so does the receipt itself, its tax and the sum before it with it.
           if (name === "part") {
-            const drawn = ok(await stand.staff.post<{ printUrl: string }>("/api/v1/apps/ordering/documents/render", { ref: "orders", kind: "receipt", pk: { id: o[name]!.id } }), 201);
-            const page = String((await stand.staff.get(drawn.printUrl)).body).replace(/<style[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+            // (Drawn already for the mail: the same paper is answered, or a new one.)
+            const drawn = await stand.staff.post<{ printUrl: string }>("/api/v1/apps/ordering/documents/render", { ref: "orders", kind: "receipt", pk: { id: o[name]!.id } });
+            expect([200, 201]).toContain(drawn.status);
+            const page = String((await stand.staff.get(drawn.body.printUrl)).body).replace(/<style[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
             for (const [sum, there] of [["$27.40", true], ["$4.57", true], ["$22.83", true], ["$32.40", false], ["$5.40", false]] as const) expect([sum, page.includes(sum)], page.slice(0, 1500)).toEqual([sum, there]);
           }
           book("online", TOTAL);
