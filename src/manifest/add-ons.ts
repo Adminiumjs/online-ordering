@@ -15,9 +15,11 @@
  * `codes` and `gift-cards`) and keeps the guests' points (`points`); Inventory holds and takes a dish's ingredients
  * (`ingredients`). Forms & surveys keeps the reviews diners send after a
  * pickup (`reviews`): offered ticked, and the review e-mails go only
- * while it is there.
+ * while it is there. Deliveries drives orders to the door (`own-van`): without
+ * it the kitchen has pickup only.
  */
 import { INVENTORY_FROM } from "../lib/addOnFloors.ts";
+import { VAN_FEATURE_ENTRY, VAN_SUGGESTION } from "./delivery.ts";
 import { l } from "./labels.ts";
 
 export const ADD_ONS_RANGE = ">=1.0.6";
@@ -65,6 +67,7 @@ export const ADD_ONS = {
       checked: true,
       reason: l("Ask diners for a review after they pick up, and show the reviews on the order page."),
     },
+    VAN_SUGGESTION,
   ],
   features: [
     { id: "receipts", label: l("Receipts"), requires: ["invoices"] },
@@ -76,5 +79,7 @@ export const ADD_ONS = {
     { id: "ingredients", label: l("Ingredient stock"), requires: ["inventory"] },
     // the review e-mails and the reviews on the order page, while Forms & surveys keeps them.
     { id: "reviews", label: l("Reviews"), requires: ["forms"] },
+    // orders brought to the door: offered at checkout only while Deliveries is there.
+    VAN_FEATURE_ENTRY,
   ],
 };

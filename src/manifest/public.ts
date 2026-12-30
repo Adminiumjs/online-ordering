@@ -36,6 +36,7 @@
  * and retry key.
  */
 import { NEWS_TICK, TEXT_BOX } from "./people.ts";
+import { ADDRESS } from "./delivery.ts";
 import { MENU_TABLES } from "./tables.ts";
 
 /** What a diner sees of an order: its progress, their details, what it costs. */
@@ -80,6 +81,17 @@ export const ORDER_SELECT = [
   "cancelled_at",
   "not_collected_at",
   "link_expires",
+  // How it goes out, what the way costs, where to, and how far the driver is: never why the kitchen says a delivery failed.
+  "way",
+  "area_name",
+  "delivery_fee",
+  "deliver_at",
+  "door_way",
+  ...ADDRESS,
+  "on_way_at",
+  "delivery_stage",
+  "window_from",
+  "window_to",
 ];
 
 /**
@@ -87,7 +99,7 @@ export const ORDER_SELECT = [
  * diner's own details back — a create anyone may call reads no personal
  * column (the page knows what it typed).
  */
-export const PLACED_SELECT = ORDER_SELECT.filter((column) => !["name", "phone", "email"].includes(column));
+export const PLACED_SELECT = ORDER_SELECT.filter((column) => !["name", "phone", "email", ...ADDRESS].includes(column));
 
 export const LINE_SELECT = ["id", "order_id", "position", "menu_item_id", "qty", "note", "name", "unit_price", "options_total", "unit_total", "line_total", "discount"];
 export const OPTION_SELECT = ["id", "order_item_id", "modifier_id", "name", "price_delta"];
@@ -177,6 +189,10 @@ export const SETTINGS_SELECT = [
   "review_link",
   // How a new review goes out: what the review page promises ("it goes up now" or "we read it first").
   "reviews_publish",
+  // Whether the kitchen delivers, and what the driver takes at the door.
+  "delivery_on",
+  "door_cash",
+  "door_card",
 ];
 /** The points program: whether it is on, what an order brings, how long points are kept, and the terms a diner says yes to. */
 export const POINTS_SELECT = ["points_on", "points_rated", "points_by", "points_each", "points_from", "points_months", "points_warn_days", "points_terms"];
@@ -236,7 +252,7 @@ const PLACE = {
   anonymous: { perValue: { columns: ["email"], n: 10 }, perIpHour: 10, perKeyHour: 300, plainText: ["name", { column: "note", digits: 4, max: 140 }] },
   // A signed-in diner holds at most three orders still to pick up: the caps above are for strangers.
   // An order waiting for its payment counts too.
-  maxOpen: { column: "status", values: ["paying", "placed", "confirmed", "preparing", "ready"], n: 3, upcoming: "pickup_at" },
+  maxOpen: { column: "status", values: ["paying", "placed", "confirmed", "preparing", "ready", "on_way"], n: 3, upcoming: "pickup_at" },
   children: {
     order_items: {
       via: "order_id",
@@ -266,6 +282,20 @@ const PLACE = {
   dryRun: true,
   expect: "total",
   clientKey: "client_key",
+};
+
+/**
+ * The same order, to be brought to the door: a door of its own, so that the one above takes nothing it did not take
+ * before. The page says where, which area, and when; what that area costs and how long it takes is read by Adminium. Open
+ * only while the kitchen delivers.
+ */
+const DELIVER = {
+  ...PLACE,
+  defaults: { way: "delivery" },
+  writable: [...PLACE.writable, "area_id", "deliver_at", ...ADDRESS],
+  requires: [...PLACE.requires, "phone", "area_id", "deliver_at", "address_line1"],
+  requireSetting: [...PLACE.requireSetting, { table: "settings", column: "delivery_on" }],
+  anonymous: { ...PLACE.anonymous, plainText: [...PLACE.anonymous.plainText, { column: "door_note", digits: 4, max: 140 }] },
 };
 
 export const PUBLIC_KEYS = { link: {} };
@@ -349,4 +379,28 @@ export const PUBLIC_ACCESS = [
   // and the reply carries the link to pay it. The payment makes it new. Open only while
   // the kitchen takes payments online: no order is held waiting for a payment that cannot come.
   { ...PLACE, defaults: { status: "paying" }, pay: true, requirePayments: "on" },
+
+  // ── delivery ─────────────────────────────────────────────────────────────────
+  // Where the kitchen drives, what it costs and how long it takes: open to everyone, as the menu is.
+  {
+    table: "delivery_areas",
+    methods: ["GET"],
+    select: ["id", "name", "postcodes", "fee", "free_from", "least", "minutes", "position"],
+    filters: [{ column: "active", op: "eq", value: true }],
+  },
+  DELIVER,
+  { ...DELIVER, defaults: { way: "delivery", status: "paying" }, pay: true, requirePayments: "on" },
+  // A signed-in diner's own addresses: kept, used again and removed by them alone (a removal empties the row).
+  {
+    table: "customer_addresses",
+    methods: ["GET", "POST", "PATCH"],
+    level: "verified",
+    claimedBy: { table: "customers", column: "customer_id" },
+    select: ["id", ...ADDRESS, "created_at"],
+    writable: [...ADDRESS, "kept"],
+    writableValues: { kept: [false] },
+    writableWhen: { kept: [true] },
+    requires: ["address_line1"],
+    filters: [{ column: "kept", op: "eq", value: true }],
+  },
 ];

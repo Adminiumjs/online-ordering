@@ -32,6 +32,8 @@ import type { RvOpen, RvSent, RvSource, RvTaken } from "../reviews-module/index.
 
 type Entry = (typeof MANIFEST_RULES.publicAccess)[number] & Record<string, unknown>;
 const ENTRIES = MANIFEST_RULES.publicAccess as readonly Entry[];
+/** The door an order to be brought goes through. */
+const DELIVER = ENTRIES.find((e) => (e as { defaults?: Record<string, unknown> }).defaults?.["way"] === "delivery")!;
 const GUEST: Writer = { origin: "public", name: null, roles: [] };
 
 /** The code and link of the demo's sign-in email. */
@@ -98,6 +100,30 @@ export class DemoDiner implements DinerPort {
   fault: "offline" | null = null;
   /** Whether the demo's kitchen takes payments online: on, so Pay now shows (no money moves). */
   payOnline = true;
+  /** Where the kitchen drives; and the signed-in diner's own addresses, as the entries let them read and write. */
+  async areas(): Promise<Row[]> {
+    await this.wait(this.latency.read);
+    if (!this.engine.vansOn()) return [];
+    const e = entry("delivery_areas", "GET");
+    return this.world.where("delivery_areas", (row) => passes(row, e.filters as readonly Record<string, unknown>[], this.today())).sort(byPosition).map((row) => project(row, e.select as readonly string[]));
+  }
+  async myAddresses(): Promise<Row[]> {
+    await this.wait(this.latency.read);
+    const [customer, e] = [this.mine(), entry("customer_addresses", "GET")];
+    return this.world.where("customer_addresses", (row) => row["customer_id"] === customer && row["kept"] === true).sort((a, b) => b.id - a.id).map((row) => project(row, e.select as readonly string[]));
+  }
+  async saveAddress(values: Record<string, string>): Promise<Row> {
+    await this.wait(this.latency.write);
+    const blank = Object.fromEntries(["address_line1", "address_line2", "postcode", "town", "door_note"].map((column) => [column, values[column] ?? null]));
+    return this.world.insert("customer_addresses", { ...blank, customer_id: this.mine(), kept: true, created_at: new Date(this.engine.now).toISOString() });
+  }
+  async dropAddress(id: Id): Promise<void> {
+    await this.wait(this.latency.write);
+    const customer = this.mine();
+    if (this.world.get("customer_addresses", id)?.["customer_id"] !== customer) throw new ApiError(404, "PUBLIC_REF_NOT_FOUND", "No such address.");
+    this.world.update("customer_addresses", id, { address_line1: null, address_line2: null, postcode: null, town: null, door_note: null, kept: false });
+  }
+
   /** Something the demo card makes happen just before the next placing lands (another diner takes the time, a price moves). */
   beforePlace: ((body: OrderBody) => void) | null = null;
 
@@ -158,7 +184,7 @@ export class DemoDiner implements DinerPort {
   async config() {
     await this.wait(this.latency.read);
     // The demo plays Offers & gift cards too, with its own offer, codes and card.
-    return { timezone: this.world.zone, currency: this.world.currency, now: new Date(this.engine.now).toISOString(), offers: true };
+    return { timezone: this.world.zone, currency: this.world.currency, now: new Date(this.engine.now).toISOString(), offers: true, deliveries: this.engine.vansOn() };
   }
 
   async settings(): Promise<Row> {
@@ -209,8 +235,9 @@ export class DemoDiner implements DinerPort {
    * quote fills a placeholder for a value it needs and was not sent yet (the
    * cart is priced before anyone types a name), as Adminium's dry run does.
    */
-  private orderValues(body: OrderBody, dry = false): Record<string, unknown> {
-    const e = entry("orders", "POST");
+  private orderValues(body: OrderBody, dry = false, deliver = false): Record<string, unknown> {
+    const e = deliver ? DELIVER : entry("orders", "POST");
+    if (deliver && (!this.engine.vansOn() || this.world.settings()["delivery_on"] !== true)) throw new ApiError(403, "PUBLIC_SWITCHED_OFF", "This is switched off.");
     const writable = new Set(e.writable as readonly string[]);
     const values: Record<string, unknown> = {};
     for (const [column, value] of Object.entries(body.values)) {
@@ -219,7 +246,8 @@ export class DemoDiner implements DinerPort {
     }
     for (const column of e.requires as readonly string[]) {
       if (values[column] !== undefined && values[column] !== null && values[column] !== "") continue;
-      if (!dry) throw refusedValue(column);
+      if (!dry || column === "area_id" || column === "deliver_at") throw refusedValue(column);
+      if (column === "phone") continue;
       values[column] = column === "email" ? "quote@placeholder.invalid" : "Quote";
     }
     if (!EMAIL.test(String(values["email"]))) throw refusedValue("email", "format");
@@ -229,6 +257,7 @@ export class DemoDiner implements DinerPort {
     // Plain text is asked of a stranger only: a signed-in diner's own words are theirs.
     const anonymous = e.anonymous as { plainText: readonly PlainTextColumn[] };
     if (this.signIn === null) for (const entry of anonymous.plainText) if (!linkFreeText(values[columnOf(entry)], ruleOf(entry))) throw refusedValue(columnOf(entry));
+    if (deliver) values["way"] = "delivery";
     return values;
   }
 
@@ -242,9 +271,9 @@ export class DemoDiner implements DinerPort {
     });
   }
 
-  private judged(body: OrderBody, dry: boolean) {
+  private judged(body: OrderBody, dry: boolean, deliver = false) {
     if (this.world.settings()["online_on"] !== true) throw new ApiError(403, "PUBLIC_SWITCHED_OFF", "This is not open online right now.");
-    const tree = this.engine.orderTree(this.orderValues(body, dry), this.lines(body), GUEST, {
+    const tree = this.engine.orderTree(this.orderValues(body, dry, deliver), this.lines(body), GUEST, {
       dry,
       readableDish: this.readable("menu_items"),
       readableOption: this.readable("modifiers"),
@@ -256,9 +285,9 @@ export class DemoDiner implements DinerPort {
     return { ...tree, priced };
   }
 
-  async quote(body: OrderBody): Promise<QuoteReply> {
+  async quote(body: OrderBody, opts: { deliver?: boolean } = {}): Promise<QuoteReply> {
     await this.wait(this.latency.quote);
-    const tree = this.judged(body, true);
+    const tree = this.judged(body, true, opts.deliver);
     return {
       data: quoted(tree.order),
       children: { order_items: tree.lines.map((l) => ({ data: l.line, children: { order_item_modifiers: l.options.map((o) => ({ data: o })) } })) },
@@ -271,7 +300,7 @@ export class DemoDiner implements DinerPort {
     };
   }
 
-  async place(body: OrderBody, clientKey: string, opts: { payNow?: boolean } = {}): Promise<OrderReply> {
+  async place(body: OrderBody, clientKey: string, opts: { payNow?: boolean; deliver?: boolean } = {}): Promise<OrderReply> {
     await this.wait(this.latency.write);
     if (this.fault === "offline") {
       // The request went, the answer did not: the order may be in.
@@ -293,7 +322,7 @@ export class DemoDiner implements DinerPort {
     const charge = this.signIn === null ? this.charge(String(body.values["email"] ?? "").trim().toLowerCase()) : null;
     let tree: ReturnType<DemoDiner["judged"]>;
     try {
-      tree = this.judged(body, false);
+      tree = this.judged(body, false, opts.deliver);
     } catch (error) {
       if (charge !== null && error instanceof ApiError && error.code === "PUBLIC_WRITE_REFUSED" && error.params["column"] !== undefined && OWN_VALUE.has(String(error.params["reason"]))) {
         this.charged = this.charged.filter((c) => c !== charge);

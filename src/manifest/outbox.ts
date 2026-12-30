@@ -50,6 +50,18 @@
  *                              reviews. A pickup taken back drops both; made
  *                              again, it asks again;
  *
+ *   delivery-confirmation      an order to be brought: when, where to, what the
+ *   delivery-confirmation-phone way costs and what is left for the door,
+ *                              however it is paid;
+ *   delivery-cancelled         the kitchen cancelled it (one paid online has
+ *                              the words of `order-cancelled-paid`);
+ *   delivery-not-delivered     closed as not delivered: who to call, about
+ *                              money already paid too;
+ *   delivery-receipt           handed over at the door: the receipt attached.
+ *                              That the driver set off, that the food was
+ *                              handed over or that nobody was there are
+ *                              Deliveries' own emails, never said twice here.
+ *
  * An order waiting for its payment hears nothing: its confirmation goes when
  * the payment makes it new, or when the diner chooses to pay at pickup after
  * all. One not paid in time is cancelled without an email — the diner was on
@@ -78,6 +90,8 @@
  * was placed in.
  */
 
+import { DELIVERY_KINDS } from "./emails-delivery.ts";
+
 export const KINDS = [
   "order-confirmation",
   "order-confirmation-phone",
@@ -101,6 +115,7 @@ export const KINDS = [
   "order-refunded",
   "review-request",
   "review-reminder",
+  ...DELIVERY_KINDS,
 ] as const;
 export type Kind = (typeof KINDS)[number];
 
@@ -142,6 +157,9 @@ const notWhilePaying = {
   ],
 };
 
+/** Said of an order that is picked up, and of none that is brought. */
+const NOT_BROUGHT = { column: "way", eq: "delivery", reason: "no-longer-needed" };
+
 /** The confirmation of an order that waited for its payment: dropped only if it is cancelled meanwhile. */
 const afterPaying = { holdSeconds: 5, dropWhen: [{ column: "status", in: ["cancelled"], reason: "no-longer-needed" }] };
 
@@ -174,11 +192,11 @@ export const REVIEW_KINDS = ["review-request", "review-reminder"] as const satis
  * wait, and the hand-over made again asks again. The reminder overtakes a request still waiting; one due after the
  * order was reviewed is skipped as reviewed.
  */
-const reviewMail = (kind: (typeof REVIEW_KINDS)[number]) => ({
+const reviewMail = (kind: (typeof REVIEW_KINDS)[number], over: "picked_up" | "delivered") => ({
   kind,
   link: "order_id",
   gate: { feature: "reviews", setting: { table: "settings", column: "reviews_on" } },
-  ...onOrder("status", "picked_up", { column: "review_ask", eq: 1 }),
+  ...onOrder("status", over, { column: "review_ask", eq: 1 }),
   due: { date: "picked_up_at", days: kind === "review-request" ? 1 : 1 + REVIEW_REMINDER_DAYS, at: "10:00" },
   repeatBy: "picked_up_at",
   supersede: "review",
@@ -237,12 +255,16 @@ export const OUTBOX = {
     // Each once for the order (the log): an order made new again by an Undo is not confirmed twice.
     { kind: "order-confirmation", link: "order_id", onCreate: { table: "orders", where: { column: "confirm_as", eq: 1 } }, ...notWhilePaying },
     { kind: "order-confirmation-prepaid", link: "order_id", onCreate: { table: "orders", where: { column: "confirm_as", eq: 2 } }, ...notWhilePaying },
-    { kind: "order-confirmation-phone", link: "order_id", onCreate: { table: "orders", where: { column: "channel", eq: "phone" } } },
+    { kind: "order-confirmation-phone", link: "order_id", onCreate: { table: "orders", where: { column: "channel", eq: "phone" } }, holdSeconds: 5, dropWhen: [NOT_BROUGHT] },
     // An order that waited for its payment: confirmed as paid when the payment makes it new, or as today when the diner
     // chose to pay at pickup after all.
     // Each waits a few seconds: a confirmation dropped while the order waited for its payment does not then stop it.
     { kind: "order-confirmation-paid", link: "order_id", ...onOrder("status", "placed", { column: "confirm_as", eq: 3 }), ...afterPaying },
     { kind: "order-confirmation", link: "order_id", ...onOrder("status", "placed", { column: "confirm_as", eq: 1 }), ...afterPaying },
+    // An order to be brought (4) has one confirmation, however it is paid: made at once, or when its payment made it new.
+    { kind: "delivery-confirmation", link: "order_id", onCreate: { table: "orders", where: { column: "confirm_as", eq: 4 } }, holdSeconds: 5, dropWhen: [{ column: "status", in: ["paying", "cancelled"], reason: "no-longer-needed" }] },
+    { kind: "delivery-confirmation", link: "order_id", ...onOrder("status", "placed", { column: "confirm_as", eq: 4 }), ...afterPaying },
+    { kind: "delivery-confirmation-phone", link: "order_id", onCreate: { table: "orders", where: { column: "confirm_as", eq: 5 } } },
     // "You'll pay … at the counter", or "nothing to pay": one email, by whether a gift card, or a payment online, paid it all.
     ...([["order-ready", 0], ["order-ready-prepaid", 1], ["order-ready-paid", 2]] as const).map(([kind, paidAs]) => ({
       kind,
@@ -258,10 +280,15 @@ export const OUTBOX = {
       link: "order_id",
       gate: { setting: { table: "settings", column: "ready_text_on" } },
       ...onOrder("status", "ready", { column: "texts_ok", eq: true }),
-      ...heldWhileUndone(["placed", "confirmed", "preparing", "picked_up", "cancelled", "not_collected"]),
+      holdSeconds: HOLD_SECONDS,
+      dropWhen: [...heldWhileUndone(["placed", "confirmed", "preparing", "picked_up", "cancelled", "not_collected"]).dropWhen, NOT_BROUGHT],
     },
     // Why it was cancelled, one email per reason — or, for an order paid online, the one that says its money goes back.
-    ...Object.entries(CANCELLED).map(([code, kind]) => ({ kind, link: "order_id", ...onOrder("status", "cancelled", { column: "cancel_code", eq: code }), ...unlessPaidOnline() })),
+    ...Object.entries(CANCELLED).map(([code, kind]) => ({ kind, link: "order_id", ...onOrder("status", "cancelled", { column: "cancel_code", eq: code }), ...(code === "self" ? unlessPaidOnline() : unlessPaidOnline(NOT_BROUGHT)) })),
+    // An order to be brought: one email for every reason. One not paid in time says nothing, as every order.
+    { kind: "delivery-cancelled", link: "order_id", ...onOrder("status", "cancelled", { column: "way", eq: "delivery" }), ...unlessPaidOnline({ column: "cancel_code", in: ["self", "unpaid"], reason: "no-longer-needed" }) },
+    // Closed as not delivered, by a person: Deliveries said that nobody was there, this says that it does not come again.
+    { kind: "delivery-not-delivered", link: "order_id", ...onOrder("status", "not_collected", { column: "way", eq: "delivery" }) },
     { kind: "order-cancelled-paid", link: "order_id", ...onOrder("status", "cancelled", { column: "online_used", eq: 1 }), holdSeconds: 5, dropWhen: [{ column: "cancel_code", eq: "self", reason: "no-longer-needed" }] },
     { kind: "order-cancelled-paid-by-you", link: "order_id", ...onOrder("status", "cancelled", { column: "cancel_code", eq: "self" }), holdSeconds: 5, dropWhen: [{ column: "online_used", eq: 0, reason: "no-longer-needed" }] },
     // A cancelled order a gift card paid: the money went back to the card. One nobody collected: it stayed, and the counter can give it back.
@@ -273,7 +300,7 @@ export const OUTBOX = {
       holdSeconds: 5,
       dropWhen: [{ column: "cancel_code", eq: "unpaid", reason: "no-longer-needed" }],
     },
-    { kind: "card-money-kept", link: "order_id", ...onOrder("status", "not_collected", { column: "card_used", eq: 1 }) },
+    { kind: "card-money-kept", link: "order_id", ...onOrder("status", "not_collected", { column: "card_used", eq: 1 }), holdSeconds: 5, dropWhen: [NOT_BROUGHT] },
     // Drawn by Invoices & Receipts: without it attached, or with the switch off, no receipt is queued at all.
     // One per hand-over (its stamp), not one per order: a hand-over taken back and made again is receipted again.
     {
@@ -284,6 +311,14 @@ export const OUTBOX = {
       ...onOrder("status", "picked_up"),
       ...heldWhileUndone(["ready"]),
     },
+    {
+      kind: "delivery-receipt",
+      link: "order_id",
+      gate: { feature: "receipts", setting: { table: "settings", column: "receipt_email_on" } },
+      repeatBy: "picked_up_at",
+      ...onOrder("status", "delivered"),
+      ...heldWhileUndone(["ready", "on_way"]),
+    },
     { kind: "enquiry-received", link: "enquiry_id", onCreate: { table: "enquiries" }, recipient: { column: "email", name: "name", language: "language" } },
     // Money paid online given back, by the kitchen or by itself: one email for each amount the order has had back.
     {
@@ -293,8 +328,7 @@ export const OUTBOX = {
       repeatBy: "online_refunded",
       holdSeconds: 5,
     },
-    // "How was it?", the morning after the pickup, and one reminder.
-    reviewMail("review-request"),
-    reviewMail("review-reminder"),
+    // "How was it?", the morning after the pickup or the delivery, and one reminder.
+    ...(["picked_up", "delivered"] as const).flatMap((over) => [reviewMail("review-request", over), reviewMail("review-reminder", over)]),
   ],
 };

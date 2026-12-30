@@ -17,6 +17,7 @@ import { lineKey, menuModel, type MenuModel } from "../lib/menu.ts";
 import { addDays, instantOf, venueDay, venueMinutes, type Day } from "../lib/venueTime.ts";
 import { hoursOn, offeredSlots, type Slot } from "../lib/day.ts";
 import { mountKey } from "../lib/mountKey.ts";
+import { areaFor, areaOfRow, atDoor, doorOf, namedAreas, type Area } from "../lib/delivery.ts";
 import { mainlandChina } from "../lib/textPhone.ts";
 import { heldCode } from "../data/points.ts";
 import { readLegal, shownVersion, useLegal } from "./legal.ts";
@@ -52,8 +53,8 @@ export type LineAlert =
   | { kind: "note" }
   | { kind: "gone"; name: string; dish: boolean };
 
-/** `payOff`: placed to pay now just as the kitchen stopped taking payments online: nothing was made. */
-export type PlaceError = "stopped" | "toomany" | "offline" | "pending" | "limit" | "busy" | "failed" | "payOff";
+/** `area`: what the kitchen says of the diner's delivery area changed as they ordered. `payOff`: placed to pay now just as the kitchen stopped taking payments online: nothing was made. */
+export type PlaceError = "stopped" | "toomany" | "offline" | "pending" | "limit" | "busy" | "failed" | "payOff" | "area";
 
 /**
  * Why a typed code was not taken, as Adminium said it. `invalid` is every
@@ -79,6 +80,8 @@ export interface Placed {
   email: string;
   name: string;
   pickupAt: string;
+  /** When it is at the door, for an order that is brought. */
+  deliverAt: string | null;
   total: number;
   /** What is left for the counter once a gift card paid; the total when none did. */
   toPay: number;
@@ -98,11 +101,24 @@ interface Loaded {
   offers: boolean;
   /** Whether a text can come at all (Adminium has texts set up): the box for the ready text is drawn only then. */
   textsReady?: boolean;
+  /** Whether Deliveries is in use for the app, and the areas the kitchen drives to. */
+  deliveries: boolean;
+  areas: Area[];
   settings: Row;
   menu: MenuModel;
   hours: Row[];
   closures: Row[];
 }
+
+/** Where an order is brought: typed at checkout, or taken from the diner's saved addresses. */
+export interface DoorAddress {
+  line1: string;
+  line2: string;
+  postcode: string;
+  town: string;
+  note: string;
+}
+export const NO_ADDRESS: DoorAddress = { line1: "", line2: "", postcode: "", town: "", note: "" };
 
 interface DinerState {
   load: "busy" | "ok" | "err";
@@ -125,13 +141,19 @@ interface DinerState {
    * `pay`: how they pay, when the kitchen takes payments online: now (the default) or at pickup.
    */
   form: { name: string; email: string; phone: string; note: string; optIn: boolean; textsOk: boolean; pay: "now" | "pickup"; noReview: boolean };
+  /** Picked up, or brought to the door; and where to: the address, an area picked by its name, whether to save the address. */
+  way: "pickup" | "delivery";
+  to: DoorAddress;
+  toArea: number | null;
+  toTouched: Partial<Record<keyof DoorAddress | "phone", boolean>>;
+  keepAddress: boolean;
   /** Whether the kitchen takes payments online right now; null until asked (and then "no" while unanswered). */
   payments: OnlinePayments | null;
   /** Placed to pay now: the moment's hand-off to the pay page ("Taking you to the secure payment page…"). */
   taking: boolean;
   touched: Partial<Record<"name" | "email" | "phone", boolean>>;
   /** Details Adminium refused, by field, until the diner changes them. */
-  fieldErrors: Partial<Record<"name" | "email" | "phone" | "note", FieldError>>;
+  fieldErrors: Partial<Record<"name" | "email" | "phone" | "note" | "door", FieldError>>;
   /** The first visit's time is chosen for the diner; after that only the diner chooses. */
   autoPick: boolean;
   placing: boolean;
@@ -186,6 +208,11 @@ export const useDiner = create<DinerState>(() => ({
   quote: null,
   alerts: {},
   form: { name: "", email: "", phone: "", note: "", optIn: false, textsOk: false, pay: "now", noReview: false },
+  way: "pickup",
+  to: NO_ADDRESS,
+  toArea: null,
+  toTouched: {},
+  keepAddress: false,
   payments: null,
   taking: false,
   touched: {},
@@ -288,7 +315,9 @@ export async function loadDiner(): Promise<void> {
   try {
     const p = port();
     const [config, settings, menu, hours, closures] = await Promise.all([p.config(), p.settings(), p.menu(), p.hours(), p.closures()]);
-    set({ data: { zone: config.timezone, currency: config.currency ?? sources().currency, offers: config.offers === true, settings, menu: menuModel(menu), hours, closures } });
+    const deliveries = config.deliveries === true;
+    const areas = deliveries ? (await p.areas()).map(areaOfRow) : [];
+    set({ data: { zone: config.timezone, currency: config.currency ?? sources().currency, offers: config.offers === true, deliveries, areas, settings, menu: menuModel(menu), hours, closures } });
     void readPayments();
     void readTextsReady();
     // The program for points, where the kitchen has one: Offers & gift cards' own.
@@ -316,7 +345,7 @@ export async function readPayments(): Promise<OnlinePayments> {
  */
 export function paysNow(): boolean {
   const s = get();
-  if (s.payments?.online !== true || s.form.pay !== "now") return false;
+  if (s.payments?.online !== true || (s.form.pay !== "now" && !(delivering() && doorOf(s.data?.settings) === "none"))) return false;
   const quote = freshQuote();
   if (quote === null) return false;
   const due = quote.payment === null || quote.payment === undefined ? Number(quote.data["total"] ?? 0) : Number(quote.payment.due);
@@ -348,9 +377,9 @@ export async function refreshAvailability(now: number): Promise<void> {
 export async function reloadAll(): Promise<void> {
   const p = port();
   try {
-    const [settings, menu, closures] = await Promise.all([p.settings(), p.menu(), p.closures()]);
+    const [settings, menu, closures, areas] = await Promise.all([p.settings(), p.menu(), p.closures(), get().data?.deliveries === true ? p.areas() : Promise.resolve([] as Row[])]);
     const d = get().data;
-    if (d !== null) set({ data: { ...d, settings, menu: menuModel(menu), closures } });
+    if (d !== null) set({ data: { ...d, areas: areas.map(areaOfRow), settings, menu: menuModel(menu), closures } });
     await refreshAvailability(sources().clock.now());
   } catch {
     // The page keeps what it had; the next action reads again.
@@ -502,6 +531,71 @@ export function choosePickDay(which: "today" | "tomorrow"): void {
   scheduleQuote();
 }
 
+// ── to the door ─────────────────────────────────────────────────────────────
+
+/**
+ * Whether the kitchen brings orders to the door: Deliveries is there, delivery is switched on, there is an area to
+ * drive to, and there is a way to pay (online, or at the door).
+ */
+export function deliveryOffered(s: Pick<DinerState, "data" | "payments"> = get()): boolean {
+  const d = s.data;
+  const on = d?.settings["delivery_on"];
+  return d !== null && d.deliveries && (on === true || on === 1) && d.areas.length > 0 && (s.payments?.online === true || doorOf(d.settings) !== "none");
+}
+/** Whether this order is to be brought: chosen, and still offered. */
+export const delivering = (): boolean => get().way === "delivery" && deliveryOffered();
+
+/** The area the order goes to: the one its postcode lies in, else the one picked by its name; null while there is none. */
+export function chosenArea(s: Pick<DinerState, "data" | "to" | "toArea"> = get()): Area | null {
+  const areas = s.data?.areas ?? [];
+  return areaFor(areas, s.to.postcode) ?? namedAreas(areas).find((one) => one.id === s.toArea) ?? null;
+}
+
+/** What the goods come to for an area's least order and its free delivery: after reductions, before the way. */
+export const goodsOf = (row: Record<string, unknown>): number => Math.round((Number(row["subtotal"] ?? 0) - Number(row["discount"] ?? 0)) * 100) / 100;
+/** The least order the area asks for, while the priced order is below it; else null. */
+export function belowLeast(): number | null {
+  const [area, quote] = [delivering() ? chosenArea() : null, freshQuote()];
+  return area === null || area.least === null || quote === null || goodsOf(quote.data) >= area.least ? null : area.least;
+}
+
+export function setWay(way: "pickup" | "delivery"): void {
+  if (get().way === way || pendingRetry()) return;
+  set({ way, placeError: null });
+  scheduleQuote();
+}
+export function setTo(patch: Partial<DoorAddress>): void {
+  if (pendingRetry()) return;
+  const { door: _was, ...fieldErrors } = get().fieldErrors;
+  const before = chosenArea()?.id;
+  set({ to: { ...get().to, ...patch }, placeError: null, fieldErrors });
+  if (chosenArea()?.id !== before) scheduleQuote();
+}
+export function touchTo(name: keyof DoorAddress | "phone"): void {
+  set({ toTouched: { ...get().toTouched, [name]: true } });
+}
+export function setToArea(id: number | null): void {
+  if (pendingRetry()) return;
+  set({ toArea: id, placeError: null });
+  scheduleQuote();
+}
+export function setKeepAddress(on: boolean): void {
+  if (pendingRetry()) return;
+  set({ keepAddress: on });
+}
+
+/** The delivery's own values of an order made ready at `readyAt`; none while its area is not known. */
+function doorValues(readyAt: unknown, forQuote: boolean): Record<string, unknown> {
+  const [area, to] = [chosenArea(), get().to];
+  if (area === null || typeof readyAt !== "string") return {};
+  const text = (column: string, value: string) => (value.trim() === "" ? {} : { [column]: value.trim() });
+  return {
+    area_id: area.id,
+    deliver_at: atDoor(readyAt, area.minutes),
+    ...(forQuote ? {} : { ...text("address_line1", to.line1), ...text("address_line2", to.line2), ...text("postcode", to.postcode), ...text("town", to.town), ...text("door_note", to.note) }),
+  };
+}
+
 // ── Adminium's price ────────────────────────────────────────────────────────
 
 /**
@@ -522,6 +616,9 @@ function quoteTime(): { day: Day; time: string } | null {
   return null;
 }
 
+/** Through which door the order goes: to be brought once its area is known (until then it is priced without the way). */
+export const delivers = (): { deliver?: true } => (delivering() && chosenArea() !== null ? { deliver: true } : {});
+
 /** The order as it would be sent: the diner's values, each line with its options (a quote's at the time it is asked for). */
 export function orderBody(values: Record<string, unknown> = {}, forQuote = false, tried: { code?: string | null; card?: string | null; reward?: string | null } = {}): OrderBody {
   const s = get();
@@ -532,8 +629,9 @@ export function orderBody(values: Record<string, unknown> = {}, forQuote = false
   const reward = tried.reward === undefined ? (s.reward?.id ?? null) : tried.reward;
   // The code first and the reward after it: a refusal names its row by its place (`refusedCode`).
   const typed = [...(code === null ? [] : [code]), ...(reward === null ? [] : [heldCode(reward)])];
+  const readyAt = pick === null ? null : new Date(instantOf(pick.day, pick.time, zoneOf())).toISOString();
   return {
-    values: { ...values, ...(pick === null ? {} : { pickup_at: new Date(instantOf(pick.day, pick.time, zoneOf())).toISOString() }) },
+    values: { ...values, ...(readyAt === null ? {} : { pickup_at: readyAt }), ...(delivering() ? doorValues(readyAt, forQuote) : {}) },
     children: {
       order_items: s.cart.map((l) => ({
         values: { menu_item_id: l.dishId, qty: l.qty, ...(l.note === "" ? {} : { note: l.note }) },
@@ -545,7 +643,7 @@ export function orderBody(values: Record<string, unknown> = {}, forQuote = false
   };
 }
 
-const quoteKeyOf = () => JSON.stringify([get().cart, get().pick ?? quoteTime(), get().code, get().card, get().reward?.id ?? null]);
+const quoteKeyOf = () => JSON.stringify([get().cart, get().pick ?? quoteTime(), get().code, get().card, get().reward?.id ?? null, delivering() ? (chosenArea()?.id ?? null) : null]);
 let quoteTimer: ReturnType<typeof setTimeout> | null = null;
 
 /** Asks Adminium for the order's figures once the cart has been still for a moment. */
@@ -569,7 +667,7 @@ export async function runQuote(): Promise<void> {
   }
   set({ quote: { key, state: "busy", reply: get().quote?.reply ?? null } });
   try {
-    const reply = await port().quote(orderBody({}, true));
+    const reply = await port().quote(orderBody({}, true), delivers());
     // The cart, the time or the free times moved while it was asked: ask again for what is there now.
     if (quoteKeyOf() !== key) return scheduleQuote();
     // The card would not pay this order any more (spent meanwhile): taken off, and said under its field.
@@ -658,7 +756,7 @@ export async function applyCode(text: string): Promise<boolean> {
   set({ checking: "code", codeError: null, priceMoved: false });
   const asked = quoteKeyOf();
   try {
-    const reply = await port().quote(orderBody({}, true, { code }));
+    const reply = await port().quote(orderBody({}, true, { code }), delivers());
     // The cart or the time moved while it was asked: the code stays, and the order as it is now is priced with it.
     const same = quoteKeyOf() === asked;
     set({ code, checking: null });
@@ -691,7 +789,7 @@ export async function applyReward(held: { id: string; name: string }): Promise<b
   set({ checking: "reward", rewardError: null, priceMoved: false });
   const asked = quoteKeyOf();
   try {
-    const reply = await port().quote(orderBody({}, true, { reward: held.id }));
+    const reply = await port().quote(orderBody({}, true, { reward: held.id }), delivers());
     const same = quoteKeyOf() === asked;
     set({ reward: { id: held.id, name: held.name }, checking: null });
     if (same) set({ quote: { key: quoteKeyOf(), state: "ok", reply }, alerts: {} });
@@ -735,7 +833,7 @@ export async function applyCard(text: string): Promise<boolean> {
   set({ checking: "card", cardError: null });
   const asked = quoteKeyOf();
   try {
-    const reply = await port().quote(orderBody({}, true, { card }));
+    const reply = await port().quote(orderBody({}, true, { card }), delivers());
     if (cardRefused(reply) || reply.payment === null || reply.payment === undefined) {
       set({ checking: null, cardError: "invalid" });
       return false;
@@ -820,6 +918,11 @@ async function readRefusal(error: ApiError, during: "quote" | "place"): Promise<
   if (error.code === "PUBLIC_WRITE_REFUSED" && line === null && (column === "name" || column === "email" || column === "phone" || column === "note")) {
     const kind: FieldError = column === "email" || column === "phone" || reason === "format" ? "invalid" : "plain";
     set({ fieldErrors: { ...get().fieldErrors, [column]: kind }, ...(column === "note" ? {} : { touched: { ...get().touched, [column]: true } }) });
+    return true;
+  }
+  // The note for the driver, or a part of the address.
+  if (error.code === "PUBLIC_WRITE_REFUSED" && line === null && typeof column === "string" && ["address_line1", "address_line2", "postcode", "town", "door_note"].includes(column)) {
+    set({ fieldErrors: { ...get().fieldErrors, door: "plain" } });
     return true;
   }
   // A line's note Adminium would not take: the line says so, and its sheet opens to change it.
@@ -973,6 +1076,9 @@ export async function placeOrder(language: string, shownTotal?: string): Promise
   // While a code, a card or a reward is being put on the order, the price shown is not yet the one with it.
   if (s.placing || s.checking !== null || quote === null || s.pick === null) return null;
   const payNow = paysNow();
+  const door = delivers();
+  // To be brought, and nobody knows where to: the button says so, and nothing is sent.
+  if (delivering() && door.deliver !== true) return null;
   const clientKey = s.clientKey ?? mintKey();
   set({ placing: true, placeError: null, clientKey, slotNotice: null, priceMoved: false });
   // The press answers the line that the texts moved: it is said again only if they moved once more.
@@ -988,7 +1094,7 @@ export async function placeOrder(language: string, shownTotal?: string): Promise
     // Unticked writes nothing in Adminium's consent log: it takes back no yes the diner gave before.
     opt_in: f.optIn,
     // The box for texts: a yes only for the number sent beside it, and only while the kitchen offers it.
-    texts_ok: f.textsOk && textsOffered() && textBoxShown(f.phone),
+    texts_ok: f.textsOk && textsOffered() && textBoxShown(f.phone) && door.deliver !== true,
     // The diner's no to a review of this order: sent only ticked, and only to a kitchen that asks (its settings say so,
     // so its install has the column).
     ...(f.noReview && reviewsAsked() ? { no_review_request: true } : {}),
@@ -1001,7 +1107,7 @@ export async function placeOrder(language: string, shownTotal?: string): Promise
   const body = { ...orderBody(values), expect: { total: shownTotal ?? String(quote.data["total"]) }, ...(version === null ? {} : { legalVersion: version }) };
   for (let attempt = 0; ; attempt += 1) {
     try {
-      const reply = await port().place(body, clientKey, payNow ? { payNow: true } : {});
+      const reply = await port().place(body, clientKey, { ...(payNow ? { payNow: true } : {}), ...door });
       const placed: Placed = {
         id: reply.data.id,
         number: String(reply.data["number"]),
@@ -1009,6 +1115,7 @@ export async function placeOrder(language: string, shownTotal?: string): Promise
         email: values.email,
         name: values.name,
         pickupAt: String(reply.data["pickup_at"]),
+        deliverAt: door.deliver === true ? String(reply.data["deliver_at"] ?? body.values["deliver_at"]) : null,
         total: Number(reply.data["total"]),
         // From the save itself, never from the quote before it.
         // (A save sent again answers the order as it stands, with no payment beside it: its own "to pay" is read.)
@@ -1017,6 +1124,13 @@ export async function placeOrder(language: string, shownTotal?: string): Promise
         ...(payNow ? { payUrl: reply.payUrl ?? null } : {}),
       };
       set({ placing: false, placed, cart: [], clientKey: null, quote: null, alerts: {}, priceChanged: null, pick: null, form: { ...get().form, note: "", optIn: false, textsOk: false, pay: "now", noReview: false }, touched: {}, code: null, card: null, reward: null, codeDraft: "", cardDraft: "", codeError: null, cardError: null, rewardError: null, priceMoved: false });
+      // The address, for the next time: only when the signed-in diner asked for it. Theirs to remove again under their account.
+      if (door.deliver === true && s.keepAddress) {
+        const { address_line1, address_line2, postcode, town, door_note } = body.values as Record<string, string | undefined>;
+        const kept = Object.fromEntries(Object.entries({ address_line1, address_line2, postcode, town, door_note }).filter((one): one is [string, string] => one[1] !== undefined));
+        void import("./account.ts").then((account) => account.keepAddress(kept)).catch(() => undefined);
+      }
+      set({ keepAddress: false });
       // A signed-in diner's own list is read again: the new order was missing from "Order again" until a reload.
       void import("./account.ts").then((account) => account.ordersAfterPlacing()).catch(() => undefined);
       refreshAvailability(sources().clock.now()).catch(() => undefined);
@@ -1049,7 +1163,12 @@ export async function placeOrder(language: string, shownTotal?: string): Promise
       }
       if (error.code === "PUBLIC_LIMIT_REACHED") set({ placeError: "limit" });
       else if (error.code === "PUBLIC_RATE_LIMITED") set({ placeError: "busy" });
-      else if (!(await readRefusal(error, "place").catch(() => false))) set({ placeError: "failed" });
+      else if (!(await readRefusal(error, "place").catch(() => false))) {
+        // An order to be brought is made only as its area says now: the areas are read again, and what moved is said.
+        const was = JSON.stringify(chosenArea());
+        if (door.deliver === true) await reloadAll();
+        set({ placeError: door.deliver === true && JSON.stringify(delivering() ? chosenArea() : null) !== was ? "area" : "failed" });
+      }
       if (error.code !== "PUBLIC_PRICE_CHANGED") scheduleQuote();
       return null;
     }

@@ -118,14 +118,21 @@ export interface DinerPort {
    */
   stock(dishIds: readonly Id[]): Promise<StockWord[]>;
 
-  /** The order priced by Adminium, written nowhere. */
-  quote(body: OrderBody): Promise<QuoteReply>;
+  /** Where the kitchen drives, with what each area costs; none where the install has no such list. Never throws. */
+  areas(): Promise<Row[]>;
+  /** The signed-in diner's saved addresses, newest first; one more; one removed (its address emptied). */
+  myAddresses(): Promise<Row[]>;
+  saveAddress(values: Record<string, string>): Promise<Row>;
+  dropAddress(id: Id): Promise<void>;
+
+  /** The order priced by Adminium, written nowhere. `deliver`: brought to the door (its area and its time there in the body). */
+  quote(body: OrderBody, opts?: { deliver?: boolean }): Promise<QuoteReply>;
   /**
    * The order placed. `clientKey` makes a retry land on the same order.
    * `payNow`: placed to be paid online now — made waiting for its payment,
    * the reply carrying the link to pay it.
    */
-  place(body: OrderBody, clientKey: string, opts?: { payNow?: boolean }): Promise<OrderReply>;
+  place(body: OrderBody, clientKey: string, opts?: { payNow?: boolean; deliver?: boolean }): Promise<OrderReply>;
 
   /** Whether the kitchen takes payments online right now. Never throws: no answer is "not now". */
   payments(): Promise<OnlinePayments>;

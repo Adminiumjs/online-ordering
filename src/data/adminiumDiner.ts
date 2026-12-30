@@ -39,6 +39,8 @@ export interface DinerServed {
   csrfToken?: string;
   /** Where this install's live Landing pages are read (the config's `pages`); absent: the order page shows none. */
   pages?: PagesAt;
+  /** The add-ons in use for this install, as its public config names them: only that they are there. */
+  addOns?: Record<string, unknown>;
 }
 
 export interface DinerDoorOptions {
@@ -134,7 +136,7 @@ export class AdminiumDiner implements DinerPort {
         onSessionChange: (session) => this.keep(name, session),
         onSessionEnded: () => this.keep(name, null),
       });
-    const customer = client("customer", served.publishableKey, { refs: [this.refs.place, this.refs.placeToPay, this.refs.enquire], claim: true });
+    const customer = client("customer", served.publishableKey, { refs: [this.refs.place, this.refs.placeToPay, this.refs.deliver, this.refs.deliverToPay, this.refs.enquire], claim: true });
     if (customer === null) throw new Error("The order page's key could not be used.");
     this.customer = customer;
     const linkKey = served.publicKeys?.["link"] ?? null;
@@ -247,7 +249,7 @@ export class AdminiumDiner implements DinerPort {
       this.config$ = Promise.resolve(c);
       // Offers & gift cards joins the page's key with its own entry while it is in use for the app: that is how the page knows.
       const offers = Object.keys(c.refs).some((ref) => ref.startsWith(OFFERS_CARDS));
-      return { timezone: c.timezone, currency: c.currency, ...(c.now === undefined ? {} : { now: c.now }), offers };
+      return { timezone: c.timezone, currency: c.currency, ...(c.now === undefined ? {} : { now: c.now }), offers, deliveries: this.served.addOns?.["deliveries"] !== undefined && this.refs.deliver in c.refs };
     });
   }
 
@@ -359,17 +361,39 @@ export class AdminiumDiner implements DinerPort {
 
   // ── placing an order ────────────────────────────────────────────────────────
 
-  quote(body: OrderBody): Promise<QuoteReply> {
+  async areas(): Promise<Row[]> {
+    try {
+      if (!(this.refs.areas in (await this.clientConfig()).refs)) return [];
+      return (await this.list(this.customer, this.refs.areas)).sort(byPosition);
+    } catch {
+      return [];
+    }
+  }
+
+  myAddresses(): Promise<Row[]> {
+    return answer(async () => (await this.list(this.customer, this.refs.addresses)).sort((a, b) => Number(b.id) - Number(a.id)));
+  }
+
+  saveAddress(values: Record<string, string>): Promise<Row> {
+    return answer(() => this.customer.create<Row>(this.refs.addresses, values));
+  }
+
+  dropAddress(id: Id): Promise<void> {
+    // Taken off the list and emptied in one save: nothing of it stays.
+    return answer(async () => void (await this.customer.update<Row>(this.refs.addresses, String(id), { address_line1: null, address_line2: null, postcode: null, town: null, door_note: null, kept: false })));
+  }
+
+  quote(body: OrderBody, opts: { deliver?: boolean } = {}): Promise<QuoteReply> {
     // A price the diner was shown goes with the save alone: a dry run carrying one is refused.
     return answer(async () => {
-      const quote = await this.customer.quote(this.refs.place, { values: body.values, children: body.children });
+      const quote = await this.customer.quote(opts.deliver === true ? this.refs.deliver : this.refs.place, { values: body.values, children: body.children });
       return { data: quote.data, children: quote.children as QuoteReply["children"], capacity: quote.capacity, exact: quote.exact, applied: quote.applied, told: quote.told, payment: quote.payment, postings: quote.postings };
     });
   }
 
-  place(body: OrderBody, clientKey: string, opts: { payNow?: boolean } = {}): Promise<OrderReply> {
+  place(body: OrderBody, clientKey: string, opts: { payNow?: boolean; deliver?: boolean } = {}): Promise<OrderReply> {
     return answer(async () => {
-      const ref = opts.payNow === true ? this.refs.placeToPay : this.refs.place;
+      const ref = opts.deliver === true ? (opts.payNow === true ? this.refs.deliverToPay : this.refs.deliver) : opts.payNow === true ? this.refs.placeToPay : this.refs.place;
       // The version of the legal texts the page showed, only where this install's config names its column for this door.
       const column = body.legalVersion === undefined ? null : await this.legalColumn(ref);
       const made = await this.customer.createTree<Row>(ref, {

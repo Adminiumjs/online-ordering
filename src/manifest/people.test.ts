@@ -13,6 +13,7 @@ import { describe, expect, it } from "vitest";
 import { MESSAGES } from "../i18n/messages/index.ts";
 import { mailClassOf } from "@adminiumjs/manifest";
 import { buildManifest } from "./build.ts";
+import { ADDRESS } from "./delivery.ts";
 import { LOCALES } from "./labels.ts";
 import { ALL_KINDS } from "./outbox.ts";
 import { TICK_KEYS } from "./people.ts";
@@ -49,6 +50,11 @@ describe("the kitchen's diners", () => {
           { table: "orders", column: "name", holds: "name", via: "customer_id" },
           { table: "orders", column: "email", holds: "email", via: "customer_id" },
           { table: "orders", column: "phone", holds: "phone", via: "customer_id" },
+          // Where it was brought goes with the diner even though the sale itself is kept; their saved addresses go whole.
+          ...ADDRESS.map((column) => ({ table: "orders", column, holds: "details", via: "customer_id", evenIfKept: true })),
+          ...ADDRESS.map((column) => ({ table: "customer_addresses", column, holds: "details", via: "customer_id" })),
+          // …and what their stop holds at Deliveries.
+          { posting: "van" },
           { table: "enquiries", column: "name", holds: "name" },
           { table: "enquiries", column: "email", holds: "email" },
           { table: "enquiries", column: "phone", holds: "phone" },
@@ -81,7 +87,8 @@ describe("the kitchen's diners", () => {
   });
 
   it("are copied onto text columns, and each copy names the diner's own table where it links to it", () => {
-    for (const copy of manifest.people[0]!["copies"] as { table: string; column: string; via?: string }[]) {
+    for (const copy of manifest.people[0]!["copies"] as { table: string; column: string; via?: string; posting?: string }[]) {
+      if (copy.posting !== undefined) continue;
       expect([copy.table, copy.column, column(copy.table, copy.column)?.["type"]]).toEqual([copy.table, copy.column, "text"]);
       if (copy.via !== undefined) expect([copy.table, copy.via, column(copy.table, copy.via)?.["references"]]).toEqual([copy.table, copy.via, "customers"]);
     }
@@ -129,8 +136,8 @@ describe("the checkout's tick", () => {
 
   it("is carried by the checkout alone, kept for the diner the address finds or the diner signed in", () => {
     const ticks = manifest.publicAccess.filter((e) => (e.writable ?? []).includes("opt_in"));
-    // The checkout, placed to pay at pickup or to pay now: the same tick on both.
-    expect(ticks.map((e) => [e.table, e.key ?? "customer", e.methods.join()])).toEqual([["orders", "customer", "POST"], ["orders", "customer", "POST"]]);
+    // The checkout, placed to pay at pickup or to pay now, to collect or to be brought: the same tick on all.
+    expect(ticks.map((e) => [e.table, e.key ?? "customer", e.methods.join()])).toEqual(Array(4).fill(["orders", "customer", "POST"]));
     for (const e of ticks) {
       expect(e.consent).toEqual({ column: "opt_in", purpose: "newsletter", wording });
       expect([e.identity!["table"], e.identity!["link"], e.claimedBy!["table"], e.claimedBy!["column"]]).toEqual(["customers", "customer_id", "customers", "customer_id"]);

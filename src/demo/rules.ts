@@ -52,7 +52,22 @@ export const MANIFEST_RULES = {
         "on": "create"
       }
     },
+    "customer_addresses": {
+      "created_at": {
+        "set": "now",
+        "on": "create"
+      }
+    },
     "orders": {
+      "deliver_on": {
+        "set": "today",
+        "on": {
+          "column": "status",
+          "values": [
+            "ready"
+          ]
+        }
+      },
       "channel": {
         "set": {
           "byOrigin": {
@@ -128,12 +143,23 @@ export const MANIFEST_RULES = {
         },
         "clearOnBack": true
       },
+      "on_way_at": {
+        "set": "now",
+        "on": {
+          "column": "status",
+          "values": [
+            "on_way"
+          ]
+        },
+        "clearOnBack": true
+      },
       "picked_up_at": {
         "set": "now",
         "on": {
           "column": "status",
           "values": [
-            "picked_up"
+            "picked_up",
+            "delivered"
           ]
         },
         "clearOnBack": true
@@ -143,7 +169,8 @@ export const MANIFEST_RULES = {
         "on": {
           "column": "status",
           "values": [
-            "picked_up"
+            "picked_up",
+            "delivered"
           ]
         },
         "clearOnBack": true
@@ -334,7 +361,9 @@ export const MANIFEST_RULES = {
     },
     "closures": {},
     "slot_pauses": {},
+    "delivery_areas": {},
     "customers": {},
+    "customer_addresses": {},
     "orders": {
       "status": [
         "paying",
@@ -342,9 +371,25 @@ export const MANIFEST_RULES = {
         "confirmed",
         "preparing",
         "ready",
+        "on_way",
         "picked_up",
+        "delivered",
         "cancelled",
         "not_collected"
+      ],
+      "way": [
+        "pickup",
+        "delivery"
+      ],
+      "delivery_state": [
+        "waiting",
+        "planned",
+        "on_way",
+        "in_doubt",
+        "delivered",
+        "failed",
+        "withdrawn",
+        "cancelled"
       ],
       "channel": [
         "online",
@@ -425,7 +470,12 @@ export const MANIFEST_RULES = {
         "order-refunded",
         "order-ready-text",
         "review-request",
-        "review-reminder"
+        "review-reminder",
+        "delivery-confirmation",
+        "delivery-confirmation-phone",
+        "delivery-cancelled",
+        "delivery-not-delivered",
+        "delivery-receipt"
       ],
       "status": [
         "queued",
@@ -487,11 +537,30 @@ export const MANIFEST_RULES = {
       },
       "review_link": {
         "format": "url"
+      },
+      "address_days": {
+        "min": 1,
+        "max": 365
       }
     },
     "menu_items": {
       "stock_today": {
         "min": 0
+      }
+    },
+    "delivery_areas": {
+      "fee": {
+        "min": 0
+      },
+      "free_from": {
+        "min": 0
+      },
+      "least": {
+        "min": 0
+      },
+      "minutes": {
+        "min": 5,
+        "max": 240
       }
     },
     "customers": {
@@ -510,6 +579,10 @@ export const MANIFEST_RULES = {
         "format": "email"
       },
       "vat_in_prices": {
+        "min": 0,
+        "max": 1
+      },
+      "fee_taxed": {
         "min": 0,
         "max": 1
       }
@@ -594,6 +667,12 @@ export const MANIFEST_RULES = {
       "requires": [
         "forms"
       ]
+    },
+    {
+      "id": "own-van",
+      "requires": [
+        "deliveries"
+      ]
     }
   ],
   "capacity": {
@@ -617,7 +696,9 @@ export const MANIFEST_RULES = {
           "confirmed",
           "preparing",
           "ready",
-          "picked_up"
+          "on_way",
+          "picked_up",
+          "delivered"
         ]
       },
       "hours": {
@@ -667,7 +748,9 @@ export const MANIFEST_RULES = {
           "confirmed",
           "preparing",
           "ready",
-          "picked_up"
+          "on_way",
+          "picked_up",
+          "delivered"
         ],
         "via": "order_id"
       }
@@ -791,6 +874,10 @@ export const MANIFEST_RULES = {
             "requires": {
               "where": [
                 {
+                  "column": "way",
+                  "eq": "pickup"
+                },
+                {
                   "column": "paid_method",
                   "isNull": false
                 },
@@ -816,7 +903,45 @@ export const MANIFEST_RULES = {
             "to": "not_collected",
             "roles": [
               "manager"
-            ]
+            ],
+            "requires": {
+              "where": [
+                {
+                  "column": "way",
+                  "eq": "pickup"
+                }
+              ]
+            }
+          },
+          {
+            "to": "on_way",
+            "requires": {
+              "where": [
+                {
+                  "column": "way",
+                  "eq": "delivery"
+                }
+              ]
+            }
+          },
+          {
+            "to": "delivered",
+            "requires": {
+              "where": [
+                {
+                  "column": "way",
+                  "eq": "delivery"
+                },
+                {
+                  "column": "paid_method",
+                  "isNull": false
+                },
+                {
+                  "column": "method_ok",
+                  "eq": 1
+                }
+              ]
+            }
           },
           {
             "to": "preparing",
@@ -829,6 +954,59 @@ export const MANIFEST_RULES = {
               "time": {
                 "before": {
                   "column": "ready_at",
+                  "plus": {
+                    "minutes": 1
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "on_way": [
+          {
+            "to": "delivered",
+            "requires": {
+              "where": [
+                {
+                  "column": "paid_method",
+                  "isNull": false
+                },
+                {
+                  "column": "method_ok",
+                  "eq": 1
+                }
+              ]
+            }
+          },
+          {
+            "to": "cancelled",
+            "requires": {
+              "where": [
+                {
+                  "column": "cancel_code",
+                  "isNull": false
+                }
+              ]
+            }
+          },
+          {
+            "to": "not_collected",
+            "roles": [
+              "kitchen",
+              "manager"
+            ]
+          },
+          {
+            "to": "ready",
+            "roles": [
+              "kitchen",
+              "manager"
+            ],
+            "undo": true,
+            "requires": {
+              "time": {
+                "before": {
+                  "column": "on_way_at",
                   "plus": {
                     "minutes": 1
                   }
@@ -857,16 +1035,63 @@ export const MANIFEST_RULES = {
               ]
             }
           }
+        ],
+        "delivered": [
+          {
+            "to": "on_way",
+            "roles": [
+              "manager"
+            ],
+            "undo": true,
+            "clears": [
+              "paid_method",
+              "rest_paid_by"
+            ],
+            "requires": {
+              "where": [
+                {
+                  "column": "back_ok",
+                  "eq": 1
+                }
+              ]
+            }
+          }
         ]
+      },
+      "create": {
+        "requires": {
+          "where": [
+            {
+              "column": "way_ok",
+              "eq": 1
+            }
+          ]
+        }
       },
       "lock": {
         "when": [
           "picked_up",
+          "delivered",
           "cancelled",
           "not_collected"
         ],
         "except": [
-          "link_stopped"
+          "link_stopped",
+          "address_let_go",
+          "address_line1",
+          "address_line2",
+          "postcode",
+          "town",
+          "door_note",
+          "delivery_state",
+          "delivery_stage",
+          "delivery_ended_at",
+          "delivery_note",
+          "window_from",
+          "window_to",
+          "delivery_day",
+          "again_on",
+          "van_receipt"
         ]
       },
       "children": {
@@ -885,7 +1110,8 @@ export const MANIFEST_RULES = {
             "placed",
             "confirmed",
             "preparing",
-            "ready"
+            "ready",
+            "on_way"
           ]
         }
       },
@@ -1084,7 +1310,21 @@ export const MANIFEST_RULES = {
         "picked_up_at",
         "cancelled_at",
         "not_collected_at",
-        "link_expires"
+        "link_expires",
+        "way",
+        "area_name",
+        "delivery_fee",
+        "deliver_at",
+        "door_way",
+        "address_line1",
+        "address_line2",
+        "postcode",
+        "town",
+        "door_note",
+        "on_way_at",
+        "delivery_stage",
+        "window_from",
+        "window_to"
       ],
       "writable": [
         "status",
@@ -1374,7 +1614,10 @@ export const MANIFEST_RULES = {
         "reviews_on",
         "reviews_public",
         "review_link",
-        "reviews_publish"
+        "reviews_publish",
+        "delivery_on",
+        "door_cash",
+        "door_card"
       ],
       "pictures": [
         "photo_hero",
@@ -1440,7 +1683,16 @@ export const MANIFEST_RULES = {
         "picked_up_at",
         "cancelled_at",
         "not_collected_at",
-        "link_expires"
+        "link_expires",
+        "way",
+        "area_name",
+        "delivery_fee",
+        "deliver_at",
+        "door_way",
+        "on_way_at",
+        "delivery_stage",
+        "window_from",
+        "window_to"
       ],
       "writable": [
         "name",
@@ -1544,7 +1796,8 @@ export const MANIFEST_RULES = {
           "placed",
           "confirmed",
           "preparing",
-          "ready"
+          "ready",
+          "on_way"
         ],
         "n": 3,
         "upcoming": "pickup_at"
@@ -1752,7 +2005,21 @@ export const MANIFEST_RULES = {
         "picked_up_at",
         "cancelled_at",
         "not_collected_at",
-        "link_expires"
+        "link_expires",
+        "way",
+        "area_name",
+        "delivery_fee",
+        "deliver_at",
+        "door_way",
+        "address_line1",
+        "address_line2",
+        "postcode",
+        "town",
+        "door_note",
+        "on_way_at",
+        "delivery_stage",
+        "window_from",
+        "window_to"
       ],
       "claim": {
         "by": "token",
@@ -1888,7 +2155,16 @@ export const MANIFEST_RULES = {
         "picked_up_at",
         "cancelled_at",
         "not_collected_at",
-        "link_expires"
+        "link_expires",
+        "way",
+        "area_name",
+        "delivery_fee",
+        "deliver_at",
+        "door_way",
+        "on_way_at",
+        "delivery_stage",
+        "window_from",
+        "window_to"
       ],
       "writable": [
         "name",
@@ -1992,7 +2268,8 @@ export const MANIFEST_RULES = {
           "placed",
           "confirmed",
           "preparing",
-          "ready"
+          "ready",
+          "on_way"
         ],
         "n": 3,
         "upcoming": "pickup_at"
@@ -2111,6 +2388,666 @@ export const MANIFEST_RULES = {
       },
       "pay": true,
       "requirePayments": "on"
+    },
+    {
+      "table": "delivery_areas",
+      "methods": [
+        "GET"
+      ],
+      "select": [
+        "id",
+        "name",
+        "postcodes",
+        "fee",
+        "free_from",
+        "least",
+        "minutes",
+        "position"
+      ],
+      "filters": [
+        {
+          "column": "active",
+          "op": "eq",
+          "value": true
+        }
+      ]
+    },
+    {
+      "table": "orders",
+      "methods": [
+        "POST"
+      ],
+      "humanCheck": true,
+      "level": "verified",
+      "select": [
+        "id",
+        "number",
+        "status",
+        "channel",
+        "pickup_at",
+        "note",
+        "item_count",
+        "subtotal",
+        "tax_rate",
+        "discount",
+        "net",
+        "vat_in_prices",
+        "tax",
+        "total",
+        "paid",
+        "due",
+        "to_pay",
+        "online_taken",
+        "online_paid",
+        "online_refunded",
+        "paid_method",
+        "rest_paid_by",
+        "cancel_code",
+        "cancel_dish",
+        "cancel_note",
+        "placed_at",
+        "confirmed_at",
+        "preparing_at",
+        "ready_at",
+        "picked_up_at",
+        "cancelled_at",
+        "not_collected_at",
+        "link_expires",
+        "way",
+        "area_name",
+        "delivery_fee",
+        "deliver_at",
+        "door_way",
+        "on_way_at",
+        "delivery_stage",
+        "window_from",
+        "window_to"
+      ],
+      "writable": [
+        "name",
+        "email",
+        "phone",
+        "language",
+        "pickup_at",
+        "note",
+        "client_key",
+        "opt_in",
+        "texts_ok",
+        "legal_version",
+        "no_review_request",
+        "points_each",
+        "points_by",
+        "points_from",
+        "area_id",
+        "deliver_at",
+        "address_line1",
+        "address_line2",
+        "postcode",
+        "town",
+        "door_note"
+      ],
+      "requires": [
+        "name",
+        "email",
+        "phone",
+        "area_id",
+        "deliver_at",
+        "address_line1"
+      ],
+      "requireSetting": [
+        {
+          "table": "settings",
+          "column": "online_on"
+        },
+        {
+          "table": "settings",
+          "column": "delivery_on"
+        }
+      ],
+      "claimedBy": {
+        "table": "customers",
+        "column": "customer_id",
+        "optional": true
+      },
+      "identity": {
+        "table": "customers",
+        "email": "email",
+        "link": "customer_id",
+        "fill": {
+          "name": "name",
+          "language": "language",
+          "phone": "phone"
+        }
+      },
+      "consent": {
+        "column": "opt_in",
+        "purpose": "newsletter",
+        "wording": {
+          "version": 1,
+          "text": {
+            "en-US": "Email me news and offers from {venue}\nEvery email has a link to stop them.",
+            "de-DE": "Schick mir Neuigkeiten und Angebote von {venue} per E-Mail\nJede E-Mail enthält einen Link, mit dem du sie abbestellen kannst.",
+            "fr-FR": "M’envoyer par e-mail les nouvelles et les offres de {venue}\nChaque e-mail contient un lien pour ne plus les recevoir.",
+            "da-DK": "Send mig nyheder og tilbud fra {venue} på mail\nHver mail har et link, så du kan stoppe dem.",
+            "cs-CZ": "Chci dostávat e-mailem novinky a nabídky od {venue}\nKaždý e-mail obsahuje odkaz, kterým je můžete odhlásit.",
+            "ar-EG": "راسلوني بالبريد الإلكتروني بأخبار {venue} وعروضه\nكل رسالة فيها رابط لإيقاف هذه الرسائل.",
+            "zh-CN": "通过邮件给我发送{venue}的消息和优惠\n每封邮件都附有停止接收的链接。",
+            "zh-TW": "以電子郵件寄送{venue}的消息與優惠給我\n每封郵件都附有停止接收的連結。"
+          }
+        }
+      },
+      "textConsent": {
+        "column": "texts_ok",
+        "phone": "phone",
+        "class": "service",
+        "wording": {
+          "version": 1,
+          "text": {
+            "en-US": "Text me when my order is ready\nOne text when it's ready to collect.\nOptional. You can stop at any time; each text tells you how.",
+            "de-DE": "SMS, wenn meine Bestellung fertig ist\nEine SMS, sobald sie abholbereit ist.\nFreiwillig. Sie können jederzeit abbestellen; jede SMS sagt Ihnen, wie.",
+            "fr-FR": "M’envoyer un SMS quand ma commande est prête\nUn seul SMS, quand elle est prête à retirer.\nFacultatif. Vous pouvez arrêter à tout moment ; chaque SMS vous indique comment.",
+            "da-DK": "Send mig en sms, når min bestilling er klar\nÉn sms, når den er klar til afhentning.\nFrivilligt. Du kan stoppe når som helst; hver sms fortæller dig hvordan.",
+            "cs-CZ": "Pošlete mi SMS, až bude objednávka hotová\nJedna SMS, až bude připravená k vyzvednutí.\nNepovinné. Odhlásit se můžete kdykoli; každá SMS vám řekne jak.",
+            "ar-EG": "أرسلوا لي رسالة عندما يكون طلبي جاهزًا\nرسالة واحدة عندما يصبح جاهزًا للاستلام.\nاختياري. يمكنك الإيقاف في أي وقت، وكل رسالة توضح لك الطريقة.",
+            "zh-CN": "订单备好后短信通知我\n备好可取餐时发送一条短信。\n可选。您可随时退订，每条短信都会说明退订方式。",
+            "zh-TW": "餐點備妥後以簡訊通知我\n備妥可取餐時傳送一則簡訊。\n可選。您可隨時退訂，每則簡訊都會說明退訂方式。"
+          }
+        }
+      },
+      "shareLink": "link_token",
+      "anonymous": {
+        "perValue": {
+          "columns": [
+            "email"
+          ],
+          "n": 10
+        },
+        "perIpHour": 10,
+        "perKeyHour": 300,
+        "plainText": [
+          "name",
+          {
+            "column": "note",
+            "digits": 4,
+            "max": 140
+          },
+          {
+            "column": "door_note",
+            "digits": 4,
+            "max": 140
+          }
+        ]
+      },
+      "maxOpen": {
+        "column": "status",
+        "values": [
+          "paying",
+          "placed",
+          "confirmed",
+          "preparing",
+          "ready",
+          "on_way"
+        ],
+        "n": 3,
+        "upcoming": "pickup_at"
+      },
+      "children": {
+        "order_items": {
+          "via": "order_id",
+          "writable": [
+            "menu_item_id",
+            "qty",
+            "note"
+          ],
+          "select": [
+            "id",
+            "position",
+            "menu_item_id",
+            "qty",
+            "note",
+            "name",
+            "unit_price",
+            "options_total",
+            "unit_total",
+            "line_total",
+            "discount"
+          ],
+          "position": "position",
+          "min": 1,
+          "max": 20,
+          "plainText": [
+            {
+              "column": "note",
+              "digits": 4,
+              "max": 80
+            }
+          ],
+          "sumMax": {
+            "column": "qty",
+            "max": {
+              "table": "settings",
+              "column": "max_items"
+            }
+          },
+          "children": {
+            "order_item_modifiers": {
+              "via": "order_item_id",
+              "writable": [
+                "modifier_id"
+              ],
+              "select": [
+                "id",
+                "modifier_id",
+                "name",
+                "price_delta"
+              ],
+              "max": 20,
+              "agrees": [
+                {
+                  "column": "modifier_id",
+                  "path": [
+                    "group_id",
+                    "item_id"
+                  ],
+                  "eq": {
+                    "parent": "menu_item_id"
+                  }
+                }
+              ],
+              "counts": [
+                {
+                  "by": [
+                    "modifier_id",
+                    "group_id"
+                  ],
+                  "every": {
+                    "column": "item_id",
+                    "eq": {
+                      "parent": "menu_item_id"
+                    }
+                  },
+                  "min": "min",
+                  "max": "max"
+                }
+              ]
+            }
+          }
+        },
+        "order_codes": {
+          "via": "order_id",
+          "writable": [
+            "typed"
+          ],
+          "select": [
+            "id",
+            "typed"
+          ],
+          "max": 12
+        },
+        "payments": {
+          "via": "order_id",
+          "writable": [
+            "card_code"
+          ],
+          "select": [
+            "id",
+            "amount",
+            "card_last4"
+          ],
+          "max": 1
+        }
+      },
+      "dryRun": true,
+      "expect": "total",
+      "clientKey": "client_key",
+      "defaults": {
+        "way": "delivery"
+      }
+    },
+    {
+      "table": "orders",
+      "methods": [
+        "POST"
+      ],
+      "humanCheck": true,
+      "level": "verified",
+      "select": [
+        "id",
+        "number",
+        "status",
+        "channel",
+        "pickup_at",
+        "note",
+        "item_count",
+        "subtotal",
+        "tax_rate",
+        "discount",
+        "net",
+        "vat_in_prices",
+        "tax",
+        "total",
+        "paid",
+        "due",
+        "to_pay",
+        "online_taken",
+        "online_paid",
+        "online_refunded",
+        "paid_method",
+        "rest_paid_by",
+        "cancel_code",
+        "cancel_dish",
+        "cancel_note",
+        "placed_at",
+        "confirmed_at",
+        "preparing_at",
+        "ready_at",
+        "picked_up_at",
+        "cancelled_at",
+        "not_collected_at",
+        "link_expires",
+        "way",
+        "area_name",
+        "delivery_fee",
+        "deliver_at",
+        "door_way",
+        "on_way_at",
+        "delivery_stage",
+        "window_from",
+        "window_to"
+      ],
+      "writable": [
+        "name",
+        "email",
+        "phone",
+        "language",
+        "pickup_at",
+        "note",
+        "client_key",
+        "opt_in",
+        "texts_ok",
+        "legal_version",
+        "no_review_request",
+        "points_each",
+        "points_by",
+        "points_from",
+        "area_id",
+        "deliver_at",
+        "address_line1",
+        "address_line2",
+        "postcode",
+        "town",
+        "door_note"
+      ],
+      "requires": [
+        "name",
+        "email",
+        "phone",
+        "area_id",
+        "deliver_at",
+        "address_line1"
+      ],
+      "requireSetting": [
+        {
+          "table": "settings",
+          "column": "online_on"
+        },
+        {
+          "table": "settings",
+          "column": "delivery_on"
+        }
+      ],
+      "claimedBy": {
+        "table": "customers",
+        "column": "customer_id",
+        "optional": true
+      },
+      "identity": {
+        "table": "customers",
+        "email": "email",
+        "link": "customer_id",
+        "fill": {
+          "name": "name",
+          "language": "language",
+          "phone": "phone"
+        }
+      },
+      "consent": {
+        "column": "opt_in",
+        "purpose": "newsletter",
+        "wording": {
+          "version": 1,
+          "text": {
+            "en-US": "Email me news and offers from {venue}\nEvery email has a link to stop them.",
+            "de-DE": "Schick mir Neuigkeiten und Angebote von {venue} per E-Mail\nJede E-Mail enthält einen Link, mit dem du sie abbestellen kannst.",
+            "fr-FR": "M’envoyer par e-mail les nouvelles et les offres de {venue}\nChaque e-mail contient un lien pour ne plus les recevoir.",
+            "da-DK": "Send mig nyheder og tilbud fra {venue} på mail\nHver mail har et link, så du kan stoppe dem.",
+            "cs-CZ": "Chci dostávat e-mailem novinky a nabídky od {venue}\nKaždý e-mail obsahuje odkaz, kterým je můžete odhlásit.",
+            "ar-EG": "راسلوني بالبريد الإلكتروني بأخبار {venue} وعروضه\nكل رسالة فيها رابط لإيقاف هذه الرسائل.",
+            "zh-CN": "通过邮件给我发送{venue}的消息和优惠\n每封邮件都附有停止接收的链接。",
+            "zh-TW": "以電子郵件寄送{venue}的消息與優惠給我\n每封郵件都附有停止接收的連結。"
+          }
+        }
+      },
+      "textConsent": {
+        "column": "texts_ok",
+        "phone": "phone",
+        "class": "service",
+        "wording": {
+          "version": 1,
+          "text": {
+            "en-US": "Text me when my order is ready\nOne text when it's ready to collect.\nOptional. You can stop at any time; each text tells you how.",
+            "de-DE": "SMS, wenn meine Bestellung fertig ist\nEine SMS, sobald sie abholbereit ist.\nFreiwillig. Sie können jederzeit abbestellen; jede SMS sagt Ihnen, wie.",
+            "fr-FR": "M’envoyer un SMS quand ma commande est prête\nUn seul SMS, quand elle est prête à retirer.\nFacultatif. Vous pouvez arrêter à tout moment ; chaque SMS vous indique comment.",
+            "da-DK": "Send mig en sms, når min bestilling er klar\nÉn sms, når den er klar til afhentning.\nFrivilligt. Du kan stoppe når som helst; hver sms fortæller dig hvordan.",
+            "cs-CZ": "Pošlete mi SMS, až bude objednávka hotová\nJedna SMS, až bude připravená k vyzvednutí.\nNepovinné. Odhlásit se můžete kdykoli; každá SMS vám řekne jak.",
+            "ar-EG": "أرسلوا لي رسالة عندما يكون طلبي جاهزًا\nرسالة واحدة عندما يصبح جاهزًا للاستلام.\nاختياري. يمكنك الإيقاف في أي وقت، وكل رسالة توضح لك الطريقة.",
+            "zh-CN": "订单备好后短信通知我\n备好可取餐时发送一条短信。\n可选。您可随时退订，每条短信都会说明退订方式。",
+            "zh-TW": "餐點備妥後以簡訊通知我\n備妥可取餐時傳送一則簡訊。\n可選。您可隨時退訂，每則簡訊都會說明退訂方式。"
+          }
+        }
+      },
+      "shareLink": "link_token",
+      "anonymous": {
+        "perValue": {
+          "columns": [
+            "email"
+          ],
+          "n": 10
+        },
+        "perIpHour": 10,
+        "perKeyHour": 300,
+        "plainText": [
+          "name",
+          {
+            "column": "note",
+            "digits": 4,
+            "max": 140
+          },
+          {
+            "column": "door_note",
+            "digits": 4,
+            "max": 140
+          }
+        ]
+      },
+      "maxOpen": {
+        "column": "status",
+        "values": [
+          "paying",
+          "placed",
+          "confirmed",
+          "preparing",
+          "ready",
+          "on_way"
+        ],
+        "n": 3,
+        "upcoming": "pickup_at"
+      },
+      "children": {
+        "order_items": {
+          "via": "order_id",
+          "writable": [
+            "menu_item_id",
+            "qty",
+            "note"
+          ],
+          "select": [
+            "id",
+            "position",
+            "menu_item_id",
+            "qty",
+            "note",
+            "name",
+            "unit_price",
+            "options_total",
+            "unit_total",
+            "line_total",
+            "discount"
+          ],
+          "position": "position",
+          "min": 1,
+          "max": 20,
+          "plainText": [
+            {
+              "column": "note",
+              "digits": 4,
+              "max": 80
+            }
+          ],
+          "sumMax": {
+            "column": "qty",
+            "max": {
+              "table": "settings",
+              "column": "max_items"
+            }
+          },
+          "children": {
+            "order_item_modifiers": {
+              "via": "order_item_id",
+              "writable": [
+                "modifier_id"
+              ],
+              "select": [
+                "id",
+                "modifier_id",
+                "name",
+                "price_delta"
+              ],
+              "max": 20,
+              "agrees": [
+                {
+                  "column": "modifier_id",
+                  "path": [
+                    "group_id",
+                    "item_id"
+                  ],
+                  "eq": {
+                    "parent": "menu_item_id"
+                  }
+                }
+              ],
+              "counts": [
+                {
+                  "by": [
+                    "modifier_id",
+                    "group_id"
+                  ],
+                  "every": {
+                    "column": "item_id",
+                    "eq": {
+                      "parent": "menu_item_id"
+                    }
+                  },
+                  "min": "min",
+                  "max": "max"
+                }
+              ]
+            }
+          }
+        },
+        "order_codes": {
+          "via": "order_id",
+          "writable": [
+            "typed"
+          ],
+          "select": [
+            "id",
+            "typed"
+          ],
+          "max": 12
+        },
+        "payments": {
+          "via": "order_id",
+          "writable": [
+            "card_code"
+          ],
+          "select": [
+            "id",
+            "amount",
+            "card_last4"
+          ],
+          "max": 1
+        }
+      },
+      "dryRun": true,
+      "expect": "total",
+      "clientKey": "client_key",
+      "defaults": {
+        "way": "delivery",
+        "status": "paying"
+      },
+      "pay": true,
+      "requirePayments": "on"
+    },
+    {
+      "table": "customer_addresses",
+      "methods": [
+        "GET",
+        "POST",
+        "PATCH"
+      ],
+      "level": "verified",
+      "claimedBy": {
+        "table": "customers",
+        "column": "customer_id"
+      },
+      "select": [
+        "id",
+        "address_line1",
+        "address_line2",
+        "postcode",
+        "town",
+        "door_note",
+        "created_at"
+      ],
+      "writable": [
+        "address_line1",
+        "address_line2",
+        "postcode",
+        "town",
+        "door_note",
+        "kept"
+      ],
+      "writableValues": {
+        "kept": [
+          false
+        ]
+      },
+      "writableWhen": {
+        "kept": [
+          true
+        ]
+      },
+      "requires": [
+        "address_line1"
+      ],
+      "filters": [
+        {
+          "column": "kept",
+          "op": "eq",
+          "value": true
+        }
+      ]
     }
   ],
   "roles": [
@@ -2124,7 +3061,12 @@ export const MANIFEST_RULES = {
             "cancel_dish",
             "cancel_note",
             "paid_method",
-            "rest_paid_by"
+            "rest_paid_by",
+            "address_line1",
+            "address_line2",
+            "postcode",
+            "town",
+            "door_note"
           ],
           "writableValues": {
             "status": [
@@ -2132,8 +3074,11 @@ export const MANIFEST_RULES = {
               "confirmed",
               "preparing",
               "ready",
+              "on_way",
               "picked_up",
-              "cancelled"
+              "delivered",
+              "cancelled",
+              "not_collected"
             ],
             "cancel_code": [
               "ran_out",
@@ -2147,7 +3092,15 @@ export const MANIFEST_RULES = {
             "phone",
             "email",
             "note",
-            "pickup_at"
+            "pickup_at",
+            "way",
+            "area_id",
+            "deliver_at",
+            "address_line1",
+            "address_line2",
+            "postcode",
+            "town",
+            "door_note"
           ]
         },
         "order_items": {
@@ -2221,6 +3174,15 @@ export const MANIFEST_RULES = {
           "writable": [
             "status",
             "pickup_at",
+            "way",
+            "area_id",
+            "deliver_at",
+            "address_line1",
+            "address_line2",
+            "postcode",
+            "town",
+            "country",
+            "door_note",
             "name",
             "phone",
             "email",
@@ -2240,6 +3202,15 @@ export const MANIFEST_RULES = {
           "creatable": [
             "status",
             "pickup_at",
+            "way",
+            "area_id",
+            "deliver_at",
+            "address_line1",
+            "address_line2",
+            "postcode",
+            "town",
+            "country",
+            "door_note",
             "name",
             "phone",
             "email",
@@ -2392,7 +3363,15 @@ export const MANIFEST_RULES = {
           "column": "channel",
           "eq": "phone"
         }
-      }
+      },
+      "holdSeconds": 5,
+      "dropWhen": [
+        {
+          "column": "way",
+          "eq": "delivery",
+          "reason": "no-longer-needed"
+        }
+      ]
     },
     {
       "kind": "order-confirmation-paid",
@@ -2439,6 +3418,62 @@ export const MANIFEST_RULES = {
           "reason": "no-longer-needed"
         }
       ]
+    },
+    {
+      "kind": "delivery-confirmation",
+      "link": "order_id",
+      "onCreate": {
+        "table": "orders",
+        "where": {
+          "column": "confirm_as",
+          "eq": 4
+        }
+      },
+      "holdSeconds": 5,
+      "dropWhen": [
+        {
+          "column": "status",
+          "in": [
+            "paying",
+            "cancelled"
+          ],
+          "reason": "no-longer-needed"
+        }
+      ]
+    },
+    {
+      "kind": "delivery-confirmation",
+      "link": "order_id",
+      "onChange": {
+        "table": "orders",
+        "column": "status",
+        "to": "placed",
+        "where": {
+          "column": "confirm_as",
+          "eq": 4
+        }
+      },
+      "holdSeconds": 5,
+      "dropWhen": [
+        {
+          "column": "status",
+          "in": [
+            "cancelled"
+          ],
+          "reason": "no-longer-needed"
+        }
+      ]
+    },
+    {
+      "kind": "delivery-confirmation-phone",
+      "link": "order_id",
+      "onCreate": {
+        "table": "orders",
+        "where": {
+          "column": "confirm_as",
+          "eq": 5
+        }
+      }
     },
     {
       "kind": "order-ready",
@@ -2573,6 +3608,11 @@ export const MANIFEST_RULES = {
             "not_collected"
           ],
           "reason": "no-longer-needed"
+        },
+        {
+          "column": "way",
+          "eq": "delivery",
+          "reason": "no-longer-needed"
         }
       ]
     },
@@ -2593,6 +3633,11 @@ export const MANIFEST_RULES = {
         {
           "column": "online_used",
           "eq": 1,
+          "reason": "no-longer-needed"
+        },
+        {
+          "column": "way",
+          "eq": "delivery",
           "reason": "no-longer-needed"
         }
       ]
@@ -2615,6 +3660,11 @@ export const MANIFEST_RULES = {
           "column": "online_used",
           "eq": 1,
           "reason": "no-longer-needed"
+        },
+        {
+          "column": "way",
+          "eq": "delivery",
+          "reason": "no-longer-needed"
         }
       ]
     },
@@ -2635,6 +3685,11 @@ export const MANIFEST_RULES = {
         {
           "column": "online_used",
           "eq": 1,
+          "reason": "no-longer-needed"
+        },
+        {
+          "column": "way",
+          "eq": "delivery",
           "reason": "no-longer-needed"
         }
       ]
@@ -2657,6 +3712,11 @@ export const MANIFEST_RULES = {
           "column": "online_used",
           "eq": 1,
           "reason": "no-longer-needed"
+        },
+        {
+          "column": "way",
+          "eq": "delivery",
+          "reason": "no-longer-needed"
         }
       ]
     },
@@ -2677,6 +3737,11 @@ export const MANIFEST_RULES = {
         {
           "column": "online_used",
           "eq": 1,
+          "reason": "no-longer-needed"
+        },
+        {
+          "column": "way",
+          "eq": "delivery",
           "reason": "no-longer-needed"
         }
       ]
@@ -2701,6 +3766,48 @@ export const MANIFEST_RULES = {
           "reason": "no-longer-needed"
         }
       ]
+    },
+    {
+      "kind": "delivery-cancelled",
+      "link": "order_id",
+      "onChange": {
+        "table": "orders",
+        "column": "status",
+        "to": "cancelled",
+        "where": {
+          "column": "way",
+          "eq": "delivery"
+        }
+      },
+      "holdSeconds": 5,
+      "dropWhen": [
+        {
+          "column": "online_used",
+          "eq": 1,
+          "reason": "no-longer-needed"
+        },
+        {
+          "column": "cancel_code",
+          "in": [
+            "self",
+            "unpaid"
+          ],
+          "reason": "no-longer-needed"
+        }
+      ]
+    },
+    {
+      "kind": "delivery-not-delivered",
+      "link": "order_id",
+      "onChange": {
+        "table": "orders",
+        "column": "status",
+        "to": "not_collected",
+        "where": {
+          "column": "way",
+          "eq": "delivery"
+        }
+      }
     },
     {
       "kind": "order-cancelled-paid",
@@ -2776,7 +3883,15 @@ export const MANIFEST_RULES = {
           "column": "card_used",
           "eq": 1
         }
-      }
+      },
+      "holdSeconds": 5,
+      "dropWhen": [
+        {
+          "column": "way",
+          "eq": "delivery",
+          "reason": "no-longer-needed"
+        }
+      ]
     },
     {
       "kind": "order-receipt",
@@ -2800,6 +3915,34 @@ export const MANIFEST_RULES = {
           "column": "status",
           "in": [
             "ready"
+          ],
+          "reason": "no-longer-needed"
+        }
+      ]
+    },
+    {
+      "kind": "delivery-receipt",
+      "link": "order_id",
+      "gate": {
+        "feature": "receipts",
+        "setting": {
+          "table": "settings",
+          "column": "receipt_email_on"
+        }
+      },
+      "repeatBy": "picked_up_at",
+      "onChange": {
+        "table": "orders",
+        "column": "status",
+        "to": "delivered"
+      },
+      "holdSeconds": 20,
+      "dropWhen": [
+        {
+          "column": "status",
+          "in": [
+            "ready",
+            "on_way"
           ],
           "reason": "no-longer-needed"
         }
@@ -2908,6 +4051,84 @@ export const MANIFEST_RULES = {
           "reason": "no-longer-needed"
         }
       ]
+    },
+    {
+      "kind": "review-request",
+      "link": "order_id",
+      "gate": {
+        "feature": "reviews",
+        "setting": {
+          "table": "settings",
+          "column": "reviews_on"
+        }
+      },
+      "onChange": {
+        "table": "orders",
+        "column": "status",
+        "to": "delivered",
+        "where": {
+          "column": "review_ask",
+          "eq": 1
+        }
+      },
+      "due": {
+        "date": "picked_up_at",
+        "days": 1,
+        "at": "10:00"
+      },
+      "repeatBy": "picked_up_at",
+      "supersede": "review",
+      "dropWhen": [
+        {
+          "column": "review_ask",
+          "eq": 0,
+          "reason": "no-longer-needed"
+        },
+        {
+          "column": "reviewed_at",
+          "isNull": false,
+          "reason": "no-longer-needed"
+        }
+      ]
+    },
+    {
+      "kind": "review-reminder",
+      "link": "order_id",
+      "gate": {
+        "feature": "reviews",
+        "setting": {
+          "table": "settings",
+          "column": "reviews_on"
+        }
+      },
+      "onChange": {
+        "table": "orders",
+        "column": "status",
+        "to": "delivered",
+        "where": {
+          "column": "review_ask",
+          "eq": 1
+        }
+      },
+      "due": {
+        "date": "picked_up_at",
+        "days": 5,
+        "at": "10:00"
+      },
+      "repeatBy": "picked_up_at",
+      "supersede": "review",
+      "dropWhen": [
+        {
+          "column": "review_ask",
+          "eq": 0,
+          "reason": "no-longer-needed"
+        },
+        {
+          "column": "reviewed_at",
+          "isNull": false,
+          "reason": "no-longer-needed"
+        }
+      ]
     }
   ],
   "kinds": {
@@ -2933,6 +4154,11 @@ export const MANIFEST_RULES = {
     "order-refunded": "ordering-order-refunded",
     "review-request": "ordering-review-request",
     "review-reminder": "ordering-review-reminder",
+    "delivery-confirmation": "ordering-delivery-confirmation",
+    "delivery-confirmation-phone": "ordering-delivery-confirmation-phone",
+    "delivery-cancelled": "ordering-delivery-cancelled",
+    "delivery-not-delivered": "ordering-delivery-not-delivered",
+    "delivery-receipt": "ordering-delivery-receipt",
     "order-ready-text": "ordering-order-ready-text"
   },
   "channels": {

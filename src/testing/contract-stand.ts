@@ -129,7 +129,7 @@ export async function standUp(engine: Engine, port: number, database: string, op
   if (cfg.user === null) throw new Error("the staff surface config names no one signed in");
   const kitchen = await kitchenAgain();
 
-  const served = ok(await new Caller(server.base).get<{ publishableKey: string; publicKeys?: Record<string, string>; tables?: Record<string, string> }>("/apps/ordering/customer/surface-config.json"));
+  const served = ok(await new Caller(server.base).get<{ publishableKey: string; publicKeys?: Record<string, string>; tables?: Record<string, string>; addOns?: Record<string, unknown> }>("/apps/ordering/customer/surface-config.json"));
   const originFetch: typeof fetch = (input, init) => {
     const headers = new Headers(init?.headers);
     headers.set("origin", server.base);
@@ -137,7 +137,7 @@ export async function standUp(engine: Engine, port: number, database: string, op
   };
   const dinerOf = async () =>
     new AdminiumDiner(
-      { baseUrl: server.base, publishableKey: served.publishableKey, ...(served.tables === undefined ? {} : { tables: served.tables }), ...(served.publicKeys === undefined ? {} : { publicKeys: served.publicKeys }) },
+      { baseUrl: server.base, publishableKey: served.publishableKey, ...(served.tables === undefined ? {} : { tables: served.tables }), ...(served.publicKeys === undefined ? {} : { publicKeys: served.publicKeys }), ...(served.addOns === undefined ? {} : { addOns: served.addOns }) },
       { fetch: originFetch, storage: tab() },
     );
 

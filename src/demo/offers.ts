@@ -13,6 +13,7 @@
  * what is left after reductions, a card paying what it holds as far as the
  * total goes. DEMO BUILD ONLY — nothing in a real build imports it.
  */
+import { settleFormulas } from "./engine.ts";
 import { ApiError, type Applied, type CardPayment, type OrderBody, type Told } from "../data/wire.ts";
 
 export const DEMO_PAIR = { dish: "Hot peppers & honey", name: "Pizza pair" };
@@ -31,6 +32,7 @@ export interface DemoPriced {
   figures: {
     discount: number;
     net: number;
+    delivery_fee: number;
     tax: number;
     total: number;
     paid: number | null;
@@ -80,7 +82,6 @@ export function priceDemoOrder(
   ctx: { signedIn: boolean; cards: DemoCards; phone?: boolean; /** A reward the signed-in guest swapped points for, typed as `held:<number>`. */ reward?: (typed: string) => { name: string; amount: number } | null },
 ): DemoPriced {
   const subtotal = Number(order["subtotal"] ?? 0);
-  const rate = Number(order["tax_rate"] ?? 0);
   const applied: Applied[] = [];
   const lineDiscounts = lines.map(() => 0);
   lines.forEach(({ line }, i) => {
@@ -113,11 +114,11 @@ export function priceDemoOrder(
     codes.push(typed);
   });
   const discount = cents(applied.reduce((sum, one) => sum + Number(one.amount), 0));
-  const net = Math.max(0, cents(subtotal - discount));
-  // As the manifest's formulas: with VAT inside, the VAT the total holds; otherwise the rate added on top.
-  const vatIn = Number(order["vat_in_prices"] ?? 0) === 1;
-  const tax = vatIn ? cents((net * rate) / (100 + rate)) : cents((net * rate) / 100);
-  const total = vatIn ? net : cents(net + tax);
+  // The manifest's own formulas over the order as it is now reduced: what is left, the way, the tax and the total.
+  const reduced: Record<string, unknown> = { ...order, discount };
+  settleFormulas("orders", reduced);
+  const [net, fee, tax, total] = ["net", "delivery_fee", "tax", "total"].map((column) => Number(reduced[column] ?? 0)) as [number, number, number, number];
+  const brought = order["way"] === "delivery";
   let payment: CardPayment | null = null;
   let card: DemoPriced["card"] = null;
   const typedCard = body.children.payments?.[0]?.values.card_code;
@@ -133,7 +134,7 @@ export function priceDemoOrder(
   const full = (paid ?? 0) > 0 && (paid ?? 0) >= total;
   return {
     // Nothing is paid online as an order is placed: that comes with its payment (`DemoDiner.demoPay`).
-    figures: { discount, net, tax, total, paid, due, to_pay: due, prepaid: full ? 1 : 0, card_used: (paid ?? 0) > 0 ? 1 : 0, confirm_as: ctx.phone === true ? 0 : full ? 2 : 1, card_paid: paid ?? 0, online_used: 0, paid_as: full ? 1 : 0 },
+    figures: { discount, net, delivery_fee: fee, tax, total, paid, due, to_pay: due, prepaid: full ? 1 : 0, card_used: (paid ?? 0) > 0 ? 1 : 0, confirm_as: brought ? (ctx.phone === true ? 5 : 4) : ctx.phone === true ? 0 : full ? 2 : 1, card_paid: paid ?? 0, online_used: 0, paid_as: brought ? 3 : full ? 1 : 0 },
     lineDiscounts,
     applied,
     told: [],

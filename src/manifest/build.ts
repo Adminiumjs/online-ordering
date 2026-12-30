@@ -10,6 +10,7 @@
  * disagree (`npm run manifest` re-writes it).
  */
 import { ADD_ONS } from "./add-ons.ts";
+import { AUTOMATIONS } from "./automations.ts";
 import { BOOKS } from "./books.ts";
 import { DOCUMENTS } from "./documents.ts";
 import { emailTemplates } from "./emails.ts";
@@ -44,9 +45,10 @@ import { textTemplates } from "./texts.ts";
  * refund takes its part back, and a signed-in diner sees them, swaps them for a reward, joins and leaves, all kept by
  * Offers & gift cards for every app on the server (0.3.13); and money given back at the counter (0.3.14);
  * and never more given back than was paid, the kitchen's days for the books, the order named on a stock movement, and
- * the points a kitchen should have checked in its own country (0.3.15).
+ * the points a kitchen should have checked in its own country (0.3.15); and orders brought to the door by the kitchen's
+ * own drivers, with areas, a fee and what Deliveries says of each stop (0.3.16).
  */
-export const VERSION = "0.3.15";
+export const VERSION = "0.3.16";
 
 /**
  * The Adminium release that first reads everything below: an add-on asked
@@ -182,7 +184,7 @@ export function buildManifest(): Record<string, unknown> {
     description: {
       key: "mft.ordering.desc",
       fallback:
-        "A pickup kitchen's order page and its kitchen screens: diners order and pay at pickup or online, the kitchen confirms, cooks and hands over — every price, slot and status decided by your own database.",
+        "A kitchen's order page and its kitchen screens: diners order for pickup or delivery and pay online or in person, the kitchen confirms, cooks and hands over — every price, slot and status decided by your own database.",
     },
     categories: ["hospitality"],
     compatibility: {
@@ -207,6 +209,7 @@ export function buildManifest(): Record<string, unknown> {
     publicKeys: PUBLIC_KEYS,
     publicAccess: PUBLIC_ACCESS,
     outbox: OUTBOX,
+    automations: AUTOMATIONS,
     people: PEOPLE,
     emailTemplates: emailTemplates(KINDS),
     textTemplates: textTemplates(TEXT_KINDS),
@@ -226,7 +229,7 @@ export function buildManifest(): Record<string, unknown> {
       file: "seeds/ordering.sample.json",
       skipWhenShared: {
         table: "menu_items",
-        skip: ["menu_categories", "menu_items", "modifier_groups", "modifiers", "orders", "order_items", "order_item_modifiers", "order_codes", "payments", "payment_refunds", "customers", "messages"],
+        skip: ["menu_categories", "menu_items", "modifier_groups", "modifiers", "orders", "order_items", "order_item_modifiers", "order_codes", "payments", "payment_refunds", "customers", "customer_addresses", "messages"],
       },
     },
   };

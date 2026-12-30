@@ -25,6 +25,9 @@
  *   - one table of payments holds both what gift cards paid and what was paid
  *     online, so "paid" is one figure with one cap; and one table of refunds
  *     holds what went back to a card and what went back online;
+ *   - an order to deliver costs its area's fee and takes its area's way, both
+ *     read from the area by the server and kept; it goes ready → on its way →
+ *     delivered, and its address may be put right until the food is there;
  *   - a finished order is locked, with its lines.
  *
  * The four menu tables are Point of Sale's `menu@1`, column for column (the
@@ -34,6 +37,7 @@
  */
 import POS_MENU from "./vendored/pos-menu-0.2.2.json" with { type: "json" };
 import { euOnFormula } from "../legal/texts.ts";
+import { ADDRESS, DELIVERY_STATES, HEARD, VAN_ON_LINES, VAN_ON_ORDERS, VAN_RECEIPT } from "./delivery.ts";
 import { l, type Labels } from "./labels.ts";
 
 type Tone = "pos" | "warn" | "danger" | "info" | "neutral" | "accent";
@@ -176,6 +180,12 @@ const onStatus = (...values: string[]) => ({ column: "status", values });
 const setting = (column: string) => ({ table: "settings", column });
 /** Nothing: `div` by zero is empty. */
 const EMPTY = { div: [0, 0] };
+/** The order was handed over: at the counter, or at the door. */
+const HANDED = { or: [{ eq: ["status", "picked_up"] }, { eq: ["status", "delivered"] }] };
+/** What goes with the kitchen's own driver. */
+const DELIVERY = { eq: ["way", "delivery"] };
+/** What the way costs, on an order that has any. */
+const FEE = { coalesce: ["delivery_fee", 0] };
 
 /**
  * Whether an order is asked for a review (`orders.review_ask`): 1 only once it is picked up, made after the
@@ -200,7 +210,7 @@ const REVIEW_ASK = {
               if: [
                 { eq: ["no_review_request", true] },
                 0,
-                { if: [{ and: [{ eq: ["status", "picked_up"] }, { or: [{ eq: ["channel", "online"] }, { eq: ["told_reviews", true] }] }] }, 1, 0] },
+                { if: [{ and: [HANDED, { or: [{ eq: ["channel", "online"] }, { eq: ["told_reviews", true] }] }] }, 1, 0] },
               ],
             },
           ],
@@ -217,9 +227,9 @@ const REVIEW_ASK = {
 // Offers from before it kept points refuses every row that names them, and a pickup must never wait for an add-on.
 
 /** 1 once the order is picked up and was made while an Offers that keeps points was there; empty otherwise. */
-const POINTS_DUE = { if: [{ and: [{ eq: ["status", "picked_up"] }, { eq: ["points_on", 1] }, { isNull: "points_rated" }] }, 1, EMPTY] };
+const POINTS_DUE = { if: [{ and: [HANDED, { eq: ["points_on", 1] }, { isNull: "points_rated" }] }, 1, EMPTY] };
 /** The same for an order made since Offers takes the rate it was placed at: one of the two is set, never both. */
-const POINTS_DUE_RATED = { if: [{ and: [{ eq: ["status", "picked_up"] }, { eq: ["points_on", 1] }, { eq: ["points_rated", 1] }] }, 1, EMPTY] };
+const POINTS_DUE_RATED = { if: [{ and: [HANDED, { eq: ["points_on", 1] }, { eq: ["points_rated", 1] }] }, 1, EMPTY] };
 
 // ── prices with VAT inside (product research, not legal advice) ─
 //
@@ -233,6 +243,33 @@ const VAT_INSIDE = { eq: ["vat_in_prices", 1] };
 const RATE = { coalesce: ["tax_rate", 0] };
 /** What the tax is worked out on: the amount after reductions (an order from before reductions has only its subtotal). */
 const TAXED = { coalesce: ["net", "subtotal"] };
+/** Whether the way is taxed as the food is: always where the prices include VAT, elsewhere as the kitchen said when it was ordered. */
+const FEE_TAXED = { or: [VAT_INSIDE, { eq: ["fee_taxed", 1] }] };
+/** What the order's tax is worked out on: the food, and the way where it is taxed. */
+const TAX_BASE = { add: [TAXED, { if: [FEE_TAXED, FEE, 0] }] };
+/** The tax inside `amount`, or on top of it, at the order's rate. */
+const taxOf = (amount: unknown) => ({ round: { if: [VAT_INSIDE, { div: [{ mul: [amount, RATE] }, { add: [100, RATE] }] }, { div: [{ mul: [amount, RATE] }, 100] }] } });
+
+// ── delivery with the kitchen's own vans ────────────────────────────────────
+
+/** A copy taken once, when the link is set, and kept as it was: what an order was told its delivery costs. */
+const frozen = (via: string, from: string) => ({ copy: { via, from, mode: "always" } });
+/** From the time the food is ready to the time at the door it is as many minutes as the area says. (Both whole minutes; a time finer than that is off by less than one.) */
+const ON_THE_WAY = { mul: [{ hoursBetween: ["pickup_at", "deliver_at"] }, 60] };
+const WAY_AGREES = { and: [{ gt: [ON_THE_WAY, { sub: ["way_minutes", 1] }] }, { lt: [ON_THE_WAY, { add: ["way_minutes", 1] }] }] };
+/** The states in which the food is not there yet: its address may still be put right. */
+const OPEN_STATES = ["paying", "placed", "confirmed", "preparing", "ready", "on_way"];
+/** A part of an order's address: a person's, and changed only while `address_open` says so, by any writer. */
+const addressRules = { personal: true, changes: [{ while: { column: "address_open", in: [1] } }] };
+const PICKUP_ONLY = { column: "way", eq: "pickup" };
+const DELIVERY_ONLY = { column: "way", eq: "delivery" };
+/** How it was paid is said, and agrees with what was paid before. */
+const PAID_SAID = [{ column: "paid_method", isNull: false }, { column: "method_ok", eq: 1 }];
+/** What is written of a delivery's payment when the driver says it is handed over (`orders.door_as`). */
+const byDoor = (cash: number, card: number) => ({ if: [{ eq: ["door_way", 1] }, cash, { if: [{ eq: ["door_way", 2] }, card, EMPTY] }] });
+const DOOR_AS = {
+  if: [DELIVERY, { if: [ONLINE_IN_FULL, 1, { if: [CARDS_IN_FULL, 2, { if: [PAID_IN_PART, byDoor(3, 4), { if: [{ lte: [{ coalesce: ["total", 0] }, 0] }, 5, byDoor(5, 6)] }] }] }] }, EMPTY],
+};
 
 // ── the words the tables share ──────────────────────────────────────────────
 
@@ -263,10 +300,12 @@ function language(ref: string): Column {
   };
 }
 
-export const STATUSES = ["paying", "placed", "confirmed", "preparing", "ready", "picked_up", "cancelled", "not_collected"] as const;
+export const STATUSES = ["paying", "placed", "confirmed", "preparing", "ready", "on_way", "picked_up", "delivered", "cancelled", "not_collected"] as const;
+/** An order that was handed over, at the counter or at the door: its sale is made. */
+export const HANDED_OVER = ["picked_up", "delivered"];
 
 /** The orders the kitchen's figures count: every one still wanted, or handed over. */
-export const COUNTED = ["placed", "confirmed", "preparing", "ready", "picked_up"];
+export const COUNTED = ["placed", "confirmed", "preparing", "ready", "on_way", ...HANDED_OVER];
 
 /** What a pickup slot and a dish's portions hold: those, and an order its diner is paying for online. */
 export const HELD = ["paying", ...COUNTED];
@@ -338,6 +377,11 @@ const EMAIL_KINDS: Record<string, string> = {
   "order-ready-text": "Order ready (text)",
   "review-request": "Review request",
   "review-reminder": "Review reminder",
+  "delivery-confirmation": "Order confirmation (delivery)",
+  "delivery-confirmation-phone": "Order confirmation (delivery, by phone)",
+  "delivery-cancelled": "Cancelled (delivery)",
+  "delivery-not-delivered": "Not delivered",
+  "delivery-receipt": "Receipt (delivery)",
 };
 
 const menuItems = posTable("menu_items");
@@ -499,6 +543,19 @@ export const TABLES: Table[] = [
       choice("reviews_publish", "How new reviews go out", { check: "Check each one first", hold: "Publish at once, hold flagged ones", open: "Publish at once, no filter" }, { default: "check", rules: { personal: false } }),
       // When a manager answered the Reviews tab's note offering "publish at once": it shows once.
       at("reviews_publish_asked", "Review publishing note answered", { ...opt, rules: { personal: false } }),
+      // ── delivery ──
+      // Off until the manager turns it on, on a new kitchen and an updated one alike; the order page offers it only while
+      // Deliveries is there too.
+      bool("delivery_on", "Deliver orders", false),
+      // What the driver takes for an order that is not paid yet, and the figure an order keeps of it.
+      bool("door_cash", "Cash at the door", true),
+      bool("door_card", "Card at the door", false),
+      { ...flag("door_way", "Paid at the door by", { add: [{ if: [{ eq: ["door_cash", true] }, 1, 0] }, { if: [{ eq: ["door_card", true] }, 2, 0] }] }), hidden: true },
+      // Where tax is added on top: whether the delivery fee is taxed as the food is. (Where VAT is inside the prices it always is.)
+      bool("tax_on_fee", "Tax on the delivery fee", true),
+      { ...flag("fee_taxed", "Delivery fee is taxed", { if: [{ eq: ["tax_on_fee", false] }, 0, 1] }), hidden: true },
+      // How long an order's address is kept once it is over; the sale itself stays.
+      int("address_days", "Days an address is kept", { default: 30, rules: { personal: false, validation: { min: 1, max: 365 } } }),
     ],
   },
   {
@@ -571,6 +628,26 @@ export const TABLES: Table[] = [
     ],
   },
   {
+    // Where the kitchen drives, what it asks for the way, and how long the way takes. The app's own: Deliveries keeps the
+    // rounds, and knows nothing of a fee.
+    ref: "delivery_areas",
+    label: l("Delivery area"),
+    labelPlural: l("Delivery areas"),
+    keyField: "name",
+    columns: [
+      id,
+      text("name", 80, "Name", { rules: { personal: false } }),
+      // "37170, 3718*, 37190-37199", as Deliveries reads them. Empty: the diner picks the area by its name.
+      text("postcodes", 500, "Postcodes", { ...opt, rules: { personal: false } }),
+      { ref: "fee", type: "decimal", scale: "currency", default: 0, label: l("Delivery fee"), rules: { validation: { min: 0 } } },
+      { ref: "free_from", type: "decimal", scale: "currency", nullable: true, label: l("Free delivery from"), rules: { validation: { min: 0 } } },
+      { ref: "least", type: "decimal", scale: "currency", nullable: true, label: l("Least order"), rules: { validation: { min: 0 } } },
+      int("minutes", "Minutes on the way", { default: 30, rules: { personal: false, validation: { min: 5, max: 240 } } }),
+      int("position", "Position", { default: 0 }),
+      bool("active", "In use", true),
+    ],
+  },
+  {
     ref: "customers",
     label: l("Customer"),
     labelPlural: l("Customers"),
@@ -587,6 +664,25 @@ export const TABLES: Table[] = [
       bool("opt_in", "News from us", false),
       at("forgotten_at", "Details deleted", opt),
       at("created_at", "First order", { ...opt, rules: stamp("now", onCreate) }),
+    ],
+  },
+  {
+    // Where a signed-in diner had their food brought to before: theirs to read, to use again and to remove.
+    ref: "customer_addresses",
+    label: l("Saved address"),
+    labelPlural: l("Saved addresses"),
+    keyField: "address_line1",
+    columns: [
+      id,
+      fk("customer_id", "customers", "Customer"),
+      text("address_line1", 120, "Street and number", { ...opt, rules: { personal: true } }),
+      text("address_line2", 120, "Address, second line", { ...opt, rules: { personal: true } }),
+      text("postcode", 16, "Postcode", { ...opt, rules: { personal: true } }),
+      text("town", 80, "Town", { ...opt, rules: { personal: true } }),
+      text("door_note", 140, "Note for the driver", { ...opt, rules: { personal: true } }),
+      // Off once the diner removed it: its address is emptied in the same save.
+      bool("kept", "Kept", true),
+      at("created_at", "Saved", { ...opt, rules: stamp("now", onCreate) }),
     ],
   },
   {
@@ -632,7 +728,7 @@ export const TABLES: Table[] = [
       },
       codes: { table: "order_codes", via: "order_id", typed: "typed", code: "code_id", voucher: "voucher_id", removed: "removed_at" },
       uses: "uses",
-      frozen: { to: ["picked_up", "cancelled", "not_collected"] },
+      frozen: { to: [...HANDED_OVER, "cancelled", "not_collected"] },
       expect: "total",
     },
     // An order may be reviewed once, by its diner, once it is picked up: kept by Forms & surveys, about the kitchen
@@ -658,7 +754,7 @@ export const TABLES: Table[] = [
         into: { addOn: "offers", ledger: "points", action: "points-earn" },
         needs: "points",
         post: { on: { column: "points_due", set: true } },
-        reverse: { on: { to: ["ready"], from: ["picked_up"] } },
+        reverse: { on: { to: ["ready", "on_way"], from: HANDED_OVER } },
         map: { email: "email", base: "net", app: { value: "ordering" }, label: "number" },
       },
       // …and with the rate it was placed at, or the one the page showed while that changed: an order for Friday brings
@@ -669,9 +765,11 @@ export const TABLES: Table[] = [
         into: { addOn: "offers", ledger: "points", action: "points-earn" },
         needs: "points",
         post: { on: { column: "points_due_rated", set: true } },
-        reverse: { on: { to: ["ready"], from: ["picked_up"] } },
+        reverse: { on: { to: ["ready", "on_way"], from: HANDED_OVER } },
         map: { email: "email", base: "net", app: { value: "ordering" }, label: "number", rated_at: "placed_at", rate: "points_each", rate_by: "points_by", rate_from: "points_from" },
       },
+      // An order to deliver is a stop of Deliveries' from the moment the food is ready.
+      ...VAN_ON_ORDERS,
     ],
     states: {
       column: "status",
@@ -691,25 +789,39 @@ export const TABLES: Table[] = [
         preparing: ["ready", cancel(), undo("confirmed", "preparing_at")],
         ready: [
           // How it was paid must be said, and must agree with what a gift card already paid.
-          { to: "picked_up", requires: { where: [{ column: "paid_method", isNull: false }, { column: "method_ok", eq: 1 }] } },
+          { to: "picked_up", requires: { where: [PICKUP_ONLY, ...PAID_SAID] } },
           cancel(),
-          // Made by the clock at closing; by hand only by a manager.
-          { to: "not_collected", roles: ["manager"] },
+          // Made by the clock at closing; by hand only by a manager. Never an order to deliver: nobody was to collect it.
+          { to: "not_collected", roles: ["manager"], requires: { where: [PICKUP_ONLY] } },
+          { to: "on_way", requires: { where: [DELIVERY_ONLY] } },
+          // …or at once, when the driver never said that they set off.
+          { to: "delivered", requires: { where: [DELIVERY_ONLY, ...PAID_SAID] } },
           undo("preparing", "ready_at"),
+        ],
+        // With the driver. What could not be handed over is cancelled, or closed as not delivered: a person decides.
+        on_way: [
+          { to: "delivered", requires: { where: PAID_SAID } },
+          cancel(),
+          { to: "not_collected", roles: ["kitchen", "manager"] },
+          undo("ready", "on_way_at"),
         ],
         // A hand-over made by mistake: a manager takes it back, whenever it is noticed.
         // Not once money was given back after it: what was taken at the counter would no longer be what it says.
         picked_up: [{ to: "ready", roles: ["manager"], undo: true, clears: ["paid_method", "rest_paid_by"], requires: { where: [{ column: "back_ok", eq: 1 }] } }],
+        // The same for one that was delivered.
+        delivered: [{ to: "on_way", roles: ["manager"], undo: true, clears: ["paid_method", "rest_paid_by"], requires: { where: [{ column: "back_ok", eq: 1 }] } }],
       },
+      // The time at the door is the time the food is ready and its area's way: an order that says another is not made.
+      create: { requires: { where: [{ column: "way_ok", eq: 1 }] } },
       // A finished order is never re-priced: its lines are locked with it. A
       // hand-over taken back empties how it was paid (`clears`), and nothing else opens it.
-      lock: { when: ["picked_up", "cancelled", "not_collected"], except: ["link_stopped"] },
+      lock: { when: [...HANDED_OVER, "cancelled", "not_collected"], except: ["link_stopped", "address_let_go", ...ADDRESS, ...HEARD] },
       children: {
         order_items: { via: "order_id", lock: true },
         // A code is typed when the order is placed, and at no other time.
         order_codes: { via: "order_id", lock: true },
         // A gift card may pay until the order is handed over; and a payment made online lands while the order waits for it.
-        payments: { via: "order_id", createIn: ["paying", "placed", "confirmed", "preparing", "ready"] },
+        payments: { via: "order_id", createIn: ["paying", "placed", "confirmed", "preparing", "ready", "on_way"] },
       },
       timed: [
         // Not paid in time: cancelled, its slot, its portions and any gift card's money let go. Never while a payment is landing.
@@ -729,14 +841,57 @@ export const TABLES: Table[] = [
         confirmed: "Confirmed",
         preparing: "Preparing",
         ready: "Ready",
+        on_way: "On its way",
         picked_up: "Picked up",
+        delivered: "Delivered",
         cancelled: "Cancelled",
         not_collected: "Not collected",
       }, {
         default: "placed",
-        tones: { paying: "neutral", placed: "info", confirmed: "accent", preparing: "warn", ready: "pos", picked_up: "neutral", cancelled: "danger", not_collected: "danger" },
+        tones: { paying: "neutral", placed: "info", confirmed: "accent", preparing: "warn", ready: "pos", on_way: "accent", picked_up: "neutral", delivered: "neutral", cancelled: "danger", not_collected: "danger" },
       }),
+      // When the food is ready: for the counter, or for the driver. Every slot, hour and closure goes by it, whichever way it goes out.
       at("pickup_at", "Pickup", { rules: { venueLocal: true } }),
+      // ── delivery ──
+      // Every order from before is one that was picked up.
+      choice("way", "Goes out by", { pickup: "Pickup", delivery: "Delivery" }, { default: "pickup", rules: { personal: false } }),
+      // The area it goes to, and what that area said when it was ordered: the fee, from what the way is free, the least
+      // order and how long it takes. The server's to read, never a page's to say.
+      fk("area_id", "delivery_areas", "Delivery area", { ...opt, rules: { personal: false, requiredWhen: { column: "way", in: ["delivery"] } } }),
+      text("area_name", 80, "Area", { ...opt, rules: { personal: false, ...frozen("area_id", "name") } }),
+      money("area_fee", "Delivery fee of the area", frozen("area_id", "fee")),
+      money("area_free_from", "Free delivery from", frozen("area_id", "free_from")),
+      money("area_least", "Least order", frozen("area_id", "least")),
+      { ref: "area_on", type: "bool", nullable: true, label: l("Area in use"), hidden: true, rules: { personal: false, ...frozen("area_id", "active") } },
+      int("way_minutes", "Minutes on the way", { ...opt, rules: { personal: false, ...frozen("area_id", "minutes") } }),
+      // At the door: when the food is ready, and the way after it.
+      at("deliver_at", "At the door", { ...opt, rules: { personal: false, venueLocal: true, requiredWhen: { column: "way", in: ["delivery"] } } }),
+      // Asked of a new order only: an area in use, and a time at the door that is its area's way after the food is ready.
+      { ...flag("way_ok", "Its delivery is whole", { if: [DELIVERY, { if: [{ and: [{ eq: ["area_on", true] }, WAY_AGREES] }, 1, 0] }, 1] }), hidden: true },
+      // Below what its area asks for at least: said on the kitchen's card.
+      { ...flag("under_least", "Below the least order", { if: [{ and: [DELIVERY, { gt: [{ coalesce: ["area_least", 0] }, TAXED] }] }, 1, 0] }), hidden: true },
+      text("address_line1", 120, "Street and number", { ...opt, rules: addressRules }),
+      text("address_line2", 120, "Address, second line", { ...opt, rules: addressRules }),
+      text("postcode", 16, "Postcode", { ...opt, rules: addressRules }),
+      text("town", 80, "Town", { ...opt, rules: addressRules }),
+      text("country", 2, "Country", { ...opt, rules: { personal: false, default: { from: setting("home_country") } } }),
+      text("door_note", 140, "Note for the driver", { ...opt, rules: addressRules }),
+      // 1 while the address may be put right: until the food is there. And once more when it is let go.
+      { ...flag("address_open", "Address may be corrected", { if: [{ or: [{ eq: ["address_let_go", true] }, ...OPEN_STATES.map((state) => ({ eq: ["status", state] }))] }, 1, 0] }), hidden: true },
+      { ...bool("address_let_go", "Address deleted", false), hidden: true },
+      // The day it is brought: the day it was ready.
+      date("deliver_on", "Delivery day", { ...opt, rules: { personal: false, ...stamp("today", onStatus("ready")) } }),
+      // What Deliveries says of its stop, and the receipt of the posting that made it: Adminium's to write.
+      int(VAN_RECEIPT, "Handed to Deliveries", { ...opt, rules: { personal: false } }),
+      choice("delivery_state", "Delivery", DELIVERY_STATES, { ...opt, rules: { personal: false }, tones: { waiting: "neutral", planned: "info", on_way: "accent", in_doubt: "warn", delivered: "pos", failed: "danger", withdrawn: "neutral", cancelled: "neutral" } }),
+      int("delivery_stage", "How far the delivery is", { ...opt, rules: { personal: false } }),
+      at("delivery_ended_at", "Delivery ended", { ...opt, rules: { personal: false } }),
+      // `door`, `neighbour`, `left`, `nobody_there`…, or the kitchen's own words for a reason of its own.
+      text("delivery_note", 120, "How the delivery ended", { ...opt, rules: { personal: false } }),
+      at("window_from", "Delivery from", { ...opt, rules: { personal: false } }),
+      at("window_to", "Delivery until", { ...opt, rules: { personal: false } }),
+      date("delivery_day", "Day of the round", { ...opt, rules: { personal: false } }),
+      date("again_on", "Comes again on", { ...opt, rules: { personal: false } }),
       text("name", 80, "Name", { semantic: "name" }),
       text("phone", 32, "Phone", { ...opt, rules: { validation: { format: "phone" } } }),
       // A phone order may have none; the diner's own order always has one.
@@ -759,12 +914,25 @@ export const TABLES: Table[] = [
       money("net", "After reductions", { formula: { max: [0, { sub: ["subtotal", { coalesce: ["discount", 0] }] }] } }),
       // Tax follows the reduction. An order from before these columns has no `net`, and keeps its cents. With VAT inside,
       // the VAT the total holds (amount × rate ÷ (100 + rate)); otherwise the rate added on top, as every order before 0.3.4.
-      money("tax", "Tax", { formula: { round: { if: [VAT_INSIDE, { div: [{ mul: [TAXED, RATE] }, { add: [100, RATE] }] }, { div: [{ mul: [TAXED, RATE] }, 100] }] } } }),
-      money("total", "Total", { formula: { if: [VAT_INSIDE, TAXED, { add: [TAXED, { coalesce: ["tax", 0] }] }] } }),
+      // What the way costs: the area's fee, nothing from the sum the area says.
+      money("delivery_fee", "Delivery fee", {
+        formula: {
+          if: [DELIVERY, { if: [{ and: [{ gt: [{ coalesce: ["area_free_from", 0] }, 0] }, { gte: [TAXED, { coalesce: ["area_free_from", 0] }] }] }, 0, { coalesce: ["area_fee", 0] }] }, 0],
+        },
+      }),
+      // Whether tax on top counts the way too, as the kitchen said when it was ordered. (Where VAT is inside the prices it always does.)
+      { ref: "fee_taxed", type: "int", nullable: true, default: 1, label: l("Tax on the delivery fee"), hidden: true, rules: { personal: false, validation: { min: 0, max: 1 }, default: { from: setting("fee_taxed") } } },
+      money("tax", "Tax", { formula: taxOf(TAX_BASE) }),
+      money("total", "Total", { formula: { if: [VAT_INSIDE, { add: [TAXED, FEE] }, { add: [TAXED, FEE, { coalesce: ["tax", 0] }] }] } }),
+      // The way's own part of the tax, and the way without it; the food's part is the rest, so the two are the order's tax to the cent.
+      { ...money("fee_tax", "Tax in the delivery fee", { formula: { if: [FEE_TAXED, taxOf(FEE), 0] } }), hidden: true },
+      { ...money("fee_net", "Delivery fee before tax", { formula: { if: [VAT_INSIDE, { sub: [FEE, { coalesce: ["fee_tax", 0] }] }, FEE] } }), hidden: true },
+      { ...money("food_tax", "Tax on the food", { formula: { sub: [{ coalesce: ["tax", 0] }, { coalesce: ["fee_tax", 0] }] } }), hidden: true },
+      { ...money("food_net", "Food without tax", { formula: { if: [VAT_INSIDE, { sub: [TAXED, { coalesce: ["food_tax", 0] }] }, TAXED] } }), hidden: true },
       // What a receipt prints above its tax: the amount before tax, whether the prices include VAT or not, so the tax
       // and the total under it add up.
       // (Worked out at every move too: an order from before 0.3.4 has it once it is handed over, when its receipt is drawn.)
-      money("net_subtotal", "Before tax", { formula: atEachMove({ if: [VAT_INSIDE, { sub: ["subtotal", { coalesce: ["tax", 0] }] }, "subtotal"] }) }),
+      money("net_subtotal", "Before tax", { formula: atEachMove({ if: [VAT_INSIDE, { sub: ["subtotal", { coalesce: ["food_tax", { coalesce: ["tax", 0] }] }] }, "subtotal"] }) }),
       // The e-mails' mark: 1 while its prices include VAT, empty while tax is added on top. It reads `eq` only, so an
       // empty `vat_in_prices` reads as tax on top, as the tax does, and one money table always prints.
       // Not personal, said out loud: Adminium guesses any column named `vat_…` is a VAT ID, and hides it from e-mails.
@@ -790,14 +958,14 @@ export const TABLES: Table[] = [
       // What was given back of those payments since does not make it more. Worked out at every move, for an order of any age.
       { ...money("refunded_after", "Refunded after pickup", { rollup: { from: "payment_refunds", via: "order_id", sum: "after_pickup" } }), hidden: true },
       { ...money("elsewhere", "Refunded at the service", { rollup: { from: "payments", via: "order_id", sum: "refunded_elsewhere" } }), hidden: true },
-      money("rest_taken", "Taken at the counter", { formula: { if: [{ eq: ["status", "picked_up"] }, { max: [0, { sub: ["total", { add: [PAID, AFTER, ELSEWHERE] }] }] }, 0] } }),
+      money("rest_taken", "Taken at the counter", { formula: { if: [HANDED, { max: [0, { sub: ["total", { add: [PAID, AFTER, ELSEWHERE] }] }] }, 0] } }),
       // What was handed back of that, and what is still there to hand back: never more than was taken.
       money("rest_back", "Given back at the counter", { rollup: { from: "payment_refunds", via: "order_id", sum: "at_counter", balance: { column: "rest_left", of: "rest_taken" }, cap: true } }),
       { ...amount("rest_left", "Left of what the counter took"), hidden: true },
       // Whether a hand-over may still be taken back: 0 once money was given back after it.
       { ...flag("back_ok", "Hand-over may be taken back", { if: [{ gt: [{ add: [AFTER, { coalesce: ["rest_back", 0] }] }, 0] }, 0, 1] }), hidden: true },
       // What the order brought in once it was picked up: its total less all that was given back since.
-      money("collected", "Collected", { formula: { if: [{ eq: ["status", "picked_up"] }, { sub: ["total", { add: [AFTER, ELSEWHERE, { coalesce: ["rest_back", 0] }] }] }, 0] } }),
+      money("collected", "Collected", { formula: { if: [HANDED, { sub: ["total", { add: [AFTER, ELSEWHERE, { coalesce: ["rest_back", 0] }] }] }, 0] } }),
       // For a day's sums: the total without its tax, whichever way the prices were read; and the payments less every refund row.
       { ...money("books_net", "Total without tax", { formula: { sub: [{ coalesce: ["total", 0] }, { coalesce: ["tax", 0] }] } }), hidden: true },
       { ...money("books_paid", "Paid less refunds", { formula: { sub: [PAID, { coalesce: ["rest_back", 0] }] } }), hidden: true },
@@ -820,13 +988,20 @@ export const TABLES: Table[] = [
       flag("card_used", "A gift card paid", atEachMove({ if: [{ gt: [CARDS, 0] }, 1, 0] })),
       // Whether anything was ever paid online for it: what a cancellation's email says goes back.
       flag("online_used", "Paid online", atEachMove({ if: [{ gt: [{ coalesce: ["online_taken", 0] }, 0] }, 1, 0] })),
-      // What was paid before the counter: 0 something is left to pay there, 1 gift cards paid it all, 2 it was paid online.
-      flag("paid_as", "Paid before pickup", atEachMove({ if: [ONLINE_IN_FULL, 2, { if: [CARDS_IN_FULL, 1, 0] }] })),
+      // What was paid before the counter: 0 something is left to pay there, 1 gift cards paid it all, 2 it was paid online, 3 it is brought (nothing is said of a counter).
+      flag("paid_as", "Paid before pickup", atEachMove({ if: [DELIVERY, 3, { if: [ONLINE_IN_FULL, 2, { if: [CARDS_IN_FULL, 1, 0] }] }] })),
       // Which confirmation an order gets: 0 a phone order, 1 an online order, 2 an online order a gift card paid in full,
-      // 3 an online order paid online.
-      flag("confirm_as", "Confirmation kind", { if: [{ eq: ["channel", "phone"] }, 0, { if: [ONLINE_IN_FULL, 3, { if: [CARDS_IN_FULL, 2, 1] }] }] }),
+      // 3 an online order paid online, 4 one to be brought, 5 one to be brought that came by phone.
+      flag("confirm_as", "Confirmation kind", { if: [DELIVERY, { if: [{ eq: ["channel", "phone"] }, 5, 4] }, { if: [{ eq: ["channel", "phone"] }, 0, { if: [ONLINE_IN_FULL, 3, { if: [CARDS_IN_FULL, 2, 1] }] }] }] }),
       // Whether the diner was signed in when a code asked who they are: Offers & gift cards is told, and it is kept.
       { ref: "customer_proved", type: "bool", nullable: true, label: l("Signed in when ordering") },
+      // What the driver takes at the door, kept as it was when it was ordered: 0 nothing, 1 cash, 2 card, 3 either.
+      { ref: "door_way", type: "int", nullable: true, label: l("Paid at the door by"), hidden: true, rules: { personal: false, default: { from: setting("door_way") } } },
+      // …and how much is still to pay there: nothing once it is all paid.
+      { ...money("door_amount", "To pay at the door", { formula: { if: [{ and: [DELIVERY, { gt: [{ coalesce: ["to_pay", 0] }, 0] }] }, "to_pay", EMPTY] } }), hidden: true },
+      // How a delivery's hand-over is written down by itself: 1 paid online, 2 by gift card, 3 the rest in cash, 4 the rest by
+      // card, 5 all in cash, 6 all by card; empty while only a person knows (either way is taken at the door).
+      { ...flag("door_as", "Written down as", DOOR_AS), hidden: true },
       // Until when ingredients held for this order stay held, should nothing else let them go: a day after pickup.
       at("hold_until", "Ingredients held until", { ...opt, rules: stamp({ moment: { column: "pickup_at", plus: { days: 1 } } }, onCreate) }),
       choice("cancel_code", "Why it was cancelled", {
@@ -846,8 +1021,10 @@ export const TABLES: Table[] = [
       at("preparing_at", "Started", { ...opt, rules: undone(stamp("now", onStatus("preparing"))) }),
       at("ready_at", "Ready", { ...opt, rules: undone(stamp("now", onStatus("ready"))) }),
       text("ready_by", 80, "Ready by", { ...opt, rules: undone(stamp("user-name", onStatus("ready"))) }),
-      at("picked_up_at", "Picked up", { ...opt, rules: undone(stamp("now", onStatus("picked_up"))) }),
-      text("picked_up_by", 80, "Handed over by", { ...opt, rules: undone(stamp("user-name", onStatus("picked_up"))) }),
+      at("on_way_at", "Set off", { ...opt, rules: undone(stamp("now", onStatus("on_way"))) }),
+      // When it was handed over: at the counter, or at the door.
+      at("picked_up_at", "Picked up", { ...opt, rules: undone(stamp("now", onStatus(...HANDED_OVER))) }),
+      text("picked_up_by", 80, "Handed over by", { ...opt, rules: undone(stamp("user-name", onStatus(...HANDED_OVER))) }),
       at("cancelled_at", "Cancelled", { ...opt, rules: stamp("now", onStatus("cancelled")) }),
       // Staff only: a person's name, or "customer" for the diner's own cancel.
       text("cancelled_by", 80, "Cancelled by", { ...opt, rules: stamp({ byOrigin: { public: "customer", staff: "user-name" } }, onStatus("cancelled")) }),
@@ -945,6 +1122,7 @@ export const TABLES: Table[] = [
         // `paper`: a movement names the order it was for, so a batch called back leads to who had it.
         map: { what: "menu_item_id", quantity: "qty", paper: { value: true } },
       },
+      ...VAN_ON_LINES,
     ],
   },
   {

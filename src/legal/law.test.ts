@@ -142,7 +142,9 @@ describe("the order page", () => {
   });
 
   it("sends nothing an install still on 0.3.3 cannot take: what it writes is 0.3.3's, column for column, the legal version only where the install's config names it, \"don't ask me for a review\" only where its settings ask for reviews, and the points rate only where its points row has a place for it", () => {
-    const writes = PUBLIC_ACCESS.filter((entry) => "writable" in entry).map((entry) => [entry.table, [...((entry as { writable: string[] }).writable ?? [])].sort()]);
+    // (The doors of delivery came after 0.3.15, and are used only where the install's own config names them.)
+    const later = (entry: (typeof PUBLIC_ACCESS)[number]) => entry.table === "customer_addresses" || (entry as { defaults?: Record<string, unknown> }).defaults?.["way"] === "delivery";
+    const writes = PUBLIC_ACCESS.filter((entry) => "writable" in entry && !later(entry)).map((entry) => [entry.table, [...((entry as { writable: string[] }).writable ?? [])].sort()]);
     expect(writes).toEqual([
       ["customers", ["name"]],
       ["orders", ["cancel_code", "status"]],
@@ -179,7 +181,7 @@ describe("the kitchen screen's asks", () => {
 describe("the confirmations", () => {
   type Block = { block: string; id: string; data: Record<string, unknown> };
   const templates = (MANIFEST as { emailTemplates: { key: string; locales: Record<string, { blocks: Block[] }> }[] }).emailTemplates;
-  const CONFIRMS = ["ordering-order-confirmation", "ordering-order-confirmation-phone", "ordering-order-confirmation-prepaid", "ordering-order-confirmation-paid"];
+  const CONFIRMS = ["ordering-order-confirmation", "ordering-order-confirmation-phone", "ordering-order-confirmation-prepaid", "ordering-order-confirmation-paid", "ordering-delivery-confirmation", "ordering-delivery-confirmation-phone"];
 
   it("carry, while the EU parts are on, the line that there is no right of withdrawal and the legal guarantee, in every language", () => {
     for (const key of CONFIRMS) {
@@ -202,7 +204,8 @@ describe("the confirmations", () => {
       const inside = blocks.find((b) => b.id === "totals-vat")!;
       expect([onTop.data["onlyWithout"], inside.data["onlyWith"]]).toEqual(["order.vat_inside", "order.vat_inside"]);
       const labels = (inside.data["lines"] as { label: string }[]).map((l) => l.label);
-      expect(labels).toEqual(["Subtotal", "Total", "Incl. VAT {{order.tax_rate.percent}}"]);
+      // …with what the way costs, on an order that is brought.
+      expect(labels).toEqual(["Subtotal", ...(key.includes("delivery") ? ["Delivery fee"] : []), "Total", "Incl. VAT {{order.tax_rate.percent}}"]);
     }
   });
 

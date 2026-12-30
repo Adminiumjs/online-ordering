@@ -51,10 +51,10 @@ describe("the legal texts in the manifest", () => {
     expect(column("legal_assumed")).toMatchObject({ type: "bool", nullable: true });
   });
 
-  it("lets both doors a diner orders through send the version, and no door that changes an order", () => {
+  it("lets every door a diner orders through send the version, and no door that changes an order", () => {
     const places = doors("POST");
-    // Placing to pay at pickup, and placing to pay now.
-    expect(places).toHaveLength(2);
+    // Placing to pay at pickup, and placing to pay now; the same two for an order to be brought.
+    expect(places).toHaveLength(4);
     for (const door of places) {
       expect(door["writable"]).toContain("legal_version");
       for (const ref of THREE.slice(1)) expect(door["writable"]).not.toContain(ref);
@@ -85,7 +85,7 @@ describe("the legal texts in the manifest", () => {
     type Tpl = { key: string; mustCarry?: string[]; locales: Record<string, { blocks: { id: string; data: Record<string, unknown> }[]; footer: string }> };
     const templates = manifest["emailTemplates"] as Tpl[];
     const confirmations = templates.filter((t) => t.mustCarry !== undefined).map((t) => t.key);
-    expect(confirmations).toEqual(["ordering-order-confirmation", "ordering-order-confirmation-phone", "ordering-order-confirmation-prepaid", "ordering-order-confirmation-paid"]);
+    expect(confirmations).toEqual(["ordering-order-confirmation", "ordering-order-confirmation-phone", "ordering-order-confirmation-prepaid", "ordering-order-confirmation-paid", "ordering-delivery-confirmation", "ordering-delivery-confirmation-phone"]);
     for (const t of templates) {
       for (const [tag, locale] of Object.entries(t.locales)) {
         // Every e-mail names the kitchen as Adminium keeps it for this install, never another's.

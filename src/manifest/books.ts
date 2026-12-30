@@ -4,7 +4,8 @@
  * and how the money came. Adminium reads these columns, adds up the day and
  * proves it against the rows; nothing leaves before the owner says so.
  *
- *   sold    an order picked up, on the moment it was handed over;
+ *   sold    an order handed over, at the counter or at the door, on that
+ *           moment: its food, and apart from it what the way cost;
  *   kept    an order cancelled or never collected: what was paid and not
  *           given back stays with the kitchen as income;
  *   money   its payments (gift cards, online), its refunds each on its own
@@ -22,11 +23,14 @@ export const BOOKS = {
       id: "orders",
       table: "orders",
       number: "number",
-      sold: { when: { column: "status", in: ["picked_up"] }, at: "picked_up_at" },
+      sold: { when: { column: "status", in: ["picked_up", "delivered"] }, at: "picked_up_at" },
       kept: ["cancelled", "not_collected"],
-      none: ["paying", "placed", "confirmed", "preparing", "ready"],
+      none: ["paying", "placed", "confirmed", "preparing", "ready", "on_way"],
       total: "total",
-      parts: [{ as: "sales", net: "books_net", tax: "tax", rate: "tax_rate" }],
+      parts: [
+        { as: "sales", net: "food_net", tax: "food_tax", rate: "tax_rate" },
+        { as: "delivery", net: "fee_net", tax: "fee_tax", rate: "tax_rate" },
+      ],
       money: { less: ["refunded_elsewhere"], undone: { method: ["gift_card"], when: { column: "status", in: ["cancelled"] } } },
       paid: { column: "books_paid", refunds: "taken-off" },
       rest: { amount: "rest_taken", way: ["rest_paid_by", "paid_method"], at: "picked_up_at" },

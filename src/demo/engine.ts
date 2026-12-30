@@ -44,6 +44,10 @@ export interface Writer {
 }
 
 export const CLOCK: Writer = { origin: "automation", name: "Timed move", roles: [] };
+/** What the manifest's automations write for an order to deliver, by what Deliveries says of its stop. */
+const VANS: Writer = { origin: "automation", name: "Deliveries", roles: [] };
+/** An order handed over: at the counter, or at the door. */
+const handedOver = (order: Row) => order["status"] === "picked_up" || order["status"] === "delivered";
 
 
 /** The limits as the manifest declares them: a pickup time's, and a dish's portions. */
@@ -307,7 +311,18 @@ export class Engine {
       item_count: items,
       subtotal: round2(lineRows.reduce((sum, l) => sum + Number(l.line["line_total"]), 0)),
     };
+    // An order to deliver takes its area's fee, least and way, read here and never sent; and says when it is at the door.
+    order["way"] ??= "pickup";
+    order["door_way"] = Number(this.setting("door_way") ?? 0);
+    order["fee_taxed"] = Number(this.setting("fee_taxed") ?? 1) === 0 ? 0 : 1;
+    const area = empty(order["area_id"]) ? undefined : this.world.get("delivery_areas", Number(order["area_id"]));
+    for (const copy of RULES.copies) if (copy.table === "orders" && copy.via === "area_id") order[copy.column] = area?.[copy.from] ?? null;
     settleFormulas("orders", order);
+    for (const condition of MANIFEST_RULES.states.orders.create.requires.where) {
+      if (meets(condition, order)) continue;
+      if (pub) throw refusedWrite();
+      throw new ApiError(409, "STATE_CREATE_REFUSED", "Its delivery is not whole.", { column: "status", requires: condition.column });
+    }
     return { order, lines: lineRows };
   }
 
@@ -359,8 +374,9 @@ export class Engine {
     const lock = states.lock.when as readonly string[];
     if (to === was && values["status"] !== undefined) {
       // Once means once: the stamps of the move into this state say when, and who.
-      const at = stored[`${was}_at`] ?? null;
-      const by = stored[`${was}_by`] ?? null;
+      const stamped = was === "delivered" ? "picked_up" : was;
+      const at = stored[`${stamped}_at`] ?? null;
+      const by = stored[`${stamped}_by`] ?? null;
       throw new ApiError(409, "STATE_UNCHANGED", `Already ${was}.`, { column: "status", state: was, at, by });
     }
     if (to !== was) {
@@ -405,11 +421,7 @@ export class Engine {
       // What Adminium works out is judged as the save would leave it (whether "Paid by" agrees with what a gift card paid).
       settleFormulas("orders", after);
       for (const condition of move.requires?.where ?? []) {
-        if (
-          (condition.isNull === false && empty(after[condition.column])) ||
-          (condition.isNull === true && !empty(after[condition.column])) ||
-          (condition.eq !== undefined && Number(after[condition.column]) !== Number(condition.eq))
-        ) {
+        if (!meets(condition, after)) {
           throw new ApiError(409, "STATE_MOVE_REFUSED", `A move to ${to} needs ${condition.column}.`, { column: "status", from: was, to, requires: condition.column });
         }
       }
@@ -444,7 +456,35 @@ export class Engine {
       this.onCancelled(id);
       row = this.world.get("orders", id) ?? row;
     }
+    if (to !== was) this.vans(before, row);
     if (to !== was) this.produce("orders", before, row);
+    return row;
+  }
+
+  // ── the kitchen's own vans ──────────────────────────────────────────────────
+
+  /** Whether Deliveries is there: the demo's order page and kitchen show delivery only then. */
+  vansOn: () => boolean = () => false;
+
+  /** The stop of an order to deliver, as the postings make it and take it back (`manifest/delivery.ts`). */
+  private vans(before: Row, row: Row): void {
+    if (row["way"] !== "delivery" || !this.vansOn()) return;
+    const [from, to] = [String(before["status"]), String(row["status"])];
+    if (to === "ready" && from !== "on_way") Object.assign(row, { delivery_state: "waiting", delivery_stage: 1, van_receipt: 1, delivery_note: null, delivery_ended_at: null, window_from: null, window_to: null });
+    else if (["preparing", "cancelled", "not_collected"].includes(to) && ["ready", "on_way"].includes(from)) Object.assign(row, { delivery_state: "withdrawn", delivery_stage: 0, van_receipt: null });
+  }
+
+  /**
+   * What Deliveries would say of an order's stop next, and what the manifest's automations make of it: on a round,
+   * on its way (the order moves), handed over (it moves, where it is known how it was paid), or not.
+   */
+  vanSays(id: Id, state: "planned" | "on_way" | "delivered" | "failed", note: string | null = null): Row {
+    const stage = { planned: 2, on_way: 3, delivered: 4, failed: 5 }[state];
+    const window = state === "planned" || state === "on_way" ? { window_from: iso(this.now + 10 * 60_000), window_to: iso(this.now + 40 * 60_000) } : {};
+    const row = this.world.update("orders", id, { delivery_state: state, delivery_stage: stage, delivery_note: note, ...window, ...(stage > 3 ? { delivery_ended_at: iso(this.now) } : {}) });
+    if (state === "on_way" && row["status"] === "ready") return this.updateOrder(id, { status: "on_way" }, VANS);
+    const paid = ([, { paid_method: "online" }, { paid_method: "gift_card" }, { paid_method: "mixed", rest_paid_by: "cash" }, { paid_method: "mixed", rest_paid_by: "card" }, { paid_method: "cash" }, { paid_method: "card" }] as const)[Number(row["door_as"] ?? 0)];
+    if (state === "delivered" && paid !== undefined && !handedOver(row)) return this.updateOrder(id, { status: "delivered", ...paid }, VANS);
     return row;
   }
 
@@ -469,6 +509,8 @@ export class Engine {
         const minutes = typeof plus === "object" ? this.num(plus.column) : (plus ?? 0);
         // A moment of the row itself (when it was placed), or the day's closing.
         const base = timed.at.time === undefined ? (empty(order[timed.at.column]) ? null : toMs(String(order[timed.at.column]))) : closes;
+        // Nobody was to collect an order to deliver: closing leaves it for a person to decide.
+        if (timed.to === "not_collected" && order["way"] === "delivery") continue;
         if (base !== null && this.now >= base + minutes * 60_000) moved.push(this.updateOrder(order.id, { status: timed.to, ...timed.set }, CLOCK));
       }
     }
@@ -641,7 +683,7 @@ export class Engine {
         paid: round2(Math.max(0, Number(order["paid"] ?? 0) - amount)),
         online_paid: round2(Math.max(0, Number(order["online_paid"] ?? 0) - amount)),
         online_refunded: round2(Number(order["online_refunded"] ?? 0) + amount),
-        ...(order["status"] === "picked_up" ? { refunded_after: round2(Number(order["refunded_after"] ?? 0) + amount) } : {}),
+        ...(handedOver(order) ? { refunded_after: round2(Number(order["refunded_after"] ?? 0) + amount) } : {}),
       });
       settleFormulas("orders", order);
     }
@@ -710,8 +752,15 @@ function dropHolds(d: DropWhen, row: Row): boolean {
   return false;
 }
 
+/** Whether a row meets a move's or a create's condition. */
+function meets(condition: { column: string; isNull?: boolean; eq?: unknown }, row: Record<string, unknown>): boolean {
+  const value = row[condition.column];
+  if (condition.isNull !== undefined) return empty(value) === condition.isNull;
+  return typeof condition.eq === "number" ? Number(value) === condition.eq : value === condition.eq;
+}
+
 /** A table's formulas, worked out over the row in the order they read each other. */
-function settleFormulas(table: string, row: Record<string, unknown>): void {
+export function settleFormulas(table: string, row: Record<string, unknown>): void {
   const own = RULES.formulas.filter((f) => f.table === table);
   for (let pass = 0; pass < own.length; pass += 1) {
     for (const formula of own) row[formula.column] = workOut(formula.expr, row, typeof formula.scale === "number" ? formula.scale : 2);

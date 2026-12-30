@@ -30,6 +30,7 @@ import { legalEmailIntro, legalEmailParts, versionSource } from "@adminiumjs/leg
 
 import { GUARANTEE } from "../legal/texts.ts";
 import type { Tag } from "./labels.ts";
+import { DELIVERY_WORDS, type DeliveryKind } from "./emails-delivery.ts";
 import type { Kind } from "./outbox.ts";
 import { EMAIL_TRANSLATIONS } from "./emails-i18n.ts";
 
@@ -43,7 +44,8 @@ export interface Words {
   button?: string;
 }
 
-export type EmailWords = Record<Kind, Words> & {
+/** Every kind but those of an order that is brought, which are made from these and a few words of their own (`everyMail`). */
+export type EmailWords = Record<Exclude<Kind, DeliveryKind>, Words> & {
   /** "Pay at pickup, cash or card." */
   payAtPickup: string;
   subtotal: string;
@@ -108,7 +110,7 @@ export const EMAIL_EN: EmailWords = {
     stop: "Stop review requests",
     stopNote: "One click. You don't need to sign in.",
     noStop: "Don't want these? Write to {{legal.business.email}} and we won't ask again.",
-    foot: "{{appName}} · {{legal.business.address|}} · {{legal.business.phone|}}. You're getting this because you picked up an order from us. We ask once, with one reminder.",
+    foot: "{{appName}} · {{legal.business.address|}} · {{legal.business.phone|}}. You're getting this because you ordered from us. We ask once, with one reminder.",
   },
   "order-confirmation": {
     name: "Order confirmation",
@@ -254,7 +256,7 @@ export const EMAIL_EN: EmailWords = {
     subject: "How was your order from {{appName}}?",
     preheader: "Tap a star and tell us how it was.",
     heading: "How was it, {{recipient.first_name}}?",
-    paras: ["You picked up order #{{order.number}} on {{order.picked_up_at.day_month}}. Tell other diners how it was: it takes a minute."],
+    paras: ["You had order #{{order.number}} on {{order.picked_up_at.day_month}}. Tell other diners how it was: it takes a minute."],
   },
   "review-reminder": {
     name: "Review reminder",
@@ -324,9 +326,13 @@ const onlinePayments = (all: EmailWords): Block => ({
 });
 
 /** The emails that list what was ordered and what it costs. */
-const WITH_LINES: ReadonlySet<Kind> = new Set(["order-confirmation", "order-confirmation-phone", "order-confirmation-prepaid", "order-confirmation-paid"]);
+const WITH_LINES: ReadonlySet<Kind> = new Set(["order-confirmation", "order-confirmation-phone", "order-confirmation-prepaid", "order-confirmation-paid", "delivery-confirmation", "delivery-confirmation-phone"]);
 /** The confirmations of an online order: they carry the order's own link. */
-const WITH_LINK: ReadonlySet<Kind> = new Set(["order-confirmation", "order-confirmation-prepaid", "order-confirmation-paid"]);
+const WITH_LINK: ReadonlySet<Kind> = new Set(["order-confirmation", "order-confirmation-prepaid", "order-confirmation-paid", "delivery-confirmation"]);
+/** The confirmations of an order that is brought: what the way costs, what is left for the door, and where it goes. */
+const TO_THE_DOOR: ReadonlySet<Kind> = new Set(["delivery-confirmation", "delivery-confirmation-phone"]);
+/** The receipts: the document attached, drawn by Invoices & Receipts. */
+const RECEIPTS: ReadonlySet<Kind> = new Set(["order-receipt", "delivery-receipt"]);
 
 /** Where a confirmation reads the texts its order was placed under: that version's, never one published since. */
 const ORDER_TEXTS = versionSource("order.legal");
@@ -385,7 +391,8 @@ function legalParts(tag: Tag): Block[] {
  * 0.3.4; or, where its prices include VAT (`order.vat_inside`), its subtotal, the total, and the VAT inside the total
  * under it, never added on top.
  */
-function money(all: EmailWords): Block[] {
+function money(all: EmailWords, fee: string | null): Block[] {
+  const way = fee === null ? [] : [{ label: fee, amount: "{{order.delivery_fee.money}}" }];
   return [
     {
       block: "email.tax-breakdown",
@@ -393,6 +400,7 @@ function money(all: EmailWords): Block[] {
       data: {
         lines: [
           { label: all.subtotal, amount: "{{order.subtotal}}" },
+          ...way,
           // "Tax 8.25%": the order's own rate, written the diner's way.
           { label: `${all.tax} {{order.tax_rate.percent}}`, amount: "{{order.tax.money}}" },
           { label: all.total, amount: "{{order.total}}" },
@@ -406,6 +414,7 @@ function money(all: EmailWords): Block[] {
       data: {
         lines: [
           { label: all.subtotal, amount: "{{order.subtotal}}" },
+          ...way,
           { label: all.total, amount: "{{order.total}}" },
           // "Incl. VAT 7%": the VAT the total holds, at the order's own rate.
           { label: `${all.vatIncluded} {{order.tax_rate.percent}}`, amount: "{{order.tax.money}}" },
@@ -424,7 +433,7 @@ const REVIEW_MAILS: ReadonlySet<Kind> = new Set(["review-request", "review-remin
  * scanners follow links), the button, the line that good and bad reviews are published alike (only while the order page
  * shows reviews), and the way to say no: Adminium's stop link where it could make one, else the kitchen's address.
  */
-function reviewLayout(kind: Kind, all: EmailWords, tag: Tag) {
+function reviewLayout(kind: Kind, all: EveryMail, tag: Tag) {
   const w = all[kind];
   const r = all.review;
   // "★★ 2/5" in the reader's own digits: Arabic-Indic in ar-EG, as the kitchen's other counts are.
@@ -442,7 +451,7 @@ function reviewLayout(kind: Kind, all: EmailWords, tag: Tag) {
   return { subject: w.subject, preheader: w.preheader, blocks, footer: r.foot };
 }
 
-function layout(kind: Kind, all: EmailWords, tag: Tag) {
+function layout(kind: Kind, all: EveryMail, tag: Tag) {
   if (REVIEW_MAILS.has(kind)) return reviewLayout(kind, all, tag);
   const w = all[kind];
   const blocks: Block[] = [];
@@ -450,12 +459,17 @@ function layout(kind: Kind, all: EmailWords, tag: Tag) {
   // Under a confirmation's heading, while the EU parts show: keep this e-mail, it holds what was agreed and the terms.
   if (WITH_LINES.has(kind)) blocks.push(legalEmailIntro(ORDER_TEXTS, tag, { noWithdrawal: "foodForSetTime" }) as Block);
   blocks.push(para("body", ...w.paras));
+  if (kind === "delivery-cancelled") blocks.push({ block: "email.text", id: "note", data: { paras: ["{{order.cancel_note}}"], onlyWith: "order.cancel_note" } });
   if (WITH_LINES.has(kind)) {
     blocks.push(LINES);
     blocks.push(REDUCTIONS);
-    blocks.push(...money(all));
+    blocks.push(...money(all, TO_THE_DOOR.has(kind) ? DELIVERY_WORDS[tag].fee : null));
     blocks.push(cardPayments(all));
-    if (kind === "order-confirmation-paid") {
+    if (TO_THE_DOOR.has(kind)) {
+      // One confirmation however it is paid: what was paid online beside a gift card's, and what is left for the door (0.00 when nothing is).
+      blocks.push(onlinePayments(all));
+      blocks.push({ block: "email.tax-breakdown", id: "to-pay", data: { lines: [{ label: DELIVERY_WORDS[tag].toPay, amount: "{{order.to_pay.money}}" }] } });
+    } else if (kind === "order-confirmation-paid") {
       // Paid online: the receipt of that payment, beside what a gift card paid. Nothing is left to pay at the counter.
       blocks.push(onlinePayments(all));
       blocks.push({ block: "email.box", id: "pay", data: { label: all.paidBox } });
@@ -464,8 +478,13 @@ function layout(kind: Kind, all: EmailWords, tag: Tag) {
       blocks.push({ block: "email.tax-breakdown", id: "to-pay", data: { lines: [{ label: all.toPay, amount: "{{order.to_pay.money}}" }] } });
       blocks.push({ block: "email.box", id: "pay", data: { label: kind === "order-confirmation-prepaid" ? all.prepaidBox : all.payAtPickup } });
     }
-    blocks.push({ block: "email.contact", id: "where", data: { name: "{{practice.address}}" } });
-    blocks.push(para("directions", "{{practice.directions}}"));
+    if (TO_THE_DOOR.has(kind)) {
+      blocks.push(para("to", DELIVERY_WORDS[tag].to));
+      for (const part of ["address_line2", "postcode", "town"]) blocks.push({ block: "email.text", id: `to-${part.replace("_", "-")}`, data: { paras: [`{{order.${part}}}`], onlyWith: `order.${part}` } });
+    } else {
+      blocks.push({ block: "email.contact", id: "where", data: { name: "{{practice.address}}" } });
+      blocks.push(para("directions", "{{practice.directions}}"));
+    }
     // Every confirmation is the durable record of the contract: the terms it was placed under and the EU's lines go with it.
     blocks.push(...legalParts(tag));
   }
@@ -480,9 +499,30 @@ function layout(kind: Kind, all: EmailWords, tag: Tag) {
   };
 }
 
-/** Every language's words: English here, the others in `emails-i18n.ts`. */
-export function emailWords(): Record<Tag, EmailWords> {
-  return { "en-US": EMAIL_EN, ...EMAIL_TRANSLATIONS };
+/** Every kind's words, in one language. */
+export type EveryMail = EmailWords & Record<DeliveryKind, Words>;
+
+/** The mails of an order that is brought, beside the others: where a sentence is the same for both, it is the same one. */
+function everyMail(all: EmailWords, tag: Tag): EveryMail {
+  const d = DELIVERY_WORDS[tag];
+  const confirmation = all["order-confirmation"];
+  const callAgain = all["order-cancelled-too-busy"].paras[2]!;
+  const [why] = all["order-cancelled-paid"].paras;
+  return {
+    ...all,
+    "delivery-confirmation": { ...confirmation, name: d.confirmName, preheader: d.confirmPreheader, paras: [d.confirmBody] },
+    "delivery-confirmation-phone": { name: d.confirmPhoneName, subject: confirmation.subject, preheader: d.confirmPreheader, ...(confirmation.heading === undefined ? {} : { heading: confirmation.heading }), paras: [d.phoneBody, all["order-confirmation-phone"].paras[1]!] },
+    // One for every reason: the reason's own words, and what the kitchen wrote beside it.
+    "delivery-cancelled": { ...all["order-cancelled-paid"], name: d.cancelledName, preheader: all["order-cancelled-by-you"].preheader, paras: [why!, callAgain] },
+    "delivery-not-delivered": { name: d.notName, subject: d.notSubject, preheader: d.notPreheader, paras: [d.notBody, d.notMoney] },
+    "delivery-receipt": { ...all["order-receipt"], name: d.receiptName, heading: d.receiptHeading },
+  };
+}
+
+/** Every language's words: English here, the others in `emails-i18n.ts` and `emails-delivery.ts`. */
+export function emailWords(): Record<Tag, EveryMail> {
+  const words: Record<Tag, EmailWords> = { "en-US": EMAIL_EN, ...EMAIL_TRANSLATIONS };
+  return Object.fromEntries(Object.entries(words).map(([tag, all]) => [tag, everyMail(all, tag as Tag)])) as Record<Tag, EveryMail>;
 }
 
 /** The links Adminium makes for a mail as it sends it: `{{reviewLink}}` and `{{stopLink}}`. */
@@ -490,7 +530,7 @@ const ENGINE_LINKS: ReadonlySet<string> = new Set(["reviewLink", "stopLink"]);
 
 /** The variables each template reads, for the template editor's list. */
 function varsOf(kind: Kind): string[] {
-  const text = JSON.stringify(layout(kind, EMAIL_EN, "en-US"));
+  const text = JSON.stringify(layout(kind, emailWords()["en-US"], "en-US"));
   const found = new Set<string>();
   for (const [, name] of text.matchAll(/\{\{([A-Za-z_.]+)\}\}/g)) found.add(name!);
   // The review link and the stop link are Adminium's own, made as it sends: never a variable to list.
@@ -504,7 +544,7 @@ export function emailTemplates(kinds: readonly Kind[]): unknown[] {
     key: `ordering-${kind}`,
     name: Object.fromEntries(Object.entries(words).map(([tag, w]) => [tag, w[kind].name])),
     vars: varsOf(kind),
-    ...(kind === "order-receipt" ? { attach: { kind: "receipt", link: "order" } } : {}),
+    ...(RECEIPTS.has(kind) ? { attach: { kind: "receipt", link: "order" } } : {}),
     ...(WITH_LINES.has(kind) ? { mustCarry: [...MUST_CARRY] } : {}),
     locales: Object.fromEntries(Object.entries(words).map(([tag, w]) => [tag, layout(kind, w, tag as Tag)])),
   }));

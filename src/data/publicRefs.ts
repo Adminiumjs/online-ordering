@@ -46,6 +46,11 @@ export const PUBLIC_REFS = {
   linkLines: ["order_items", "_verified_2"],
   linkOptions: ["order_item_modifiers", "_verified_2"],
   linkPayments: ["payments", "_verified_2"],
+  // Where the kitchen drives, with what each area costs; the same order to be brought there; a signed-in diner's addresses.
+  areas: ["delivery_areas", ""],
+  deliver: ["orders", "_verified_4"],
+  deliverToPay: ["orders", "_verified_5"],
+  addresses: ["customer_addresses", "_verified"],
 } as const satisfies Record<string, readonly [string, string]>;
 
 /**

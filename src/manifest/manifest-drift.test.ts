@@ -16,6 +16,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import POS_MENU from "./vendored/pos-menu-0.2.2.json" with { type: "json" };
+import { ADDRESS, HEARD } from "./delivery.ts";
 import { buildManifest, manifestText } from "./build.ts";
 import { KITCHEN_CANCEL_CODES } from "./tables.ts";
 
@@ -124,9 +125,10 @@ describe("the diner's writes are the few the page needs", () => {
   const posts = () => manifest.publicAccess.filter((e) => e.table === "orders" && e.methods.includes("POST"));
 
   it("places an order only while the kitchen takes online orders — the switch binds the diner, never the kitchen's phone orders", () => {
-    // Placed to pay at pickup, or to pay now: the same switch on both.
-    expect(posts()).toHaveLength(2);
-    for (const entry of posts()) expect(entry["requireSetting"]).toEqual([{ table: "settings", column: "online_on" }]);
+    // Placed to pay at pickup, or to pay now: the same switch on both. To be brought: that one, and delivery's own.
+    expect(posts()).toHaveLength(4);
+    const online = { table: "settings", column: "online_on" };
+    expect(posts().map((entry) => entry["requireSetting"])).toEqual([[online], [online], [online, { table: "settings", column: "delivery_on" }], [online, { table: "settings", column: "delivery_on" }]]);
     const others = manifest.publicAccess.filter((e) => !posts().includes(e) && e["requireSetting"] !== undefined);
     expect(others).toEqual([]);
   });
@@ -137,8 +139,30 @@ describe("the diner's writes are the few the page needs", () => {
     // …open only while the kitchen takes payments online.
     expect([defaults, pay, requirePayments]).toEqual([{ status: "paying" }, true, "on"]);
     expect(same).toEqual(atPickup);
-    // The second entry comes after every older one, so each older entry keeps its name.
-    expect(manifest.publicAccess.at(-1)).toBe(now);
+    // Each entry added later comes after every older one, so each older entry keeps its name.
+    const at = (entry: unknown) => manifest.publicAccess.indexOf(entry as never);
+    expect(manifest.publicAccess.slice(at(now) + 1).map((e) => e.table)).toEqual(["delivery_areas", "orders", "orders", "customer_addresses"]);
+  });
+
+  it("places an order to be brought as the same order, with where to, when, and a phone — never what the way costs", () => {
+    const [atPickup, , later, now] = posts() as unknown as Json[];
+    expect(later).toEqual({
+      ...atPickup,
+      defaults: { way: "delivery" },
+      writable: [...(atPickup!["writable"] as string[]), "area_id", "deliver_at", ...ADDRESS],
+      requires: ["name", "email", "phone", "area_id", "deliver_at", "address_line1"],
+      requireSetting: [{ table: "settings", column: "online_on" }, { table: "settings", column: "delivery_on" }],
+      anonymous: { ...(atPickup!["anonymous"] as Json), plainText: [...((atPickup!["anonymous"] as Json)["plainText"] as unknown[]), { column: "door_note", digits: 4, max: 140 }] },
+    });
+    expect(now).toEqual({ ...later, defaults: { way: "delivery", status: "paying" }, pay: true, requirePayments: "on" });
+    // Not one of the order's figures, nor what its area said, is a diner's to send, or a person's in the kitchen.
+    for (const figure of ["delivery_fee", "area_fee", "area_free_from", "area_least", "way_minutes", "area_on", "door_way", "fee_taxed"]) {
+      expect([figure, (later!["writable"] as string[]).includes(figure)]).toEqual([figure, false]);
+      for (const key of ["kitchen", "manager"]) {
+        const limit = role(key).limits?.["orders"] as { writable?: string[]; creatable?: string[] } | undefined;
+        expect([key, figure, limit?.writable?.includes(figure), limit?.creatable?.includes(figure)]).toEqual([key, figure, false, false]);
+      }
+    }
   });
 
   it("caps what nobody signed in for may send, and keeps what a stranger types plain text", () => {
@@ -166,13 +190,13 @@ describe("the diner's writes are the few the page needs", () => {
 describe("the order's life is Adminium's", () => {
   it("moves one step at a time, refuses a second screen's repeat, and locks a finished order with its lines", () => {
     expect(states()["strict"]).toBe(true);
-    expect(states()["lock"]).toEqual({ when: ["picked_up", "cancelled", "not_collected"], except: ["link_stopped"] });
+    expect(states()["lock"]).toEqual({ when: ["picked_up", "delivered", "cancelled", "not_collected"], except: ["link_stopped", "address_let_go", ...ADDRESS, ...HEARD] });
     // A typed code is locked with the order; a gift card may pay until the hand-over, and never after.
     expect(states()["children"]).toEqual({
       order_items: { via: "order_id", lock: true },
       order_codes: { via: "order_id", lock: true },
       // …and a payment made online lands while the order waits for it.
-      payments: { via: "order_id", createIn: ["paying", "placed", "confirmed", "preparing", "ready"] },
+      payments: { via: "order_id", createIn: ["paying", "placed", "confirmed", "preparing", "ready", "on_way"] },
     });
   });
 
@@ -189,7 +213,7 @@ describe("the order's life is Adminium's", () => {
   });
 
   it("cancels only with a reason, and holds no role on the cancel the diner makes too", () => {
-    for (const [from, moves] of Object.entries(states().moves).filter(([from]) => from !== "picked_up")) {
+    for (const [from, moves] of Object.entries(states().moves).filter(([from]) => from !== "picked_up" && from !== "delivered")) {
       const cancel = moves.find((m) => typeof m === "object" && m["to"] === "cancelled") as Json | undefined;
       expect(cancel, from).toBeDefined();
       expect(cancel!["requires"], from).toEqual({ where: [{ column: "cancel_code", isNull: false }] });
@@ -200,21 +224,29 @@ describe("the order's life is Adminium's", () => {
   it("hands over only with how it was paid, and lets only the clock or a manager mark it not collected", () => {
     const ready = states().moves["ready"]!;
     // …and how it was paid must agree with what a gift card already paid.
-    expect(ready).toContainEqual({ to: "picked_up", requires: { where: [{ column: "paid_method", isNull: false }, { column: "method_ok", eq: 1 }] } });
-    expect(ready).toContainEqual({ to: "not_collected", roles: ["manager"] });
+    const paid = [{ column: "paid_method", isNull: false }, { column: "method_ok", eq: 1 }];
+    const [pickup, delivery] = ["pickup", "delivery"].map((eq) => ({ column: "way", eq }));
+    expect(ready).toContainEqual({ to: "picked_up", requires: { where: [pickup, ...paid] } });
+    expect(ready).toContainEqual({ to: "not_collected", roles: ["manager"], requires: { where: [pickup] } });
+    // An order to be brought goes with the driver, and is delivered from the road or, where nobody said it set off, at once.
+    expect(ready).toContainEqual({ to: "on_way", requires: { where: [delivery] } });
+    expect(ready).toContainEqual({ to: "delivered", requires: { where: [delivery, ...paid] } });
+    expect(states().moves["on_way"]).toContainEqual({ to: "delivered", requires: { where: paid } });
+    expect(states().moves["on_way"]).toContainEqual({ to: "not_collected", roles: ["kitchen", "manager"] });
     expect(states()["timed"]).toContainEqual(expect.objectContaining({ from: "ready", to: "not_collected" }));
   });
 
   it("takes a step back only as an Undo: by the screen that saw it, within a minute, emptying the step's stamps", () => {
     const back = (from: string, to: string) => states().moves[from]!.find((m) => typeof m === "object" && m["to"] === to) as Json;
-    for (const [from, to, stamp] of [["confirmed", "placed", "confirmed_at"], ["preparing", "confirmed", "preparing_at"], ["ready", "preparing", "ready_at"]] as const) {
+    for (const [from, to, stamp] of [["confirmed", "placed", "confirmed_at"], ["preparing", "confirmed", "preparing_at"], ["ready", "preparing", "ready_at"], ["on_way", "ready", "on_way_at"]] as const) {
       expect(back(from, to), `${from} → ${to}`).toEqual({ to, roles: ["kitchen", "manager"], undo: true, requires: { time: { before: { column: stamp, plus: { minutes: 1 } } } } });
     }
     // A hand-over taken back: a manager's, at any time, and unpaid again (how the rest was paid with it).
     expect(back("picked_up", "ready")).toEqual({ to: "ready", roles: ["manager"], undo: true, clears: ["paid_method", "rest_paid_by"], requires: { where: [{ column: "back_ok", eq: 1 }] } });
-    // Nothing else of a finished order opens: how it was paid only by that move.
-    expect(states().lock).toEqual({ when: ["picked_up", "cancelled", "not_collected"], except: ["link_stopped"] });
-    for (const column of ["confirmed_at", "confirmed_by", "preparing_at", "ready_at", "ready_by", "picked_up_at", "picked_up_by"]) {
+    expect(back("delivered", "on_way")).toEqual({ ...back("picked_up", "ready"), to: "on_way" });
+    // Nothing else of a finished order opens but its address, and what Deliveries still says of it: how it was paid only by that move.
+    expect(states().lock).toEqual({ when: ["picked_up", "delivered", "cancelled", "not_collected"], except: ["link_stopped", "address_let_go", ...ADDRESS, ...HEARD] });
+    for (const column of ["confirmed_at", "confirmed_by", "preparing_at", "ready_at", "ready_by", "on_way_at", "picked_up_at", "picked_up_by"]) {
       expect((rules("orders", column)["stamp"] as Json)["clearOnBack"], column).toBe(true);
     }
     for (const column of ["placed_at", "cancelled_at", "cancelled_by", "not_collected_at"]) {
@@ -274,10 +306,11 @@ describe("the kitchen writes only what running the day needs", () => {
   it("moves, cancels with its own reasons, and records how an order was paid — nothing else of an order", () => {
     expect(role("kitchen").limits!["orders"]).toEqual({
       // …and, with a gift card paying part, how the rest was paid.
-      writable: ["status", "cancel_code", "cancel_dish", "cancel_note", "paid_method", "rest_paid_by"],
-      writableValues: { status: ["placed", "confirmed", "preparing", "ready", "picked_up", "cancelled"], cancel_code: KITCHEN_CANCEL_CODES },
+      // …and the address of an order still to be brought, put right (`address_open`).
+      writable: ["status", "cancel_code", "cancel_dish", "cancel_note", "paid_method", "rest_paid_by", ...ADDRESS],
+      writableValues: { status: ["placed", "confirmed", "preparing", "ready", "on_way", "picked_up", "delivered", "cancelled", "not_collected"], cancel_code: KITCHEN_CANCEL_CODES },
       // A phone order, and only one: never a customer, a link's code or how it was paid.
-      creatable: ["name", "phone", "email", "note", "pickup_at"],
+      creatable: ["name", "phone", "email", "note", "pickup_at", "way", "area_id", "deliver_at", ...ADDRESS],
     });
     // That it is a phone order is Adminium's: a staff create is stamped one, and no writer says otherwise.
     expect(rules("orders", "channel")["stamp"]).toEqual({ set: { byOrigin: { public: "online", staff: "phone" } }, on: "create", strict: true });

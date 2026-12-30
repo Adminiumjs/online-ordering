@@ -66,7 +66,8 @@ describe("the ready text", () => {
     expect(p["gate"]).toEqual({ setting: { table: "settings", column: "ready_text_on" } });
     // The same wait as the ready email, which the board counts down.
     const email = manifest.outbox.producers.find((x) => x["kind"] === "order-ready")!;
-    expect([p["holdSeconds"], p["dropWhen"]]).toEqual([email["holdSeconds"], email["dropWhen"]]);
+    // …and never about an order that is brought: nobody is to come for it.
+    expect([p["holdSeconds"], p["dropWhen"]]).toEqual([email["holdSeconds"], [...(email["dropWhen"] as Json[]), { column: "way", eq: "delivery", reason: "no-longer-needed" }]]);
     expect(p["holdSeconds"]).toBe(HOLD_SECONDS);
     expect(HOLD_MS).toBe(HOLD_SECONDS * 1000);
     // Taken back to any earlier step, or past ready: dropped.
@@ -112,7 +113,8 @@ describe("the checkout's box for texts", () => {
   const box = places[0]!.textConsent as { column: string; phone: string; class: string; wording: { version: number; text: Record<string, string> } };
 
   it("is on both ways of placing an order, for the mobile typed, as a yes to service texts", () => {
-    expect(places).toHaveLength(2);
+    // To collect, and to be brought, each paid later or now.
+    expect(places).toHaveLength(4);
     for (const e of places) {
       expect(e.textConsent).toEqual(box);
       expect((e.writable ?? []).includes("texts_ok")).toBe(true);

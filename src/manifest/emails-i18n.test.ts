@@ -5,7 +5,8 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { EMAIL_EN, emailWords } from "./emails.ts";
+import { emailWords } from "./emails.ts";
+import { DELIVERY_WORDS } from "./emails-delivery.ts";
 import { LOCALES } from "./labels.ts";
 
 function leaves(value: unknown, path = ""): [string, string][] {
@@ -17,8 +18,9 @@ function leaves(value: unknown, path = ""): [string, string][] {
 const vars = (text: string) => [...text.matchAll(/\{\{([\w.]+)\}\}/g)].map((m) => m[1]!).sort();
 
 describe.each(LOCALES.filter((t) => t !== "en-US"))("%s", (tag) => {
-  const words = emailWords()[tag];
-  const en = new Map(leaves(EMAIL_EN));
+  // The delivery mails are made from the others and a few words of their own: both are held to English.
+  const words = { ...emailWords()[tag], door: DELIVERY_WORDS[tag] };
+  const en = new Map(leaves({ ...emailWords()["en-US"], door: DELIVERY_WORDS["en-US"] }));
   const local = new Map(leaves(words));
 
   it("has every sentence English has, and no other", () => {

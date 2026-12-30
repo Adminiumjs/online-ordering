@@ -10,7 +10,7 @@
 import { create } from "zustand";
 
 import type { OrderWithLines } from "../data/ports.ts";
-import { isApiError } from "../data/wire.ts";
+import { isApiError, type Id, type Row } from "../data/wire.ts";
 import { sources } from "../data/sources.ts";
 import { EMAIL } from "../lib/format.ts";
 import { leaveForHome } from "../app/gate.ts";
@@ -46,6 +46,8 @@ interface AccountState {
   find: FindState;
   person: { email: string; name: string | null; at: string } | null;
   orders: OrderWithLines[] | null;
+  /** The addresses they saved, newest first; none while the kitchen brings nothing to the door. */
+  addresses: Row[];
   /** A line for the find page after leaving: signed out everywhere, details deleted. */
   notice: "signedOutEverywhere" | "deleted" | "lapsed" | null;
   menuOpen: boolean;
@@ -62,6 +64,7 @@ export const useAccount = create<AccountState>(() => ({
   find: freshFind(),
   person: null,
   orders: null,
+  addresses: [],
   notice: null,
   menuOpen: false,
   confirmSignOutAll: false,
@@ -161,7 +164,29 @@ export async function openSignInLink(token: string): Promise<boolean> {
 export async function signedIn(): Promise<void> {
   const person = await port().signedIn();
   set({ person });
-  if (person !== null) await Promise.all([readOrders(), readMyPoints()]);
+  if (person !== null) await Promise.all([readOrders(), readMyPoints(), readAddresses()]);
+}
+
+/** The signed-in diner's saved addresses; an install that keeps none answers none. */
+export async function readAddresses(): Promise<void> {
+  set({ addresses: get().person === null ? [] : await port().myAddresses().catch(() => []) });
+}
+const sameAddress = (row: Row, values: Record<string, string>) => ["address_line1", "address_line2", "postcode", "town"].every((column) => String(row[column] ?? "").trim().toLowerCase() === (values[column] ?? "").trim().toLowerCase());
+/** Saves an address the diner asked to keep: once, however often they order there. */
+export async function keepAddress(values: Record<string, string>): Promise<void> {
+  if (get().person === null || get().addresses.some((row) => sameAddress(row, values))) return;
+  await port().saveAddress(values);
+  await readAddresses();
+}
+/** Removes a saved address: taken off the list and emptied. */
+export async function dropAddress(id: Id): Promise<boolean> {
+  try {
+    await port().dropAddress(id);
+    set({ addresses: get().addresses.filter((row) => row.id !== id) });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** After an order is placed: the signed-in diner's orders, read again (nothing for a guest). */
@@ -175,7 +200,7 @@ export async function readOrders(): Promise<void> {
   } catch (error) {
     // A session that ended (idle, or signed out elsewhere) reads the diner's own rows as nobody's: "no such thing".
     if (isApiError(error) && (error.status === 401 || error.code === "PUBLIC_REF_NOT_FOUND")) {
-      set({ person: null, orders: null, notice: "lapsed" });
+      set({ person: null, orders: null, addresses: [], notice: "lapsed" });
       forgetPoints();
     }
   }
@@ -191,7 +216,7 @@ export async function signOut(): Promise<void> {
   } catch {
     // Signed out on this page whatever the answer: the tab's session is gone.
   }
-  set({ person: null, orders: null, menuOpen: false, notice: null });
+  set({ person: null, orders: null, addresses: [], menuOpen: false, notice: null });
   forgetPoints();
 }
 
@@ -204,7 +229,7 @@ export async function signOutEverywhere(): Promise<void> {
   try {
     await port().signOutEverywhere();
   } finally {
-    set({ busy: false, person: null, orders: null, confirmSignOutAll: false, notice: "signedOutEverywhere" });
+    set({ busy: false, person: null, orders: null, addresses: [], confirmSignOutAll: false, notice: "signedOutEverywhere" });
     forgetPoints();
   }
 }
@@ -222,7 +247,7 @@ export async function deleteDetails(language: string): Promise<"deleted" | "step
   set({ busy: true });
   try {
     await port().forget();
-    set({ busy: false, deleteAsk: false, person: null, orders: null, notice: "deleted", deletePending: false });
+    set({ busy: false, deleteAsk: false, person: null, orders: null, addresses: [], notice: "deleted", deletePending: false });
     forgetPoints();
     return "deleted";
   } catch (error) {

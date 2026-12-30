@@ -29,7 +29,7 @@
  * app speaks; money is shown in the connection's currency.
  */
 import { l, titles as others } from "./labels.ts";
-import { COUNTED } from "./tables.ts";
+import { COUNTED, HANDED_OVER } from "./tables.ts";
 
 type Json = Record<string, unknown>;
 
@@ -56,7 +56,10 @@ const MONEY = { metricFormat: "currency", deltaMode: "none", showSparkline: fals
 /** Every order but a cancelled one. */
 const ORDERED = oneOf("status", [...COUNTED, "not_collected"]);
 /** Waiting to be handed over. */
-const BOARD = ["placed", "confirmed", "preparing", "ready"];
+const BOARD = ["placed", "confirmed", "preparing", "ready", "on_way"];
+/** Handed over, at the counter or at the door. */
+const HANDED = oneOf("status", HANDED_OVER);
+const HANDED_LINK = `f.status=in:${HANDED_OVER.join(",")}`;
 
 /** The Orders page, filtered as a card counts. */
 const ordersPage = (...filters: string[]) => `/p/ordering-orders?${filters.join("&")}`;
@@ -106,8 +109,8 @@ export const OVERVIEW_LAYOUT = {
     card("collected-today", "kpi-stat-card", [3, 0, 3, 3], "Collected today", {
       ...MONEY,
       iconName: "banknote",
-      href: ordersPage(...TODAY_LINK, "f.status=eq:picked_up"),
-      binding: metric(sum("collected", "collected"), { filters: [eq("status", "picked_up")], window: today("pickup_at") }),
+      href: ordersPage(...TODAY_LINK, HANDED_LINK),
+      binding: metric(sum("collected", "collected"), { filters: [HANDED], window: today("pickup_at") }),
     }),
     card("to-collect", "kpi-stat-card", [6, 0, 3, 3], "Still to collect today", {
       ...MONEY,
@@ -132,8 +135,8 @@ export const OVERVIEW_LAYOUT = {
     card("collected-week", "kpi-stat-card", [3, 3, 3, 3], "Collected, last 7 days", {
       ...MONEY,
       iconName: "banknote",
-      href: ordersPage(...WEEK_LINK, "f.status=eq:picked_up"),
-      binding: metric(sum("collected", "collected"), { filters: [eq("status", "picked_up")], window: week("pickup_at") }),
+      href: ordersPage(...WEEK_LINK, HANDED_LINK),
+      binding: metric(sum("collected", "collected"), { filters: [HANDED], window: week("pickup_at") }),
     }),
     card("average-week", "kpi-stat-card", [6, 3, 3, 3], "Average order, last 7 days", {
       ...MONEY,
@@ -286,7 +289,7 @@ export const OVERVIEW_LAYOUT = {
           shape: "timeseries",
           aggregations: [sum("collected", "collected")],
           bucket: { column: "pickup_at", unit: "day" },
-          filters: [eq("status", "picked_up")],
+          filters: [HANDED],
           window: week("pickup_at"),
         }),
       },

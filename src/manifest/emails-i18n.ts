@@ -236,7 +236,7 @@ const DE: Sentences = {
     preheader: "Tippe auf einen Stern und erzähl uns, wie es war.",
     reminderPreheader: "Nur noch dieses eine Mal, dann fragen wir zu dieser Bestellung nicht mehr.",
     heading: "Wie war es, {{recipient.first_name}}?",
-    intro: "Du hast am {{order.picked_up_at.day_month}} die Bestellung #{{order.number}} abgeholt. Erzähl anderen Gästen, wie es war: Es dauert nur eine Minute.",
+    intro: "Am {{order.picked_up_at.day_month}} hattest du die Bestellung #{{order.number}} bei uns. Erzähl anderen Gästen, wie es war: Es dauert nur eine Minute.",
     again: "Nur noch dieses eine Mal, dann fragen wir zu dieser Bestellung nicht mehr.",
     starsHint: "Tippe auf einen Stern, um die Bewertungsseite zu öffnen.",
     button: "Bewertung schreiben",
@@ -244,7 +244,7 @@ const DE: Sentences = {
     stop: "Keine Bewertungsanfragen mehr",
     stopNote: "Ein Klick. Du musst dich nicht anmelden.",
     noStop: "Du möchtest diese E-Mails nicht? Schreib an {{legal.business.email}}, dann fragen wir nicht mehr.",
-    foot: "{{appName}} · {{legal.business.address|}} · {{legal.business.phone|}}. Du bekommst diese E-Mail, weil du bei uns eine Bestellung abgeholt hast. Wir fragen einmal und erinnern einmal.",
+    foot: "{{appName}} · {{legal.business.address|}} · {{legal.business.phone|}}. Du bekommst diese E-Mail, weil du bei uns bestellt hast. Wir fragen einmal und erinnern einmal.",
   },
 };
 
@@ -343,7 +343,7 @@ const FR: Sentences = {
     preheader: "Touchez une étoile et dites-nous comment c'était.",
     reminderPreheader: "Une dernière fois, puis nous ne vous demanderons plus rien sur cette commande.",
     heading: "Comment c'était, {{recipient.first_name}} ?",
-    intro: "Vous avez retiré la commande n° {{order.number}} le {{order.picked_up_at.day_month}}. Dites aux autres clients comment c'était : cela prend une minute.",
+    intro: "Vous avez eu la commande n° {{order.number}} le {{order.picked_up_at.day_month}}. Dites aux autres clients comment c'était : cela prend une minute.",
     again: "Une dernière fois, puis nous ne vous demanderons plus rien sur cette commande.",
     starsHint: "Touchez une étoile pour ouvrir la page d'avis.",
     button: "Écrire un avis",
@@ -351,7 +351,7 @@ const FR: Sentences = {
     stop: "Ne plus recevoir de demandes d'avis",
     stopNote: "Un clic. Inutile de vous connecter.",
     noStop: "Vous n'en voulez pas ? Écrivez à {{legal.business.email}} et nous ne vous demanderons plus rien.",
-    foot: "{{appName}} · {{legal.business.address|}} · {{legal.business.phone|}}. Vous recevez cet e-mail parce que vous avez retiré une commande chez nous. Nous demandons une fois, avec un seul rappel.",
+    foot: "{{appName}} · {{legal.business.address|}} · {{legal.business.phone|}}. Vous recevez cet e-mail parce que vous avez commandé chez nous. Nous demandons une fois, avec un seul rappel.",
   },
 };
 
@@ -450,7 +450,7 @@ const DA: Sentences = {
     preheader: "Tryk på en stjerne, og fortæl os, hvordan det var.",
     reminderPreheader: "Kun én gang til, så spørger vi ikke mere om denne bestilling.",
     heading: "Hvordan var det, {{recipient.first_name}}?",
-    intro: "Du hentede bestilling #{{order.number}} den {{order.picked_up_at.day_month}}. Fortæl andre gæster, hvordan det var: Det tager et minut.",
+    intro: "Du fik bestilling #{{order.number}} den {{order.picked_up_at.day_month}}. Fortæl andre gæster, hvordan det var: Det tager et minut.",
     again: "Kun én gang til, så spørger vi ikke mere om denne bestilling.",
     starsHint: "Tryk på en stjerne for at åbne anmeldelsessiden.",
     button: "Skriv en anmeldelse",
@@ -458,7 +458,7 @@ const DA: Sentences = {
     stop: "Stop anmodninger om anmeldelser",
     stopNote: "Ét klik. Du behøver ikke logge ind.",
     noStop: "Vil du ikke have dem? Skriv til {{legal.business.email}}, så spørger vi ikke igen.",
-    foot: "{{appName}} · {{legal.business.address|}} · {{legal.business.phone|}}. Du får denne mail, fordi du har hentet en bestilling hos os. Vi spørger én gang og minder dig om det én gang.",
+    foot: "{{appName}} · {{legal.business.address|}} · {{legal.business.phone|}}. Du får denne mail, fordi du har bestilt hos os. Vi spørger én gang og minder dig om det én gang.",
   },
 };
 
@@ -557,7 +557,7 @@ const CS: Sentences = {
     preheader: "Klepněte na hvězdičku a řekněte nám, jaké to bylo.",
     reminderPreheader: "Jen ještě jednou a pak už se na tuto objednávku ptát nebudeme.",
     heading: "Jaké to bylo, {{recipient.first_name}}?",
-    intro: "Dne {{order.picked_up_at.day_month}} jste si vyzvedli objednávku č. {{order.number}}. Řekněte ostatním hostům, jaké to bylo: zabere to minutu.",
+    intro: "Dne {{order.picked_up_at.day_month}} jste od nás měli objednávku č. {{order.number}}. Řekněte ostatním hostům, jaké to bylo: zabere to minutu.",
     again: "Jen ještě jednou a pak už se na tuto objednávku ptát nebudeme.",
     starsHint: "Klepnutím na hvězdičku otevřete stránku s recenzí.",
     button: "Napsat recenzi",
@@ -565,7 +565,7 @@ const CS: Sentences = {
     stop: "Zastavit žádosti o recenze",
     stopNote: "Jedno kliknutí. Nemusíte se přihlašovat.",
     noStop: "Nechcete je dostávat? Napište na {{legal.business.email}} a už se ptát nebudeme.",
-    foot: "{{appName}} · {{legal.business.address|}} · {{legal.business.phone|}}. Tento e-mail dostáváte, protože jste si u nás vyzvedli objednávku. Ptáme se jednou a jednou to připomeneme.",
+    foot: "{{appName}} · {{legal.business.address|}} · {{legal.business.phone|}}. Tento e-mail dostáváte, protože jste si u nás objednali. Ptáme se jednou a jednou to připomeneme.",
   },
 };
 
@@ -664,7 +664,7 @@ const ZH_CN: Sentences = {
     preheader: "点一颗星，告诉我们感觉如何。",
     reminderPreheader: "只再问这一次，之后我们不再就此订单打扰你。",
     heading: "{{recipient.first_name}}，感觉怎么样？",
-    intro: "你于 {{order.picked_up_at.day_month}} 取走了订单 #{{order.number}}。告诉其他食客你的感受：只需一分钟。",
+    intro: "你于 {{order.picked_up_at.day_month}} 收到了订单 #{{order.number}}。告诉其他食客你的感受：只需一分钟。",
     again: "只再问这一次，之后我们不再就此订单打扰你。",
     starsHint: "点一颗星打开评价页面。",
     button: "写评价",
@@ -672,7 +672,7 @@ const ZH_CN: Sentences = {
     stop: "停止评价邀请",
     stopNote: "一键完成，无需登录。",
     noStop: "不想收到这类邮件？请写信至 {{legal.business.email}}，我们将不再询问。",
-    foot: "{{appName}} · {{legal.business.address|}} · {{legal.business.phone|}}。你收到这封邮件，是因为你在我们这里取过订单。我们只问一次，并提醒一次。",
+    foot: "{{appName}} · {{legal.business.address|}} · {{legal.business.phone|}}。你收到这封邮件，是因为你在我们这里下过订单。我们只问一次，并提醒一次。",
   },
 };
 
@@ -771,7 +771,7 @@ const ZH_TW: Sentences = {
     preheader: "點一顆星，告訴我們感覺如何。",
     reminderPreheader: "只再問這一次，之後我們不再就此訂單打擾你。",
     heading: "{{recipient.first_name}}，感覺怎麼樣？",
-    intro: "你於 {{order.picked_up_at.day_month}} 取走了訂單 #{{order.number}}。告訴其他食客你的感受：只需一分鐘。",
+    intro: "你於 {{order.picked_up_at.day_month}} 收到了訂單 #{{order.number}}。告訴其他食客你的感受：只需一分鐘。",
     again: "只再問這一次，之後我們不再就此訂單打擾你。",
     starsHint: "點一顆星開啟評價頁面。",
     button: "寫評價",
@@ -779,7 +779,7 @@ const ZH_TW: Sentences = {
     stop: "停止評價邀請",
     stopNote: "一鍵完成，無需登入。",
     noStop: "不想收到這類郵件？請寫信至 {{legal.business.email}}，我們將不再詢問。",
-    foot: "{{appName}} · {{legal.business.address|}} · {{legal.business.phone|}}。你收到這封郵件，是因為你在我們這裡取過訂單。我們只問一次，並提醒一次。",
+    foot: "{{appName}} · {{legal.business.address|}} · {{legal.business.phone|}}。你收到這封郵件，是因為你在我們這裡下過訂單。我們只問一次，並提醒一次。",
   },
 };
 
@@ -878,7 +878,7 @@ const AR: Sentences = {
     preheader: "اضغط على نجمة وأخبرنا كيف كان.",
     reminderPreheader: "مرة أخيرة فقط، ثم نتوقف عن السؤال عن هذا الطلب.",
     heading: "كيف كان، {{recipient.first_name}}؟",
-    intro: "استلمت الطلب رقم {{order.number}} يوم {{order.picked_up_at.day_month}}. أخبر الزبائن الآخرين كيف كان: يستغرق ذلك دقيقة.",
+    intro: "وصلك الطلب رقم {{order.number}} يوم {{order.picked_up_at.day_month}}. أخبر الزبائن الآخرين كيف كان: يستغرق ذلك دقيقة.",
     again: "مرة أخيرة فقط، ثم نتوقف عن السؤال عن هذا الطلب.",
     starsHint: "اضغط على نجمة لفتح صفحة التقييم.",
     button: "اكتب تقييمًا",
@@ -886,7 +886,7 @@ const AR: Sentences = {
     stop: "إيقاف طلبات التقييم",
     stopNote: "نقرة واحدة، ولا حاجة إلى تسجيل الدخول.",
     noStop: "لا تريد هذه الرسائل؟ اكتب إلى {{legal.business.email}} ولن نسألك مرة أخرى.",
-    foot: "{{appName}} · {{legal.business.address|}} · {{legal.business.phone|}}. تصلك هذه الرسالة لأنك استلمت طلبًا منا. نسأل مرة واحدة، مع تذكير واحد.",
+    foot: "{{appName}} · {{legal.business.address|}} · {{legal.business.phone|}}. تصلك هذه الرسالة لأنك طلبت منا. نسأل مرة واحدة، مع تذكير واحد.",
   },
 };
 

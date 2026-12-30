@@ -83,7 +83,20 @@ const SPECS: PageSpec[] = [
           { column: "line_total", control: "currency", width: "110px" },
         ]),
       ],
-      [f("subtotal", { control: "currency" }), f("tax_rate", { control: "number" }), f("tax", { control: "currency" }), f("total", { control: "currency" }), f("paid_method", { control: "segmented" }), f("rest_back", { control: "currency" })],
+      [
+        f("way", { control: "segmented" }),
+        f("area_id", { control: "reference" }),
+        f("deliver_at", { control: "datetime" }),
+        f("address_line1"),
+        f("address_line2"),
+        f("postcode"),
+        f("town"),
+        wide("door_note", "text"),
+        f("delivery_state", { control: "select" }),
+        f("delivery_note"),
+        f("delivery_ended_at", { control: "datetime" }),
+      ],
+      [f("subtotal", { control: "currency" }), f("delivery_fee", { control: "currency" }), f("tax_rate", { control: "number" }), f("tax", { control: "currency" }), f("total", { control: "currency" }), f("paid_method", { control: "segmented" }), f("rest_back", { control: "currency" })],
       [f("cancel_code", { control: "select" }), f("cancel_dish"), wide("cancel_note", "text")],
       [
         f("placed_at", { control: "datetime" }),
@@ -92,6 +105,7 @@ const SPECS: PageSpec[] = [
         f("preparing_at", { control: "datetime" }),
         f("ready_at", { control: "datetime" }),
         f("ready_by"),
+        f("on_way_at", { control: "datetime" }),
         f("picked_up_at", { control: "datetime" }),
         f("picked_up_by"),
         f("cancelled_at", { control: "datetime" }),
@@ -207,6 +221,20 @@ const SPECS: PageSpec[] = [
     config: form([f("slot_at", { control: "datetime" }), toggle("active"), f("paused_by"), f("paused_at", { control: "datetime" })]),
   },
 
+  {
+    ref: "ordering-delivery-areas",
+    template: "page-crud",
+    title: "Delivery areas",
+    group: "kitchen",
+    icon: "map-pin",
+    order: 4,
+    table: "delivery_areas",
+    config: form(
+      [title("name"), wide("postcodes", "text"), f("minutes", { control: "stepper" }), toggle("active")],
+      [f("fee", { control: "currency" }), f("free_from", { control: "currency" }), f("least", { control: "currency" }), f("position", { control: "stepper" })],
+    ),
+  },
+
   // ── people ───────────────────────────────────────────────────────────────────
   {
     ref: "ordering-customers",
@@ -276,6 +304,8 @@ const SPECS: PageSpec[] = [
       [toggle("online_on"), toggle("ready_email_on"), toggle("receipt_email_on"), toggle("ready_text_on")],
       // asking diners for a review after a pickup, and showing the reviews on the order page.
       [f("email", { control: "email" }), f("review_link"), toggle("reviews_on"), toggle("reviews_public"), f("reviews_publish", { control: "select" }), f("reviews_public_since", { control: "datetime" })],
+      // bringing orders to the door: only while Deliveries is there.
+      [toggle("delivery_on"), toggle("door_cash"), toggle("door_card"), toggle("tax_on_fee"), f("address_days", { control: "stepper" })],
     ),
   },
 ];

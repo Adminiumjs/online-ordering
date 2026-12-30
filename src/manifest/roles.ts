@@ -22,6 +22,7 @@
  * The kitchen's screens show or hide a button by the role, but the grant and
  * the limits below are what refuse the write — a hidden button is not a lock.
  */
+import { ADDRESS, HEARD } from "./delivery.ts";
 import { PAGE_REFS } from "./pages.ts";
 import { KITCHEN_CANCEL_CODES, MENU_TABLES, TABLE_REFS, TABLES } from "./tables.ts";
 
@@ -31,7 +32,7 @@ const view = (page: string) => `page:@${page}:view`;
 const pii = (table: string) => `table:@${table}:read_pii`;
 
 /** What the kitchen reads to run the day. */
-const KITCHEN_READS = [...MENU_TABLES, "orders", "order_items", "order_item_modifiers", "payments", "payment_refunds", "settings", "hours", "closures", "slot_pauses", "points_rules"];
+const KITCHEN_READS = [...MENU_TABLES, "orders", "order_items", "order_item_modifiers", "payments", "payment_refunds", "settings", "hours", "closures", "slot_pauses", "points_rules", "delivery_areas"];
 
 /**
  * What a desk role reads of the add-ons' own tables, column by column. A code
@@ -99,6 +100,17 @@ const DECIDED_ON_ORDERS: ReadonlySet<string> = new Set([
   "points_each",
   "points_by",
   "points_from",
+  // what an area said when the order was made, what the driver takes at the door, and what Deliveries says of the stop.
+  "area_name",
+  "area_on",
+  "area_fee",
+  "area_free_from",
+  "area_least",
+  "way_minutes",
+  "fee_taxed",
+  "door_way",
+  "address_let_go",
+  ...HEARD,
 ]);
 
 /** Said by staff when they make an order, and only then: that they told the diner about the review e-mail. */
@@ -158,15 +170,17 @@ export const ROLES = [
     ],
     limits: {
       orders: {
-        writable: ["status", "cancel_code", "cancel_dish", "cancel_note", "paid_method", "rest_paid_by"],
+        // An address is put right while the food is not there yet (the column's own rule says until when).
+        writable: ["status", "cancel_code", "cancel_dish", "cancel_note", "paid_method", "rest_paid_by", ...ADDRESS],
         writableValues: {
           // Forward, and back one step (the Undo) — never back from a hand-over.
-          status: ["placed", "confirmed", "preparing", "ready", "picked_up", "cancelled"],
+          status: ["placed", "confirmed", "preparing", "ready", "on_way", "picked_up", "delivered", "cancelled", "not_collected"],
           cancel_code: KITCHEN_CANCEL_CODES,
         },
         // A phone order is what the kitchen makes, and all it makes: who it is for, when, a note — never a customer, a
         // link's code or how it was paid. That it is a phone order is Adminium's to stamp, never sent.
-        creatable: ["name", "phone", "email", "note", "pickup_at"],
+        // …and where it is brought to, when it is.
+        creatable: ["name", "phone", "email", "note", "pickup_at", "way", "area_id", "deliver_at", ...ADDRESS],
       },
       // A line of a phone order: what a person says of it. What a code or an offer takes off a line is Adminium's
       // to write, also while Offers & gift cards is away and its rule is not there to refuse it.
@@ -190,7 +204,7 @@ export const ROLES = [
         table === "messages" || table === "payment_refunds" ? grant(table, "read", "create", "update") : table === "payments" ? grant(table, "read", "create") : grant(table, "read", "create", "update", "delete"),
       ),
       ...PAGE_REFS.flatMap((page) => [view(page), `page:@${page}:edit`]),
-      ...["orders", "customers", "enquiries", "messages"].map(pii),
+      ...["orders", "customers", "customer_addresses", "enquiries", "messages"].map(pii),
       // Gives back what diners paid online for the kitchen's own orders (the install review shows it, and may untick it).
       "payments:@:refund",
       // Reads and answers what diners text back to the kitchen's texts, on Adminium's Texts page.

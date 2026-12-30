@@ -27,10 +27,12 @@ describe("counted for the Visitors tab", () => {
     expect(now.ok ? [] : now.issues).toEqual([]);
     // (Without what is read from later floors still: the kitchen's days for the books, and the points to check.)
     const { books: _books, points: _points, ...without } = manifest as Record<string, unknown>;
+    // …and what an order to be brought hands to Deliveries.
+    const vans = ["people.0.copies.13.posting", "requiredSchema.tables.12.postings.3.hears", "requiredSchema.tables.12.postings.4.onChange"].map((path) => expect.stringContaining(path));
     const older = validateManifest({ ...without, compatibility: { ...manifest.compatibility, minAdminiumVersion: "0.3.96" } });
-    expect(older.ok ? [] : older.issues.map((i) => JSON.stringify(i.path)).sort()).toEqual([expect.stringContaining("counted"), expect.stringContaining("review.publish")]);
+    expect(older.ok ? [] : older.issues.map((i) => JSON.stringify(i.path)).sort()).toEqual([vans[0], expect.stringContaining("counted"), vans[1], vans[2], expect.stringContaining("review.publish")]);
     // How reviews go out is read from 0.4.0-rc.5: an rc before it refuses that word alone.
     const rc = validateManifest({ ...without, compatibility: { ...manifest.compatibility, minAdminiumVersion: "0.4.0-rc.4" } });
-    expect(rc.ok ? [] : rc.issues.map((i) => JSON.stringify(i.path))).toEqual([expect.stringContaining("review.publish")]);
+    expect(rc.ok ? [] : rc.issues.map((i) => JSON.stringify(i.path)).sort()).toEqual([...vans, expect.stringContaining("review.publish")]);
   });
 });

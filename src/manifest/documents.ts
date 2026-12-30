@@ -55,6 +55,8 @@ export const DOCUMENTS = [
       },
       // Before tax, whether the order's prices include VAT or not (from 0.3.4): the tax and the total under it add up.
       subtotal: { column: "net_subtotal" },
+      // What the way cost, before tax as the line above it.
+      delivery: { column: "fee_net" },
       tax: { column: "tax" },
       total: { column: "total" },
       reference: { column: "number" },

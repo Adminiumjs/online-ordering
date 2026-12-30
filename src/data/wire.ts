@@ -28,6 +28,8 @@ export interface PublicConfig {
    * code field and a gift card field. Absent means no (an older door).
    */
   offers?: boolean;
+  /** Whether Deliveries is in use for the app: only then may an order be brought to the door. Absent means no. */
+  deliveries?: boolean;
 }
 
 /** A pickup time of a day: free, full (or too soon, or past), or paused. */

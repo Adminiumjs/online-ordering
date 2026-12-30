@@ -24,6 +24,7 @@
  * number, apart from the newsletter's tick.
  */
 import { MESSAGES } from "../i18n/messages/index.ts";
+import { ADDRESS } from "./delivery.ts";
 import { LOCALES, type Tag } from "./labels.ts";
 
 /** The tick, and the line under it: what a diner is shown at checkout, by the order page's own keys. */
@@ -84,6 +85,12 @@ export const PEOPLE = [
       { table: "orders", column: "name", holds: "name", via: "customer_id" },
       { table: "orders", column: "email", holds: "email", via: "customer_id" },
       { table: "orders", column: "phone", holds: "phone", via: "customer_id" },
+      // Where their food was brought to: no part of the sale the law keeps, so it goes, from a kept order too.
+      ...ADDRESS.map((column) => ({ table: "orders", column, holds: "details", via: "customer_id", evenIfKept: true })),
+      ...ADDRESS.map((column) => ({ table: "customer_addresses", column, holds: "details", via: "customer_id" })),
+      // …and what was handed to Deliveries: the stop, who took the food, the photo of the door. Which of its rows are the
+      // person's, Deliveries says.
+      { posting: "van" },
       // A large-order enquiry is nobody's account: found by the address it holds.
       { table: "enquiries", column: "name", holds: "name" },
       { table: "enquiries", column: "email", holds: "email" },

@@ -9,7 +9,8 @@ export const MOMENTS: Readonly<Record<string, readonly string[]>> = {
   settings: ["set_up_at", "reviews_public_since", "reviews_publish_asked"],
   slot_pauses: ["slot_at", "paused_at"],
   customers: ["forgotten_at", "created_at"],
-  orders: ["pickup_at", "hold_until", "placed_at", "confirmed_at", "preparing_at", "ready_at", "picked_up_at", "cancelled_at", "not_collected_at", "link_expires", "terms_accepted_at", "review_ask_from", "reviewed_at"],
+  orders: ["pickup_at", "deliver_at", "delivery_ended_at", "window_from", "window_to", "hold_until", "placed_at", "confirmed_at", "preparing_at", "ready_at", "on_way_at", "picked_up_at", "cancelled_at", "not_collected_at", "link_expires", "terms_accepted_at", "review_ask_from", "reviewed_at"],
+  customer_addresses: ["created_at"],
   order_codes: ["removed_at"],
   payments: ["made_at", "paid_at"],
   payment_refunds: ["made_at", "refund_done_at", "picked_at"],
@@ -18,14 +19,16 @@ export const MOMENTS: Readonly<Record<string, readonly string[]>> = {
 };
 
 export const YES_NO: Readonly<Record<string, readonly string[]>> = {
-  settings: ["announcement_on", "online_on", "ready_email_on", "receipt_email_on", "ready_text_on", "auto_refund", "sells_eu", "reviews_on", "reviews_public"],
+  settings: ["announcement_on", "online_on", "ready_email_on", "receipt_email_on", "ready_text_on", "auto_refund", "sells_eu", "reviews_on", "reviews_public", "delivery_on", "door_cash", "door_card", "tax_on_fee"],
   menu_items: ["available", "featured", "online", "popular"],
   modifiers: ["available"],
   hours: ["open"],
   closures: ["active"],
   slot_pauses: ["active"],
   customers: ["opt_in"],
-  orders: ["customer_proved", "link_stopped", "opt_in", "texts_ok", "legal_assumed", "told_reviews", "no_review_request"],
+  orders: ["area_on", "address_let_go", "customer_proved", "link_stopped", "opt_in", "texts_ok", "legal_assumed", "told_reviews", "no_review_request"],
+  delivery_areas: ["active"],
+  customer_addresses: ["kept"],
   payment_refunds: ["automatic"],
 };
 
