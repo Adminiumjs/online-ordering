@@ -176,6 +176,7 @@ export const RULES: Rules = {
     { table: "order_items", column: "category_id", via: "menu_item_id", parent: "menu_items", from: "category_id", always: true },
     { table: "order_item_modifiers", column: "name", via: "modifier_id", parent: "modifiers", from: "name", always: true },
     { table: "order_item_modifiers", column: "price_delta", via: "modifier_id", parent: "modifiers", from: "price_delta", always: true },
+    { table: "payments", column: "paid_at", via: "order_id", parent: "orders", from: "placed_at", always: false },
     { table: "payment_refunds", column: "order_id", via: "payment_id", parent: "payments", from: "order_id", always: true },
     { table: "payment_refunds", column: "picked_at", via: "order_id", parent: "orders", from: "picked_up_at", always: false },
     { table: "payment_refunds", column: "points_on", via: "order_id", parent: "orders", from: "points_on", always: true },
