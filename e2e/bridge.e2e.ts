@@ -28,7 +28,8 @@ window.send = (m) => document.getElementById("demo").contentWindow.postMessage(O
 
   await page.evaluate(() => (window as unknown as { send: (m: object) => void }).send({ type: "adminium:demo:init", locale: "de-DE", theme: "dark", screen: "menu" }));
   await expect.poll(async () => (await last()).screen).toBe("menu");
-  expect((await last()).locale).toBe("de-DE");
+  // The language is loaded when it is asked for: the screen may be there first.
+  await expect.poll(async () => (await last()).locale).toBe("de-DE");
 
   await page.evaluate(() => (window as unknown as { send: (m: object) => void }).send({ type: "adminium:demo:go", screen: "queue" }));
   await expect.poll(async () => (await last()).persona).toBe("kitchen");
