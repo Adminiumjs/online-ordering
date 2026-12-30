@@ -266,7 +266,7 @@ describe.skipIf(why !== null)(`money given back before the pickup${why === null 
         await cooking(cook.door, "service");
         const past = (table: string, id: unknown, set: string) => writePast(engine as Engine, port, database, `UPDATE ordering_${table} SET ${set} WHERE id = ${String(Number(id))}`);
         await past("payments", paid.id, "refunded_elsewhere = 5, kept = 27.40, may_return = 27.40");
-        await past("orders", o["service"]!.id, "elsewhere = 5, paid = 27.40, online_paid = 27.40, due = 5");
+        await past("orders", o["service"]!.id, "elsewhere = 5, paid = 27.40, online_paid = 27.40, due = 5, books_paid = 27.40");
         await ready(cook.door, "service");
         expect(await read("service", "to_pay", "given_before")).toEqual([0, 0]);
         await cook.door.handOff(o["service"]!.id, "online");
