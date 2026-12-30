@@ -364,7 +364,7 @@ export class DemoKitchen implements KitchenPort {
     const paid = Math.round((Number(order["paid"] ?? 0) + amount) * 100) / 100;
     const total = Number(order["total"] ?? 0);
     const paidIn = Math.round((Number(order["paid_in"] ?? 0) + amount) * 100) / 100;
-    this.world.update("orders", orderId, { paid, paid_in: paidIn, due: Math.round((total - paid) * 100) / 100, to_pay: due, card_used: 1, prepaid: paidIn >= total ? 1 : 0 });
+    this.world.update("orders", orderId, { paid, paid_in: paidIn, due: Math.round((total - paid) * 100) / 100, to_pay: due, ...(order["way"] === "delivery" ? { door_amount: due > 0 ? due : null } : {}), card_used: 1, prepaid: paidIn >= total ? 1 : 0 });
     return { amount: amount.toFixed(2), due: due.toFixed(2) };
   }
 

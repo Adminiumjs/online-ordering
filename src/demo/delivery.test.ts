@@ -3,7 +3,9 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import type { Row } from "../data/wire.ts";
 import { roadOrders, moneyTyped } from "../kitchen/Delivery.tsx";
+import { tellDrivers } from "../state/kitchen.ts";
 import { DemoAdminium } from "./adminium.ts";
+import { DEMO_CARD } from "./offers.ts";
 import { deliveryBoard, moveOn } from "./shortcuts.ts";
 
 let demo: DemoAdminium;
@@ -66,6 +68,46 @@ describe("an order to the door", () => {
     const after = now(board.placed);
     expect([after["address_line1"], after["postcode"]]).toEqual(["50 Cedar Street", "92599"]);
     for (const column of ["delivery_fee", "total", "deliver_at", "area_id"]) expect(after[column], column).toEqual(before[column]);
+  });
+});
+
+describe("a delivery whose money changes once the food is ready", () => {
+  const read = async (id: number) => (await demo.kitchen.orders("2026-07-27", "2026-08-03")).find((one) => one.order.id === id)!;
+
+  it("tells the driver again, once for each new amount, and never about an order whose amount stands", async () => {
+    const id = Number(board.ready.id);
+    const told: [unknown, number][] = [];
+    const tell = async (order: unknown, turn: number) => {
+      told.push([order, turn]);
+      await demo.kitchen.tellDriver(order as number, turn);
+    };
+    await tellDrivers(await demo.kitchen.orders("2026-07-27", "2026-08-03"), tell);
+    expect(told).toEqual([]);
+    const asked = Number(now(board.ready)["door_amount"]);
+    await demo.kitchen.cardUse(id, DEMO_CARD.code, "door-card-0123456789abcdef");
+    const left = Number(now(board.ready)["door_amount"] ?? 0);
+    expect([left < asked, Number(now(board.ready)["door_told"])]).toEqual([true, asked]);
+    await tellDrivers([await read(id)], tell);
+    await tellDrivers([await read(id)], tell);
+    expect([told, Number(now(board.ready)["door_told"] ?? 0)]).toEqual([[[id, 1]], left]);
+  });
+
+  it("asks once and no more where it may not say it", async () => {
+    let asked = 0;
+    const order = { ...(await read(Number(board.way.id))) };
+    order.order = { ...order.order, id: 987_654, door_told: "20.00", door_amount: "5.00" };
+    for (let i = 0; i < 3; i += 1)
+      await tellDrivers([order], async () => {
+        asked += 1;
+        throw new Error("no");
+      });
+    expect(asked).toBe(1);
+  });
+
+  it("stays on the board for days, until somebody closes it", async () => {
+    const later = (await demo.kitchen.orders("2026-08-05", "2026-08-12")).map((one) => one.order.id);
+    expect([board.ready.id, board.way.id].map((id) => later.includes(id))).toEqual([true, true]);
+    expect(later.includes(board.placed.id)).toBe(false);
   });
 });
 

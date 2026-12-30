@@ -292,14 +292,14 @@ const driverTold = new Map<Id, string>();
  * so the driver's stop still says the old sum — until the order itself is
  * saved. The board does it, for every order it finds so.
  */
-async function tellDrivers(orders: readonly OrderWithLines[]): Promise<void> {
+export async function tellDrivers(orders: readonly OrderWithLines[], tell = (id: Id, turn: number): Promise<unknown> => port().tellDriver(id, turn)): Promise<void> {
   for (const { order } of orders) {
     if (order["way"] !== "delivery" || !["ready", "on_way"].includes(String(order["status"])) || order["door_told"] === undefined) continue;
     const [asks, told] = [Number(order["door_amount"] ?? 0), Number(order["door_told"] ?? 0)];
     const mark = `${String(told)}>${String(asks)}`;
     if (asks === told || driverTold.get(order.id) === mark) continue;
     driverTold.set(order.id, mark);
-    await port().tellDriver(order.id, Number(order["door_asked"] ?? 0) + 1).catch(() => undefined);
+    await tell(order.id, Number(order["door_asked"] ?? 0) + 1).catch(() => undefined);
   }
 }
 
