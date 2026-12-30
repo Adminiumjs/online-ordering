@@ -144,7 +144,7 @@ function Confirmation() {
     { label: t("confirm.pickup"), value: pickup === "" ? "" : fmt.time(pickup), style: big, sub: pickup === "" ? null : dayWord(pickup) },
     paidOnline
       ? { label: t("pay.paid"), value: fmt.money(o?.["online_paid"]), style: big, sub: t("pay.nothingAtCounter") }
-      : { label: t("confirm.pay"), value: fmt.money(toPay), style: big, sub: allPaid ? t("confirm.paidByCard") : t("confirm.cashOrCard") },
+      : { label: t("confirm.pay"), value: fmt.money(toPay), style: big, sub: allPaid ? t("confirm.paidByCard") : t(Number(toPay) <= 0 && Number(total) > 0 ? "pay.nothingAtCounter" : "confirm.cashOrCard") },
     { label: t("confirm.address"), value: venue.street !== "" ? venue.street : venue.address, style: { fontSize: "calc(var(--text-base) + 0.5px)", fontWeight: "var(--weight-heavy)", letterSpacing: "-.02em" } as React.CSSProperties, sub: venue.area },
   ];
   useEffect(() => {

@@ -32,7 +32,7 @@ import { appBundle, ENGINES, missing, missingAddOn, ok, PORTS_PER_ENGINE, releas
 import { cents, helpers, key, refusal, TODAY } from "../testing/contract-people.ts";
 import { standUp, type Stand } from "../testing/contract-stand.ts";
 
-const why = missing() ?? releasedMissing() ?? missingAddOn("offers");
+const why = missing() ?? releasedMissing() ?? missingAddOn("offers") ?? missingAddOn("invoices");
 if (why !== null && process.env["ADMINIUM_REQUIRE_CONTRACT"] === "1") throw new Error(`the contract must run here, and cannot: ${why}`);
 const PORT_BASE = Number(process.env["CONTRACT_GIVEN_BACK_PORT_BASE"] ?? Number(process.env["CONTRACT_PORT_BASE"] ?? 4870) + 420);
 /** Two Margheritas with their tax at 20 %, in cents. */
@@ -102,7 +102,7 @@ describe.skipIf(why !== null)(`money given back before the pickup${why === null 
       };
 
       beforeAll(async () => {
-        stand = await standUp(engine as Engine, port, database, { app: releasedBundle(), addOns: ["offers"] });
+        stand = await standUp(engine as Engine, port, database, { app: releasedBundle(), addOns: ["offers", "invoices"] });
         await stand.server.setClock(DEMO_START - 30_000);
         ok(await h.change("settings", (await h.rows("settings"))[0]!.id, { tax_rate: "20" }));
         await someone("old");
@@ -182,6 +182,12 @@ describe.skipIf(why !== null)(`money given back before the pickup${why === null 
           await handed(name, "online", 0, TOTAL - gone);
           // The receipt by email says what the order costs now.
           if (name === "part") await until(async () => (await stand.mailsTo(who, mails, 1)).some((mail) => mail.text.includes("27.40") && !mail.text.includes("32.40")) || undefined, "the receipt's sum", 60_000);
+          // …and so does the receipt itself, its tax and the sum before it with it.
+          if (name === "part") {
+            const drawn = ok(await stand.staff.post<{ printUrl: string }>("/api/v1/apps/ordering/documents/render", { ref: "orders", kind: "receipt", pk: { id: o[name]!.id } }), 201);
+            const page = String((await stand.staff.get(drawn.printUrl)).body).replace(/<style[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+            for (const [sum, there] of [["$27.40", true], ["$4.57", true], ["$22.83", true], ["$32.40", false], ["$5.40", false]] as const) expect([sum, page.includes(sum)], page.slice(0, 1500)).toEqual([sum, there]);
+          }
           book("online", TOTAL);
           book("cash", -gone);
         }
