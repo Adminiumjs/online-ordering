@@ -262,8 +262,9 @@ order page and the kitchen read exactly as they always have.
   money given back after its pickup can't be taken back to the shelf.
 - **Given back before the pickup** (a dish ran out while the order cooked), it
   lowers what the order costs. Nobody is asked for it again at the hand-over,
-  and the total and the tax on the receipt are those after it, without a line
-  of its own. It is not a way to change how an order is paid: for that, cancel
+  and the total and the tax on the receipt are those after it, with what came
+  off in a line "Reduction". Money given back on the payment service's own page
+  before the pickup counts the same. It is not a way to change how an order is paid: for that, cancel
   the order and take it anew. Cancelled or not collected, an order keeps the
   total it was placed with, and what went back is a refund as ever.
 - **Trying it.** Someone who manages payments can rehearse the checkout in
