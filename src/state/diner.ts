@@ -658,6 +658,9 @@ export function scheduleQuote(): void {
 }
 
 export async function runQuote(): Promise<void> {
+  // Asked now, with what is there now: one that still waits its moment would only ask the same again.
+  if (quoteTimer !== null) clearTimeout(quoteTimer);
+  quoteTimer = null;
   const key = quoteKeyOf();
   if (get().cart.length === 0) return;
   // No free time today or tomorrow: nothing can be priced, and nothing ordered.
