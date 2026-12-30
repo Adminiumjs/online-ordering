@@ -312,7 +312,10 @@ describe.skipIf(why !== null)(`two kitchens on one server, one a release behind$
         const nextLegal = await legalOf("next");
         expect(nextLegal?.version).toBe(1);
         expect(typeof nextLegal?.scope).toBe("string");
-        expect(Object.values(nextLegal?.legalVersion ?? {})).toEqual(["legal_version", "legal_version"]);
+        // Every door that takes an order: a stranger's and a signed-in diner's, collected and brought.
+        const orderDoors = (JSON.parse(MANIFEST_TEXT) as { publicAccess: { writable?: string[] }[] }).publicAccess.filter((door) => door.writable?.includes("legal_version") === true);
+        expect(orderDoors).toHaveLength(4);
+        expect(Object.values(nextLegal?.legalVersion ?? {})).toEqual(orderDoors.map(() => "legal_version"));
         expect(await legalOf("last")).toBeUndefined();
         expect((await (await doorOn("next")).legal()).version).toBe(1);
         expect((await (await doorOn("last")).legal()).version).toBeNull();
