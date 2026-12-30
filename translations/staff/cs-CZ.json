@@ -539,5 +539,7 @@
   "kitchen.done.intro": "Otevřete objednávku, když vracíte peníze. Dnešní jsou v seznamu, starší otevřete podle čísla.",
   "kitchen.done.number": "Číslo objednávky",
   "kitchen.done.none": "Objednávka s tímto číslem neexistuje.",
-  "kitchen.done.failed": "Vyhledání se nepodařilo. Zkuste to znovu."
+  "kitchen.done.failed": "Vyhledání se nepodařilo. Zkuste to znovu.",
+  "kpay.lowers": "Objednávka pak stojí o tolik méně: při vyzvednutí se tato částka znovu nevybírá.",
+  "kpay.given": "Vráceno {amount}. Objednávka stojí {cost}."
 }

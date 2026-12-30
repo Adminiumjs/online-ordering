@@ -131,7 +131,7 @@ describe("prices with VAT", () => {
 
   it("prints a receipt whose amount before tax, tax and total add up", () => {
     const receipt = (MANIFEST as { documents: { mapping: Record<string, { column?: string }> }[] }).documents[0]!.mapping;
-    expect([receipt["subtotal"]?.column, receipt["tax"]?.column, receipt["total"]?.column]).toEqual(["net_subtotal", "tax", "total"]);
+    expect([receipt["subtotal"]?.column, receipt["tax"]?.column, receipt["total"]?.column]).toEqual(["receipt_net", "charged_tax", "charged"]);
   });
 });
 

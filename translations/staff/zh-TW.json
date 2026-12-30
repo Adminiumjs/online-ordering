@@ -539,5 +539,7 @@
   "kitchen.done.intro": "打開訂單以退還款項。今天的訂單列在這裡，更早的可按編號打開。",
   "kitchen.done.number": "訂單編號",
   "kitchen.done.none": "沒有這個編號的訂單。",
-  "kitchen.done.failed": "查詢失敗，請再試一次。"
+  "kitchen.done.failed": "查詢失敗，請再試一次。",
+  "kpay.lowers": "訂單金額會相應減少：取餐時不會再次收取這筆錢。",
+  "kpay.given": "已退還 {amount}。訂單金額為 {cost}。"
 }

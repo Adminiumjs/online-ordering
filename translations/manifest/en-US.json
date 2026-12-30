@@ -378,7 +378,6 @@
   "Given back at the counter": "Given back at the counter",
   "Left of what the counter took": "Left of what the counter took",
   "Hand-over may be taken back": "Hand-over may be taken back",
-  "Total without tax": "Total without tax",
   "Paid less refunds": "Paid less refunds",
   "Order picked up": "Order picked up",
   "After pickup": "After pickup",
@@ -428,5 +427,13 @@
   "How long orders are kept": "How long orders are kept",
   "Orders, payments and refunds stay with the name on them, also when a diner asks to be forgotten. The diner's account is emptied.": "Orders, payments and refunds stay with the name on them, also when a diner asks to be forgotten. The diner's account is emptied.",
   "Tax law wants sales kept for years, and privacy law wants personal data gone as soon as possible. The periods differ by country.": "Tax law wants sales kept for years, and privacy law wants personal data gone as soon as possible. The periods differ by country.",
-  "Kept, because they are records of a sale. Say in your privacy notice how long.": "Kept, because they are records of a sale. Say in your privacy notice how long."
+  "Kept, because they are records of a sale. Say in your privacy notice how long.": "Kept, because they are records of a sale. Say in your privacy notice how long.",
+  "Ever paid": "Ever paid",
+  "To pay at the hand-over": "To pay at the hand-over",
+  "Given back before pickup": "Given back before pickup",
+  "Total in the end": "Total in the end",
+  "Tax in the end": "Tax in the end",
+  "Before tax on the receipt": "Before tax on the receipt",
+  "To check: asked for again at pickup": "To check: asked for again at pickup",
+  "Cost without tax": "Cost without tax"
 }

@@ -590,5 +590,6 @@
   "points.leave.body.kept": "Du mister {points}. Belønninger, du allerede har, beholder du.",
   "points.leave.none.kept": "Du har ingen point at miste.",
   "points.leave.open.kept": "Ubrugte belønninger forsvinder også.",
-  "points.done.leftKept": "Du har meldt dig ud af programmet."
+  "points.done.leftKept": "Du har meldt dig ud af programmet.",
+  "track.givenBack": "Givet tilbage"
 }

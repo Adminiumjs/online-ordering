@@ -289,6 +289,9 @@ function Tracking({ order }: { order: OrderWithLines }) {
         ? t("pay.refund.auto", { amount: fmt.money(onlineTaken) })
         : t("pay.refund.manual", { amount: fmt.money(onlineTaken - onlineBack) });
   const paidOnline = Number(o["online_paid"] ?? 0) > 0 && Number(toPay) <= 0;
+  // What was given back of its payments: what stands between the total, what they still hold and what is left to pay.
+  const paidRows = order.payments ?? [];
+  const givenBack = paidRows.length === 0 ? 0 : Math.round((Number(o["total"] ?? 0) - Number(toPay) - paidRows.reduce((sum, one) => sum + Number(one["kept"] ?? one["amount"] ?? 0), 0)) * 100) / 100;
 
   return (
     <div className="jn-view jk-shell">
@@ -458,6 +461,7 @@ function Tracking({ order }: { order: OrderWithLines }) {
                   big: false,
                   off: true,
                 })),
+                ...(givenBack > 0 ? [{ key: "given", label: t("track.givenBack"), value: `−${fmt.money(givenBack)}`, big: false, off: true }] : []),
                 // What is left for the counter: said unless it was all paid online, which the card beside says.
                 ...((order.payments ?? []).length > 0 && !paidOnline ? [{ key: "due", label: t("offers.toPay"), value: fmt.money(toPay), big: false, off: false }] : []),
               ].map((r) => (

@@ -378,7 +378,6 @@
   "Given back at the counter": "櫃檯退還",
   "Left of what the counter took": "櫃檯收款餘額",
   "Hand-over may be taken back": "可撤回交付",
-  "Total without tax": "未稅總額",
   "Paid less refunds": "已付減退款",
   "Order picked up": "訂單已取",
   "After pickup": "取餐後",
@@ -428,5 +427,13 @@
   "How long orders are kept": "訂單保存多久",
   "Orders, payments and refunds stay with the name on them, also when a diner asks to be forgotten. The diner's account is emptied.": "訂單、付款和退款會連同姓名保留，即使顧客要求被遺忘。顧客的帳戶會被清空。",
   "Tax law wants sales kept for years, and privacy law wants personal data gone as soon as possible. The periods differ by country.": "稅法要求銷售紀錄保存多年，隱私法則要求儘快刪除個人資料。各國期限不同。",
-  "Kept, because they are records of a sale. Say in your privacy notice how long.": "予以保留，因為它們是銷售紀錄。請在隱私聲明中寫明保存多久。"
+  "Kept, because they are records of a sale. Say in your privacy notice how long.": "予以保留，因為它們是銷售紀錄。請在隱私聲明中寫明保存多久。",
+  "Ever paid": "累計已付",
+  "To pay at the hand-over": "交付時應付",
+  "Given back before pickup": "取餐前已退還",
+  "Total in the end": "最終總額",
+  "Tax in the end": "最終稅額",
+  "Before tax on the receipt": "收據上的稅前金額",
+  "To check: asked for again at pickup": "待核對：取餐時再次收取",
+  "Cost without tax": "不含稅金額"
 }

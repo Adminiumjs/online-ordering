@@ -539,5 +539,7 @@
   "kitchen.done.intro": "Open an order to give money back. Today’s are listed; an older one opens by its number.",
   "kitchen.done.number": "Order number",
   "kitchen.done.none": "No order has this number.",
-  "kitchen.done.failed": "Couldn’t look it up. Try again."
+  "kitchen.done.failed": "Couldn’t look it up. Try again.",
+  "kpay.lowers": "The order then costs that much less: it is not asked for again at pickup.",
+  "kpay.given": "{amount} was given back. The order costs {cost}."
 }

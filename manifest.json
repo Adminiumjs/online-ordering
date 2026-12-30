@@ -335,13 +335,13 @@
           ]
         },
         "subtotal": {
-          "column": "net_subtotal"
+          "column": "receipt_net"
         },
         "tax": {
-          "column": "tax"
+          "column": "charged_tax"
         },
         "total": {
-          "column": "total"
+          "column": "charged"
         },
         "reference": {
           "column": "number"
@@ -5157,6 +5157,30 @@
             }
           },
           {
+            "ref": "paid_in",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "label": {
+              "en-US": "Ever paid",
+              "de-DE": "Je bezahlt",
+              "fr-FR": "Payé en tout",
+              "da-DK": "Betalt i alt",
+              "cs-CZ": "Zaplaceno za celou dobu",
+              "ar-EG": "كل ما دُفع",
+              "zh-CN": "累计已付",
+              "zh-TW": "累計已付"
+            },
+            "rules": {
+              "rollup": {
+                "from": "payments",
+                "via": "order_id",
+                "sum": "amount"
+              }
+            },
+            "hidden": true
+          },
+          {
             "ref": "online_taken",
             "type": "decimal",
             "scale": "currency",
@@ -5324,7 +5348,7 @@
                           "total",
                           {
                             "coalesce": [
-                              "paid",
+                              "paid_in",
                               0
                             ]
                           }
@@ -5340,7 +5364,7 @@
                           "total",
                           {
                             "coalesce": [
-                              "paid",
+                              "paid_in",
                               0
                             ]
                           }
@@ -5524,6 +5548,37 @@
             "hidden": true
           },
           {
+            "ref": "asked_then",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "label": {
+              "en-US": "To pay at the hand-over",
+              "de-DE": "Bei der Übergabe zu zahlen",
+              "fr-FR": "À payer à la remise",
+              "da-DK": "At betale ved udlevering",
+              "cs-CZ": "K úhradě při předání",
+              "ar-EG": "المطلوب عند التسليم",
+              "zh-CN": "交付时应付",
+              "zh-TW": "交付時應付"
+            },
+            "rules": {
+              "stamp": {
+                "set": {
+                  "copy": "to_pay"
+                },
+                "on": {
+                  "column": "status",
+                  "values": [
+                    "picked_up"
+                  ]
+                },
+                "clearOnBack": true
+              }
+            },
+            "hidden": true
+          },
+          {
             "ref": "rest_taken",
             "type": "decimal",
             "scale": "currency",
@@ -5548,29 +5603,34 @@
                     ]
                   },
                   {
-                    "max": [
-                      0,
+                    "coalesce": [
+                      "asked_then",
                       {
-                        "sub": [
-                          "total",
+                        "max": [
+                          0,
                           {
-                            "add": [
+                            "sub": [
+                              "total",
                               {
-                                "coalesce": [
-                                  "paid",
-                                  0
-                                ]
-                              },
-                              {
-                                "coalesce": [
-                                  "refunded_after",
-                                  0
-                                ]
-                              },
-                              {
-                                "coalesce": [
-                                  "elsewhere",
-                                  0
+                                "add": [
+                                  {
+                                    "coalesce": [
+                                      "paid",
+                                      0
+                                    ]
+                                  },
+                                  {
+                                    "coalesce": [
+                                      "refunded_after",
+                                      0
+                                    ]
+                                  },
+                                  {
+                                    "coalesce": [
+                                      "elsewhere",
+                                      0
+                                    ]
+                                  }
                                 ]
                               }
                             ]
@@ -5583,6 +5643,352 @@
                 ]
               }
             }
+          },
+          {
+            "ref": "given_before",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "label": {
+              "en-US": "Given back before pickup",
+              "de-DE": "Vor der Abholung zurückgegeben",
+              "fr-FR": "Rendu avant le retrait",
+              "da-DK": "Givet tilbage før afhentning",
+              "cs-CZ": "Vráceno před vyzvednutím",
+              "ar-EG": "أُعيد قبل الاستلام",
+              "zh-CN": "取餐前已退还",
+              "zh-TW": "取餐前已退還"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "or": [
+                      {
+                        "and": [
+                          {
+                            "eq": [
+                              "status",
+                              "picked_up"
+                            ]
+                          },
+                          {
+                            "isNull": "asked_then"
+                          }
+                        ]
+                      },
+                      {
+                        "eq": [
+                          "status",
+                          "cancelled"
+                        ]
+                      },
+                      {
+                        "eq": [
+                          "status",
+                          "not_collected"
+                        ]
+                      }
+                    ]
+                  },
+                  0,
+                  {
+                    "max": [
+                      0,
+                      {
+                        "sub": [
+                          {
+                            "sub": [
+                              {
+                                "coalesce": [
+                                  "paid_in",
+                                  0
+                                ]
+                              },
+                              {
+                                "add": [
+                                  {
+                                    "coalesce": [
+                                      "paid",
+                                      0
+                                    ]
+                                  },
+                                  {
+                                    "coalesce": [
+                                      "elsewhere",
+                                      0
+                                    ]
+                                  },
+                                  {
+                                    "coalesce": [
+                                      "refunded_after",
+                                      0
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "max": [
+                              0,
+                              {
+                                "sub": [
+                                  {
+                                    "coalesce": [
+                                      "paid_in",
+                                      0
+                                    ]
+                                  },
+                                  {
+                                    "coalesce": [
+                                      "total",
+                                      0
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "charged",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "label": {
+              "en-US": "Total in the end",
+              "de-DE": "Gesamt am Ende",
+              "fr-FR": "Total final",
+              "da-DK": "Endelig total",
+              "cs-CZ": "Konečná částka",
+              "ar-EG": "الإجمالي النهائي",
+              "zh-CN": "最终总额",
+              "zh-TW": "最終總額"
+            },
+            "rules": {
+              "formula": {
+                "sub": [
+                  {
+                    "coalesce": [
+                      "total",
+                      0
+                    ]
+                  },
+                  {
+                    "coalesce": [
+                      "given_before",
+                      0
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "charged_tax",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "label": {
+              "en-US": "Tax in the end",
+              "de-DE": "Steuer am Ende",
+              "fr-FR": "Taxe finale",
+              "da-DK": "Endelig skat",
+              "cs-CZ": "Konečná daň",
+              "ar-EG": "الضريبة النهائية",
+              "zh-CN": "最终税额",
+              "zh-TW": "最終稅額"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "and": [
+                      {
+                        "gt": [
+                          "given_before",
+                          0
+                        ]
+                      },
+                      {
+                        "gt": [
+                          "total",
+                          0
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "round": {
+                      "div": [
+                        {
+                          "mul": [
+                            {
+                              "coalesce": [
+                                "tax",
+                                0
+                              ]
+                            },
+                            "charged"
+                          ]
+                        },
+                        "total"
+                      ]
+                    }
+                  },
+                  {
+                    "coalesce": [
+                      "tax",
+                      0
+                    ]
+                  }
+                ]
+              }
+            },
+            "hidden": true
+          },
+          {
+            "ref": "receipt_net",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "label": {
+              "en-US": "Before tax on the receipt",
+              "de-DE": "Vor Steuer auf dem Beleg",
+              "fr-FR": "Hors taxe sur le reçu",
+              "da-DK": "Før skat på kvitteringen",
+              "cs-CZ": "Před daní na účtence",
+              "ar-EG": "قبل الضريبة على الإيصال",
+              "zh-CN": "收据上的税前金额",
+              "zh-TW": "收據上的稅前金額"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "gt": [
+                      "given_before",
+                      0
+                    ]
+                  },
+                  {
+                    "sub": [
+                      "charged",
+                      {
+                        "coalesce": [
+                          "charged_tax",
+                          0
+                        ]
+                      }
+                    ]
+                  },
+                  "net_subtotal"
+                ]
+              }
+            },
+            "hidden": true
+          },
+          {
+            "ref": "asked_again",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "label": {
+              "en-US": "To check: asked for again at pickup",
+              "de-DE": "Zu prüfen: bei der Abholung noch einmal verlangt",
+              "fr-FR": "À vérifier : redemandé au retrait",
+              "da-DK": "Skal tjekkes: opkrævet igen ved afhentning",
+              "cs-CZ": "Ke kontrole: znovu vybíráno při vyzvednutí",
+              "ar-EG": "للمراجعة: طُلب مرة أخرى عند الاستلام",
+              "zh-CN": "待核对：取餐时再次收取",
+              "zh-TW": "待核對：取餐時再次收取"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "and": [
+                      {
+                        "eq": [
+                          "status",
+                          "picked_up"
+                        ]
+                      },
+                      {
+                        "isNull": "asked_then"
+                      }
+                    ]
+                  },
+                  {
+                    "max": [
+                      0,
+                      {
+                        "sub": [
+                          {
+                            "min": [
+                              {
+                                "coalesce": [
+                                  "rest_taken",
+                                  0
+                                ]
+                              },
+                              {
+                                "sub": [
+                                  {
+                                    "coalesce": [
+                                      "paid_in",
+                                      0
+                                    ]
+                                  },
+                                  {
+                                    "add": [
+                                      {
+                                        "coalesce": [
+                                          "paid",
+                                          0
+                                        ]
+                                      },
+                                      {
+                                        "coalesce": [
+                                          "elsewhere",
+                                          0
+                                        ]
+                                      },
+                                      {
+                                        "coalesce": [
+                                          "refunded_after",
+                                          0
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "coalesce": [
+                              "rest_back",
+                              0
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  0
+                ]
+              }
+            },
+            "hidden": true
           },
           {
             "ref": "rest_back",
@@ -5700,7 +6106,7 @@
                   },
                   {
                     "sub": [
-                      "total",
+                      "charged",
                       {
                         "add": [
                           {
@@ -5736,27 +6142,22 @@
             "scale": "currency",
             "nullable": true,
             "label": {
-              "en-US": "Total without tax",
-              "de-DE": "Summe ohne Steuer",
-              "fr-FR": "Total hors taxe",
-              "da-DK": "Total uden moms",
-              "cs-CZ": "Celkem bez daně",
-              "ar-EG": "الإجمالي بدون الضريبة",
-              "zh-CN": "不含税总额",
-              "zh-TW": "未稅總額"
+              "en-US": "Cost without tax",
+              "de-DE": "Betrag ohne Steuer",
+              "fr-FR": "Montant hors taxe",
+              "da-DK": "Beløb uden skat",
+              "cs-CZ": "Částka bez daně",
+              "ar-EG": "المبلغ دون ضريبة",
+              "zh-CN": "不含税金额",
+              "zh-TW": "不含稅金額"
             },
             "rules": {
               "formula": {
                 "sub": [
+                  "charged",
                   {
                     "coalesce": [
-                      "total",
-                      0
-                    ]
-                  },
-                  {
-                    "coalesce": [
-                      "tax",
+                      "charged_tax",
                       0
                     ]
                   }
@@ -5833,7 +6234,7 @@
                                 "gt": [
                                   {
                                     "coalesce": [
-                                      "paid",
+                                      "paid_in",
                                       0
                                     ]
                                   },
@@ -5844,7 +6245,7 @@
                                 "gte": [
                                   {
                                     "coalesce": [
-                                      "paid",
+                                      "paid_in",
                                       0
                                     ]
                                   },
@@ -5862,7 +6263,7 @@
                             "lte": [
                               {
                                 "coalesce": [
-                                  "online_paid",
+                                  "online_taken",
                                   0
                                 ]
                               },
@@ -5893,7 +6294,7 @@
                                     "gt": [
                                       {
                                         "coalesce": [
-                                          "paid",
+                                          "paid_in",
                                           0
                                         ]
                                       },
@@ -5904,7 +6305,7 @@
                                     "gte": [
                                       {
                                         "coalesce": [
-                                          "paid",
+                                          "paid_in",
                                           0
                                         ]
                                       },
@@ -5922,7 +6323,7 @@
                                 "gt": [
                                   {
                                     "coalesce": [
-                                      "online_paid",
+                                      "online_taken",
                                       0
                                     ]
                                   },
@@ -5951,7 +6352,7 @@
                                     "gt": [
                                       {
                                         "coalesce": [
-                                          "paid",
+                                          "paid_in",
                                           0
                                         ]
                                       },
@@ -5962,7 +6363,7 @@
                                     "lt": [
                                       {
                                         "coalesce": [
-                                          "paid",
+                                          "paid_in",
                                           0
                                         ]
                                       },
@@ -5986,7 +6387,7 @@
                                 "lte": [
                                   {
                                     "coalesce": [
-                                      "paid",
+                                      "paid_in",
                                       0
                                     ]
                                   },
@@ -6035,7 +6436,7 @@
                                 "gt": [
                                   {
                                     "coalesce": [
-                                      "paid",
+                                      "paid_in",
                                       0
                                     ]
                                   },
@@ -6046,7 +6447,7 @@
                                 "gte": [
                                   {
                                     "coalesce": [
-                                      "paid",
+                                      "paid_in",
                                       0
                                     ]
                                   },
@@ -6064,7 +6465,7 @@
                             "lte": [
                               {
                                 "coalesce": [
-                                  "online_paid",
+                                  "online_taken",
                                   0
                                 ]
                               },
@@ -6087,7 +6488,7 @@
                                 "gt": [
                                   {
                                     "coalesce": [
-                                      "paid",
+                                      "paid_in",
                                       0
                                     ]
                                   },
@@ -6098,7 +6499,7 @@
                                 "gte": [
                                   {
                                     "coalesce": [
-                                      "paid",
+                                      "paid_in",
                                       0
                                     ]
                                   },
@@ -6116,7 +6517,7 @@
                             "lte": [
                               {
                                 "coalesce": [
-                                  "online_paid",
+                                  "online_taken",
                                   0
                                 ]
                               },
@@ -6299,7 +6700,7 @@
                                 "gt": [
                                   {
                                     "coalesce": [
-                                      "paid",
+                                      "paid_in",
                                       0
                                     ]
                                   },
@@ -6310,7 +6711,7 @@
                                 "gte": [
                                   {
                                     "coalesce": [
-                                      "paid",
+                                      "paid_in",
                                       0
                                     ]
                                   },
@@ -6328,7 +6729,7 @@
                             "gt": [
                               {
                                 "coalesce": [
-                                  "online_paid",
+                                  "online_taken",
                                   0
                                 ]
                               },
@@ -6348,7 +6749,7 @@
                                     "gt": [
                                       {
                                         "coalesce": [
-                                          "paid",
+                                          "paid_in",
                                           0
                                         ]
                                       },
@@ -6359,7 +6760,7 @@
                                     "gte": [
                                       {
                                         "coalesce": [
-                                          "paid",
+                                          "paid_in",
                                           0
                                         ]
                                       },
@@ -6377,7 +6778,7 @@
                                 "lte": [
                                   {
                                     "coalesce": [
-                                      "online_paid",
+                                      "online_taken",
                                       0
                                     ]
                                   },
@@ -6402,7 +6803,7 @@
                                 "gt": [
                                   {
                                     "coalesce": [
-                                      "paid",
+                                      "paid_in",
                                       0
                                     ]
                                   },
@@ -6413,7 +6814,7 @@
                                 "gte": [
                                   {
                                     "coalesce": [
-                                      "paid",
+                                      "paid_in",
                                       0
                                     ]
                                   },
@@ -6431,7 +6832,7 @@
                             "gt": [
                               {
                                 "coalesce": [
-                                  "online_paid",
+                                  "online_taken",
                                   0
                                 ]
                               },
@@ -6451,7 +6852,7 @@
                                     "gt": [
                                       {
                                         "coalesce": [
-                                          "paid",
+                                          "paid_in",
                                           0
                                         ]
                                       },
@@ -6462,7 +6863,7 @@
                                     "gte": [
                                       {
                                         "coalesce": [
-                                          "paid",
+                                          "paid_in",
                                           0
                                         ]
                                       },
@@ -6480,7 +6881,7 @@
                                 "lte": [
                                   {
                                     "coalesce": [
-                                      "online_paid",
+                                      "online_taken",
                                       0
                                     ]
                                   },
@@ -6533,7 +6934,7 @@
                                 "gt": [
                                   {
                                     "coalesce": [
-                                      "paid",
+                                      "paid_in",
                                       0
                                     ]
                                   },
@@ -6544,7 +6945,7 @@
                                 "gte": [
                                   {
                                     "coalesce": [
-                                      "paid",
+                                      "paid_in",
                                       0
                                     ]
                                   },
@@ -6562,7 +6963,7 @@
                             "gt": [
                               {
                                 "coalesce": [
-                                  "online_paid",
+                                  "online_taken",
                                   0
                                 ]
                               },
@@ -6582,7 +6983,7 @@
                                     "gt": [
                                       {
                                         "coalesce": [
-                                          "paid",
+                                          "paid_in",
                                           0
                                         ]
                                       },
@@ -6593,7 +6994,7 @@
                                     "gte": [
                                       {
                                         "coalesce": [
-                                          "paid",
+                                          "paid_in",
                                           0
                                         ]
                                       },
@@ -6611,7 +7012,7 @@
                                 "lte": [
                                   {
                                     "coalesce": [
-                                      "online_paid",
+                                      "online_taken",
                                       0
                                     ]
                                   },
@@ -8367,7 +8768,7 @@
               "card": "card_id",
               "amount": "amount",
               "due": {
-                "parent": "due"
+                "parent": "to_pay"
               },
               "balance_after": "card_balance_after"
             },
@@ -11966,6 +12367,10 @@
                 {
                   "column": "paid_method",
                   "control": "segmented"
+                },
+                {
+                  "column": "given_before",
+                  "control": "currency"
                 },
                 {
                   "column": "rest_back",
@@ -21137,9 +21542,9 @@
         "zh-TW": "收據"
       },
       "vars": [
+        "order.charged.money",
         "order.number",
-        "order.paid_method.label",
-        "order.total"
+        "order.paid_method.label"
       ],
       "attach": {
         "kind": "receipt",
@@ -21148,7 +21553,7 @@
       "locales": {
         "en-US": {
           "subject": "Your receipt from {{appName}}",
-          "preheader": "#{{order.number}} · {{order.total}}",
+          "preheader": "#{{order.number}} · {{order.charged.money}}",
           "blocks": [
             {
               "block": "email.heading",
@@ -21162,7 +21567,7 @@
               "id": "body",
               "data": {
                 "paras": [
-                  "Your receipt is attached: {{order.total}}.",
+                  "Your receipt is attached: {{order.charged.money}}.",
                   "Paid by: {{order.paid_method.label}}"
                 ]
               }
@@ -21172,7 +21577,7 @@
         },
         "de-DE": {
           "subject": "Dein Beleg von {{appName}}",
-          "preheader": "#{{order.number}} · {{order.total}}",
+          "preheader": "#{{order.number}} · {{order.charged.money}}",
           "blocks": [
             {
               "block": "email.heading",
@@ -21186,7 +21591,7 @@
               "id": "body",
               "data": {
                 "paras": [
-                  "Dein Beleg ist angehängt: {{order.total}}.",
+                  "Dein Beleg ist angehängt: {{order.charged.money}}.",
                   "Bezahlt mit: {{order.paid_method.label}}"
                 ]
               }
@@ -21196,7 +21601,7 @@
         },
         "fr-FR": {
           "subject": "Votre reçu de {{appName}}",
-          "preheader": "#{{order.number}} · {{order.total}}",
+          "preheader": "#{{order.number}} · {{order.charged.money}}",
           "blocks": [
             {
               "block": "email.heading",
@@ -21210,7 +21615,7 @@
               "id": "body",
               "data": {
                 "paras": [
-                  "Votre reçu est en pièce jointe : {{order.total}}.",
+                  "Votre reçu est en pièce jointe : {{order.charged.money}}.",
                   "Mode de paiement : {{order.paid_method.label}}"
                 ]
               }
@@ -21220,7 +21625,7 @@
         },
         "da-DK": {
           "subject": "Din kvittering fra {{appName}}",
-          "preheader": "#{{order.number}} · {{order.total}}",
+          "preheader": "#{{order.number}} · {{order.charged.money}}",
           "blocks": [
             {
               "block": "email.heading",
@@ -21234,7 +21639,7 @@
               "id": "body",
               "data": {
                 "paras": [
-                  "Din kvittering er vedhæftet: {{order.total}}.",
+                  "Din kvittering er vedhæftet: {{order.charged.money}}.",
                   "Betalt med: {{order.paid_method.label}}"
                 ]
               }
@@ -21244,7 +21649,7 @@
         },
         "cs-CZ": {
           "subject": "Vaše účtenka od {{appName}}",
-          "preheader": "#{{order.number}} · {{order.total}}",
+          "preheader": "#{{order.number}} · {{order.charged.money}}",
           "blocks": [
             {
               "block": "email.heading",
@@ -21258,7 +21663,7 @@
               "id": "body",
               "data": {
                 "paras": [
-                  "Účtenku najdete v příloze: {{order.total}}.",
+                  "Účtenku najdete v příloze: {{order.charged.money}}.",
                   "Způsob platby: {{order.paid_method.label}}"
                 ]
               }
@@ -21268,7 +21673,7 @@
         },
         "ar-EG": {
           "subject": "إيصالك من {{appName}}",
-          "preheader": "#{{order.number}} · {{order.total}}",
+          "preheader": "#{{order.number}} · {{order.charged.money}}",
           "blocks": [
             {
               "block": "email.heading",
@@ -21282,7 +21687,7 @@
               "id": "body",
               "data": {
                 "paras": [
-                  "إيصالك مرفق: {{order.total}}.",
+                  "إيصالك مرفق: {{order.charged.money}}.",
                   "طريقة الدفع: {{order.paid_method.label}}"
                 ]
               }
@@ -21292,7 +21697,7 @@
         },
         "zh-CN": {
           "subject": "来自 {{appName}} 的收据",
-          "preheader": "#{{order.number}} · {{order.total}}",
+          "preheader": "#{{order.number}} · {{order.charged.money}}",
           "blocks": [
             {
               "block": "email.heading",
@@ -21306,7 +21711,7 @@
               "id": "body",
               "data": {
                 "paras": [
-                  "收据见附件：{{order.total}}。",
+                  "收据见附件：{{order.charged.money}}。",
                   "付款方式：{{order.paid_method.label}}"
                 ]
               }
@@ -21316,7 +21721,7 @@
         },
         "zh-TW": {
           "subject": "來自 {{appName}} 的收據",
-          "preheader": "#{{order.number}} · {{order.total}}",
+          "preheader": "#{{order.number}} · {{order.charged.money}}",
           "blocks": [
             {
               "block": "email.heading",
@@ -21330,7 +21735,7 @@
               "id": "body",
               "data": {
                 "paras": [
-                  "收據見附件：{{order.total}}。",
+                  "收據見附件：{{order.charged.money}}。",
                   "付款方式：{{order.paid_method.label}}"
                 ]
               }
@@ -29053,12 +29458,12 @@
           "preparing",
           "ready"
         ],
-        "total": "total",
+        "total": "charged",
         "parts": [
           {
             "as": "sales",
             "net": "books_net",
-            "tax": "tax",
+            "tax": "charged_tax",
             "rate": "tax_rate"
           }
         ],

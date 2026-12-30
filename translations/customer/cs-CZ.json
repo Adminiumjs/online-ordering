@@ -590,5 +590,6 @@
   "points.leave.body.kept": "Přijdete o {points}. Odměny, které už máte, vám zůstanou.",
   "points.leave.none.kept": "Nemáte žádné body, o které byste přišli.",
   "points.leave.open.kept": "Skončí i nevyužité odměny.",
-  "points.done.leftKept": "Odešli jste z programu."
+  "points.done.leftKept": "Odešli jste z programu.",
+  "track.givenBack": "Vráceno"
 }

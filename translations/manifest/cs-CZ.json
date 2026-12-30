@@ -378,7 +378,6 @@
   "Given back at the counter": "Vráceno na pultu",
   "Left of what the counter took": "Zbývá z přijatého na pultu",
   "Hand-over may be taken back": "Předání lze vzít zpět",
-  "Total without tax": "Celkem bez daně",
   "Paid less refunds": "Zaplaceno po odečtení vratek",
   "Order picked up": "Objednávka vyzvednuta",
   "After pickup": "Po vyzvednutí",
@@ -428,5 +427,13 @@
   "How long orders are kept": "Jak dlouho se uchovávají objednávky",
   "Orders, payments and refunds stay with the name on them, also when a diner asks to be forgotten. The diner's account is emptied.": "Objednávky, platby a vrácení zůstávají se jménem, i když host požádá o zapomenutí. Účet hosta se vyprázdní.",
   "Tax law wants sales kept for years, and privacy law wants personal data gone as soon as possible. The periods differ by country.": "Daňové právo chce prodeje uchovávat roky, ochrana údajů chce osobní údaje smazat co nejdřív. Lhůty se v jednotlivých zemích liší.",
-  "Kept, because they are records of a sale. Say in your privacy notice how long.": "Uchovávají se, protože jsou dokladem o prodeji. V informacích o soukromí uveďte, jak dlouho."
+  "Kept, because they are records of a sale. Say in your privacy notice how long.": "Uchovávají se, protože jsou dokladem o prodeji. V informacích o soukromí uveďte, jak dlouho.",
+  "Ever paid": "Zaplaceno za celou dobu",
+  "To pay at the hand-over": "K úhradě při předání",
+  "Given back before pickup": "Vráceno před vyzvednutím",
+  "Total in the end": "Konečná částka",
+  "Tax in the end": "Konečná daň",
+  "Before tax on the receipt": "Před daní na účtence",
+  "To check: asked for again at pickup": "Ke kontrole: znovu vybíráno při vyzvednutí",
+  "Cost without tax": "Částka bez daně"
 }

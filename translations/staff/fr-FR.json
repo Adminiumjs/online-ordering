@@ -539,5 +539,7 @@
   "kitchen.done.intro": "Ouvrez une commande pour rendre de l’argent. Celles du jour sont listées ; une plus ancienne s’ouvre par son numéro.",
   "kitchen.done.number": "Numéro de commande",
   "kitchen.done.none": "Aucune commande ne porte ce numéro.",
-  "kitchen.done.failed": "La recherche a échoué. Réessayez."
+  "kitchen.done.failed": "La recherche a échoué. Réessayez.",
+  "kpay.lowers": "La commande coûte alors d’autant moins : ce montant n’est pas redemandé au retrait.",
+  "kpay.given": "{amount} ont été rendus. La commande coûte {cost}."
 }

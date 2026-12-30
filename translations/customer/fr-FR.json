@@ -590,5 +590,6 @@
   "points.leave.body.kept": "Vous perdez {points}. Les récompenses déjà obtenues restent à vous.",
   "points.leave.none.kept": "Vous n’avez aucun point à perdre.",
   "points.leave.open.kept": "Les récompenses non utilisées partent aussi.",
-  "points.done.leftKept": "Vous avez quitté le programme."
+  "points.done.leftKept": "Vous avez quitté le programme.",
+  "track.givenBack": "Rendu"
 }

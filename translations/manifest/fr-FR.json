@@ -378,7 +378,6 @@
   "Given back at the counter": "Rendu au comptoir",
   "Left of what the counter took": "Reste de l’encaissement",
   "Hand-over may be taken back": "Remise annulable",
-  "Total without tax": "Total hors taxe",
   "Paid less refunds": "Payé moins remboursements",
   "Order picked up": "Commande retirée",
   "After pickup": "Après le retrait",
@@ -428,5 +427,13 @@
   "How long orders are kept": "La durée de conservation des commandes",
   "Orders, payments and refunds stay with the name on them, also when a diner asks to be forgotten. The diner's account is emptied.": "Commandes, paiements et remboursements restent avec le nom qu’ils portent, même si un client demande l’oubli. Son compte est vidé.",
   "Tax law wants sales kept for years, and privacy law wants personal data gone as soon as possible. The periods differ by country.": "Le droit fiscal veut que les ventes soient gardées des années, la protection des données que les données personnelles partent au plus tôt. Les délais varient selon le pays.",
-  "Kept, because they are records of a sale. Say in your privacy notice how long.": "Conservées, car ce sont des traces d’une vente. Dites dans votre notice de confidentialité pendant combien de temps."
+  "Kept, because they are records of a sale. Say in your privacy notice how long.": "Conservées, car ce sont des traces d’une vente. Dites dans votre notice de confidentialité pendant combien de temps.",
+  "Ever paid": "Payé en tout",
+  "To pay at the hand-over": "À payer à la remise",
+  "Given back before pickup": "Rendu avant le retrait",
+  "Total in the end": "Total final",
+  "Tax in the end": "Taxe finale",
+  "Before tax on the receipt": "Hors taxe sur le reçu",
+  "To check: asked for again at pickup": "À vérifier : redemandé au retrait",
+  "Cost without tax": "Montant hors taxe"
 }

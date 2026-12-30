@@ -467,14 +467,14 @@ export async function handOff(): Promise<{ ok: true; order: OrderWithLines; paid
   const h = get().handoff;
   const order = get().orders.find((o) => o.order.id === h?.id);
   if (h === null || order === undefined) return { ok: false, result: { ok: false, kind: "failed" } };
-  // What gift cards paid decides the word, never the sheet: all of it, part of it (the rest as chosen), or none.
-  const cards = Number(order.order["paid"] ?? 0);
+  // What was paid before decides the word, never the sheet: all of it, part of it (the rest as chosen), or none.
+  const cards = everPaid(order.order);
   const left = owed(order.order);
   const rest = h.paid === "cash" || h.paid === "card" ? h.paid : null;
   // How it was paid is said by a person unless gift cards paid all of it: also for an order that comes to nothing.
   if ((left > 0 || cards <= 0) && rest === null) return { ok: false, result: { ok: false, kind: "failed" } };
   // Paid in full before the counter with something of it online: "paid online", whatever a gift card paid beside it.
-  const online = Number(order.order["online_paid"] ?? 0);
+  const online = Number(order.order["online_taken"] ?? 0);
   const paid: PaidBy = cards > 0 ? (left > 0 ? "mixed" : online > 0 ? "online" : "gift_card") : (rest ?? "cash");
   set({ handoff: { ...h, busy: true } });
   try {
@@ -489,7 +489,17 @@ export async function handOff(): Promise<{ ok: true; order: OrderWithLines; paid
   }
 }
 
-/** What is still to collect of an order: its total, less what gift cards paid. An order from before gift cards owes its total. */
+/** What was ever paid of an order before the counter, whatever of it was given back since: money given back is not asked for again. */
+export function everPaid(order: Row): number {
+  return num(order["paid_in"] ?? order["paid"]);
+}
+
+/** What an order costs in the end: its total less what was given back before its pickup. */
+export function costs(order: Row): number {
+  return num(order["charged"] ?? order["total"]);
+}
+
+/** What is still to collect of an order: its total, less what was ever paid of it. An order from before gift cards owes its total. */
 export function owed(order: Row): number {
   const left = order["to_pay"] ?? order["due"];
   return left === null || left === undefined ? Number(order["total"] ?? 0) : Number(left);

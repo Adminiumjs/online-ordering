@@ -83,7 +83,7 @@ const SPECS: PageSpec[] = [
           { column: "line_total", control: "currency", width: "110px" },
         ]),
       ],
-      [f("subtotal", { control: "currency" }), f("tax_rate", { control: "number" }), f("tax", { control: "currency" }), f("total", { control: "currency" }), f("paid_method", { control: "segmented" }), f("rest_back", { control: "currency" })],
+      [f("subtotal", { control: "currency" }), f("tax_rate", { control: "number" }), f("tax", { control: "currency" }), f("total", { control: "currency" }), f("paid_method", { control: "segmented" }), f("given_before", { control: "currency" }), f("rest_back", { control: "currency" })],
       [f("cancel_code", { control: "select" }), f("cancel_dish"), wide("cancel_note", "text")],
       [
         f("placed_at", { control: "datetime" }),

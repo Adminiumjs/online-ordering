@@ -539,5 +539,7 @@
   "kitchen.done.intro": "Åbn en bestilling for at give penge tilbage. Dagens står her; en ældre åbnes med sit nummer.",
   "kitchen.done.number": "Bestillingsnummer",
   "kitchen.done.none": "Ingen bestilling har dette nummer.",
-  "kitchen.done.failed": "Den kunne ikke slås op. Prøv igen."
+  "kitchen.done.failed": "Den kunne ikke slås op. Prøv igen.",
+  "kpay.lowers": "Ordren koster så det mindre: beløbet bliver ikke opkrævet igen ved afhentning.",
+  "kpay.given": "{amount} er givet tilbage. Ordren koster {cost}."
 }

@@ -53,7 +53,7 @@ const without = (row: Row, columns: readonly string[]) => Object.fromEntries(Obj
 const NEW_SETTINGS = ["reviews_publish", "reviews_publish_asked"];
 
 /** The sums of an order that the update works out on the rows already there (`counter.contract.test.ts`). */
-const SUMS = ["back_ok", "books_net", "books_paid", "collected", "elsewhere", "refunded_after", "rest_back", "rest_left", "rest_taken"];
+const SUMS = ["asked_again", "asked_then", "back_ok", "books_net", "books_paid", "charged", "charged_tax", "collected", "elsewhere", "given_before", "paid_in", "receipt_net", "refunded_after", "rest_back", "rest_left", "rest_taken"];
 
 describe.skipIf(why !== null)(`0.3.10 updated to how reviews go out${why === null ? "" : ` — skipped: ${why}`}`, () => {
   ENGINES.forEach(([engine, available], index) => {

@@ -34,6 +34,8 @@ export interface DemoPriced {
     tax: number;
     total: number;
     paid: number | null;
+    /** What was ever paid of it, whatever went back since. */
+    paid_in: number | null;
     due: number;
     to_pay: number;
     prepaid: number;
@@ -133,7 +135,7 @@ export function priceDemoOrder(
   const full = (paid ?? 0) > 0 && (paid ?? 0) >= total;
   return {
     // Nothing is paid online as an order is placed: that comes with its payment (`DemoDiner.demoPay`).
-    figures: { discount, net, tax, total, paid, due, to_pay: due, prepaid: full ? 1 : 0, card_used: (paid ?? 0) > 0 ? 1 : 0, confirm_as: ctx.phone === true ? 0 : full ? 2 : 1, card_paid: paid ?? 0, online_used: 0, paid_as: full ? 1 : 0 },
+    figures: { discount, net, tax, total, paid, paid_in: paid, due, to_pay: due, prepaid: full ? 1 : 0, card_used: (paid ?? 0) > 0 ? 1 : 0, confirm_as: ctx.phone === true ? 0 : full ? 2 : 1, card_paid: paid ?? 0, online_used: 0, paid_as: full ? 1 : 0 },
     lineDiscounts,
     applied,
     told: [],

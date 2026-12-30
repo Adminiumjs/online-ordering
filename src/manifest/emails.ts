@@ -181,9 +181,9 @@ export const EMAIL_EN: EmailWords = {
   "order-receipt": {
     name: "Receipt",
     subject: "Your receipt from {{appName}}",
-    preheader: "#{{order.number}} · {{order.total}}",
+    preheader: "#{{order.number}} · {{order.charged.money}}",
     heading: "Thanks for picking up #{{order.number}}.",
-    paras: ["Your receipt is attached: {{order.total}}.", "Paid by: {{order.paid_method.label}}"],
+    paras: ["Your receipt is attached: {{order.charged.money}}.", "Paid by: {{order.paid_method.label}}"],
   },
   "order-confirmation-prepaid": {
     name: "Order confirmation (paid by gift card)",

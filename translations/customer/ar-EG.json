@@ -590,5 +590,6 @@
   "points.leave.body.kept": "ستخسر {points}. المكافآت التي لديك تبقى لك.",
   "points.leave.none.kept": "ليست لديك نقاط تخسرها.",
   "points.leave.open.kept": "تذهب أيضًا المكافآت غير المستخدمة.",
-  "points.done.leftKept": "لقد غادرت البرنامج."
+  "points.done.leftKept": "لقد غادرت البرنامج.",
+  "track.givenBack": "أُعيد"
 }

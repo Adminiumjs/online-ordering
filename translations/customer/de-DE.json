@@ -590,5 +590,6 @@
   "points.leave.body.kept": "Du verlierst {points}. Prämien, die du schon hast, bleiben dir.",
   "points.leave.none.kept": "Du hast keine Punkte zu verlieren.",
   "points.leave.open.kept": "Prämien, die du noch nicht genutzt hast, verfallen auch.",
-  "points.done.leftKept": "Du bist aus dem Programm ausgetreten."
+  "points.done.leftKept": "Du bist aus dem Programm ausgetreten.",
+  "track.givenBack": "Zurückgegeben"
 }

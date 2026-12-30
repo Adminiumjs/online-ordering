@@ -134,7 +134,7 @@ export class DemoDiner implements DinerPort {
       const order = this.world.get("orders", id);
       // What was paid online stays paid until it is refunded.
       const online = Number(order?.["online_paid"] ?? 0);
-      if (order !== undefined) this.world.update("orders", id, { paid: online, due: Number(order["total"] ?? 0) - online, to_pay: Number(order["total"] ?? 0) - online, prepaid: 0, card_paid: 0 });
+      if (order !== undefined) this.world.update("orders", id, { paid: online, paid_in: Number(order["online_taken"] ?? 0), due: Number(order["total"] ?? 0) - online, to_pay: Number(order["total"] ?? 0) - online, prepaid: 0, card_paid: 0 });
     };
   }
 
@@ -422,6 +422,7 @@ export class DemoDiner implements DinerPort {
     const cards = Math.max(0, paid - due);
     this.world.update("orders", id, {
       paid,
+      paid_in: Number(order["paid_in"] ?? 0) + due,
       due: 0,
       to_pay: 0,
       online_taken: due,

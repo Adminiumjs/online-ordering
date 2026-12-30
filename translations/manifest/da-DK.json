@@ -378,7 +378,6 @@
   "Given back at the counter": "Givet tilbage ved disken",
   "Left of what the counter took": "Rest af det modtagne",
   "Hand-over may be taken back": "Udlevering kan fortrydes",
-  "Total without tax": "Total uden moms",
   "Paid less refunds": "Betalt minus refunderinger",
   "Order picked up": "Bestilling afhentet",
   "After pickup": "Efter afhentning",
@@ -428,5 +427,13 @@
   "How long orders are kept": "Hvor længe bestillinger gemmes",
   "Orders, payments and refunds stay with the name on them, also when a diner asks to be forgotten. The diner's account is emptied.": "Bestillinger, betalinger og refunderinger bliver med navnet på, også når en gæst beder om at blive glemt. Gæstens konto tømmes.",
   "Tax law wants sales kept for years, and privacy law wants personal data gone as soon as possible. The periods differ by country.": "Skattereglerne vil have salg gemt i årevis, og databeskyttelsen vil have persondata slettet hurtigst muligt. Fristerne er forskellige fra land til land.",
-  "Kept, because they are records of a sale. Say in your privacy notice how long.": "De gemmes, fordi de er dokumentation for et salg. Skriv i din privatlivspolitik hvor længe."
+  "Kept, because they are records of a sale. Say in your privacy notice how long.": "De gemmes, fordi de er dokumentation for et salg. Skriv i din privatlivspolitik hvor længe.",
+  "Ever paid": "Betalt i alt",
+  "To pay at the hand-over": "At betale ved udlevering",
+  "Given back before pickup": "Givet tilbage før afhentning",
+  "Total in the end": "Endelig total",
+  "Tax in the end": "Endelig skat",
+  "Before tax on the receipt": "Før skat på kvitteringen",
+  "To check: asked for again at pickup": "Skal tjekkes: opkrævet igen ved afhentning",
+  "Cost without tax": "Beløb uden skat"
 }

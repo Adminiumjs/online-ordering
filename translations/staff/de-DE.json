@@ -539,5 +539,7 @@
   "kitchen.done.intro": "Öffne eine Bestellung, um Geld zurückzugeben. Die von heute stehen hier, eine ältere findest du über ihre Nummer.",
   "kitchen.done.number": "Bestellnummer",
   "kitchen.done.none": "Zu dieser Nummer gibt es keine Bestellung.",
-  "kitchen.done.failed": "Die Suche hat nicht geklappt. Versuch es noch einmal."
+  "kitchen.done.failed": "Die Suche hat nicht geklappt. Versuch es noch einmal.",
+  "kpay.lowers": "Die Bestellung kostet dann so viel weniger: Bei der Abholung wird es nicht noch einmal verlangt.",
+  "kpay.given": "{amount} wurden zurückgegeben. Die Bestellung kostet {cost}."
 }

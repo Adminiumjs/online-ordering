@@ -590,5 +590,6 @@
   "points.leave.body.kept": "你将失去 {points}。已有的奖励仍归你。",
   "points.leave.none.kept": "你没有积分可失去。",
   "points.leave.open.kept": "未使用的奖励也会失效。",
-  "points.done.leftKept": "你已退出计划。"
+  "points.done.leftKept": "你已退出计划。",
+  "track.givenBack": "已退还"
 }

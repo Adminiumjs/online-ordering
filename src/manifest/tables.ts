@@ -165,11 +165,23 @@ const ONLINE = { coalesce: ["online_paid", 0] };
 const AFTER = { coalesce: ["refunded_after", 0] };
 const ELSEWHERE = { coalesce: ["elsewhere", 0] };
 const CARDS = { sub: [PAID, ONLINE] };
-const PAID_IN_FULL = { and: [{ gt: [PAID, 0] }, { gte: [PAID, { coalesce: ["total", 0] }] }] };
-const PAID_IN_PART = { and: [{ gt: [PAID, 0] }, { lt: [PAID, { coalesce: ["total", 0] }] }] };
+/**
+ * What was ever paid of an order before the counter, and online of it. Money given back before the pickup lowers what the
+ * order costs, it is never asked for again: so what is left to pay, and whether an order is paid, go by these and not by
+ * what is still held.
+ */
+const EVER = { coalesce: ["paid_in", 0] };
+const EVER_ONLINE = { coalesce: ["online_taken", 0] };
+/** What the kitchen gave back of its payments before it was picked up. */
+const BEFORE_PICKUP = { sub: [EVER, { add: [PAID, ELSEWHERE, AFTER] }] };
+const PICKED_UP = { eq: ["status", "picked_up"] };
+/** Picked up before 0.3.15, when the counter asked for such money again: nothing of it is worked out anew. */
+const PICKED_UP_THEN = { and: [PICKED_UP, { isNull: "asked_then" }] };
+const PAID_IN_FULL = { and: [{ gt: [EVER, 0] }, { gte: [EVER, { coalesce: ["total", 0] }] }] };
+const PAID_IN_PART = { and: [{ gt: [EVER, 0] }, { lt: [EVER, { coalesce: ["total", 0] }] }] };
 /** Paid in full before the counter, gift cards alone; and paid in full with something of it online. */
-const CARDS_IN_FULL = { and: [PAID_IN_FULL, { lte: [ONLINE, 0] }] };
-const ONLINE_IN_FULL = { and: [PAID_IN_FULL, { gt: [ONLINE, 0] }] };
+const CARDS_IN_FULL = { and: [PAID_IN_FULL, { lte: [EVER_ONLINE, 0] }] };
+const ONLINE_IN_FULL = { and: [PAID_IN_FULL, { gt: [EVER_ONLINE, 0] }] };
 const stamp = (set: unknown, on: unknown) => ({ stamp: { set, on } });
 const onCreate = "create";
 const onStatus = (...values: string[]) => ({ column: "status", values });
@@ -772,6 +784,8 @@ export const TABLES: Table[] = [
       // What gift cards and online payments have paid and still hold, and what is left to collect at the counter.
       money("paid", "Paid", { rollup: { from: "payments", via: "order_id", sum: "kept", balance: { column: "due", of: "total" }, cap: true } }),
       amount("due", "Left to pay"),
+      // …and what was ever paid of it, whatever went back since.
+      { ...money("paid_in", "Ever paid", { rollup: { from: "payments", via: "order_id", sum: "amount" } }), hidden: true },
       // Of that, what was paid online: ever taken, still held, and given back. A payment made online names no gift card's code
       // (a gift card's always does), and that is how these tell one from the other: the payment's way to pay may be empty
       // on a row from before online payments, and a total must never lose a row to that.
@@ -780,26 +794,41 @@ export const TABLES: Table[] = [
       money("online_refunded", "Refunded online", { rollup: { from: "payments", via: "order_id", sum: "returned", unlessSet: "card_code" } }),
       // And what gift cards paid and still hold: the rest of it.
       money("card_paid", "Paid by gift card", { formula: atEachMove({ max: [0, CARDS] }) }),
-      // What to collect, whatever the order's age: an order from before gift cards has nothing paid by one, and owes its total.
-      // (Worked out from the total and what cards paid, as `due` is: a formula is not worked out again when a balance settles.)
-      money("to_pay", "To pay at the counter", { formula: atEachMove({ max: [0, { sub: ["total", { coalesce: ["paid", 0] }] }] }) }),
+      // What to collect, whatever the order's age: its total less what was ever paid of it. Money given back before the pickup
+      // (a dish ran out while it was cooked) is not asked for again. (Worked out from the total and what was paid, never from
+      // `due`: a formula is not worked out again when a balance settles.)
+      money("to_pay", "To pay at the counter", { formula: atEachMove({ max: [0, { sub: ["total", EVER] }] }) }),
       choice("paid_method", "Paid by", { cash: "Cash", card: "Card", gift_card: "Gift card", mixed: "Gift card and more", online: "Online" }, opt),
       // With a gift card paying part: how the rest was paid.
       choice("rest_paid_by", "The rest paid by", { cash: "Cash", card: "Card" }, opt),
-      // What was taken at the counter as it was handed over, which is no payment row: the total less what was paid before.
-      // What was given back of those payments since does not make it more. Worked out at every move, for an order of any age.
       { ...money("refunded_after", "Refunded after pickup", { rollup: { from: "payment_refunds", via: "order_id", sum: "after_pickup" } }), hidden: true },
       { ...money("elsewhere", "Refunded at the service", { rollup: { from: "payments", via: "order_id", sum: "refunded_elsewhere" } }), hidden: true },
-      money("rest_taken", "Taken at the counter", { formula: { if: [{ eq: ["status", "picked_up"] }, { max: [0, { sub: ["total", { add: [PAID, AFTER, ELSEWHERE] }] }] }, 0] } }),
+      // What was taken at the counter as it was handed over, which is no payment row: what was still to pay then
+      // (`asked_then`), whatever happens to its payments later. An order picked up before this was kept: its total less what
+      // was held of its payments, for the counter then asked again for money given back before.
+      { ...money("asked_then", "To pay at the hand-over", undone({ stamp: { set: { copy: "to_pay" }, on: onStatus("picked_up") } })), hidden: true },
+      money("rest_taken", "Taken at the counter", { formula: { if: [PICKED_UP, { coalesce: ["asked_then", { max: [0, { sub: ["total", { add: [PAID, AFTER, ELSEWHERE] }] }] }] }, 0] } }),
+      // What was given back of its payments before the pickup: the order costs that much less. (Not where more was paid than
+      // it costs, a line taken off it: that much only goes back.)
+      money("given_before", "Given back before pickup", {
+        formula: { if: [{ or: [PICKED_UP_THEN, { eq: ["status", "cancelled"] }, { eq: ["status", "not_collected"] }] }, 0, { max: [0, { sub: [BEFORE_PICKUP, { max: [0, { sub: [EVER, { coalesce: ["total", 0] }] }] }] }] }] },
+      }),
+      // What the order costs in the end, and the tax in it: what the hand-over, the receipt and the books say.
+      money("charged", "Total in the end", { formula: { sub: [{ coalesce: ["total", 0] }, { coalesce: ["given_before", 0] }] } }),
+      { ...money("charged_tax", "Tax in the end", { formula: { if: [{ and: [{ gt: ["given_before", 0] }, { gt: ["total", 0] }] }, { round: { div: [{ mul: [{ coalesce: ["tax", 0] }, "charged"] }, "total"] } }, { coalesce: ["tax", 0] }] } }), hidden: true },
+      { ...money("receipt_net", "Before tax on the receipt", { formula: { if: [{ gt: ["given_before", 0] }, { sub: ["charged", { coalesce: ["charged_tax", 0] }] }, "net_subtotal"] } }), hidden: true },
+      // An order from before that the counter asked again for money given back: what was written down as taken for it, till
+      // somebody looked and gave it back. Nothing for every other order.
+      { ...money("asked_again", "To check: asked for again at pickup", { formula: { if: [PICKED_UP_THEN, { max: [0, { sub: [{ min: [{ coalesce: ["rest_taken", 0] }, BEFORE_PICKUP] }, { coalesce: ["rest_back", 0] }] }] }, 0] } }), hidden: true },
       // What was handed back of that, and what is still there to hand back: never more than was taken.
       money("rest_back", "Given back at the counter", { rollup: { from: "payment_refunds", via: "order_id", sum: "at_counter", balance: { column: "rest_left", of: "rest_taken" }, cap: true } }),
       { ...amount("rest_left", "Left of what the counter took"), hidden: true },
       // Whether a hand-over may still be taken back: 0 once money was given back after it.
       { ...flag("back_ok", "Hand-over may be taken back", { if: [{ gt: [{ add: [AFTER, { coalesce: ["rest_back", 0] }] }, 0] }, 0, 1] }), hidden: true },
-      // What the order brought in once it was picked up: its total less all that was given back since.
-      money("collected", "Collected", { formula: { if: [{ eq: ["status", "picked_up"] }, { sub: ["total", { add: [AFTER, ELSEWHERE, { coalesce: ["rest_back", 0] }] }] }, 0] } }),
-      // For a day's sums: the total without its tax, whichever way the prices were read; and the payments less every refund row.
-      { ...money("books_net", "Total without tax", { formula: { sub: [{ coalesce: ["total", 0] }, { coalesce: ["tax", 0] }] } }), hidden: true },
+      // What the order brought in once it was picked up: what it costs less all that was given back since.
+      money("collected", "Collected", { formula: { if: [{ eq: ["status", "picked_up"] }, { sub: ["charged", { add: [AFTER, ELSEWHERE, { coalesce: ["rest_back", 0] }] }] }, 0] } }),
+      // For a day's sums: what it costs without its tax, whichever way the prices were read; and the payments less every refund row.
+      { ...money("books_net", "Cost without tax", { formula: { sub: ["charged", { coalesce: ["charged_tax", 0] }] } }), hidden: true },
       { ...money("books_paid", "Paid less refunds", { formula: { sub: [PAID, { coalesce: ["rest_back", 0] }] } }), hidden: true },
       // Whether "Paid by" agrees with what was paid before the counter: the hand-over is refused when it does not.
       // (These read the total and what was paid, never `due`: a formula is not worked out again when a balance settles.)
@@ -811,7 +840,7 @@ export const TABLES: Table[] = [
             if: [
               { eq: ["paid_method", "online"] },
               { if: [ONLINE_IN_FULL, 1, 0] },
-              { if: [{ eq: ["paid_method", "mixed"] }, { if: [PAID_IN_PART, 1, 0] }, { if: [{ lte: [PAID, 0] }, 1, 0] }] },
+              { if: [{ eq: ["paid_method", "mixed"] }, { if: [PAID_IN_PART, 1, 0] }, { if: [{ lte: [EVER, 0] }, 1, 0] }] },
             ],
           },
         ],
@@ -993,7 +1022,7 @@ export const TABLES: Table[] = [
         via: "order_id",
         post: { on: { create: true } },
         reverse: { on: { to: ["cancelled"] } },
-        map: { card: "card_id", amount: "amount", due: { parent: "due" }, balance_after: "card_balance_after" },
+        map: { card: "card_id", amount: "amount", due: { parent: "to_pay" }, balance_after: "card_balance_after" },
         // Only a card's payment: one that names a card's code as it is written. A payment made online names none.
         only: { column: "card_code", set: true },
       },

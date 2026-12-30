@@ -11,10 +11,11 @@
  *           day and by its own way, and what the counter took: no payment
  *           row, so the order says how much, how and when. A gift card's
  *           money goes back to the card by itself when an order is cancelled;
- *   refunds one made before the pickup is money only (`beforeSale`): the
- *           counter collects it again, so the order still sells for its
- *           total. One asked of the payment service counts on the day the
- *           service sent it (`done`).
+ *   refunds one made before the pickup is money only (`beforeSale`), for it
+ *           has lowered what the order sells for already (`charged`); an
+ *           order from before 0.3.15 sold for its total, and the counter
+ *           collected such money again. One asked of the payment service
+ *           counts on the day the service sent it (`done`).
  */
 export const BOOKS = {
   takings: [
@@ -25,8 +26,8 @@ export const BOOKS = {
       sold: { when: { column: "status", in: ["picked_up"] }, at: "picked_up_at" },
       kept: ["cancelled", "not_collected"],
       none: ["paying", "placed", "confirmed", "preparing", "ready"],
-      total: "total",
-      parts: [{ as: "sales", net: "books_net", tax: "tax", rate: "tax_rate" }],
+      total: "charged",
+      parts: [{ as: "sales", net: "books_net", tax: "charged_tax", rate: "tax_rate" }],
       money: { less: ["refunded_elsewhere"], undone: { method: ["gift_card"], when: { column: "status", in: ["cancelled"] } } },
       paid: { column: "books_paid", refunds: "taken-off" },
       rest: { amount: "rest_taken", way: ["rest_paid_by", "paid_method"], at: "picked_up_at" },

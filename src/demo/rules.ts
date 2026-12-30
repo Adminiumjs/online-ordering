@@ -63,6 +63,18 @@ export const MANIFEST_RULES = {
         "on": "create",
         "strict": true
       },
+      "asked_then": {
+        "set": {
+          "copy": "to_pay"
+        },
+        "on": {
+          "column": "status",
+          "values": [
+            "picked_up"
+          ]
+        },
+        "clearOnBack": true
+      },
       "hold_until": {
         "set": {
           "moment": {

@@ -378,7 +378,6 @@
   "Given back at the counter": "المُعاد عند الكاونتر",
   "Left of what the counter took": "المتبقي من المحصّل عند الكاونتر",
   "Hand-over may be taken back": "يمكن التراجع عن التسليم",
-  "Total without tax": "الإجمالي بدون الضريبة",
   "Paid less refunds": "المدفوع ناقص المبالغ المُعادة",
   "Order picked up": "تم استلام الطلب",
   "After pickup": "بعد الاستلام",
@@ -428,5 +427,13 @@
   "How long orders are kept": "مدة الاحتفاظ بالطلبات",
   "Orders, payments and refunds stay with the name on them, also when a diner asks to be forgotten. The diner's account is emptied.": "تبقى الطلبات والمدفوعات والمبالغ المستردة بالاسم الذي عليها، حتى إذا طلب الضيف أن يُنسى. ويُفرَّغ حساب الضيف.",
   "Tax law wants sales kept for years, and privacy law wants personal data gone as soon as possible. The periods differ by country.": "يريد قانون الضرائب حفظ المبيعات سنوات، ويريد قانون الخصوصية حذف البيانات الشخصية في أقرب وقت. وتختلف المدد من بلد إلى آخر.",
-  "Kept, because they are records of a sale. Say in your privacy notice how long.": "تُحفظ لأنها سجلات بيع. اذكر في إشعار الخصوصية مدة ذلك."
+  "Kept, because they are records of a sale. Say in your privacy notice how long.": "تُحفظ لأنها سجلات بيع. اذكر في إشعار الخصوصية مدة ذلك.",
+  "Ever paid": "كل ما دُفع",
+  "To pay at the hand-over": "المطلوب عند التسليم",
+  "Given back before pickup": "أُعيد قبل الاستلام",
+  "Total in the end": "الإجمالي النهائي",
+  "Tax in the end": "الضريبة النهائية",
+  "Before tax on the receipt": "قبل الضريبة على الإيصال",
+  "To check: asked for again at pickup": "للمراجعة: طُلب مرة أخرى عند الاستلام",
+  "Cost without tax": "المبلغ دون ضريبة"
 }

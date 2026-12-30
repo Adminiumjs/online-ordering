@@ -20,7 +20,7 @@ import { useNow } from "../data/sources.ts";
 import { useI18n, type TFunction } from "../i18n/index.tsx";
 import type { Formatter } from "../lib/format.ts";
 import { storedOptionsText } from "../lib/menu.ts";
-import { BOARD, NEXT, dayOf, kToday, num, owed, owedOrders, refundOwed, textsOffered, useKitchen, type BoardState, NO_CARD } from "../state/kitchen.ts";
+import { BOARD, NEXT, costs, dayOf, kToday, num, owed, owedOrders, refundOwed, textsOffered, useKitchen, type BoardState, NO_CARD } from "../state/kitchen.ts";
 import { useUi } from "../state/ui.ts";
 import { useKFmt } from "./fmt.ts";
 import { advance, undo, useRecentMove } from "./moves.ts";
@@ -148,7 +148,7 @@ export function LineList({ order, size }: { order: OrderWithLines; size: "card" 
 }
 
 /** Paid in full before the counter, online: nothing to collect at the hand-over. */
-export const paidOnline = (o: Row): boolean => num(o["online_paid"]) > 0 && owed(o) <= 0;
+export const paidOnline = (o: Row): boolean => num(o[o["status"] === "cancelled" ? "online_paid" : "online_taken"]) > 0 && owed(o) <= 0;
 
 /** "Paid": an order paid online, on its card and its ticket. */
 export function PaidTag() {
@@ -236,7 +236,7 @@ function Card({ order, column }: { order: OrderWithLines; column: BoardState }) 
           </button>
         )}
         <span className="jk-mono" style={{ marginInlineStart: "auto", fontSize: 12, fontWeight: 600, color: "var(--fg-muted)" }}>
-          {fmt.money(paidOnline(o) ? o["total"] : owed(o))}
+          {fmt.money(paidOnline(o) ? costs(o) : owed(o))}
         </span>
       </div>
       <button className="jn-btn" onClick={go} style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 9, height: 46, borderRadius: 12, border: "none", background: column === "ready" ? "var(--pos)" : "var(--accent)", color: column === "ready" ? (theme === "dark" ? "#0f0f14" : "#ffffff") : "var(--accent-fg)", fontSize: 14.5, fontWeight: 800, cursor: "pointer" }}>

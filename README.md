@@ -254,6 +254,12 @@ order page and the kitchen read exactly as they always have.
 - **What the counter took** goes back by hand: a manager presses "Give money
   back" on the ticket and writes down how much, how and why. An order that had
   money given back after its pickup can't be taken back to the shelf.
+- **Given back before the pickup** (a dish ran out while the order cooked), it
+  lowers what the order costs. Nobody is asked for it again at the hand-over,
+  and the total and the tax on the receipt are those after it, without a line
+  of its own. It is not a way to change how an order is paid: for that, cancel
+  the order and take it anew. Cancelled or not collected, an order keeps the
+  total it was placed with, and what went back is a refund as ever.
 - **Trying it.** Someone who manages payments can rehearse the checkout in
   test mode: their orders are sample data, and go when the sample is removed.
 
@@ -302,7 +308,7 @@ the diners' side a domain of its own.
 
 0.3.15 needs **Adminium 0.4.25 or later** (0.3.14 needed 0.4.17): **update Adminium first; then Inventory, where you use
 it, to 1.0.65 or later; then the app**. It updates a 0.3.14 install in place and keeps every row. It adds one column to
-payments, what of it may still go back, and fills it for the payments already there.
+payments, what of it may still go back, and a few sums to orders, and fills them for the rows already there.
 
 **Update the app and Inventory together.** Beside an Inventory older than 1.0.65 orders go on, but no stock is held for
 them and none is used up, so no dish runs out by itself, and more can be sold than is on the shelf. The update window
@@ -312,6 +318,14 @@ a few minutes.
 
 - **No more goes back than was paid**, whoever asks and however many at once. A payment more was given back of before
   the update stays as it is; nothing further goes back on it.
+- **Money given back before the pickup is not asked for again.** Up to 0.3.14 an order paid in advance, of which a part
+  was given back while it cooked, asked for that part again at the hand-over. From 0.3.15 the order costs that much
+  less, also one that is on the board or the shelf during the update.
+  Orders handed over before the update are not changed: Adminium can't know whether the money was really taken again. To
+  look at them, open Adminium's Orders page at `/p/ordering-orders?f.asked_again=gt:0`. The list shows every order picked up where the counter noted money that had been given back before. Did the guest really pay it
+  again, all is right. Did nobody take it, open the order by its number on the kitchen's shelf and press "Give money
+  back": the same sum, the same way (cash or card) as it was noted. The day's figures are right then, and the order
+  leaves the list. If the guest collects points, the ones for that sum go too.
 - **The business's books**, where you connect them in Adminium, take this app's days: orders on the day they were
   picked up, money kept from orders cancelled or not collected, and each refund on its own day.
   Coming from 0.3.13 or older, the gift card payments already there get their order's day at the update, so that the

@@ -539,5 +539,7 @@
   "kitchen.done.intro": "打开订单以退还款项。今天的订单列在这里，更早的可按编号打开。",
   "kitchen.done.number": "订单编号",
   "kitchen.done.none": "没有这个编号的订单。",
-  "kitchen.done.failed": "查找失败，请重试。"
+  "kitchen.done.failed": "查找失败，请重试。",
+  "kpay.lowers": "订单金额会相应减少：取餐时不会再次收取这笔钱。",
+  "kpay.given": "已退还 {amount}。订单金额为 {cost}。"
 }

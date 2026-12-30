@@ -378,7 +378,6 @@
   "Given back at the counter": "An der Theke zurückgegeben",
   "Left of what the counter took": "Rest des Kassierten",
   "Hand-over may be taken back": "Übergabe rücknehmbar",
-  "Total without tax": "Summe ohne Steuer",
   "Paid less refunds": "Bezahlt abzüglich Erstattungen",
   "Order picked up": "Bestellung abgeholt",
   "After pickup": "Nach der Abholung",
@@ -428,5 +427,13 @@
   "How long orders are kept": "Wie lange Bestellungen aufbewahrt werden",
   "Orders, payments and refunds stay with the name on them, also when a diner asks to be forgotten. The diner's account is emptied.": "Bestellungen, Zahlungen und Erstattungen bleiben mit dem Namen darauf, auch wenn ein Gast die Löschung seiner Daten verlangt. Das Konto des Gasts wird geleert.",
   "Tax law wants sales kept for years, and privacy law wants personal data gone as soon as possible. The periods differ by country.": "Das Steuerrecht will Verkäufe jahrelang aufbewahrt sehen, der Datenschutz persönliche Daten so früh wie möglich gelöscht. Die Fristen sind je nach Land verschieden.",
-  "Kept, because they are records of a sale. Say in your privacy notice how long.": "Sie bleiben, weil sie Belege eines Verkaufs sind. Sag in deinen Datenschutzhinweisen, wie lange."
+  "Kept, because they are records of a sale. Say in your privacy notice how long.": "Sie bleiben, weil sie Belege eines Verkaufs sind. Sag in deinen Datenschutzhinweisen, wie lange.",
+  "Ever paid": "Je bezahlt",
+  "To pay at the hand-over": "Bei der Übergabe zu zahlen",
+  "Given back before pickup": "Vor der Abholung zurückgegeben",
+  "Total in the end": "Gesamt am Ende",
+  "Tax in the end": "Steuer am Ende",
+  "Before tax on the receipt": "Vor Steuer auf dem Beleg",
+  "To check: asked for again at pickup": "Zu prüfen: bei der Abholung noch einmal verlangt",
+  "Cost without tax": "Betrag ohne Steuer"
 }
