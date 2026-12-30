@@ -22,13 +22,15 @@ describe("counted for the Visitors tab", () => {
   });
 
   it("is valid at the app's floor; an older floor refuses the words it can't read", () => {
-    expect(MIN_ADMINIUM).toBe("0.4.17");
+    expect(MIN_ADMINIUM).toBe("0.4.25");
     const now = validateManifest(manifest);
     expect(now.ok ? [] : now.issues).toEqual([]);
-    const older = validateManifest({ ...manifest, compatibility: { ...manifest.compatibility, minAdminiumVersion: "0.3.96" } });
+    // (Without what is read from later floors still: the kitchen's days for the books, and the points to check.)
+    const { books: _books, points: _points, ...without } = manifest as Record<string, unknown>;
+    const older = validateManifest({ ...without, compatibility: { ...manifest.compatibility, minAdminiumVersion: "0.3.96" } });
     expect(older.ok ? [] : older.issues.map((i) => JSON.stringify(i.path)).sort()).toEqual([expect.stringContaining("counted"), expect.stringContaining("review.publish")]);
     // How reviews go out is read from 0.4.0-rc.5: an rc before it refuses that word alone.
-    const rc = validateManifest({ ...manifest, compatibility: { ...manifest.compatibility, minAdminiumVersion: "0.4.0-rc.4" } });
+    const rc = validateManifest({ ...without, compatibility: { ...manifest.compatibility, minAdminiumVersion: "0.4.0-rc.4" } });
     expect(rc.ok ? [] : rc.issues.map((i) => JSON.stringify(i.path))).toEqual([expect.stringContaining("review.publish")]);
   });
 });

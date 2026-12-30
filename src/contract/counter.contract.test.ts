@@ -1,5 +1,5 @@
 /**
- * MONEY GIVEN BACK AT THE COUNTER, AND THE UPDATE THAT BRINGS IT.
+ * MONEY GIVEN BACK AT THE COUNTER, AND A MONTH OF THE KITCHEN'S BOOKS.
  *
  * A kitchen on the last release with Offers & gift cards and its points on
  * takes orders every way there is: cash, card, a gift card whole or in part,
@@ -13,7 +13,9 @@
  *   the counter  no more goes back than was taken there, the points follow,
  *                and a hand-over is not taken back after it;
  *   the days     payments, refunds and what the counter took, added up by the
- *                way the money came, are what was typed here, to the cent.
+ *                way the money came, are what was typed here, to the cent;
+ *   the books    connected in Adminium, they hold every order and refund of
+ *                those days, and its own comparison finds nothing apart.
  *
  * On SQLite, Postgres and MySQL. It needs the released package
  * (`CONTRACT_FROM_TARBALL`) and the add-ons' checkout.
@@ -34,6 +36,8 @@ const DAY = 86_400_000;
 const n = (value: unknown) => Math.round(Number(value ?? 0) * 100);
 /** Two Margheritas with their tax at 20 %, in cents. */
 const TOTAL = 3240;
+/** Given back of a payment of 32.40, as the last release let a kitchen do. */
+const TOO_MUCH = 5000;
 /** Given back to a gift card before its order is picked up, so that the counter takes it again. */
 const BEFORE = 400;
 
@@ -117,7 +121,17 @@ describe.skipIf(why !== null)(`the counter's refunds${why === null ? "" : ` — 
         await toShelf("online");
         await handOver("online", "online");
         took("online", TOTAL);
-        expect((await stand.rows("orders")).filter((one) => Object.values(o).some((mine) => mine.id === one.id)).map((one) => cents(one["total"]))).toEqual(Array(6).fill("32.40"));
+        await later();
+        // More than was paid goes back, which nothing stopped yet.
+        await placed("over", "13:45");
+        ok(await stand.staff.post(stand.data("payments"), { values: { order_id: o["over"]!.id, method: "online", amount: cents(TOTAL / 100), provider: "Stripe" } }), 201);
+        await toShelf("over");
+        await handOver("over", "online");
+        took("online", TOTAL);
+        await later();
+        ok(await stand.staff.post(stand.data("payment_refunds"), { values: { payment_id: (await paymentOf("over")).id, order_id: o["over"]!.id, method: "cash", amount: cents(TOO_MUCH / 100), reason: "Cold", client_key: key() } }), 201);
+        took("cash", -TOO_MUCH);
+        expect((await stand.rows("orders")).filter((one) => Object.values(o).some((mine) => mine.id === one.id)).map((one) => cents(one["total"]))).toEqual(Array(7).fill("32.40"));
       }, 300_000);
 
       it("the day after, one is not collected and part of it goes back; then the update in place", async () => {
@@ -162,7 +176,12 @@ describe.skipIf(why !== null)(`the counter's refunds${why === null ? "" : ` — 
         }
         const by = async (name: string) => await h.orderRow(o[name]!.id);
         expect([n((await by("cash"))["rest_taken"]), n((await by("card"))["rest_taken"]), n((await by("part"))["rest_taken"]), n((await by("online"))["rest_taken"])]).toEqual([TOTAL, 0, TOTAL - 1000 + BEFORE, 0]);
-        for (const one of refunds) expect([one.id, n(one["at_counter"]), one["refund_done_at"] ?? null, one["picked_at"] === null]).toEqual([one.id, 0, null, orders.find((order) => String(order.id) === String(one["order_id"]))!["picked_up_at"] === null]);
+        // One made before the pickup doesn't know the pickup's moment: it was not there yet.
+        const early = (one: Row) => {
+          const picked = orders.find((order) => String(order.id) === String(one["order_id"]))!["picked_up_at"];
+          return picked === null || Date.parse(String(one["made_at"])) < Date.parse(String(picked));
+        };
+        for (const one of refunds) expect([one.id, n(one["at_counter"]), one["refund_done_at"] ?? null, one["picked_at"] === null]).toEqual([one.id, 0, null, early(one)]);
       }, 120_000);
 
       it("a manager gives back what the counter took, never more than that; a cook and a key with a cook's role do not", async () => {
@@ -225,6 +244,15 @@ describe.skipIf(why !== null)(`the counter's refunds${why === null ? "" : ` — 
         expect((await manager.caller.patch(`${stand.data("payment_refunds")}/${String(refund.id)}`, { values: { reason: "A dish was cold" } })).status).toBe(200);
       }, 300_000);
 
+      it("a payment more was given back of than was paid, from before: nothing more goes back, and its refund's reason is still put right", async () => {
+        const payment = await paymentOf("over");
+        expect([n(payment["kept"]), n(payment["may_return"])]).toEqual([TOTAL - TOO_MUCH, TOTAL - TOO_MUCH]);
+        const more = await manager.caller.post<{ data: Row }>(stand.data("payment_refunds"), { values: { payment_id: payment.id, order_id: o["over"]!.id, method: "cash", amount: "0.01", reason: "Cold", client_key: key() } });
+        expect([more.status, more.code]).toEqual([409, "BALANCE_EXCEEDED"]);
+        const refund = (await stand.rows("payment_refunds")).find((one) => String(one["order_id"]) === String(o["over"]!.id))!;
+        expect((await manager.caller.patch(`${stand.data("payment_refunds")}/${String(refund.id)}`, { values: { reason: "Typed wrong" } })).status).toBe(200);
+      }, 120_000);
+
       it("a card order all given back, a mixed one both ways, and one from before the update", async () => {
         await placed("carded", "12:30:tomorrow");
         await h.walk(cook.door, o["carded"]!.id);
@@ -242,6 +270,16 @@ describe.skipIf(why !== null)(`the counter's refunds${why === null ? "" : ` — 
         await byHand("both", "cash", TOTAL - 1000);
         const both = await h.orderRow(o["both"]!.id);
         expect(["collected", "rest_left", "rest_taken", "refunded_after"].map((column) => n(both[column]))).toEqual([0, 0, TOTAL - 1000, 1000]);
+        // A gift card given at the counter is paid then, not when the order was placed.
+        await placed("counter", "13:00:tomorrow");
+        await later();
+        await cook.door.cardUse(o["counter"]!.id, await h.cardWith("60.00"), key());
+        took("cards", TOTAL);
+        const used = await paymentOf("counter");
+        expect(Date.parse(String(used["paid_at"])) - Date.parse(String(o["counter"]!["placed_at"]))).toBeGreaterThanOrEqual(2_000);
+        expect(Math.abs(Date.parse(String(used["paid_at"])) - Date.parse(String(used["made_at"])))).toBeLessThanOrEqual(1_000);
+        await h.walk(cook.door, o["counter"]!.id);
+        await cook.door.handOff(o["counter"]!.id, "gift_card");
         await moved(2);
         manager = { ...manager, door: await h.doorOf(manager.caller) };
         await byHand("new", "card", 300);
@@ -272,6 +310,73 @@ describe.skipIf(why !== null)(`the counter's refunds${why === null ? "" : ` — 
         expect(sold.reduce((sum, one) => sum + n(one["collected"]), 0)).toBe(sold.length * TOTAL - back + BEFORE);
         for (const one of mine) expect([one["number"], n(one["books_net"]) + n(one["tax"])]).toEqual([one["number"], n(one["total"])]);
       }, 120_000);
+
+      it("the books hold every order and refund of those days, to the cent", async () => {
+        await moved(4);
+        const day = (back: number) => new Date(DEMO_START + (4 - back) * DAY).toISOString().slice(0, 10);
+        const installs = ok(await stand.staff.get<{ apps: { id?: string; installId?: string; key: string }[] }>("/api/v1/apps"));
+        const install = installs.apps.find((one) => one.key === "ordering")!;
+        const { accountId } = ok(await stand.staff.post<{ accountId: string }>("/api/v1/books/demo", { install: install.installId ?? install.id, company: "acme", name: "Acme Ltd" }));
+        const { id } = ok(await stand.staff.post<{ id: string }>("/api/v1/books/company", { accountId, company: "acme", name: "Acme Ltd", startDay: day(4) }));
+        const books = `/api/v1/books/company/${id}`;
+        const lists = ok(await stand.staff.get<{ accounts: { id: string; use: string }[]; taxCodes: { id: string; rateBp: number | null }[] }>(`${books}/lists`));
+        const state = ok(await stand.staff.get<{ company: Record<string, unknown> }>("/api/v1/books"));
+        console.info(`[books, ${engine}] ${JSON.stringify({ lists, company: state.company }).slice(0, 5000)}`);
+        type Line = { line: string; group: string; taxed: boolean; rateBp: number | null };
+        const match = async () => {
+          const lines = ok(await stand.staff.get<{ lines: Line[] }>(`${books}/lines`)).lines;
+          const codeOf = (rate: number | null) => lists.taxCodes.find((one) => one.rateBp === rate)?.id ?? null;
+          ok(await stand.staff.put(`${books}/lines`, { lines: lines.filter((one) => !one.taxed || codeOf(one.rateBp) !== null).map((one) => ({ line: one.line, account: one.group === "money" || one.group === "debts" ? "acc-cash" : "acc-sales", taxCode: one.taxed ? codeOf(one.rateBp) : null })) }));
+        };
+        await match();
+        const company = state.company as { questions: { question: string; about: string | null; needed: string | null }[]; rules: { rule: string }[] };
+        for (const one of company.questions) if (one.needed !== null) ok(await stand.staff.put(`${books}/answers/${encodeURIComponent(one.question)}`, { answer: one.needed, about: one.about }));
+        for (const one of company.rules) if (one.rule.startsWith("days:")) ok(await stand.staff.put(`${books}/switches/${encodeURIComponent(one.rule)}`, { gear: "self", sinceDay: day(4) }));
+        type Entry = { id: string; kind: string; day: string; state: string; total: number; code: string | null; part: string | null; ref: string | null };
+        const entries = await until(async () => {
+          const found = ok(await stand.staff.get<{ entries: Entry[] }>(`${books}/entries?list=sent&limit=100`)).entries;
+          if (found.length >= 3) return found;
+          // A day says which line it still wants an account for (a gift card, once one was used): matched as it comes.
+          await match();
+          return undefined;
+        }, "three days in the books", 240_000).catch(async () => {
+          for (const list of ["needs-you", "waiting", "sent"]) console.info(list, JSON.stringify((await stand.staff.get(`${books}/entries?list=${list}`)).body).slice(0, 3000));
+          throw new Error("the days did not go");
+        });
+        expect(entries.length).toBe(3);
+        // What was kept of an order nobody collected goes with the day it was seen on, once that day is over.
+        await moved(5);
+        const all = await until(async () => {
+          const found = ok(await stand.staff.get<{ entries: Entry[] }>(`${books}/entries?list=sent&limit=100`)).entries;
+          return found.length > entries.length ? found : undefined;
+        }, "the day after in the books", 240_000);
+        const booked: Record<string, number> = {};
+        const sales = { net: 0, tax: 0, open: 0 };
+        for (const one of all) {
+          const full = ok(await stand.staff.get<{ sides: { lines: { line: string; net: number; tax: number }[]; money: { line: string; amount: number }[] } }>(`/api/v1/books/entries/${one.id}`));
+          console.info(`[books ${one.day}, ${engine}] ${JSON.stringify(full.sides).slice(0, 1500)}`);
+          for (const line of full.sides.lines) {
+            if (line.line.startsWith("open")) sales.open += line.net;
+            else [sales.net, sales.tax] = [sales.net + line.net, sales.tax + line.tax];
+          }
+          for (const line of full.sides.money) booked[line.line.replace(/^online.*/, "online")] = (booked[line.line.replace(/^online.*/, "online")] ?? 0) + line.amount;
+        }
+        type Proof = { equal: boolean; say: string; apps: { orders: number; equal: boolean; whole: Record<string, { count: number }>; differ: unknown[]; open: unknown[] }[]; undated: { count: number } };
+        const proof = ok(await stand.staff.get<Proof>(`${books}/proof?from=${day(4)}&to=${day(0)}`));
+        console.info(`[books proof, ${engine}] ${JSON.stringify(proof).slice(0, 4000)} ${JSON.stringify(booked)} ${JSON.stringify(money)}`);
+        expect([proof.equal, proof.undated.count, proof.apps.map((one) => [one.equal, one.whole["differ"]!.count, one.whole["waiting"]!.count])]).toEqual([true, 0, [[true, 0, 0]]]);
+        expect(Object.fromEntries(Object.entries(booked).filter(([, sum]) => sum !== 0))).toEqual(Object.fromEntries(Object.entries(money).filter(([, sum]) => sum !== 0)));
+        // …and the app's own figure, "Collected": every total picked up less what went back after.
+        const mine = (await stand.rows("orders")).filter((one) => Object.values(o).some((made) => made.id === one.id));
+        const sold = mine.filter((one) => one["status"] === "picked_up");
+        const back = (await stand.rows("payment_refunds")).filter((one) => sold.some((order) => String(order.id) === String(one["order_id"]))).reduce((sum, one) => sum + n(one["counted"]), 0);
+        // (What of "part" went back before it was picked up the counter took again.)
+        // …which is what the books call sales, with what was kept of the one nobody collected. Left open, and said so, is
+        // only what was given back beyond a payment: no sale to take it from.
+        const kept = n((await h.orderRow(o["left"]!.id))["paid"]);
+        expect([sales.net + sales.tax + sales.open, sales.open]).toEqual([sold.reduce((sum, one) => sum + n(one["collected"]), 0) + kept, TOTAL - TOO_MUCH]);
+        expect(sold.reduce((sum, one) => sum + n(one["collected"]), 0)).toBe(sold.length * TOTAL - back + BEFORE);
+      }, 600_000);
     });
   });
 });

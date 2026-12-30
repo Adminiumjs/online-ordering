@@ -1,37 +1,35 @@
 /**
- * ONLINE ORDERING'S UPDATE CONTRACT: THE LAST RELEASE (0.3.10), UPDATED IN PLACE.
+ * ONLINE ORDERING'S UPDATE CONTRACT: THE LAST RELEASE (0.3.14), UPDATED IN PLACE.
  *
  * On SQLite, Postgres and MySQL, along the path a kitchen takes:
  *
- *   1. install the RELEASED 0.3.10 — the published package's own bytes
+ *   1. install the RELEASED 0.3.14 — the published package's own bytes
  *      (`CONTRACT_FROM_TARBALL`), refused unless they hash to what
  *      RELEASES.json recorded — on the Adminium it was released for
- *      (`CONTRACT_FROM_ADMINIUM`, 0.3.99);
+ *      (`CONTRACT_FROM_ADMINIUM`, 0.4.17);
  *   2. its own sample, added at the demo's moment (11:40);
- *   3. a kitchen at work in 0.3.10, through its own doors: one order walked
+ *   3. a kitchen at work in 0.3.14, through its own doors: one order walked
  *      to the shelf and left there, one handed over for cash;
  *   4. ADMINIUM UPGRADED IN PLACE: that Adminium stopped, and the one this
  *      build needs (`ADMINIUM_REPO`) started on the same data directory,
- *      secret and database — the app still 0.3.10, and nothing in its tables
+ *      secret and database — the app still 0.3.14, and nothing in its tables
  *      moved by the upgrade;
  *   5. ENGINE FIRST: a diner's address put on the do-not-email list, and
- *      0.3.10's confirmation of an order placed online still reaches them
+ *      0.3.14's confirmation of an order placed online still reaches them
  *      (every kind it sends is service mail);
  *   6. every table of the app read straight from the database (each value as
  *      the engine spells it, each column as the engine declares it) and over
  *      HTTP: the snapshot;
- *   7. THIS build uploaded: the plan is exactly the kitchen's two new
- *      settings (how new reviews go out, and when its note was answered) —
- *      nothing dropped, renamed or rewritten, and nothing new to allow — and
- *      it applies;
+ *   7. THIS build uploaded: the plan is exactly the one new column (what of
+ *      a payment may still go back) — nothing dropped, renamed or rewritten —
+ *      and it applies;
  *   8. every row that was there is unchanged, byte for byte: every order's
- *      tax and total are the cents 0.3.10 stored; every column declaration
- *      too; the new settings hold what the kitchen's row holds: "check each
- *      first", and no answer yet; nothing written in the consent log;
+ *      tax and total are the cents 0.3.14 stored; every column declaration
+ *      too; nothing written in the consent log;
  *   9. THE APP NEXT: the confirmation still reaches the diner on the
  *      do-not-email list;
- *  10. ONE WRITE ON AN OLD ROW: the order left on the shelf under 0.3.10 is
- *      handed over for cash, exactly as a 0.3.10 kitchen screen sends it, and
+ *  10. ONE WRITE ON AN OLD ROW: the order left on the shelf under 0.3.14 is
+ *      handed over for cash, exactly as a 0.3.14 kitchen screen sends it, and
  *      its money is what it was;
  *  11. THE SAMPLE ON UPDATE: the update adds no sample rows; removing the
  *      sample afterwards keeps what the kitchen itself moved.
@@ -68,24 +66,16 @@ const ADMIN = { email: process.env["E2E_ADMIN_EMAIL"] ?? "e2e@adminium.local", p
 const PREFIX = "ordering_";
 
 /**
- * What this build adds to 0.3.13's tables, from the manifest: money given back at the counter (a refund with no payment,
- * and what an order says of it), the sums and days a day is added up from, and the points rate an order was
- * placed at. The update's plan must be exactly this.
+ * What this build adds to 0.3.14's tables, from the manifest: what of a payment may still go back. (The days for the
+ * books are read from columns that were there.) The update's plan must be exactly this.
  */
 const NEW_TABLES: string[] = [];
-const NEW_COLUMNS: Record<string, string[]> = {
-  orders: ["back_ok", "books_net", "books_paid", "collected", "elsewhere", "points_by", "points_due_rated", "points_each", "points_from", "points_rated", "refunded_after", "rest_back", "rest_left", "rest_taken"],
-  payment_refunds: ["after_pickup", "at_counter", "picked_at", "refund_done_at"],
-  points_rules: ["points_rated"],
-};
-const NEW_ENUM_VALUES: Record<string, Record<string, string[]>> = { payment_refunds: { method: ["cash", "card"] } };
-/** The columns that need no value any more: a refund of what the counter took names no payment. */
-const NULLABLE: Record<string, string[]> = { payment_refunds: ["payment_id"] };
+const NEW_COLUMNS: Record<string, string[]> = { payments: ["may_return"] };
+const NEW_ENUM_VALUES: Record<string, Record<string, string[]>> = {};
+/** The columns that need no value any more: none this time. */
+const NULLABLE: Record<string, string[]> = {};
 /** The new columns the update fills on the rows already there; what they say is `counter.contract.test.ts`'s to prove. */
-const FILLED: Record<string, string[]> = {
-  orders: ["back_ok", "books_net", "books_paid", "collected", "elsewhere", "refunded_after", "rest_back", "rest_left", "rest_taken"],
-  payment_refunds: ["after_pickup", "at_counter", "picked_at"],
-};
+const FILLED: Record<string, string[]> = { payments: ["may_return"] };
 /** A no as each engine spells a yes/no column's value read straight from the database. */
 const NO = ["0", "false", "f"];
 /** The new yes/no columns a row that was there holds a no in: none this time. */
@@ -96,8 +86,8 @@ const yesNoColumns = (ref: string): string[] => (TABLES.find((t) => t.ref === re
 const realNow = () => performance.timeOrigin + performance.now();
 
 const released = why === null ? releasedBundle() : null;
-const FROM = released?.version ?? "0.3.13";
-const TO = why === null ? appBundle().version : "0.3.14";
+const FROM = released?.version ?? "0.3.14";
+const TO = why === null ? appBundle().version : "0.3.15";
 const addOnsWhy = missingAddOn("offers") ?? missingAddOn("inventory");
 
 const RUNS = [
@@ -309,7 +299,7 @@ describe.skipIf(why !== null)(`the update of a live ${FROM} kitchen to ${TO}${wh
           addOns?: { key: string; need: string; action: string | null }[];
         };
 
-        it(`plans the update to ${TO}: new columns, two values of one list and one column that may stay empty; nothing dropped, renamed or rewritten`, async () => {
+        it(`plans the update to ${TO}: one new column; nothing dropped, renamed or rewritten`, async () => {
           const app = appBundle();
           await upload("apps", app);
           plan = ok(await staff.post<{ plan: typeof plan }>("/api/v1/apps/plan", { key: app.key, version: app.version, connectionId })).plan;

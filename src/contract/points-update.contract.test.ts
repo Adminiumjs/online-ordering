@@ -95,6 +95,10 @@ describe.skipIf(why !== null)(`an Offers & gift cards from before points, and th
       }, 240_000);
 
       it("takes, hands over and refunds orders, one from before the update too, and speaks of no points", async () => {
+        // What each payment from before may still give back, filled by the update.
+        const payments = await stand.rows("payments");
+        expect(payments.length).toBeGreaterThan(0);
+        for (const one of payments) expect([one.id, cents(one["may_return"])]).toEqual([one.id, cents(Number(one["amount"]) - Number(one["returned"]) - Number(one["refunded_elsewhere"] ?? 0))]);
         const door = await stand.kitchenAgain();
         await door.carryPoints();
         const guest = await stand.dinerOf();

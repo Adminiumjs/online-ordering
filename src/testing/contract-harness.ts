@@ -187,6 +187,12 @@ export function appBundle(options: { built?: boolean; manifest?: string; sample?
   if (manifest.sampleData !== undefined) files[manifest.sampleData.file] = options.sample !== undefined ? Buffer.from(options.sample) : readFileSync(join(REPO, manifest.sampleData.file));
   // …and the rows it adds to an add-on's tables, one file for each add-on.
   if (options.manifest === undefined) for (const section of Object.values(manifest.sampleData?.addOns ?? {})) files[section.file] = readFileSync(join(REPO, section.file));
+  // The app's own words, as a release packs them: a point to check may name one, and Adminium refuses a word it can't find.
+  if ("points" in manifest) {
+    const words: Record<string, Buffer> = {};
+    filesUnder(join(REPO, "translations"), "translations/", words);
+    for (const [path, content] of Object.entries(words)) if (!path.startsWith("translations/status/")) files[path] = content;
+  }
   return { ...bundle(files), key: manifest.key, version: manifest.version };
 }
 

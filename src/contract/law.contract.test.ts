@@ -348,11 +348,12 @@ describe.skipIf(updateWhy !== null)(updateTitle, () => {
         );
         // And the review requests (0.3.10): the kitchen's e-mail, review link and switches; an order's kitchen, its no,
         // the told-them tick and when it may be asked; the two review mails' kinds. And how new reviews go out (0.3.11).
-        // And points (0.3.13), money given back at the counter and the sums and days of an order (0.3.14): the program as the order page reads it, whether an order and its refunds count, what is due.
+        // And points (0.3.13), money given back at the counter and the sums and days of an order (0.3.14): the program as the order page reads it, whether an order and its refunds count, what is due. And how much of a payment may still go back (0.3.15).
         expect(added).toEqual({
           settings: ["accent", "accent_2", "accent_2_dark", "accent_dark", "announcement_link", "announcement_link_label", "announcement_on", "announcement_text", "email", "eu_on", "footer_contact", "footer_links", "heading_face", "home_country", "home_sections", "page_bg", "page_bg_dark", "review_link", "reviews_on", "reviews_public", "reviews_public_since", "reviews_publish", "reviews_publish_asked", "reviews_shown", "sells_eu", "set_up_at", "shape", "skin", "surface_bg", "surface_bg_dark", "tagline", "tax_mode", "text_face", "vat_convert", "vat_in_prices"],
           orders: ["back_ok", "books_net", "books_paid", "collected", "elsewhere", "legal_assumed", "legal_version", "net_subtotal", "no_review_request", "points_by", "points_due", "points_due_rated", "points_each", "points_from", "points_on", "points_rated", "refunded_after", "rest_back", "rest_left", "rest_taken", "review_ask", "review_ask_from", "reviewed_at", "terms_accepted_at", "told_reviews", "vat_in_prices", "vat_inside", "venue_id"],
           menu_items: ["popular"],
+          payments: ["may_return"],
           payment_refunds: ["after_pickup", "at_counter", "picked_at", "points_on", "refund_done_at"],
         });
         for (const t of plan.tables) {

@@ -105,7 +105,7 @@ const NEW_COLUMNS: Record<string, string[]> = {
   customers: ["phone"],
   messages: ["text_reason"],
   orders: ["card_paid", "online_paid", "online_refunded", "online_taken", "online_used", "paid_as", "texts_ok"],
-  payments: ["method", "paid_at", "payment_ref", "provider", "refunded_elsewhere"],
+  payments: ["may_return", "method", "paid_at", "payment_ref", "provider", "refunded_elsewhere"],
   payment_refunds: ["automatic", "counted", "method", "provider_ref", "refund_state"],
 };
 const WIDER: Record<string, string[]> = { orders: ["cancel_code", "paid_method", "status"], messages: ["kind"] };

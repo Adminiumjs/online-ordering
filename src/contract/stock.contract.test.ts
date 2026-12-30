@@ -9,6 +9,9 @@
  * cancelled before that; an order for more than is in is refused naming its
  * line; and the page is told "out", "low" or nothing, as Inventory words it.
  *
+ * Beside an Inventory older than this build asks for, the update says so and
+ * orders are taken without holding stock, until Inventory is updated too.
+ *
  * "Portions today" is untouched: it is the kitchen's own count of a dish, a
  * second and separate check, and the first cases here run with none set.
  *
@@ -21,7 +24,7 @@ import type { AdminiumDiner } from "../data/adminiumDiner.ts";
 import { ApiError, type OrderBody, type Row } from "../data/wire.ts";
 import { DEMO_START, DEMO_ZONE } from "../demo/world.ts";
 import { instantOf, venueDay } from "../lib/venueTime.ts";
-import { ENGINES, missing, missingAddOn, ok, PORTS_PER_ENGINE, type Engine } from "../testing/contract-harness.ts";
+import { addOnBundle, appBundle, ENGINES, missing, missingAddOn, ok, OLD_ADD_ONS_REPO, PORTS_PER_ENGINE, releasedBundle, releasedMissing, until, type Engine } from "../testing/contract-harness.ts";
 import { phoneRefusal } from "../state/kitchen.ts";
 import { standUp, type Stand } from "../testing/contract-stand.ts";
 
@@ -108,6 +111,11 @@ describe.skipIf(why !== null)(`dishes run out with their ingredients${why === nu
         expect(await stock()).toEqual([onHand - 2, reserved, free - 2]);
       }, 180_000);
 
+      it("a movement names the order it was for, so a batch called back leads to who had it", async () => {
+        const moves = (await inv("movements")).filter((one) => one["by_app"] === "ordering");
+        expect(moves.map((one) => [one["source_table"], String(one["source_row"]), Number(one["qty"])])).toEqual([["ordering:orders", String(held), -2]]);
+      }, 60_000);
+
       it("let go when the order is cancelled before the kitchen starts", async () => {
         const before = await stock();
         const id = await place("Ben", "12:45", 3);
@@ -182,6 +190,7 @@ describe.skipIf(why !== null)(`dishes run out with their ingredients${why === nu
         expect(await stock()).toEqual([before[0]! - 2, before[1], before[2]! - 2]);
       }, 180_000);
 
+      let switchedOff: number[] = [];
       it("Inventory switched off for the app: orders are still placed, and nothing is held", async () => {
         ok(await stand.staff.patch("/api/v1/add-ons/inventory", { attachedTo: "ordering", enabled: false }));
         const before = await stock();
@@ -189,20 +198,91 @@ describe.skipIf(why !== null)(`dishes run out with their ingredients${why === nu
         expect((await diner.stock([dish.id])).every((one) => one.state === "in")).toBe(true);
         expect(await place("Ivy", "14:45", 2)).toBeGreaterThan(0);
         expect(await stock()).toEqual(before);
+        switchedOff = before;
         ok(await stand.staff.patch("/api/v1/add-ons/inventory", { attachedTo: "ordering", enabled: true }));
       }, 180_000);
 
-      it("the page is told what Inventory says of a dish — in, or low — and of a dish linked to nothing, that it is in", async () => {
+      it("switched on again, the order taken meanwhile is held after all; the page is then told that the dish is out, and of a dish linked to nothing that it is in", async () => {
+        // Adminium catches up by itself, a moment later: Ivy's two.
+        const [onHand, reserved] = switchedOff;
+        await until(async () => ((await stock())[1] === reserved! + 2 ? true : undefined), "the hold of the order taken while Inventory was off", 120_000);
+        const [, , free] = await stock();
+        expect(await stock()).toEqual([onHand, reserved! + 2, switchedOff[2]! - 2]);
         const diner = await stand.dinerOf();
         const other = (await stand.rows("menu_items")).find((one) => one["name"] === "Margherita")!;
         const words = await diner.stock([dish.id, other.id]);
         const said = Object.fromEntries(words.map((one) => [one.id, one.state]));
-        // Some are in: "in", or "low" where the shelf is near the level its owner reorders at. Never "out" while one can be sold.
-        expect(["in", "low"]).toContain(said[String(dish.id)]);
+        // "Out" only when not one can be sold any more; else in, or low where the shelf is near the level its owner reorders at.
+        expect(free! < 1 ? ["out"] : ["in", "low"]).toContain(said[String(dish.id)]);
         expect(said[String(other.id)] ?? "in").toBe("in");
         // How many are left is told only as Inventory's owner set it; here nothing was set.
         expect(words.every((one) => one.left === undefined || Number.isFinite(one.left))).toBe(true);
-      }, 60_000);
+      }, 180_000);
+    });
+  });
+});
+
+const oldWhy = why ?? releasedMissing() ?? (OLD_ADD_ONS_REPO === "" ? "CONTRACT_OLD_ADD_ONS_REPO is not set" : missingAddOn("inventory", OLD_ADD_ONS_REPO));
+if (oldWhy !== null && process.env["ADMINIUM_REQUIRE_CONTRACT"] === "1") throw new Error(`the contract must run here, and cannot: ${oldWhy}`);
+
+describe.skipIf(oldWhy !== null)(`the update of a kitchen whose Inventory is older than this build asks for${oldWhy === null ? "" : ` — skipped: ${oldWhy}`}`, () => {
+  ENGINES.forEach(([engine, available], index) => {
+    describe.skipIf(!available)(`on ${engine}`, () => {
+      let stand: Stand;
+      beforeAll(async () => {
+        stand = await standUp(engine as Engine, PORT_BASE + 9 + index * PORTS_PER_ENGINE, `oo_stock_old_${engine}${process.env["CONTRACT_DB_SUFFIX"] ?? ""}`, { app: releasedBundle(), addOns: ["inventory"], addOnSamples: ["inventory"], addOnsRepo: OLD_ADD_ONS_REPO });
+        const app = appBundle();
+        expect([200, 201]).toContain((await stand.staff.post(`/api/v1/apps/upload?expectedSha512=${encodeURIComponent(app.integrity)}`, app.buffer)).status);
+      }, 400_000);
+      afterAll(async () => {
+        await stand?.server.stop();
+      });
+
+      const inv = async (table: string): Promise<Row[]> => ok(await stand.staff.get<{ data: Row[] }>(`${stand.data(`inventory_${table}`)}?limit=200`)).data;
+      const learn = async () => {
+        const schema = ok(await stand.staff.get<{ model: { tables: { id: string; name: string }[] } }>(`/api/v1/connections/${stand.connectionId}/schema`));
+        for (const table of schema.model.tables) stand.ids[table.name] ??= table.id;
+      };
+      let link: Row;
+      const reserved = async () => Number((await inv("stock_points")).find((one) => one["item_id"] === link["item_id"] && one["place_id"] === link["place_id"])!["reserved"] ?? 0);
+      const place = async (who: string, time: string): Promise<number> => {
+        const diner = await stand.dinerOf();
+        const body: OrderBody = { values: { language: "en-US", name: who, email: `${who.toLowerCase()}.old.${engine}@juniper-diners.dev`, pickup_at: at(time) }, children: { order_items: [{ values: { menu_item_id: Number(link["source_row"]), qty: 2 } }] } };
+        const quote = await diner.quote(body);
+        return (await diner.place({ ...body, expect: { total: Number(quote.data["total"]).toFixed(2) } }, `${who}-old-${engine}-0123456789abcdefgh`)).data.id;
+      };
+
+      it("says which Inventory it needs, in a sentence, and the update goes through all the same", async () => {
+        await stand.server.setClock(DEMO_START - 30_000);
+        const dish = (await stand.rows("menu_items")).find((one) => one["name"] === "Lemonade")!;
+        const point = (await inv("stock_points")).filter((one) => Number(one["available"]) >= 8).sort((a, b) => Number(a["available"]) - Number(b["available"]))[0]!;
+        link = ok(await stand.staff.post<{ data: Row }>(stand.data("inventory_links"), { values: { source_table: "ordering:menu_items", source_row: String(dish.id), kind: "item", item_id: point["item_id"], qty: "1", place_id: point["place_id"] } }), 201).data;
+        const before = await reserved();
+        await place("Ana", "12:30");
+        expect(await reserved()).toBe(before + 2);
+        const app = appBundle();
+        const plan = ok(await stand.staff.post<{ plan: { installable: boolean; problems: unknown[]; checksum: string; addOns: { key: string; state: string; problems: { code: string; message: string }[] }[] } }>("/api/v1/apps/plan", { key: app.key, version: app.version, connectionId: stand.connectionId })).plan;
+        const said = plan.addOns.find((one) => one.key === "inventory")!;
+        expect([plan.installable, plan.problems, said.state, said.problems.map((one) => one.code)]).toEqual([true, [], "outdated", ["ADD_ON_OUT_OF_RANGE"]]);
+        expect(said.problems[0]!.message).toContain("works with Inventory >=1.0.65, and 1.0.57 is installed");
+        ok(await stand.staff.post("/api/v1/apps/ordering/update", { planChecksum: plan.checksum, publicAccess: true, publicWider: true, roleGrants: true, roleTables: true }));
+      }, 240_000);
+
+      it("orders go on until Inventory is updated too, and are held again from then on", async () => {
+        const before = await reserved();
+        await place("Ben", "12:45");
+        // Taken, and nothing held for it: this build doesn't speak to an Inventory it can't work with.
+        expect(await reserved()).toBe(before);
+        const inventory = addOnBundle("inventory");
+        expect([200, 201]).toContain((await stand.staff.post(`/api/v1/add-ons/upload?expectedSha512=${encodeURIComponent(inventory.integrity)}`, inventory.buffer)).status);
+        const planned = ok(await stand.staff.post<{ checksum?: string }>("/api/v1/add-ons/inventory/update/plan", { to: inventory.version }));
+        const reply = await stand.staff.post("/api/v1/add-ons/inventory/update", { to: inventory.version, ...(planned.checksum === undefined ? {} : { planChecksum: planned.checksum }), publicAccess: true, publicWider: true, roleTables: true });
+        expect(reply.status, JSON.stringify(reply.body).slice(0, 1500)).toBe(200);
+        await learn();
+        const now = await reserved();
+        await place("Cy", "13:15");
+        expect(await reserved()).toBe(now + 2);
+      }, 240_000);
     });
   });
 });
