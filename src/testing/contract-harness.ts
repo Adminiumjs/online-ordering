@@ -13,6 +13,7 @@
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -455,3 +456,33 @@ export function releasedBundle(path = FROM_TARBALL): Bundle & { key: string; ver
  */
 export const rawTables = (engine: Engine, port: number, database: string, prefix: string): Promise<Record<string, RawTable>> =>
   kitRawTables(engine, port, database, prefix, { adminiumRepo: ADMINIUM_REPO });
+
+/**
+ * One statement past HTTP, on the engine's source database: for a state only a live payment service brings a row to, and
+ * none runs in the contract. Never for what a person, or Adminium, could have done.
+ */
+export async function writePast(engine: Engine, port: number, database: string, statement: string): Promise<void> {
+  const load = createRequire(join(ADMINIUM_REPO, "apps", "e2e", "package.json"));
+  if (engine === "sqlite") {
+    const Database = load("better-sqlite3") as new (file: string) => { exec(sql: string): void; close(): void };
+    const db = new Database(join(tmpdir(), `adminium-e2e-source-sqlite-${String(port)}.db`));
+    try {
+      db.exec(statement);
+    } finally {
+      db.close();
+    }
+    return;
+  }
+  const url = new URL(process.env[engine === "postgres" ? "TEST_POSTGRES_URL" : "TEST_MYSQL_URL"] ?? "");
+  url.pathname = `/${database}`;
+  if (engine === "postgres") {
+    const { Client } = load("pg") as { Client: new (options: object) => { connect(): Promise<void>; query(sql: string): Promise<unknown>; end(): Promise<void> } };
+    const client = new Client({ connectionString: url.toString() });
+    await client.connect();
+    await client.query(statement).finally(() => client.end());
+    return;
+  }
+  const mysql = load("mysql2/promise") as { createConnection(uri: string): Promise<{ query(sql: string): Promise<unknown>; end(): Promise<void> }> };
+  const client = await mysql.createConnection(url.toString());
+  await client.query(statement).finally(() => client.end());
+}

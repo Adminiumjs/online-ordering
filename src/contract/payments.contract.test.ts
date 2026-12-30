@@ -16,8 +16,8 @@
  *      payments switches the app on and off in one place;
  *   5. with payments off (and with the app switched on but no service live),
  *      the order page reads "not now" and the pay-now door is shut: nothing
- *      is made. An order waiting for its payment (made here by the admin, as
- *      no payment service runs in the contract) is not confirmed; paid at
+ *      is made. An order waiting for its payment (its state written past
+ *      Adminium, as no payment service runs here) is not confirmed; paid at
  *      pickup instead, with nothing on its way, it is confirmed once;
  *   6. one left waiting past the kitchen's hold is cancelled as not paid in
  *      time, and nobody is emailed;
@@ -34,6 +34,7 @@
  * take ports from `CONTRACT_PAYMENTS_PORT_BASE`.
  */
 import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -41,7 +42,7 @@ import { AdminiumDiner } from "../data/adminiumDiner.ts";
 import type { OrderBody } from "../data/wire.ts";
 import { DEMO_CURRENCY, DEMO_START, DEMO_ZONE } from "../demo/world.ts";
 import { addDays, instantOf, venueDay } from "../lib/venueTime.ts";
-import { appBundle, boot, Caller, ENGINES, missing, ok, PORTS_PER_ENGINE, until, type Engine, type Server } from "../testing/contract-harness.ts";
+import { appBundle, boot, Caller, ENGINES, missing, ok, PORTS_PER_ENGINE, until, writePast, type Engine, type Server } from "../testing/contract-harness.ts";
 
 type Row = Record<string, unknown> & { id: number };
 
@@ -98,8 +99,7 @@ function sampleWithCards(): string {
   return JSON.stringify(bundle);
 }
 
-/** What this build adds to 0.3.2's tables, and the lists it widens: the update's plan must be exactly this. */
-/** Each table's new columns: paying online's, and (0.3.76) the ready text's — the kitchen's switch, the diner's mobile and their box. */
+/** What paying online, and the ready text, brought to 0.3.2's tables: read below in the rows that were there. */
 const NEW_COLUMNS: Record<string, string[]> = {
   settings: ["auto_refund", "pay_hold_minutes", "ready_text_on"],
   customers: ["phone"],
@@ -108,12 +108,43 @@ const NEW_COLUMNS: Record<string, string[]> = {
   payments: ["may_return", "method", "paid_at", "payment_ref", "provider", "refunded_elsewhere"],
   payment_refunds: ["automatic", "counted", "method", "provider_ref", "refund_state"],
 };
-const WIDER: Record<string, string[]> = { orders: ["cancel_code", "paid_method", "status"], messages: ["kind"] };
+
+/**
+ * What the update's plan must be, exactly: this build's tables less the released ones, read from the two manifests. (Written
+ * out, the list was right for one release and wrong from the next on.) A table or column gone, or one of another type, is
+ * said here as itself, and fails.
+ */
+interface Declared { ref: string; columns: { ref: string; type: string; enum?: string[]; nullable?: boolean }[] }
+const tablesOf = (manifest: string): Map<string, Declared> => new Map((JSON.parse(manifest) as { requiredSchema: { tables: Declared[] } }).requiredSchema.tables.map((table) => [table.ref, table]));
+function planned(from: string, to: string): Record<string, { action: string; added: string[]; values: Record<string, string[]>; empty: string[] }> {
+  const [old, now] = [tablesOf(from), tablesOf(to)];
+  return Object.fromEntries(
+    [...now].map(([ref, table]) => {
+      const had = old.get(ref);
+      if (had === undefined) return [ref, { action: "create", added: [], values: {}, empty: [] }];
+      const was = new Map(had.columns.map((column) => [column.ref, column]));
+      const kept = table.columns.filter((column) => was.has(column.ref));
+      return [
+        ref,
+        {
+          action: "reuse",
+          added: table.columns.filter((column) => !was.has(column.ref)).map((column) => column.ref).sort(),
+          values: Object.fromEntries(kept.flatMap((column) => {
+            const more = (column.enum ?? []).filter((value) => was.get(column.ref)!.enum?.includes(value) !== true);
+            return more.length === 0 ? [] : [[column.ref, more]];
+          })),
+          empty: kept.filter((column) => column.nullable === true && was.get(column.ref)!.nullable !== true).map((column) => column.ref),
+        },
+      ];
+    }),
+  );
+}
 
 describe.skipIf(why !== null)(`paying online, updating ${RELEASED_TAG}${why === null ? "" : ` — skipped: ${why}`}`, () => {
   ENGINES.forEach(([engine, available], index) => {
     describe.skipIf(!available)(`on ${engine}`, () => {
       const port = PORT_BASE + index * PORTS_PER_ENGINE;
+      const database = `oo_payments_${engine}${process.env["CONTRACT_DB_SUFFIX"] ?? ""}`;
       let server: Server;
       let staff: Caller;
       let connectionId = "";
@@ -171,7 +202,7 @@ describe.skipIf(why !== null)(`paying online, updating ${RELEASED_TAG}${why === 
       };
 
       beforeAll(async () => {
-        server = await boot(engine as Engine, port, DEMO_START, { database: `oo_payments_${engine}${process.env["CONTRACT_DB_SUFFIX"] ?? ""}` });
+        server = await boot(engine as Engine, port, DEMO_START, { database });
         staff = new Caller(server.base, { origin: server.base });
         await staff.signIn(ADMIN.email, ADMIN.password);
         const connections = ok(await staff.get<{ connections: { id: string; name: string }[] }>("/api/v1/connections"));
@@ -203,7 +234,7 @@ describe.skipIf(why !== null)(`paying online, updating ${RELEASED_TAG}${why === 
 
       // ── the update ────────────────────────────────────────────────────────
 
-      it("plans the update: the columns paying online needs and four lists widened, nothing dropped, renamed or rewritten", async () => {
+      it("plans the update: what the two manifests differ in and no more, nothing dropped, renamed or rewritten", async () => {
         const app = appBundle();
         await upload(app);
         const plan = ok(
@@ -215,12 +246,21 @@ describe.skipIf(why !== null)(`paying online, updating ${RELEASED_TAG}${why === 
         ).plan;
         console.info(`[payments update plan, ${engine}] ${JSON.stringify(plan.tables.filter((t) => t.edits.length > 0).map((t) => ({ ref: t.ref, edits: t.edits })))}`);
         expect([plan.installable, plan.problems]).toEqual([true, []]);
+        const now = readFileSync("manifest.json", "utf8");
+        const due = planned(OLD_MANIFEST!, now);
+        // Nothing that was there is gone or of another type; and what paying online needs is among what is new.
+        for (const [ref, table] of tablesOf(OLD_MANIFEST!)) {
+          const here = tablesOf(now).get(ref)?.columns ?? [];
+          expect([ref, table.columns.filter((column) => here.find((one) => one.ref === column.ref)?.type !== column.type)]).toEqual([ref, []]);
+        }
+        for (const [ref, columns] of Object.entries(NEW_COLUMNS)) expect(due[ref]!.added, ref).toEqual(expect.arrayContaining(columns));
+        expect(plan.tables.map((table) => table.ref).sort()).toEqual(Object.keys(due).sort());
         for (const table of plan.tables) {
-          expect([table.ref, table.action, table.blocked]).toEqual([table.ref, "reuse", []]);
-          expect([table.ref, table.edits.filter((e) => e.kind === "add-column").map((e) => e.column).sort()]).toEqual([table.ref, NEW_COLUMNS[table.ref] ?? []]);
-          const others = table.edits.filter((e) => e.kind !== "add-column");
-          expect([table.ref, [...new Set(others.map((e) => e.column))].sort()]).toEqual([table.ref, WIDER[table.ref] ?? []]);
-          for (const edit of others) expect([table.ref, edit.column, edit.kind]).toEqual([table.ref, edit.column, expect.stringMatching(/enum/i)]);
+          const { action, added, values, empty } = due[table.ref]!;
+          expect([table.ref, table.action, table.blocked]).toEqual([table.ref, action, []]);
+          expect([table.ref, table.edits.filter((e) => e.kind === "add-column").map((e) => e.column).sort()]).toEqual([table.ref, added]);
+          expect([table.ref, Object.fromEntries(table.edits.filter((e) => e.kind === "enum-values").map((e) => [e.column, e.values]))]).toEqual([table.ref, values]);
+          expect([table.ref, table.edits.filter((e) => !["add-column", "enum-values"].includes(e.kind)).map((e) => [e.kind, e.column])]).toEqual([table.ref, empty.map((column) => ["drop-not-null", column])]);
         }
         const update = await staff.post<{ from: string; to: string }>("/api/v1/apps/ordering/update", {
           planChecksum: plan.checksum,
@@ -228,6 +268,7 @@ describe.skipIf(why !== null)(`paying online, updating ${RELEASED_TAG}${why === 
           publicAccess: true,
           publicWider: true,
           roleGrants: true,
+          roleTables: true,
         });
         expect(update.status, JSON.stringify(update.body).slice(0, 1500)).toBe(200);
         expect([update.body.from, update.body.to]).toEqual([JSON.parse(OLD_MANIFEST!).version, app.version]);
@@ -272,17 +313,17 @@ describe.skipIf(why !== null)(`paying online, updating ${RELEASED_TAG}${why === 
 
       // ── the order page, payments off ──────────────────────────────────────
 
-      /** An order waiting for its payment, as the pay-now door makes one while payments are on: here the admin makes it (no payment service runs in the contract). */
+      /**
+       * An order waiting for its payment, as the pay-now door makes one while payments are on. No payment service runs in the
+       * contract, so that door stays shut: the order is placed on the page, and its one word "paying" written past Adminium
+       * before its confirmation's five seconds are over. (Made by the admin it would be a phone order.)
+       */
       const waiting = async (name: string): Promise<number> => {
-        const time = free.shift()!;
-        const made = ok(
-          await staff.post<{ data: Row }>(data("orders"), {
-            values: { name, email: `${name.toLowerCase()}.${engine}@juniper-diners.dev`, language: "en-US", channel: "online", status: "paying", pickup_at: new Date(instantOf(TOMORROW, time, DEMO_ZONE)).toISOString() },
-          }),
-          201,
-        ).data;
-        expect(made["status"]).toBe("paying");
-        return made.id;
+        const made = await placeOrder(await dinerDoor(), name, false);
+        await writePast(engine as Engine, port, database, `UPDATE ${PREFIX}orders SET status = 'paying' WHERE id = ${String(Number(made.data.id))}`);
+        const now = await order(made.data.id);
+        expect([now["status"], now["channel"]]).toEqual(["paying", "online"]);
+        return made.data.id;
       };
 
       it("opens the pay-now door only while the kitchen takes payments online, and makes nothing while it is shut", async () => {
