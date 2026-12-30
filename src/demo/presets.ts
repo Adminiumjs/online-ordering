@@ -362,6 +362,18 @@ const PRESETS: Record<string, Preset> = {
   "k-delivery-handoff": { kitchen: true, world: boardWithVans, ui: () => useKitchen.setState({ handoff: { id: onBoard!.there.id, paid: null, busy: false, card: NO_CARD } }) },
   "k-delivery-not": { kitchen: true, world: boardWithVans, ui: () => useKitchen.setState({ askNotDelivered: onBoard!.failed.id }) },
   "k-delivery-address": { kitchen: true, world: boardWithVans, ui: () => useKitchen.setState({ ticket: onBoard!.placed.id, addressDraft: addressDraftOf(demo().world.get("orders", onBoard!.placed.id)!) }) },
+  // What looks wrong with one: no postcode, and handed over after the kitchen had taken it back or cancelled it.
+  "k-delivery-warned": {
+    kitchen: true,
+    world: () => {
+      boardWithVans();
+      const { world, engine } = demo();
+      world.update("orders", onBoard!.placed.id, { postcode: null });
+      for (const row of [onBoard!.cooking, onBoard!.way]) world.update("orders", row.id, { delivery_stage: 4, delivery_state: "delivered", delivery_ended_at: new Date(engine.now).toISOString() });
+      world.update("orders", onBoard!.way.id, { status: "cancelled", cancel_code: "other", cancel_note: "The road is closed", cancelled_at: new Date(engine.now).toISOString() });
+    },
+  },
+  "k-delivery-cancelled": { kitchen: true, world: () => PRESETS["k-delivery-warned"]!.world!(), ui: () => useKitchen.setState({ ticket: onBoard!.way.id }) },
   "k-delivery-shelf": { kitchen: true, world: boardWithVans, ui: () => useKitchen.setState({ tab: "shelf" }) },
   "k-delivery-hours": { kitchen: true, world: () => brings(), ui: () => useKitchen.setState({ tab: "hours" }) },
   "k-delivery-phone": {
