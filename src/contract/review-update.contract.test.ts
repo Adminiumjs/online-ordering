@@ -50,7 +50,8 @@ const at = (time: string) => new Date(instantOf(TODAY, time, DEMO_ZONE)).toISOSt
 const tenNext = (moment: unknown) => instantOf(addDays(venueDay(Date.parse(String(moment)), DEMO_ZONE), 1), "10:00", DEMO_ZONE);
 /** A row as it was, the columns this build adds left out. */
 const without = (row: Row, columns: readonly string[]) => Object.fromEntries(Object.entries(row).filter(([column]) => !columns.includes(column)));
-const NEW_SETTINGS = ["reviews_publish", "reviews_publish_asked"];
+// (What delivery's own switches start as on a kitchen that was there: `update.contract.test.ts`.)
+const NEW_SETTINGS = ["reviews_publish", "reviews_publish_asked", "delivery_on", "door_card", "door_cash", "door_way", "fee_taxed", "tax_on_fee"];
 
 /** The sums of an order that the update works out on the rows already there (`counter.contract.test.ts`). */
 const SUMS = ["asked_again", "back_ok", "books_net", "books_paid", "charged", "charged_tax", "collected", "elsewhere", "given_before", "paid_in", "receipt_net", "refunded_after", "rest_back", "rest_left", "rest_taken"];

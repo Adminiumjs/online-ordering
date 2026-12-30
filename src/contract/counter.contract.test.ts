@@ -282,7 +282,7 @@ describe.skipIf(why !== null)(`the counter's refunds${why === null ? "" : ` — 
         expect(Date.parse(String(used["paid_at"]))).toBe(Date.parse(String((await h.orderRow(o["counter"]!.id))["placed_at"])));
         await h.walk(cook.door, o["counter"]!.id);
         await cook.door.handOff(o["counter"]!.id, "gift_card");
-        // Paid online, and all of it given back at the payment service before the pickup: the counter takes it, and says so…
+        // Paid online, and all of it given back at the payment service before the pickup: nothing is asked for again, and nothing was sold…
         const online = async (name: string) => {
           const paid = ok(await stand.staff.post<{ data: Row }>(stand.data("payments"), { values: { order_id: o[name]!.id, method: "online", amount: cents(TOTAL / 100), provider: "Stripe" } }), 201).data;
           await h.walk(cook.door, o[name]!.id);
@@ -298,23 +298,22 @@ describe.skipIf(why !== null)(`the counter's refunds${why === null ? "" : ` — 
         const service = await online("service");
         const all = cents(TOTAL / 100);
         await asService("payments", service.id, `refunded_elsewhere = ${all}, kept = 0, may_return = 0`);
-        await asService("orders", o["service"]!.id, `elsewhere = ${all}, paid = 0, online_paid = 0, due = ${all}, to_pay = ${all}`);
-        await cook.door.handOff(o["service"]!.id, "cash");
-        took("cash", TOTAL);
-        expect(await figures("service")).toEqual([0, TOTAL, TOTAL, TOTAL]);
-        // …and one whose refund the service turns down only after the pickup: paid twice, and both are said.
+        await asService("orders", o["service"]!.id, `elsewhere = ${all}, paid = 0, online_paid = 0, due = ${all}, books_paid = 0`);
+        expect((await refusal(cook.door.handOff(o["service"]!.id, "cash"))).status).toBeGreaterThanOrEqual(400);
+        await cook.door.handOff(o["service"]!.id, "online");
+        expect(await figures("service")).toEqual([0, 0, 0, 0]);
+        // …and one whose refund the service turns down only after the pickup: the kitchen has its money after all, once.
         await placed("turned", "13:30:tomorrow");
         const turned = await online("turned");
         const asked = ok(await stand.staff.post<{ data: Row }>(stand.data("payment_refunds"), { values: { payment_id: turned.id, order_id: o["turned"]!.id, method: "online", amount: cents(TOTAL / 100), reason: "Cold", client_key: key() } }), 201).data;
-        await cook.door.handOff(o["turned"]!.id, "cash");
-        took("cash", TOTAL);
-        expect(await figures("turned")).toEqual([0, TOTAL, TOTAL, TOTAL]);
+        await cook.door.handOff(o["turned"]!.id, "online");
+        expect(await figures("turned")).toEqual([0, 0, 0, 0]);
         await asService("payment_refunds", asked.id, "refund_state = 'not-sent', counted = 0");
         // One dollar of it goes back in cash now, and with that every sum of the order is worked out again.
-        ok(await stand.staff.post(stand.data("payment_refunds"), { values: { payment_id: turned.id, order_id: o["turned"]!.id, method: "cash", amount: "1.00", reason: "Paid twice", client_key: key() } }), 201);
+        ok(await stand.staff.post(stand.data("payment_refunds"), { values: { payment_id: turned.id, order_id: o["turned"]!.id, method: "cash", amount: "1.00", reason: "Cold", client_key: key() } }), 201);
         took("online", TOTAL);
         took("cash", -100);
-        expect(await figures("turned")).toEqual([TOTAL - 100, TOTAL, TOTAL, TOTAL - 100]);
+        expect(await figures("turned")).toEqual([TOTAL - 100, 0, 0, TOTAL - 100]);
         await moved(2);
         manager = { ...manager, door: await h.doorOf(manager.caller) };
         await byHand("new", "card", 300);
@@ -341,9 +340,10 @@ describe.skipIf(why !== null)(`the counter's refunds${why === null ? "" : ` — 
         // …and the app's own figure, "Collected": every total picked up less what went back after.
         const sold = mine.filter((one) => one["status"] === "picked_up");
         const back = refunds.filter((one) => sold.includes(belongs(one)!)).reduce((sum, one) => sum + n(one["counted"]), 0);
-        // (What of "part" went back before it was picked up the counter took again.)
-        expect(sold.reduce((sum, one) => sum + n(one["collected"]), 0)).toBe(sold.length * TOTAL - back + BEFORE);
-        for (const one of mine) expect([one["number"], n(one["books_net"]) + n(one["tax"])]).toEqual([one["number"], n(one["total"])]);
+        // (What of "part" went back before it was picked up the counter took again; "service" was all given back before it.)
+        expect(sold.reduce((sum, one) => sum + n(one["collected"]), 0)).toBe((sold.length - 1) * TOTAL - back + BEFORE);
+        for (const one of mine.filter((row) => n(row["given_before"]) === 0)) expect([one["number"], n(one["books_net"]) + n(one["tax"])]).toEqual([one["number"], n(one["total"])]);
+        expect(mine.filter((row) => n(row["given_before"]) !== 0).map((row) => [row.id, n(row["charged"]), n(row["books_net"])])).toEqual([[o["service"]!.id, 0, 0]]);
       }, 120_000);
 
       it("the books hold every order and refund of those days, to the cent", async () => {
@@ -405,12 +405,12 @@ describe.skipIf(why !== null)(`the counter's refunds${why === null ? "" : ` — 
         const mine = (await stand.rows("orders")).filter((one) => Object.values(o).some((made) => made.id === one.id));
         const sold = mine.filter((one) => one["status"] === "picked_up");
         const back = (await stand.rows("payment_refunds")).filter((one) => sold.some((order) => String(order.id) === String(one["order_id"]))).reduce((sum, one) => sum + n(one["counted"]), 0);
-        // (What of "part" went back before it was picked up the counter took again.)
+        // (What of "part" went back before it was picked up the counter took again; "service" was all given back before it.)
         // …which is what the books call sales, with what was kept of the one nobody collected. Left open, and said so, is
-        // only what was given back beyond a payment, no sale to take it from; and an order paid twice.
+        // only what was given back beyond a payment: no sale to take it from.
         const kept = n((await h.orderRow(o["left"]!.id))["paid"]);
-        expect([sales.net + sales.tax + sales.open, sales.open]).toEqual([sold.reduce((sum, one) => sum + n(one["collected"]), 0) + kept + TOTAL, TOTAL - TOO_MUCH + TOTAL]);
-        expect(sold.reduce((sum, one) => sum + n(one["collected"]), 0)).toBe(sold.length * TOTAL - back + BEFORE);
+        expect([sales.net + sales.tax + sales.open, sales.open]).toEqual([sold.reduce((sum, one) => sum + n(one["collected"]), 0) + kept, TOTAL - TOO_MUCH]);
+        expect(sold.reduce((sum, one) => sum + n(one["collected"]), 0)).toBe((sold.length - 1) * TOTAL - back + BEFORE);
       }, 600_000);
     });
   });
