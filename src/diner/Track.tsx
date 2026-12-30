@@ -179,7 +179,7 @@ function Confirmation() {
     { label: t(brought ? "door.confirm.at" : "confirm.pickup"), value: pickup === "" ? "" : fmt.time(pickup), style: big, sub: pickup === "" ? null : dayWord(pickup) },
     paidOnline
       ? { label: t("pay.paid"), value: fmt.money(o?.["online_paid"]), style: big, sub: t(brought ? "door.nothing" : "pay.nothingAtCounter") }
-      : { label: t(brought ? "door.pay" : "confirm.pay"), value: fmt.money(toPay), style: big, sub: allPaid ? t("confirm.paidByCard") : t(brought ? DOOR_BY[takes] : "confirm.cashOrCard") },
+      : { label: t(brought ? "door.pay" : "confirm.pay"), value: fmt.money(toPay), style: big, sub: allPaid ? t("confirm.paidByCard") : t(Number(toPay) <= 0 && Number(total) > 0 ? (brought ? "door.nothing" : "pay.nothingAtCounter") : brought ? DOOR_BY[takes] : "confirm.cashOrCard") },
     brought
       ? { label: t("door.to"), value: o === undefined ? "" : String(o["address_line1"] ?? ""), style: address, sub: o === undefined ? null : [o["postcode"], o["town"]].filter(Boolean).join(" ") || null }
       : { label: t("confirm.address"), value: venue.street !== "" ? venue.street : venue.address, style: address, sub: venue.area },

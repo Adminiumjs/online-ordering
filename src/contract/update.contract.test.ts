@@ -75,14 +75,20 @@ const TO = why === null ? appBundle().version : "0.3.16";
  * exactly this.
  */
 const NEW_TABLES = ["customer_addresses", "delivery_areas"];
+/** …what 0.3.15 brought, on the way from the release before it: what an order costs once money was given back before its pickup. */
+const FROM_0314 = FROM === "0.3.14";
+const GIVEN_BACK = ["asked_again", "charged", "charged_tax", "given_before", "paid_in", "receipt_net"];
 const NEW_COLUMNS: Record<string, string[]> = {
   settings: ["delivery_on", "door_card", "door_cash", "door_way", "fee_taxed", "tax_on_fee"],
   orders: [
-    ...["address_line1", "address_line2", "address_open", "again_on", "area_fee", "area_free_from", "area_id", "area_least", "area_name", "area_on", "asked_then", "country"],
-    ...["deliver_at", "deliver_on", "delivery_day", "delivery_ended_at", "delivery_fee", "delivery_note", "delivery_stage", "delivery_state", "door_amount", "door_as", "door_note", "door_way"],
-    ...["elsewhere_then", "fee_net", "fee_tax", "fee_taxed", "food_net", "food_tax", "next_round", "on_way_at", "over_on", "postcode", "town", "under_least", "van_receipt", "way", "way_minutes", "way_ok", "window_from", "window_to"],
-  ],
-  ...(FROM === "0.3.14" ? { payments: ["may_return"] } : {}),
+    ...(FROM_0314 ? [...GIVEN_BACK, "asked_then"] : []),
+    ...["address_line1", "address_line2", "address_open", "again_on", "area_fee", "area_free_from", "area_id", "area_least", "area_name", "area_on", "back_said", "country"],
+    ...["deliver_at", "deliver_on", "delivery_day", "delivery_ended_at", "delivery_fee", "delivery_note", "delivery_stage", "delivery_state", "door_amount", "door_as", "door_asked", "door_note"],
+    ...["door_told", "door_way", "fee_charged", "fee_net", "fee_rate", "fee_said", "fee_said_tax", "fee_tax", "fee_taxed", "food_net", "food_said_tax", "food_tax"],
+    ...["may_cook", "may_start", "next_round", "on_way_at", "over_on", "postcode", "town", "under_least", "van_receipt", "way", "way_minutes", "way_ok"],
+    ...["window_from", "window_to"],
+  ].sort(),
+  ...(FROM_0314 ? { payments: ["may_return"] } : {}),
 };
 const NEW_ENUM_VALUES: Record<string, Record<string, string[]>> = {
   orders: { status: ["on_way", "delivered"] },
@@ -93,7 +99,11 @@ const NULLABLE: Record<string, string[]> = {};
 /** The new columns the update fills on the rows already there: what it works out of what was there, and what a column says by itself. */
 const FILLED: Record<string, string[]> = {
   settings: ["door_cash", "door_way", "fee_taxed", "tax_on_fee"],
-  orders: ["address_open", "delivery_fee", "door_amount", "door_as", "fee_net", "fee_tax", "fee_taxed", "food_net", "food_tax", "under_least", "way", "way_ok"],
+  orders: [
+    ...GIVEN_BACK,
+    ...["address_open", "back_said", "delivery_fee", "door_amount", "door_as", "fee_charged", "fee_net", "fee_rate", "fee_said", "fee_said_tax", "fee_tax", "fee_taxed"],
+    ...["food_net", "food_said_tax", "food_tax", "may_cook", "may_start", "under_least", "way", "way_ok"],
+  ],
   payments: ["may_return"],
 };
 /** A no as each engine spells a yes/no column's value read straight from the database. */
