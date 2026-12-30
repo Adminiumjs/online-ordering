@@ -154,7 +154,7 @@ async function deliveryPlaced(steps: ("cooked" | "planned" | "on_way" | "deliver
 
 const brings = (doorCard = false) => {
   demo().setDeliveries(true);
-  if (doorCard) demo().world.update("settings", demo().world.settings().id, { door_card: true });
+  if (doorCard) demo().world.update("settings", demo().world.settings().id, { door_card: true, door_way: 3 });
 };
 /** The kitchen's board with an order to the door in every place. */
 let onBoard: ReturnType<typeof deliveryBoard> | null = null;
@@ -371,7 +371,7 @@ const PRESETS: Record<string, Preset> = {
       useKitchen.setState({ phone: freshPhone() });
       addPhoneLine(dish("Margherita"), [], 2);
       addPhoneLine(dish("Lemonade"), [], 1);
-      setPhone({ way: "delivery", line1: "9 Summit Road", postcode: "92507", town: "Riverside", time: "12:30", name: "Dana R.", phone: "(555) 017-4410" });
+      setPhone({ way: "delivery", line1: "9 Summit Road", postcode: "92504", town: "Riverside", time: "12:30", name: "Dana R.", phone: "(555) 017-4410" });
     },
   },
   // States 4 — Track and Find

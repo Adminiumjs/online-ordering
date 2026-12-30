@@ -683,5 +683,6 @@
   "orders.addresses.removeAria": "Odstranit {address}",
   "orders.addresses.gone": "Adresa odstraněna",
   "orders.addresses.failed": "Nepodařilo se ji odstranit. Zkuste to znovu.",
-  "orders.delete.addresses": "Smažou se i uložené adresy a adresa u doručených objednávek."
+  "orders.delete.addresses": "Smažou se i uložené adresy a adresa u doručených objednávek.",
+  "door.step.onWay.failed": "Řidič nemohl objednávku předat. Ozveme se vám, nebo nám zavolejte."
 }

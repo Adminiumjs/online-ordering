@@ -19,7 +19,7 @@ import { useNarrow } from "../components/Modal.tsx";
 import type { OrderWithLines } from "../data/ports.ts";
 import { useI18n, type MessageKey } from "../i18n/index.tsx";
 import { Rich } from "../i18n/rich.tsx";
-import { addressLine, doorWay, isDelivery } from "../lib/delivery.ts";
+import { addressLine, doorWay, isDelivery, STAGE, stageOf } from "../lib/delivery.ts";
 import { firstName, telHref } from "../lib/format.ts";
 import { storedOptionsText } from "../lib/menu.ts";
 import { venueDay } from "../lib/venueTime.ts";
@@ -276,9 +276,12 @@ function Tracking({ order }: { order: OrderWithLines }) {
   const o = order.order;
   // What is left for the counter once a gift card paid; an order from before gift cards owes its total.
   const toPay = o["to_pay"] ?? o["due"] ?? o["total"];
-  const status = String(o["status"]);
+  const kept = String(o["status"]);
+  // The driver says more than the order's own state: handed over (the kitchen still writes down how it was paid), or not.
+  const status = kept === "on_way" && stageOf(o) === STAGE.delivered ? "delivered" : kept;
+  const missed = kept === "on_way" && stageOf(o) === STAGE.failed;
   const brought = isDelivery(o);
-  const badge = (brought ? DOOR_BADGES[status] : undefined) ?? BADGES[status] ?? BADGES["placed"]!;
+  const badge = (missed ? DOOR_BADGES["not_collected"] : brought ? DOOR_BADGES[status] : undefined) ?? BADGES[status] ?? BADGES["placed"]!;
   const steps = brought ? BROUGHT : FETCHED;
   const over = status === "picked_up" || status === "delivered";
   const live = status !== "cancelled" && status !== "not_collected";
@@ -409,8 +412,8 @@ function Tracking({ order }: { order: OrderWithLines }) {
                 const done = i < cur || (over && last);
                 const isCur = i === cur && !over;
                 // On its way, with the window the round gave it.
-                const window = step.id === "on_way" && isCur && o["window_from"] && o["window_to"] ? { from: fmt.time(String(o["window_from"])), to: fmt.time(String(o["window_to"])) } : null;
-                const sub = window !== null ? t("door.step.onWay.window", window) : step.sub === null ? null : t(step.sub);
+                const window = step.id === "on_way" && isCur && !missed && o["window_from"] && o["window_to"] ? { from: fmt.time(String(o["window_from"])), to: fmt.time(String(o["window_to"])) } : null;
+                const sub = missed && isCur ? t("door.step.onWay.failed") : window !== null ? t("door.step.onWay.window", window) : step.sub === null ? null : t(step.sub);
                 const later = i === 0 && venueDay(pickup, fmt.zone) !== venueDay(String(o["placed_at"] ?? pickup), fmt.zone);
                 return (
                   <li key={step.id} aria-current={isCur ? "step" : undefined} style={{ position: "relative", display: "flex", gap: 12, paddingInlineStart: 44, paddingBlockEnd: last ? 0 : 22 }}>
@@ -423,7 +426,7 @@ function Tracking({ order }: { order: OrderWithLines }) {
                       <span style={{ fontSize: "calc(var(--text-xs) + 0.5px)", lineHeight: 1.5, color: "var(--fg-subtle)" }}>{later && !brought ? t("track.step.placed.later", { date: fmt.dayLong(venueDay(pickup, fmt.zone)) }) : sub}</span>
                     </span>
                     {stamp !== null && stamp !== undefined && (
-                      <span className="jk-mono" style={{ marginInlineStart: "auto", alignSelf: "center", fontSize: "calc(var(--text-xs) + 0.5px)", fontWeight: "var(--weight-medium)", color: "var(--fg-muted)" }}>
+                      <span className="jk-mono" style={{ flex: "none", whiteSpace: "nowrap", marginInlineStart: "auto", alignSelf: "center", fontSize: "calc(var(--text-xs) + 0.5px)", fontWeight: "var(--weight-medium)", color: "var(--fg-muted)" }}>
                         {fmt.time(String(stamp))}
                       </span>
                     )}

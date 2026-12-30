@@ -683,5 +683,6 @@
   "orders.addresses.removeAria": "Remove {address}",
   "orders.addresses.gone": "Address removed",
   "orders.addresses.failed": "We couldn't remove it. Try again.",
-  "orders.delete.addresses": "Your saved addresses go too, and the address on orders we brought to you."
+  "orders.delete.addresses": "Your saved addresses go too, and the address on orders we brought to you.",
+  "door.step.onWay.failed": "The driver couldn't hand your order over. We'll be in touch, or call us."
 }

@@ -683,5 +683,6 @@
   "orders.addresses.removeAria": "{address} entfernen",
   "orders.addresses.gone": "Adresse entfernt",
   "orders.addresses.failed": "Wir konnten sie nicht entfernen. Versuch es noch einmal.",
-  "orders.delete.addresses": "Auch deine gespeicherten Adressen und die Adresse auf gelieferten Bestellungen werden gelöscht."
+  "orders.delete.addresses": "Auch deine gespeicherten Adressen und die Adresse auf gelieferten Bestellungen werden gelöscht.",
+  "door.step.onWay.failed": "Der Fahrer konnte deine Bestellung nicht übergeben. Wir melden uns, oder ruf uns an."
 }

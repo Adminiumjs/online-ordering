@@ -13,6 +13,7 @@
  * delivery costs, the least order, how long the way takes) are the app's own
  * table: Deliveries keeps where a shop drives, not what it asks for it.
  */
+import { STAGE } from "../lib/delivery.ts";
 import { l } from "./labels.ts";
 
 export const DELIVERIES = "deliveries";
@@ -49,7 +50,7 @@ export const DELIVERY_STATES: Record<string, string> = {
   cancelled: "Cancelled",
 };
 /** How far a stop is, the one figure to go by: a stop taken back while the van is out keeps its state, and says 0 here. */
-export const STAGE = { stopped: 0, waiting: 1, onVan: 2, onWay: 3, delivered: 4, failed: 5 } as const;
+export { STAGE };
 
 /** Who and where: a person's, so each is personal, may be put right until the food is there, and is emptied some weeks later. */
 export const ADDRESS = ["address_line1", "address_line2", "postcode", "town", "door_note"] as const;

@@ -683,5 +683,6 @@
   "orders.addresses.removeAria": "Supprimer {address}",
   "orders.addresses.gone": "Adresse supprimée",
   "orders.addresses.failed": "Nous n’avons pas pu la supprimer. Réessayez.",
-  "orders.delete.addresses": "Vos adresses enregistrées sont supprimées aussi, ainsi que l’adresse des commandes livrées."
+  "orders.delete.addresses": "Vos adresses enregistrées sont supprimées aussi, ainsi que l’adresse des commandes livrées.",
+  "door.step.onWay.failed": "Le livreur n’a pas pu vous remettre la commande. Nous vous recontactons, ou appelez-nous."
 }

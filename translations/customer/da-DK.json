@@ -683,5 +683,6 @@
   "orders.addresses.removeAria": "Fjern {address}",
   "orders.addresses.gone": "Adressen er fjernet",
   "orders.addresses.failed": "Vi kunne ikke fjerne den. Prøv igen.",
-  "orders.delete.addresses": "Dine gemte adresser og adressen på leverede bestillinger slettes også."
+  "orders.delete.addresses": "Dine gemte adresser og adressen på leverede bestillinger slettes også.",
+  "door.step.onWay.failed": "Chaufføren kunne ikke aflevere din bestilling. Vi kontakter dig, eller ring til os."
 }

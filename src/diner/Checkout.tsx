@@ -362,7 +362,8 @@ export function Checkout() {
                 <OfferFields />
                 <BringsLine />
               </div>
-              <div style={{ display: "flex", alignItems: "center", gap: 9, marginBlockStart: 16, padding: "12px 14px", borderRadius: "var(--radius-block)", background: "var(--surface-2)", border: "1px solid var(--border)" }}>
+              {/* No area yet: neither the place nor the time holds, so nothing is said of them. */}
+              <div style={{ display: door.on && door.area === null ? "none" : "flex", alignItems: "center", gap: 9, marginBlockStart: 16, padding: "12px 14px", borderRadius: "var(--radius-block)", background: "var(--surface-2)", border: "1px solid var(--border)" }}>
                 <Icon name={door.on ? "truck" : "map-pin"} size={15} style={{ color: "var(--accent-ink)" }} />
                 <span style={{ fontSize: "calc(var(--text-xs) + 0.5px)", lineHeight: 1.45, color: "var(--fg-muted)" }}>
                   <Rich

@@ -82,7 +82,9 @@ export const addressLine = (order: Record<string, unknown>): string =>
   [order["address_line1"], order["address_line2"], [order["postcode"], order["town"]].filter((part) => typeof part === "string" && part !== "").join(" ")]
     .filter((part): part is string => typeof part === "string" && part.trim() !== "")
     .join(", ");
-/** How far its stop is, as Deliveries last said (`manifest/delivery.ts`, STAGE); null while nothing was heard. */
+/** The figure an order keeps of its stop (`orders.delivery_stage`). */
+export const STAGE = { stopped: 0, waiting: 1, onVan: 2, onWay: 3, delivered: 4, failed: 5 } as const;
+/** How far its stop is, as Deliveries last said (`STAGE`); null while nothing was heard. */
 export const stageOf = (order: Record<string, unknown>): number | null => {
   const said = order["delivery_stage"];
   return said === null || said === undefined || said === "" ? null : Number(said);

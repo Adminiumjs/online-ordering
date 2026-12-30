@@ -216,8 +216,8 @@ export function Ticket() {
               </span>
             ) : null}
           </div>
-          {brought && <TicketAddress order={order} />}
         </div>
+        {brought && <TicketAddress order={order} />}
         {brought && (
           <div style={{ marginBlockStart: 14, marginBlockEnd: -11 }}>
             <Cautions order={order} />

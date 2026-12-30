@@ -683,5 +683,6 @@
   "orders.addresses.removeAria": "إزالة {address}",
   "orders.addresses.gone": "أُزيل العنوان",
   "orders.addresses.failed": "تعذّرت الإزالة. حاول مرة أخرى.",
-  "orders.delete.addresses": "تُحذف أيضًا عناوينك المحفوظة وعنوان الطلبات التي أوصلناها إليك."
+  "orders.delete.addresses": "تُحذف أيضًا عناوينك المحفوظة وعنوان الطلبات التي أوصلناها إليك.",
+  "door.step.onWay.failed": "تعذّر على السائق تسليم طلبك. سنتواصل معك، أو اتصل بنا."
 }

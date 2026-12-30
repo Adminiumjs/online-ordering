@@ -229,7 +229,7 @@ export function TicketAddress({ order }: { order: OrderWithLines }) {
   const where = addressLine(o);
   const stop = o["status"] === "ready" ? stopWord(t, fmt, o) : null;
   return (
-    <div style={{ gridColumn: "1/-1", display: "flex", flexDirection: "column", gap: 5, padding: "14px 15px", borderRadius: 13, background: "var(--surface-2)", border: "1px solid var(--border)", minWidth: 0 }}>
+    <div style={{ marginBlockStart: 12, display: "flex", flexDirection: "column", gap: 5, padding: "14px 15px", borderRadius: 13, background: "var(--surface-2)", border: "1px solid var(--border)", minWidth: 0 }}>
       <span className="jk-kicker">{t("kdoor.address")}</span>
       <bdi style={{ fontSize: 14.5, fontWeight: 800, letterSpacing: "-.02em", overflowWrap: "anywhere" }}>{where === "" ? t("kdoor.address.gone") : where}</bdi>
       {o["door_note"] ? <bdi style={{ fontSize: 12.5, color: "var(--fg-muted)", overflowWrap: "anywhere" }}>{String(o["door_note"])}</bdi> : null}

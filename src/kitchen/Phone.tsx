@@ -204,7 +204,9 @@ function Way({ p, field }: { p: PhoneDraft; field: CSSProperties }) {
   );
   return (
     <div>
-      <span className="jk-kicker">{t("kdoor.phone.which")}</span>
+      <span className="jk-kicker" style={{ display: "block" }}>
+        {t("kdoor.phone.which")}
+      </span>
       <div role="group" aria-label={t("kdoor.phone.which")} className="jk-seg" style={{ display: "inline-flex", marginBlockStart: 10 }}>
         {(["pickup", "delivery"] as const).map((way) => (
           <button key={way} className="jn-chip jk-segbtn" aria-pressed={p.way === way} onClick={() => setPhone({ way })}>
@@ -404,7 +406,7 @@ export function PhoneOrder() {
             { key: "sub", label: t("totals.subtotal"), value: quote.data["subtotal"], size: 13 },
             // What offers took off, as Adminium priced it: without this row the total would not be the sum of the others.
             ...(Number(quote.data["discount"] ?? 0) > 0 ? [{ key: "off", label: t("kitchen.phone.reductions"), value: -Number(quote.data["discount"]), size: 13 }] : []),
-            ...(p.way === "delivery" ? [{ key: "fee", label: t("kdoor.fee"), value: quote.data["delivery_fee"] ?? 0, size: 13 }] : []),
+            ...(area !== null ? [{ key: "fee", label: t("kdoor.fee"), value: quote.data["delivery_fee"] ?? 0, size: 13 }] : []),
             // Tax added on top before the total; prices with VAT inside, the VAT the total holds after it.
             ...(vatInside(quote.data) ? [] : [{ key: "tax", label: t("totals.tax", { rate: fmt.percent(quote.data["tax_rate"]) }), value: quote.data["tax"], size: 13 }]),
             { key: "total", label: t("totals.total"), value: quote.data["total"], size: 15 },
