@@ -282,26 +282,38 @@ manager on the kitchen's Hours tab, add the areas you drive to and switch on
   is when the food is there: the kitchen's own slots plus the minutes of the way.
   An address outside your areas is told so, with pickup beside it.
 - **Paying**: online as they order, by gift card, or at the door, in cash or by
-  card as you allow. The driver reads the amount to take.
+  card as you allow. The driver reads the amount to take. Allow neither, and an
+  order is the kitchen's only once it is paid in full: Adminium holds it until
+  then, whatever page or program sent it.
+- **Money given back before the food is there** (a dish ran out) lowers what the
+  order costs, the food first and the fee last. The driver is not told to take it.
+  A gift card used after the food was ready lowers what the driver takes too: the
+  kitchen's board tells Deliveries the new amount, so leave a board open.
 - **The kitchen** cooks it like any order. When it is ready, its stop is there in
   Deliveries. When the driver sets off, the order says "On its way", and
   "Delivered" when it is handed over. Without signal, or without a driver's
-  phone, the kitchen presses the same steps on the board.
+  phone, the kitchen presses the same steps on the board. A delivery that is ready
+  or on its way stays on the board, for days if need be, until somebody closes it.
+- **What looks wrong is said on the card**, never stopped: a postcode outside the
+  area, none at all where the area goes by postcodes, less than the area's least
+  order, or a driver who handed over what you had cancelled or taken back.
 - **The next round by itself**: where your Deliveries can do it, the order goes on
   the first round today that has room and is there in time. If there is none, it
   waits in Deliveries' list. You can switch this off there.
 - **Cancelled**: a paid order gives everything back, the fee too. Cancelled when
   it is already on its way, money paid online is not returned by itself: a
-  manager gives it back on the ticket. **Not delivered** (nobody there, refused):
+  manager gives it back on the ticket, and the email asks the customer to call. **Not delivered** (nobody there, refused):
   what was paid stays until a manager decides.
 - **Tax** on the fee follows the food's rate, inside the price or on top as your
-  prices are. Where tax is added on top you can switch it off for the fee.
+  prices are. Where tax is added on top you can switch it off for the fee; your
+  books then hold the fee without tax, apart from the food.
 - **The address** is seen by the kitchen, by whoever plans the rounds, and by the
   driver while the round runs. It is emptied from the order 30 days after the
-  order is over; set another period in Adminium, under *Record keeping*. Deliveries
+  order is over, or after its food was ready where nobody closed it; set another period in Adminium, under *Record keeping*. Deliveries
   lets the address on its note of the stop go after 30 days too; that number is set
   apart, under *Days and areas* in its set-up. A Deliveries from before it could keeps
-  the address for 400 days. A diner who asks
+  the address for 400 days, and so does the newest one for an order you make ready on
+  Adminium's own Orders page and not on the kitchen's board. A diner who asks
   to be forgotten takes the addresses they saved with them.
 
 Switch "Deliver orders" off, or switch Deliveries off for this app, and the page offers

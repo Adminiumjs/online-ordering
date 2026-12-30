@@ -90,6 +90,35 @@ describe("placing an order", () => {
   });
 });
 
+describe("an order to a door where the driver takes nothing", () => {
+  const made = (due: string) => {
+    const api = fakeApi((s) => {
+      if (s.method === "POST") return { status: 201, body: { ...PLACED, data: { ...PLACED.data, status: "paying" }, payment: { cards: 1, amount: "23.27", due } } };
+      if (s.method === "PATCH") return { body: { data: { id: 118, status: "placed" } } };
+      return undefined;
+    });
+    return { api, diner: new AdminiumDiner(served, { fetch: api.fetch, storage: tab() }) };
+  };
+  const body = { values: {}, children: { order_items: [] } };
+
+  it("goes through the door that waits for a payment, priced there too, and is new at once when gift cards paid it all", async () => {
+    const { api, diner } = made("0.00");
+    await diner.quote(body, { deliver: true, paidFirst: true }).catch(() => undefined);
+    const reply = await diner.place(body, "k".repeat(32), { deliver: true, paidFirst: true });
+    expect(reply.data["status"]).toBe("placed");
+    const sent = api.seen.filter((s) => s.path.startsWith("/records/")).map((s) => `${s.method} ${s.path}`);
+    expect(sent).toEqual(["POST /records/ordering_orders_verified_5/dry-run", "POST /records/ordering_orders_verified_5", "PATCH /records/ordering_orders_claimed/118"]);
+  });
+
+  it("waits for as long as something is left to pay, and an order for the pay page is left to its payment", async () => {
+    for (const [due, way] of [["5.00", { paidFirst: true }], ["0.00", { payNow: true }]] as const) {
+      const { api, diner } = made(due);
+      expect((await diner.place(body, "k".repeat(32), { deliver: true, ...way })).data["status"]).toBe("paying");
+      expect(api.seen.filter((s) => s.method === "PATCH")).toEqual([]);
+    }
+  });
+});
+
 describe("the order's own link", () => {
   it("opens it, and says when it is unknown or closed", async () => {
     const api = fakeApi((s) => (s.path === "/claim/token" ? ((s.body as { token: string }).token === "OPEN" ? { body: { data: { session: "s", expiresAt: Date.now() + 60_000, level: "verified" } } } : (s.body as { token: string }).token === "SHUT" ? { status: 410, body: { error: { code: "LINK_EXPIRED", message: "gone" } } } : undefined) : undefined));

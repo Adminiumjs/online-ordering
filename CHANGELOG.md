@@ -18,10 +18,10 @@ row.
 - **Phone orders** can be deliveries as well, with the addresses the guest had before.
 - **The delivery fee is in the figures**: with its tax, on the receipt and in your books.
 - **Addresses don't stay.** An order's address is emptied 30 days after it is over, or after the period you set.
+- **Money given back while it cooks is not taken at the door.** It lowers what the order costs, for the driver, the
+  board, the diner's page and your books, as it does at the counter since 0.3.15.
+- **Pay first, if you like.** Allow neither cash nor card at the door, and no order reaches the kitchen before it is paid.
 - **Without Deliveries nothing changes**: a kitchen to collect from, as before.
-- **What the counter took stays what it took.** An online payment given back at the payment service before the pickup,
-  and then paid at the counter, showed nothing taken there, in "Collected" and in the books. Orders picked up from this
-  version on count it right.
 
 ## 0.3.15 (December 2026)
 
