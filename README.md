@@ -305,9 +305,10 @@ it, to 1.0.65 or later; then the app**. It updates a 0.3.14 install in place and
 payments, what of it may still go back, and fills it for the payments already there.
 
 **Update the app and Inventory together.** Beside an Inventory older than 1.0.65 orders go on, but no stock is held for
-them and none is used up, so no dish runs out by itself, and more can be sold than is on the shelf. The update says so
-before you start it, and the kitchen's screens for as long as it is so. Once Inventory is updated, the orders taken,
-cooked or cancelled meanwhile are caught up by themselves within a few minutes.
+them and none is used up, so no dish runs out by itself, and more can be sold than is on the shelf. The update window
+says only that Inventory is too old for this version; that no stock is held, the kitchen's screens say for as long as
+it is so. Once Inventory is updated, the orders taken, cooked or cancelled meanwhile are caught up by themselves within
+a few minutes.
 
 - **No more goes back than was paid**, whoever asks and however many at once. A payment more was given back of before
   the update stays as it is; nothing further goes back on it.
@@ -316,9 +317,10 @@ cooked or cancelled meanwhile are caught up by themselves within a few minutes.
   Coming from 0.3.13 or older, the gift card payments already there get their order's day at the update, so that the
   books don't take them for new money.
 - **A payment by gift card counts on the day its order was placed,** also when the counter takes the card days later. In
-  the books that day's money grows then, with an entry of its own if the day has already gone in; and an order placed
-  before the books' first day and paid so after it stays in their list of what is sold and not yet paid, to be looked at
-  once.
+  the books that day's money grows then, with an entry of its own if the day has already gone in. One case needs a hand:
+  an order placed before the books' first day, whose card is taken after it. The books lack that payment until an
+  administrator sets its "Paid at" to the day the card was taken. The comparison says "Equal" meanwhile; the order
+  stands in its list of those where what was sold and what was paid are not the same yet.
 - **Points to check** list ten things to look at with a lawyer or a tax adviser. Nothing waits for them.
 
 ### Updating to 0.3.14
