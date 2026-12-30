@@ -332,7 +332,10 @@ describe.skipIf(why !== null)(`orders brought to the door${why === null ? "" : `
         cook = { ...cook, door: await v.doorOf(cook.caller) };
         await cook.door.delivered(late.id, "ready", "cash");
 
-        const before = (await stand.rows("orders")).filter((row) => row["way"] === "delivery");
+        // Those nobody answered are let go by the app too, within its half hour; until then the days of their addresses don't count.
+        const deliveries = async () => (await stand.rows("orders")).filter((row) => row["way"] === "delivery");
+        await until(async () => ((await deliveries()).some((row) => row["status"] === "placed") ? undefined : true), "the orders nobody answered", 240_000);
+        const before = await deliveries();
         expect(before.filter((row) => row["address_line1"] !== null).length).toBeGreaterThan(5);
         const over = ["delivered", "cancelled", "not_collected"];
         /** Adminium's own night: it lets go of what an app keeps for a time soon after three (UTC). */

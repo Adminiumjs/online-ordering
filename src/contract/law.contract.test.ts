@@ -47,7 +47,7 @@
  * It runs with `CONTRACT=1`; the update needs the published 0.3.3
  * (`CONTRACT_LAW_FROM_TARBALL`, checked against RELEASES.json).
  */
-import { existsSync, rmSync } from "node:fs";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -61,7 +61,7 @@ import { buildPlan, doneText, planText } from "../lib/convert.ts";
 import { instantOf, venueDay } from "../lib/venueTime.ts";
 import { canConvert, lawAsks } from "../lib/vat.ts";
 import { EMAIL_TRANSLATIONS } from "../manifest/emails-i18n.ts";
-import { appBundle, boot, Caller, ENGINES, missing, ok, PORTS_PER_ENGINE, releasedBundle, until, type Engine, type Server } from "../testing/contract-harness.ts";
+import { appBundle, boot, Caller, ENGINES, missing, ok, planned, PORTS_PER_ENGINE, releasedBundle, until, type Engine, type Server } from "../testing/contract-harness.ts";
 import { ADMIN, standUp, tab, type Mail, type Stand } from "../testing/contract-stand.ts";
 
 const REQUIRED = process.env["ADMINIUM_REQUIRE_CONTRACT"] === "1";
@@ -341,24 +341,16 @@ describe.skipIf(updateWhy !== null)(updateTitle, () => {
           await staff.post<{ plan: { installable: boolean; checksum: string; problems: unknown[]; tables: { ref: string; action: string; edits: { kind: string; column: string; values?: string[] }[]; blocked: unknown[] }[] } }>("/api/v1/apps/plan", { key: app.key, version: app.version, connectionId }),
         ).plan;
         expect([plan.installable, plan.problems]).toEqual([true, []]);
-        const added = Object.fromEntries(
-          plan.tables
-            .map((t) => [t.ref, t.edits.filter((e) => e.kind === "add-column").map((e) => e.column).sort()] as const)
-            .filter(([, list]) => list.length > 0),
-        );
-        // And the review requests (0.3.10): the kitchen's e-mail, review link and switches; an order's kitchen, its no,
-        // the told-them tick and when it may be asked; the two review mails' kinds. And how new reviews go out (0.3.11).
-        // And points (0.3.13), money given back at the counter and the sums and days of an order (0.3.14): the program as the order page reads it, whether an order and its refunds count, what is due. And how much of a payment may still go back (0.3.15).
-        expect(added).toEqual({
-          settings: ["accent", "accent_2", "accent_2_dark", "accent_dark", "announcement_link", "announcement_link_label", "announcement_on", "announcement_text", "email", "eu_on", "footer_contact", "footer_links", "heading_face", "home_country", "home_sections", "page_bg", "page_bg_dark", "review_link", "reviews_on", "reviews_public", "reviews_public_since", "reviews_publish", "reviews_publish_asked", "reviews_shown", "sells_eu", "set_up_at", "shape", "skin", "surface_bg", "surface_bg_dark", "tagline", "tax_mode", "text_face", "vat_convert", "vat_in_prices"],
-          orders: ["back_ok", "books_net", "books_paid", "collected", "elsewhere", "legal_assumed", "legal_version", "net_subtotal", "no_review_request", "points_by", "points_due", "points_due_rated", "points_each", "points_from", "points_on", "points_rated", "refunded_after", "rest_back", "rest_left", "rest_taken", "review_ask", "review_ask_from", "reviewed_at", "terms_accepted_at", "told_reviews", "vat_in_prices", "vat_inside", "venue_id"],
-          menu_items: ["popular"],
-          payments: ["may_return"],
-          payment_refunds: ["after_pickup", "at_counter", "picked_at", "points_on", "refund_done_at"],
-        });
+        // What the two manifests differ in, and no more: a table or a column gone would show as itself.
+        const due = planned(JSON.stringify(releasedBundle(LAW_FROM).manifest), readFileSync("manifest.json", "utf8"));
+        for (const [ref, columns] of Object.entries({ settings: ["eu_on", "set_up_at"], orders: ["legal_version", "vat_in_prices", "vat_inside"] })) expect(due[ref]!.added, ref).toEqual(expect.arrayContaining(columns));
+        expect(plan.tables.map((t) => t.ref).sort()).toEqual(Object.keys(due).sort());
         for (const t of plan.tables) {
-          const others = t.edits.filter((e) => e.kind !== "add-column").map((e) => [e.kind, e.column, e.values]);
-          expect([t.ref, t.action, t.blocked, others]).toEqual([t.ref, t.ref === "points_rules" ? "create" : "reuse", [], t.ref === "messages" ? [["enum-values", "kind", ["review-request", "review-reminder"]]] : t.ref === "payment_refunds" ? expect.arrayContaining([["enum-values", "method", ["cash", "card"]], ["drop-not-null", "payment_id", undefined]]) : []]);
+          const { action, added, values, empty } = due[t.ref]!;
+          expect([t.ref, t.action, t.blocked]).toEqual([t.ref, action, []]);
+          expect([t.ref, t.edits.filter((e) => e.kind === "add-column").map((e) => e.column).sort()]).toEqual([t.ref, added]);
+          expect([t.ref, Object.fromEntries(t.edits.filter((e) => e.kind === "enum-values").map((e) => [e.column, e.values]))]).toEqual([t.ref, values]);
+          expect([t.ref, t.edits.filter((e) => !["add-column", "enum-values"].includes(e.kind)).map((e) => [e.kind, e.column])]).toEqual([t.ref, empty.map((column) => ["drop-not-null", column])]);
         }
         const allowed = { planChecksum: plan.checksum, publicAccess: true, publicWider: true, roleGrants: true };
         // The manager's read and answer of Forms & surveys' reviews is new: asked first, nothing moved, then allowed.

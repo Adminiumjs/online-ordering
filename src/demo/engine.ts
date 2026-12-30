@@ -550,6 +550,7 @@ export class Engine {
       const staff = object["byOrigin"]["staff"];
       return staff === undefined || staff === "user-name" ? writer.name : staff;
     }
+    if (set !== null && typeof (set as { copy?: unknown }).copy === "string") return row[(set as { copy: string }).copy] ?? null;
     if (object["moment"] !== undefined) {
       const moment = object["moment"] as { column: string; plus?: { days?: number } };
       const base = row[moment.column];

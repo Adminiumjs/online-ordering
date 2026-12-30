@@ -44,7 +44,7 @@ import { AdminiumDiner } from "../data/adminiumDiner.ts";
 import type { OrderBody } from "../data/wire.ts";
 import { DEMO_CURRENCY, DEMO_START, DEMO_ZONE } from "../demo/world.ts";
 import { addDays, instantOf, venueDay } from "../lib/venueTime.ts";
-import { appBundle, boot, Caller, ENGINES, missing, ok, PORTS_PER_ENGINE, until, writePast, type Engine, type Server } from "../testing/contract-harness.ts";
+import { appBundle, boot, Caller, ENGINES, missing, ok, planned, PORTS_PER_ENGINE, tablesOf, until, writePast, type Engine, type Server } from "../testing/contract-harness.ts";
 
 type Row = Record<string, unknown> & { id: number };
 
@@ -110,37 +110,6 @@ const NEW_COLUMNS: Record<string, string[]> = {
   payments: ["may_return", "method", "paid_at", "payment_ref", "provider", "refunded_elsewhere"],
   payment_refunds: ["automatic", "counted", "method", "provider_ref", "refund_state"],
 };
-
-/**
- * What the update's plan must be, exactly: this build's tables less the released ones, read from the two manifests. (Written
- * out, the list was right for one release and wrong from the next on.) A table or column gone, or one of another type, is
- * said here as itself, and fails.
- */
-interface Declared { ref: string; columns: { ref: string; type: string; enum?: string[]; nullable?: boolean }[] }
-const tablesOf = (manifest: string): Map<string, Declared> => new Map((JSON.parse(manifest) as { requiredSchema: { tables: Declared[] } }).requiredSchema.tables.map((table) => [table.ref, table]));
-function planned(from: string, to: string): Record<string, { action: string; added: string[]; values: Record<string, string[]>; empty: string[] }> {
-  const [old, now] = [tablesOf(from), tablesOf(to)];
-  return Object.fromEntries(
-    [...now].map(([ref, table]) => {
-      const had = old.get(ref);
-      if (had === undefined) return [ref, { action: "create", added: [], values: {}, empty: [] }];
-      const was = new Map(had.columns.map((column) => [column.ref, column]));
-      const kept = table.columns.filter((column) => was.has(column.ref));
-      return [
-        ref,
-        {
-          action: "reuse",
-          added: table.columns.filter((column) => !was.has(column.ref)).map((column) => column.ref).sort(),
-          values: Object.fromEntries(kept.flatMap((column) => {
-            const more = (column.enum ?? []).filter((value) => was.get(column.ref)!.enum?.includes(value) !== true);
-            return more.length === 0 ? [] : [[column.ref, more]];
-          })),
-          empty: kept.filter((column) => column.nullable === true && was.get(column.ref)!.nullable !== true).map((column) => column.ref),
-        },
-      ];
-    }),
-  );
-}
 
 describe.skipIf(why !== null)(`paying online, updating ${RELEASED_TAG}${why === null ? "" : ` — skipped: ${why}`}`, () => {
   ENGINES.forEach(([engine, available], index) => {

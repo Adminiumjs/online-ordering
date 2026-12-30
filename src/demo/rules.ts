@@ -90,6 +90,32 @@ export const MANIFEST_RULES = {
         "on": "create",
         "strict": true
       },
+      "asked_then": {
+        "set": {
+          "copy": "to_pay"
+        },
+        "on": {
+          "column": "status",
+          "values": [
+            "picked_up",
+            "delivered"
+          ]
+        },
+        "clearOnBack": true
+      },
+      "elsewhere_then": {
+        "set": {
+          "copy": "elsewhere"
+        },
+        "on": {
+          "column": "status",
+          "values": [
+            "picked_up",
+            "delivered"
+          ]
+        },
+        "clearOnBack": true
+      },
       "hold_until": {
         "set": {
           "moment": {

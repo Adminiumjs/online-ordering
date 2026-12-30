@@ -450,6 +450,37 @@ export function releasedBundle(path = FROM_TARBALL): Bundle & { key: string; ver
 }
 
 /**
+ * What the update's plan must be, exactly: this build's tables less the released ones, read from the two manifests. (Written
+ * out, the list was right for one release and wrong from the next on.) A table or column gone, or one of another type, is
+ * said here as itself, and fails.
+ */
+interface Declared { ref: string; columns: { ref: string; type: string; enum?: string[]; nullable?: boolean }[] }
+export const tablesOf = (manifest: string): Map<string, Declared> => new Map((JSON.parse(manifest) as { requiredSchema: { tables: Declared[] } }).requiredSchema.tables.map((table) => [table.ref, table]));
+export function planned(from: string, to: string): Record<string, { action: string; added: string[]; values: Record<string, string[]>; empty: string[] }> {
+  const [old, now] = [tablesOf(from), tablesOf(to)];
+  return Object.fromEntries(
+    [...now].map(([ref, table]) => {
+      const had = old.get(ref);
+      if (had === undefined) return [ref, { action: "create", added: [], values: {}, empty: [] }];
+      const was = new Map(had.columns.map((column) => [column.ref, column]));
+      const kept = table.columns.filter((column) => was.has(column.ref));
+      return [
+        ref,
+        {
+          action: "reuse",
+          added: table.columns.filter((column) => !was.has(column.ref)).map((column) => column.ref).sort(),
+          values: Object.fromEntries(kept.flatMap((column) => {
+            const more = (column.enum ?? []).filter((value) => was.get(column.ref)!.enum?.includes(value) !== true);
+            return more.length === 0 ? [] : [[column.ref, more]];
+          })),
+          empty: kept.filter((column) => column.nullable === true && was.get(column.ref)!.nullable !== true).map((column) => column.ref),
+        },
+      ];
+    }),
+  );
+}
+
+/**
  * Every table whose name starts with `prefix`, read past HTTP from the
  * engine's source database (the drivers are the Adminium checkout's own; this
  * repo adds none): what "byte for byte" is measured on.

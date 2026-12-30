@@ -959,14 +959,18 @@ export const TABLES: Table[] = [
       // What was given back of those payments since does not make it more. Worked out at every move, for an order of any age.
       { ...money("refunded_after", "Refunded after pickup", { rollup: { from: "payment_refunds", via: "order_id", sum: "after_pickup" } }), hidden: true },
       { ...money("elsewhere", "Refunded at the service", { rollup: { from: "payments", via: "order_id", sum: "refunded_elsewhere" } }), hidden: true },
-      money("rest_taken", "Taken at the counter", { formula: { if: [HANDED, { max: [0, { sub: ["total", { add: [PAID, AFTER, ELSEWHERE] }] }] }, 0] } }),
+      money("rest_taken", "Taken at the counter", { formula: { if: [HANDED, { coalesce: ["asked_then", { max: [0, { sub: ["total", { add: [PAID, AFTER, ELSEWHERE] }] }] }] }, 0] } }),
+      // (…and since this is kept: `asked_then` and `elsewhere_then`, what was still to pay and what had gone back at the service
+      // as it was handed over. Whatever happens to its payments later, the counter took what it took.)
+      { ...money("asked_then", "To pay at the hand-over", { stamp: { set: { copy: "to_pay" }, on: { column: "status", values: HANDED_OVER }, clearOnBack: true } }), hidden: true },
+      { ...money("elsewhere_then", "Refunded at the service before", { stamp: { set: { copy: "elsewhere" }, on: { column: "status", values: HANDED_OVER }, clearOnBack: true } }), hidden: true },
       // What was handed back of that, and what is still there to hand back: never more than was taken.
       money("rest_back", "Given back at the counter", { rollup: { from: "payment_refunds", via: "order_id", sum: "at_counter", balance: { column: "rest_left", of: "rest_taken" }, cap: true } }),
       { ...amount("rest_left", "Left of what the counter took"), hidden: true },
       // Whether a hand-over may still be taken back: 0 once money was given back after it.
       { ...flag("back_ok", "Hand-over may be taken back", { if: [{ gt: [{ add: [AFTER, { coalesce: ["rest_back", 0] }] }, 0] }, 0, 1] }), hidden: true },
       // What the order brought in once it was picked up: its total less all that was given back since.
-      money("collected", "Collected", { formula: { if: [HANDED, { sub: ["total", { add: [AFTER, ELSEWHERE, { coalesce: ["rest_back", 0] }] }] }, 0] } }),
+      money("collected", "Collected", { formula: { if: [HANDED, { sub: ["total", { add: [AFTER, { sub: [ELSEWHERE, { coalesce: ["elsewhere_then", 0] }] }, { coalesce: ["rest_back", 0] }] }] }, 0] } }),
       // For a day's sums: the total without its tax, whichever way the prices were read; and the payments less every refund row.
       { ...money("books_net", "Total without tax", { formula: { sub: [{ coalesce: ["total", 0] }, { coalesce: ["tax", 0] }] } }), hidden: true },
       { ...money("books_paid", "Paid less refunds", { formula: { sub: [PAID, { coalesce: ["rest_back", 0] }] } }), hidden: true },

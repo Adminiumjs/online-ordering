@@ -25,7 +25,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { AdminiumDiner } from "../data/adminiumDiner.ts";
 import type { Row } from "../data/wire.ts";
 import { DEMO_START } from "../demo/world.ts";
-import { appBundle, ENGINES, missing, missingAddOn, ok, PORTS_PER_ENGINE, releasedBundle, releasedMissing, until, type Engine } from "../testing/contract-harness.ts";
+import { appBundle, ENGINES, missing, missingAddOn, ok, PORTS_PER_ENGINE, releasedBundle, releasedMissing, until, writePast, type Engine } from "../testing/contract-harness.ts";
 import { cents, helpers, key, refusal } from "../testing/contract-people.ts";
 import { standUp, type Stand } from "../testing/contract-stand.ts";
 
@@ -44,6 +44,7 @@ const BEFORE = 400;
 describe.skipIf(why !== null)(`the counter's refunds${why === null ? "" : ` — skipped: ${why}`}`, () => {
   ENGINES.forEach(([engine, available], index) => {
     describe.skipIf(!available)(`on ${engine}`, () => {
+      const database = `oo_counter_${engine}${process.env["CONTRACT_DB_SUFFIX"] ?? ""}`;
       let stand: Stand;
       const h = helpers(() => stand, engine);
       const ama = `ama.books.${engine}@juniper-diners.dev`;
@@ -81,7 +82,7 @@ describe.skipIf(why !== null)(`the counter's refunds${why === null ? "" : ` — 
       };
 
       beforeAll(async () => {
-        stand = await standUp(engine as Engine, PORT_BASE + index * PORTS_PER_ENGINE, `oo_counter_${engine}${process.env["CONTRACT_DB_SUFFIX"] ?? ""}`, { app: releasedBundle(), addOns: ["offers"] });
+        stand = await standUp(engine as Engine, PORT_BASE + index * PORTS_PER_ENGINE, database, { app: releasedBundle(), addOns: ["offers"] });
         await stand.server.setClock(DEMO_START - 30_000);
         ok(await h.change("settings", (await h.rows("settings"))[0]!.id, { tax_rate: "20" }));
         await h.program({ points_state: "on", points_terms: "You can leave at any time.", points_terms_version: "1" });
@@ -281,6 +282,39 @@ describe.skipIf(why !== null)(`the counter's refunds${why === null ? "" : ` — 
         expect(Date.parse(String(used["paid_at"]))).toBe(Date.parse(String((await h.orderRow(o["counter"]!.id))["placed_at"])));
         await h.walk(cook.door, o["counter"]!.id);
         await cook.door.handOff(o["counter"]!.id, "gift_card");
+        // Paid online, and all of it given back at the payment service before the pickup: the counter takes it, and says so…
+        const online = async (name: string) => {
+          const paid = ok(await stand.staff.post<{ data: Row }>(stand.data("payments"), { values: { order_id: o[name]!.id, method: "online", amount: cents(TOTAL / 100), provider: "Stripe" } }), 201).data;
+          await h.walk(cook.door, o[name]!.id);
+          return paid;
+        };
+        const figures = async (name: string) => {
+          const row = await h.orderRow(o[name]!.id);
+          return ["paid", "rest_taken", "rest_left", "collected"].map((column) => n(row[column]));
+        };
+        // (What only Adminium writes of a payment service is written past it here, as none runs, with the sums it works out from it.)
+        const asService = (table: string, id: unknown, set: string) => writePast(engine as Engine, PORT_BASE + index * PORTS_PER_ENGINE, database, `UPDATE ordering_${table} SET ${set} WHERE id = ${String(Number(id))}`);
+        await placed("service", "13:15:tomorrow");
+        const service = await online("service");
+        const all = cents(TOTAL / 100);
+        await asService("payments", service.id, `refunded_elsewhere = ${all}, kept = 0, may_return = 0`);
+        await asService("orders", o["service"]!.id, `elsewhere = ${all}, paid = 0, online_paid = 0, due = ${all}, to_pay = ${all}`);
+        await cook.door.handOff(o["service"]!.id, "cash");
+        took("cash", TOTAL);
+        expect(await figures("service")).toEqual([0, TOTAL, TOTAL, TOTAL]);
+        // …and one whose refund the service turns down only after the pickup: paid twice, and both are said.
+        await placed("turned", "13:30:tomorrow");
+        const turned = await online("turned");
+        const asked = ok(await stand.staff.post<{ data: Row }>(stand.data("payment_refunds"), { values: { payment_id: turned.id, order_id: o["turned"]!.id, method: "online", amount: cents(TOTAL / 100), reason: "Cold", client_key: key() } }), 201).data;
+        await cook.door.handOff(o["turned"]!.id, "cash");
+        took("cash", TOTAL);
+        expect(await figures("turned")).toEqual([0, TOTAL, TOTAL, TOTAL]);
+        await asService("payment_refunds", asked.id, "refund_state = 'not-sent', counted = 0");
+        // One dollar of it goes back in cash now, and with that every sum of the order is worked out again.
+        ok(await stand.staff.post(stand.data("payment_refunds"), { values: { payment_id: turned.id, order_id: o["turned"]!.id, method: "cash", amount: "1.00", reason: "Paid twice", client_key: key() } }), 201);
+        took("online", TOTAL);
+        took("cash", -100);
+        expect(await figures("turned")).toEqual([TOTAL - 100, TOTAL, TOTAL, TOTAL - 100]);
         await moved(2);
         manager = { ...manager, door: await h.doorOf(manager.caller) };
         await byHand("new", "card", 300);
@@ -297,7 +331,7 @@ describe.skipIf(why !== null)(`the counter's refunds${why === null ? "" : ` — 
           // (A gift card's money goes back to the card by itself when its order is cancelled.)
           if (order === undefined || (order["status"] === "cancelled" && one["method"] === "gift_card")) continue;
           expect([one.id, typeof one["paid_at"]]).toEqual([one.id, "string"]);
-          add(one["method"] === "online" ? "online" : "cards", n(one["amount"]));
+          add(one["method"] === "online" ? "online" : "cards", n(one["amount"]) - n(one["refunded_elsewhere"]));
         }
         const refunds = (await stand.rows("payment_refunds")).filter((one) => belongs(one) !== undefined);
         for (const one of refunds) add(String(one["method"] ?? "cards"), -n(one["counted"]));
@@ -373,9 +407,9 @@ describe.skipIf(why !== null)(`the counter's refunds${why === null ? "" : ` — 
         const back = (await stand.rows("payment_refunds")).filter((one) => sold.some((order) => String(order.id) === String(one["order_id"]))).reduce((sum, one) => sum + n(one["counted"]), 0);
         // (What of "part" went back before it was picked up the counter took again.)
         // …which is what the books call sales, with what was kept of the one nobody collected. Left open, and said so, is
-        // only what was given back beyond a payment: no sale to take it from.
+        // only what was given back beyond a payment, no sale to take it from; and an order paid twice.
         const kept = n((await h.orderRow(o["left"]!.id))["paid"]);
-        expect([sales.net + sales.tax + sales.open, sales.open]).toEqual([sold.reduce((sum, one) => sum + n(one["collected"]), 0) + kept, TOTAL - TOO_MUCH]);
+        expect([sales.net + sales.tax + sales.open, sales.open]).toEqual([sold.reduce((sum, one) => sum + n(one["collected"]), 0) + kept + TOTAL, TOTAL - TOO_MUCH + TOTAL]);
         expect(sold.reduce((sum, one) => sum + n(one["collected"]), 0)).toBe(sold.length * TOTAL - back + BEFORE);
       }, 600_000);
     });

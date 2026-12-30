@@ -78,9 +78,9 @@ const NEW_TABLES = ["customer_addresses", "delivery_areas"];
 const NEW_COLUMNS: Record<string, string[]> = {
   settings: ["delivery_on", "door_card", "door_cash", "door_way", "fee_taxed", "tax_on_fee"],
   orders: [
-    ...["address_line1", "address_line2", "address_open", "again_on", "area_fee", "area_free_from", "area_id", "area_least", "area_name", "area_on", "country"],
+    ...["address_line1", "address_line2", "address_open", "again_on", "area_fee", "area_free_from", "area_id", "area_least", "area_name", "area_on", "asked_then", "country"],
     ...["deliver_at", "deliver_on", "delivery_day", "delivery_ended_at", "delivery_fee", "delivery_note", "delivery_stage", "delivery_state", "door_amount", "door_as", "door_note", "door_way"],
-    ...["fee_net", "fee_tax", "fee_taxed", "food_net", "food_tax", "next_round", "on_way_at", "over_on", "postcode", "town", "under_least", "van_receipt", "way", "way_minutes", "way_ok", "window_from", "window_to"],
+    ...["elsewhere_then", "fee_net", "fee_tax", "fee_taxed", "food_net", "food_tax", "next_round", "on_way_at", "over_on", "postcode", "town", "under_least", "van_receipt", "way", "way_minutes", "way_ok", "window_from", "window_to"],
   ],
   ...(FROM === "0.3.14" ? { payments: ["may_return"] } : {}),
 };

@@ -7784,29 +7784,34 @@
                     ]
                   },
                   {
-                    "max": [
-                      0,
+                    "coalesce": [
+                      "asked_then",
                       {
-                        "sub": [
-                          "total",
+                        "max": [
+                          0,
                           {
-                            "add": [
+                            "sub": [
+                              "total",
                               {
-                                "coalesce": [
-                                  "paid",
-                                  0
-                                ]
-                              },
-                              {
-                                "coalesce": [
-                                  "refunded_after",
-                                  0
-                                ]
-                              },
-                              {
-                                "coalesce": [
-                                  "elsewhere",
-                                  0
+                                "add": [
+                                  {
+                                    "coalesce": [
+                                      "paid",
+                                      0
+                                    ]
+                                  },
+                                  {
+                                    "coalesce": [
+                                      "refunded_after",
+                                      0
+                                    ]
+                                  },
+                                  {
+                                    "coalesce": [
+                                      "elsewhere",
+                                      0
+                                    ]
+                                  }
                                 ]
                               }
                             ]
@@ -7819,6 +7824,70 @@
                 ]
               }
             }
+          },
+          {
+            "ref": "asked_then",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "label": {
+              "en-US": "To pay at the hand-over",
+              "de-DE": "Bei der Übergabe zu zahlen",
+              "fr-FR": "À payer à la remise",
+              "da-DK": "Betales ved udleveringen",
+              "cs-CZ": "K zaplacení při předání",
+              "ar-EG": "يُدفع عند التسليم",
+              "zh-CN": "交付时应付",
+              "zh-TW": "交付時應付"
+            },
+            "rules": {
+              "stamp": {
+                "set": {
+                  "copy": "to_pay"
+                },
+                "on": {
+                  "column": "status",
+                  "values": [
+                    "picked_up",
+                    "delivered"
+                  ]
+                },
+                "clearOnBack": true
+              }
+            },
+            "hidden": true
+          },
+          {
+            "ref": "elsewhere_then",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "label": {
+              "en-US": "Refunded at the service before",
+              "de-DE": "Zuvor beim Zahlungsdienst erstattet",
+              "fr-FR": "Remboursé avant chez le prestataire",
+              "da-DK": "Refunderet hos betalingstjenesten før",
+              "cs-CZ": "Dříve vráceno u platební služby",
+              "ar-EG": "المُعاد من قبل لدى خدمة الدفع",
+              "zh-CN": "此前在支付服务处退款",
+              "zh-TW": "先前在付款服務處退款"
+            },
+            "rules": {
+              "stamp": {
+                "set": {
+                  "copy": "elsewhere"
+                },
+                "on": {
+                  "column": "status",
+                  "values": [
+                    "picked_up",
+                    "delivered"
+                  ]
+                },
+                "clearOnBack": true
+              }
+            },
+            "hidden": true
           },
           {
             "ref": "rest_back",
@@ -7956,9 +8025,19 @@
                             ]
                           },
                           {
-                            "coalesce": [
-                              "elsewhere",
-                              0
+                            "sub": [
+                              {
+                                "coalesce": [
+                                  "elsewhere",
+                                  0
+                                ]
+                              },
+                              {
+                                "coalesce": [
+                                  "elsewhere_then",
+                                  0
+                                ]
+                              }
                             ]
                           },
                           {

@@ -19,6 +19,9 @@ row.
 - **The delivery fee is in the figures**: with its tax, on the receipt and in your books.
 - **Addresses don't stay.** An order's address is emptied 30 days after it is over, or after the period you set.
 - **Without Deliveries nothing changes**: a kitchen to collect from, as before.
+- **What the counter took stays what it took.** An online payment given back at the payment service before the pickup,
+  and then paid at the counter, showed nothing taken there, in "Collected" and in the books. Orders picked up from this
+  version on count it right.
 
 ## 0.3.15 (December 2026)
 
