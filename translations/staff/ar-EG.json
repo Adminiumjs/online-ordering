@@ -15,6 +15,7 @@
   "kitchen.reconnecting": "جارٍ إعادة الاتصال…",
   "kitchen.outOfDate": "قد لا تكون اللوحة محدّثة",
   "kitchen.zoneUnset": "لم تُضبط منطقة زمنية لهذا المطبخ: تُقرأ الأوقات بتوقيت {zone}. يضبطها المدير في إعدادات الاتصال في Adminium.",
+  "kitchen.oldInventory": "لا تحجز الطلبات مخزون المكوّنات حاليًا: إصدار Inventory {version} أقدم مما يحتاجه هذا التطبيق. حدّثه في Adminium إلى {from} أو أحدث.",
   "kitchen.loadError": "تعذّر تحميل اللوحة.",
   "kitchen.allDay": "طوال اليوم",
   "kitchen.allDayNone": "لا شيء للطهي بعد",

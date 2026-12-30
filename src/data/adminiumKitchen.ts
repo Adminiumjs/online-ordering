@@ -27,6 +27,7 @@ import { deleteReview, readHolds, type RvHold, type RvReason } from "../reviews-
 import type { StaffConfig } from "../staffConnection.ts";
 import { MOMENTS, YES_NO, yesNo } from "./columnKinds.ts";
 import { carriedRules, levelsOf, nextOf, pointsAddress, standsFor, takesRate, toCarry, type GuestPoints } from "./points.ts";
+import { INVENTORY_FROM, olderThan } from "../lib/addOnFloors.ts";
 import { addDays, instantOf, zoneOffsetMs, type Day } from "../lib/venueTime.ts";
 import { ApiError, isApiError, type CardPayment, type Id, type KitchenStock, type LiveFrame, type OrderBody, type OrderReply, type QuoteReply, type Row, type SlotCount, type TreeRow } from "./wire.ts";
 
@@ -423,6 +424,11 @@ export class AdminiumKitchen implements KitchenPort {
       }
       return out;
     });
+  }
+
+  oldInventory(): string | null {
+    // As the config read last says it: updated in Adminium, the word goes within a minute.
+    return olderThan(this.addOns?.["inventory"]?.version, INVENTORY_FROM);
   }
 
   stockWords(dishIds: readonly Id[]): Promise<KitchenStock[]> {

@@ -112,6 +112,15 @@ describe("the kitchen's reads", () => {
     await expect(gone.me()).rejects.toMatchObject({ status: 401 });
   });
 
+  it("names an Inventory too old to hold stock for it, until the config says a newer one", async () => {
+    const inventory = (version: string) => config({ addOns: { inventory: { version, settings: {}, tables: {} } } });
+    expect(new AdminiumKitchen(fakeTransport(() => null), config()).oldInventory()).toBeNull();
+    const kitchen = new AdminiumKitchen(fakeTransport(() => null), inventory("1.0.64"), { reload: async () => inventory("1.0.65") });
+    expect(kitchen.oldInventory()).toBe("1.0.64");
+    await kitchen.me();
+    expect(kitchen.oldInventory()).toBeNull();
+  });
+
   it("hears the add-ons: receipts with Invoices & Receipts, the holidays Holiday Calendars hands over", async () => {
     const none = new AdminiumKitchen(fakeTransport(() => null), config());
     expect([await none.receipts(), await none.holidays()]).toEqual([false, null]);

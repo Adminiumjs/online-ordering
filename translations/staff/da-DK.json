@@ -15,6 +15,7 @@
   "kitchen.reconnecting": "Genopretter forbindelse…",
   "kitchen.outOfDate": "Tavlen er måske ikke opdateret",
   "kitchen.zoneUnset": "Der er ikke valgt en tidszone for dette køkken: tider læses i {zone}. En leder vælger den på forbindelsen i Adminium.",
+  "kitchen.oldInventory": "Ordrer reserverer ikke ingredienser lige nu: Inventory {version} er for gammel til denne app. Opdater den til {from} eller nyere i Adminium.",
   "kitchen.loadError": "Tavlen kunne ikke indlæses.",
   "kitchen.allDay": "Hele dagen",
   "kitchen.allDayNone": "Intet at lave endnu",

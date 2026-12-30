@@ -17,6 +17,7 @@
  * pickup (`reviews`): offered ticked, and the review e-mails go only
  * while it is there.
  */
+import { INVENTORY_FROM } from "../lib/addOnFloors.ts";
 import { l } from "./labels.ts";
 
 export const ADD_ONS_RANGE = ">=1.0.6";
@@ -27,7 +28,7 @@ export const ADD_ONS_RANGE = ">=1.0.6";
  * it. Not needed and not ticked, as Offers & gift cards: with both away the
  * app takes orders as it always has.
  */
-export const INVENTORY_RANGE = ">=1.0.65";
+export const INVENTORY_RANGE = `>=${INVENTORY_FROM}`;
 
 /** Offers & gift cards from the release that keeps points, their rewards and what a guest does with them on the order page. */
 export const OFFERS_RANGE = ">=1.0.58";

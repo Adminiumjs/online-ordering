@@ -302,7 +302,7 @@ the diners' side a domain of its own.
 
 0.3.15 needs **Adminium 0.4.25 or later** (0.3.14 needed 0.4.17): **update Adminium first; then Inventory, where you use
 it, to 1.0.65 or later; then the app**. With an older Inventory orders go on, but no stock is held for them until it is
-updated too. It updates a 0.3.14 install in place and keeps every row. It adds one column to
+updated too; the update says so before you start it, and the kitchen's screens for as long as it is so. It updates a 0.3.14 install in place and keeps every row. It adds one column to
 payments, what of it may still go back, and fills it for the payments already there.
 
 - **No more goes back than was paid**, whoever asks and however many at once. A payment more was given back of before

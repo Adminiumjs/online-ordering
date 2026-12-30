@@ -15,6 +15,7 @@
   "kitchen.reconnecting": "Verbindung wird hergestellt…",
   "kitchen.outOfDate": "Das Board ist evtl. nicht aktuell",
   "kitchen.zoneUnset": "Für diese Küche ist keine Zeitzone eingestellt: Zeiten gelten in {zone}. Ein Manager stellt sie in Adminium bei der Verbindung ein.",
+  "kitchen.oldInventory": "Bestellungen reservieren gerade keine Zutaten: Inventory {version} ist zu alt für diese App. Aktualisiere es in Adminium auf {from} oder neuer.",
   "kitchen.loadError": "Das Board konnte nicht geladen werden.",
   "kitchen.allDay": "Heute gesamt",
   "kitchen.allDayNone": "Noch nichts zu kochen",

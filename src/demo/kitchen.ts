@@ -292,6 +292,10 @@ export class DemoKitchen implements KitchenPort {
     return true;
   }
 
+  oldInventory(): string | null {
+    return null;
+  }
+
   /** The demo keeps no ingredient stock: its dishes run out by the kitchen's own portions alone. */
   async stockWords(): Promise<KitchenStock[]> {
     return [];

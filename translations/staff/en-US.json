@@ -15,6 +15,7 @@
   "kitchen.reconnecting": "Reconnecting…",
   "kitchen.outOfDate": "The board may be out of date",
   "kitchen.zoneUnset": "No time zone is set for this kitchen: times read in {zone}. A manager sets it on the connection in Adminium.",
+  "kitchen.oldInventory": "Orders don't hold ingredient stock at the moment: Inventory {version} is too old for this app. Update it to {from} or later in Adminium.",
   "kitchen.loadError": "We couldn't load the board.",
   "kitchen.allDay": "All day",
   "kitchen.allDayNone": "Nothing to cook yet",

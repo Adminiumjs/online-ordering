@@ -271,8 +271,9 @@ describe.skipIf(oldWhy !== null)(`the update of a kitchen whose Inventory is old
       it("orders go on until Inventory is updated too, and are held again from then on", async () => {
         const before = await reserved();
         await place("Ben", "12:45");
-        // Taken, and nothing held for it: this build doesn't speak to an Inventory it can't work with.
+        // Taken, and nothing held for it: this build doesn't speak to an Inventory it can't work with. The kitchen's screens say so.
         expect(await reserved()).toBe(before);
+        expect((await stand.kitchenAgain()).oldInventory()).toBe("1.0.57");
         const inventory = addOnBundle("inventory");
         expect([200, 201]).toContain((await stand.staff.post(`/api/v1/add-ons/upload?expectedSha512=${encodeURIComponent(inventory.integrity)}`, inventory.buffer)).status);
         const planned = ok(await stand.staff.post<{ checksum?: string }>("/api/v1/add-ons/inventory/update/plan", { to: inventory.version }));
@@ -282,6 +283,7 @@ describe.skipIf(oldWhy !== null)(`the update of a kitchen whose Inventory is old
         const now = await reserved();
         await place("Cy", "13:15");
         expect(await reserved()).toBe(now + 2);
+        expect((await stand.kitchenAgain()).oldInventory()).toBeNull();
       }, 240_000);
     });
   });

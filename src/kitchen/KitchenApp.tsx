@@ -13,6 +13,7 @@ import { sources, useNow } from "../data/sources.ts";
 import { useI18n } from "../i18n/index.tsx";
 import { hoursOn } from "../lib/day.ts";
 import { addDays } from "../lib/venueTime.ts";
+import { INVENTORY_FROM } from "../lib/addOnFloors.ts";
 import { checkSession, customerAddress, dayOf, freshPhone, goLive, isManager, kToday, loadKitchen, mayOpenStudioSkins, num, refreshAll, saveLook, signIn, signOut, skinPackage, useKitchen, whenOrderArrives, type KitchenTab } from "../state/kitchen.ts";
 import { setTheme, toast, useUi } from "../state/ui.ts";
 import { Board, useBoard } from "./Board.tsx";
@@ -376,6 +377,13 @@ export default function KitchenApp() {
             <div role="status" style={{ flex: "none", display: "flex", alignItems: "center", gap: 9, padding: "9px clamp(14px,2.2vw,24px)", background: "var(--warn-soft)", color: "var(--warn)", fontSize: 13, fontWeight: 700, borderBlockEnd: "1px solid var(--border)" }}>
               <Icon name="clock" size={15} />
               {t("kitchen.zoneUnset", { zone: k.zone })}
+            </div>
+          )}
+          {/* A cook reads it where dishes run out; whoever can have it put right reads it everywhere. */}
+          {k.oldInventory !== null && (k.tab === "menu" || isManager()) && (
+            <div role="status" style={{ flex: "none", display: "flex", alignItems: "center", gap: 9, padding: "9px clamp(14px,2.2vw,24px)", background: "var(--warn-soft)", color: "var(--warn)", fontSize: 13, fontWeight: 700, borderBlockEnd: "1px solid var(--border)" }}>
+              <Icon name="triangle-alert" size={15} />
+              {t("kitchen.oldInventory", { version: k.oldInventory, from: INVENTORY_FROM })}
             </div>
           )}
           {/* A manager's word the law needs: the kitchen's country, how its prices are typed. */}

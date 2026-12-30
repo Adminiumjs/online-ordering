@@ -6,7 +6,8 @@ README.
 ## 0.3.15 (December 2026)
 
 It needs **Adminium 0.4.25 or later** (0.3.14 needed 0.4.17): update Adminium first; then Inventory, where you use it,
-to 1.0.65 or later; then the app. It updates a kitchen on 0.3.14 in place and keeps every row.
+to 1.0.65 or later; then the app. With an older Inventory orders go on but hold no stock, and the kitchen's screens say
+so until it is updated. It updates a kitchen on 0.3.14 in place and keeps every row.
 
 - **Never more given back than was paid.** Adminium refuses a refund larger than what that payment paid less what
   already went back, by cash, card, gift card or online, also when two people press at once. A refund the payment

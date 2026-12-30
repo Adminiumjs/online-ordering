@@ -15,6 +15,7 @@
   "kitchen.reconnecting": "重新連線中…",
   "kitchen.outOfDate": "看板可能不是最新的",
   "kitchen.zoneUnset": "此廚房尚未設定時區：時間按 {zone} 顯示。請經理在 Adminium 的連線設定中設定。",
+  "kitchen.oldInventory": "訂單目前不會預留食材庫存：Inventory {version} 版本過舊，不適用於此應用程式。請在 Adminium 中將其更新到 {from} 或更新版本。",
   "kitchen.loadError": "看板載入失敗。",
   "kitchen.allDay": "全天彙總",
   "kitchen.allDayNone": "暫時沒有要做的",

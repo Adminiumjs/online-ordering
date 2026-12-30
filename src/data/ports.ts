@@ -267,6 +267,8 @@ export interface KitchenPort {
   dishCounts(date: string): Promise<Record<string, number>>;
   /** What Inventory says of each dish today; nothing where it is not in use, or a dish is linked to no stock. */
   stockWords(dishIds: readonly Id[]): Promise<KitchenStock[]>;
+  /** The version of an Inventory that is on for this app and too old for it: no order holds stock then. Null when there is none such. */
+  oldInventory(): string | null;
   pause(at: string): Promise<Row>;
   reopen(pauseId: Id): Promise<Row>;
 

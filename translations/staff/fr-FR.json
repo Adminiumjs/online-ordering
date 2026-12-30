@@ -15,6 +15,7 @@
   "kitchen.reconnecting": "Reconnexion…",
   "kitchen.outOfDate": "Le tableau n’est peut-être pas à jour",
   "kitchen.zoneUnset": "Aucun fuseau horaire n’est défini pour cette cuisine : les heures sont lues en {zone}. Un responsable le règle sur la connexion dans Adminium.",
+  "kitchen.oldInventory": "Les commandes ne réservent pas d’ingrédients pour le moment : Inventory {version} est trop ancien pour cette application. Mettez-le à jour dans Adminium vers {from} ou plus récent.",
   "kitchen.loadError": "Impossible de charger le tableau.",
   "kitchen.allDay": "Toute la journée",
   "kitchen.allDayNone": "Rien à cuisiner pour l’instant",

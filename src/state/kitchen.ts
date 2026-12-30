@@ -81,6 +81,8 @@ interface KitchenState {
   dishCounts: Record<Day, Record<string, number> | undefined>;
   /** What Inventory says of each dish today, by the dish; empty where it is not in use. */
   stockWords: Record<string, KitchenStock>;
+  /** An Inventory too old for this app, by its version: no order holds stock until it is updated. */
+  oldInventory: string | null;
   holidays: { date: string; name: string }[] | null;
   receipts: boolean;
   /** The menu is another app's too (the till's). */
@@ -155,6 +157,7 @@ export const useKitchen = create<KitchenState>(() => ({
   slots: {},
   dishCounts: {},
   stockWords: {},
+  oldInventory: null,
   holidays: null,
   receipts: false,
   menuShared: false,
@@ -222,7 +225,7 @@ export async function loadKitchen(): Promise<void> {
     // Whether gift cards are taken here; a door that cannot say takes none. Likewise payments, and the right to refund them.
     set({ giftCards: await p.giftCards().catch(() => false), payments: await p.payments().catch(() => ({ on: false, refund: false })), textsReady: await p.textsReady().catch(() => false) });
     void readLegalNeeds();
-    set({ person, zoneUnset: config.zoneSet === false, zone: config.timezone ?? sources().zone, currency: config.currency ?? sources().currency, settings, hours, closures, menuRows: menu, menu: menuModel(menu), holidays, receipts, menuShared, signedOut: false });
+    set({ person, zoneUnset: config.zoneSet === false, zone: config.timezone ?? sources().zone, currency: config.currency ?? sources().currency, settings, hours, closures, menuRows: menu, menu: menuModel(menu), holidays, receipts, menuShared, oldInventory: p.oldInventory(), signedOut: false });
     await Promise.all([readOrders(true), readSlots(), readCounts()]);
     set({ load: "ok" });
     void carryPoints();
@@ -378,6 +381,7 @@ export function goLive(): () => void {
 export async function checkSession(): Promise<void> {
   try {
     await port().me();
+    if (get().oldInventory !== port().oldInventory()) set({ oldInventory: port().oldInventory() });
     // Signed in after all (a check that could not be answered is never a sign-out): the board again.
     if (get().signedOut) {
       set({ signedOut: false });
