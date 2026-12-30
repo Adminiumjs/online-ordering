@@ -102,6 +102,8 @@ describe.skipIf(why !== null)(`the counter's refunds${why === null ? "" : ` — 
         await toShelf("card");
         await handOver("card", "gift_card");
         took("cards", TOTAL);
+        // MySQL keeps whole seconds, rounded: money given back within half a second of the hand-over could read as before it.
+        await later();
         await toCard("card", 1000);
         await placed("part", "12:45", await h.cardWith("10.00"));
         await toShelf("part");
