@@ -38,6 +38,8 @@ export interface Stand {
   kitchen: AdminiumKitchen;
   /** A fresh order page in a fresh tab, booted from the customer config as the customer build boots it. */
   dinerOf(): Promise<AdminiumDiner>;
+  /** An add-on put in later, onto the running app. */
+  bring(key: string): Promise<void>;
   /** The kitchen's door booted again: what a tablet reads after a reload (the add-ons' settings, say). */
   kitchenAgain(): Promise<AdminiumKitchen>;
   data(ref: string): string;
@@ -68,7 +70,7 @@ export function tab(): Storage {
   };
 }
 
-export async function standUp(engine: Engine, port: number, database: string, options: { addOns?: string[]; /** Another add-ons checkout to take them from (an earlier release). */ addOnsRepo?: string; /** The add-ons whose own sample goes in too, before the app's. */ addOnSamples?: string[]; built?: boolean; /** More of the server's environment: a switch its e2e boot reads (`E2E_EXPERIMENTAL_SITES`). */ env?: NodeJS.ProcessEnv; /** Another package of the app instead of this build's (a release, to update from). */ app?: Bundle & { key: string; version: string } } = {}): Promise<Stand> {
+export async function standUp(engine: Engine, port: number, database: string, options: { /** false: a kitchen that starts with nothing. */ sample?: boolean; addOns?: string[]; /** Another add-ons checkout to take them from (an earlier release). */ addOnsRepo?: string; /** The add-ons whose own sample goes in too, before the app's. */ addOnSamples?: string[]; built?: boolean; /** More of the server's environment: a switch its e2e boot reads (`E2E_EXPERIMENTAL_SITES`). */ env?: NodeJS.ProcessEnv; /** Another package of the app instead of this build's (a release, to update from). */ app?: Bundle & { key: string; version: string } } = {}): Promise<Stand> {
   const server = await boot(engine, port, DEMO_START - 60_000, { database, ...(options.env === undefined ? {} : { env: options.env }) });
   const staff = new Caller(server.base, { origin: server.base });
   await staff.signIn(ADMIN.email, ADMIN.password);
@@ -104,8 +106,10 @@ export async function standUp(engine: Engine, port: number, database: string, op
     ok(await staff.post(`/api/v1/add-ons/${key}/sample-data`));
     await until(async () => (ok(await staff.get<{ loaded: boolean }>(`/api/v1/add-ons/${key}/sample-data`)).loaded ? true : undefined), `${key}'s sample to be added`);
   }
-  ok(await staff.post("/api/v1/apps/ordering/sample-data"));
-  await until(async () => (ok(await staff.get<{ loaded: boolean }>("/api/v1/apps/ordering/sample-data")).loaded ? true : undefined), "the sample to be added");
+  if (options.sample !== false) {
+    ok(await staff.post("/api/v1/apps/ordering/sample-data"));
+    await until(async () => (ok(await staff.get<{ loaded: boolean }>("/api/v1/apps/ordering/sample-data")).loaded ? true : undefined), "the sample to be added");
+  }
   await server.setClock(DEMO_START);
   ok(await staff.put("/api/v1/public-api", { enabled: true }));
   // Where the links in its emails point.
@@ -129,17 +133,33 @@ export async function standUp(engine: Engine, port: number, database: string, op
   if (cfg.user === null) throw new Error("the staff surface config names no one signed in");
   const kitchen = await kitchenAgain();
 
-  const served = ok(await new Caller(server.base).get<{ publishableKey: string; publicKeys?: Record<string, string>; tables?: Record<string, string>; addOns?: Record<string, unknown> }>("/apps/ordering/customer/surface-config.json"));
+  type Served = { publishableKey: string; publicKeys?: Record<string, string>; tables?: Record<string, string>; addOns?: Record<string, unknown> };
+  // Read for each tab, as a page that is opened reads it: an add-on may have come or gone since.
+  const servedNow = async () => ok(await new Caller(server.base).get<Served>("/apps/ordering/customer/surface-config.json"));
   const originFetch: typeof fetch = (input, init) => {
     const headers = new Headers(init?.headers);
     headers.set("origin", server.base);
     return fetch(input, { ...init, headers });
   };
-  const dinerOf = async () =>
-    new AdminiumDiner(
+  const dinerOf = async () => {
+    const served = await servedNow();
+    return new AdminiumDiner(
       { baseUrl: server.base, publishableKey: served.publishableKey, ...(served.tables === undefined ? {} : { tables: served.tables }), ...(served.publicKeys === undefined ? {} : { publicKeys: served.publicKeys }), ...(served.addOns === undefined ? {} : { addOns: served.addOns }) },
       { fetch: originFetch, storage: tab() },
     );
+  };
+
+  /** An add-on put in later, onto the running app, as an owner does it from the catalog. */
+  const bring = async (key: string): Promise<void> => {
+    const addOn = addOnBundle(key, options.addOnsRepo);
+    const upload = await staff.post(`/api/v1/add-ons/upload?expectedSha512=${encodeURIComponent(addOn.integrity)}`, addOn.buffer);
+    if (![200, 201].includes(upload.status)) throw new Error(`add-on upload ${key}: ${JSON.stringify(upload.body).slice(0, 400)}`);
+    const wanted = { key: addOn.key, version: addOn.version, attachTo: ["ordering"], connectionId };
+    const { checksum } = ok(await staff.post<{ checksum: string }>("/api/v1/add-ons/plan", wanted));
+    ok(await staff.post("/api/v1/add-ons", { ...wanted, planChecksum: checksum, publicAccess: true }));
+    const now = ok(await staff.get<{ model: { tables: { id: string; name: string }[] } }>(`/api/v1/connections/${connectionId}/schema`));
+    for (const table of now.model.tables) if (!(table.name.replace(/^ordering_/, "") in ids)) ids[table.name] = table.id;
+  };
 
   const data = (ref: string) => `/api/v1/data/${connectionId}/${encodeURIComponent(ids[ref]!)}`;
   const rows = async (ref: string): Promise<Row[]> => {
@@ -166,6 +186,7 @@ export async function standUp(engine: Engine, port: number, database: string, op
     cfg,
     kitchen,
     dinerOf,
+    bring,
     kitchenAgain,
     data,
     rows,

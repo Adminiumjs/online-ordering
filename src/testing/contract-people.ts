@@ -102,8 +102,8 @@ export function helpers(stand: () => Stand, engine: string) {
     const quote = await diner.quote(order);
     return (await diner.place({ ...order, expect: { total: cents(quote.data["total"]) } }, key())).data;
   };
-  const walk = async (door: AdminiumKitchen, id: Row["id"]) => {
-    for (const [from, to] of [["placed", "confirmed"], ["confirmed", "preparing"], ["preparing", "ready"]] as const) await door.move(id, from, to);
+  const walk = async (door: AdminiumKitchen, id: Row["id"], brought = false) => {
+    for (const [from, to] of [["placed", "confirmed"], ["confirmed", "preparing"], ["preparing", "ready"]] as const) await door.move(id, from, to, brought);
   };
   const act = (diner: AdminiumDiner, what: PointsAct, clientKey = key()) => diner.pointsAct(what, clientKey);
   const join = (diner: AdminiumDiner) => act(diner, { kind: "join", name: "Ama", language: "en-US" });

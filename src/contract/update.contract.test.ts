@@ -1,5 +1,5 @@
 /**
- * ONLINE ORDERING'S UPDATE CONTRACT: THE LAST RELEASE (0.3.14), UPDATED IN PLACE.
+ * ONLINE ORDERING'S UPDATE CONTRACT: THE LAST RELEASE, UPDATED IN PLACE (0.3.14 too).
  *
  * On SQLite, Postgres and MySQL, along the path a kitchen takes:
  *
@@ -20,9 +20,9 @@
  *   6. every table of the app read straight from the database (each value as
  *      the engine spells it, each column as the engine declares it) and over
  *      HTTP: the snapshot;
- *   7. THIS build uploaded: the plan is exactly the one new column (what of
- *      a payment may still go back) — nothing dropped, renamed or rewritten —
- *      and it applies;
+ *   7. THIS build uploaded: the plan is exactly the new tables, columns and
+ *      list values named below — nothing dropped, renamed or rewritten — and
+ *      it applies;
  *   8. every row that was there is unchanged, byte for byte: every order's
  *      tax and total are the cents 0.3.14 stored; every column declaration
  *      too; nothing written in the consent log;
@@ -65,29 +65,46 @@ const PORT_BASE = Number(process.env["CONTRACT_UPDATE_PORT_BASE"] ?? Number(proc
 const ADMIN = { email: process.env["E2E_ADMIN_EMAIL"] ?? "e2e@adminium.local", password: process.env["E2E_ADMIN_PASSWORD"] ?? "adminium-e2e-password" };
 const PREFIX = "ordering_";
 
+const released = why === null ? releasedBundle() : null;
+const FROM = released?.version ?? "0.3.14";
+const TO = why === null ? appBundle().version : "0.3.16";
+
 /**
- * What this build adds to 0.3.14's tables, from the manifest: what of a payment may still go back. (The days for the
- * books are read from columns that were there.) The update's plan must be exactly this.
+ * What this build adds to the release's tables, from the manifest: the way to the door, with its areas and the
+ * addresses a diner keeps; and, from 0.3.14, what of a payment may still go back (0.3.15). The update's plan must be
+ * exactly this.
  */
-const NEW_TABLES: string[] = [];
-const NEW_COLUMNS: Record<string, string[]> = { payments: ["may_return"] };
-const NEW_ENUM_VALUES: Record<string, Record<string, string[]>> = {};
+const NEW_TABLES = ["customer_addresses", "delivery_areas"];
+const NEW_COLUMNS: Record<string, string[]> = {
+  settings: ["delivery_on", "door_card", "door_cash", "door_way", "fee_taxed", "tax_on_fee"],
+  orders: [
+    ...["address_line1", "address_line2", "address_open", "again_on", "area_fee", "area_free_from", "area_id", "area_least", "area_name", "area_on", "country"],
+    ...["deliver_at", "deliver_on", "delivery_day", "delivery_ended_at", "delivery_fee", "delivery_note", "delivery_stage", "delivery_state", "door_amount", "door_as", "door_note", "door_way"],
+    ...["fee_net", "fee_tax", "fee_taxed", "food_net", "food_tax", "next_round", "on_way_at", "over_on", "postcode", "town", "under_least", "van_receipt", "way", "way_minutes", "way_ok", "window_from", "window_to"],
+  ],
+  ...(FROM === "0.3.14" ? { payments: ["may_return"] } : {}),
+};
+const NEW_ENUM_VALUES: Record<string, Record<string, string[]>> = {
+  orders: { status: ["on_way", "delivered"] },
+  messages: { kind: ["delivery-confirmation", "delivery-confirmation-phone", "delivery-cancelled", "delivery-not-delivered", "delivery-receipt"] },
+};
 /** The columns that need no value any more: none this time. */
 const NULLABLE: Record<string, string[]> = {};
-/** The new columns the update fills on the rows already there; what they say is `counter.contract.test.ts`'s to prove. */
-const FILLED: Record<string, string[]> = { payments: ["may_return"] };
+/** The new columns the update fills on the rows already there: what it works out of what was there, and what a column says by itself. */
+const FILLED: Record<string, string[]> = {
+  settings: ["door_cash", "door_way", "fee_taxed", "tax_on_fee"],
+  orders: ["address_open", "delivery_fee", "door_amount", "door_as", "fee_net", "fee_tax", "fee_taxed", "food_net", "food_tax", "under_least", "way", "way_ok"],
+  payments: ["may_return"],
+};
 /** A no as each engine spells a yes/no column's value read straight from the database. */
 const NO = ["0", "false", "f"];
-/** The new yes/no columns a row that was there holds a no in: none this time. */
-const NO_COLUMNS: string[] = [];
+/** The new yes/no columns a row that was there holds a no in: nothing is brought until a manager says so. */
+const NO_COLUMNS = ["delivery_on", "door_card", "next_round"];
 const TODAY = venueDay(DEMO_START, DEMO_ZONE);
 
 const yesNoColumns = (ref: string): string[] => (TABLES.find((t) => t.ref === ref)?.columns ?? []).filter((c) => c.type === "bool").map((c) => c.ref);
 const realNow = () => performance.timeOrigin + performance.now();
 
-const released = why === null ? releasedBundle() : null;
-const FROM = released?.version ?? "0.3.14";
-const TO = why === null ? appBundle().version : "0.3.15";
 const addOnsWhy = missingAddOn("offers") ?? missingAddOn("inventory");
 
 const RUNS = [
@@ -299,7 +316,7 @@ describe.skipIf(why !== null)(`the update of a live ${FROM} kitchen to ${TO}${wh
           addOns?: { key: string; need: string; action: string | null }[];
         };
 
-        it(`plans the update to ${TO}: one new column; nothing dropped, renamed or rewritten`, async () => {
+        it(`plans the update to ${TO}: what it needs to bring an order to the door; nothing dropped, renamed or rewritten`, async () => {
           const app = appBundle();
           await upload("apps", app);
           plan = ok(await staff.post<{ plan: typeof plan }>("/api/v1/apps/plan", { key: app.key, version: app.version, connectionId })).plan;
@@ -406,6 +423,15 @@ describe.skipIf(why !== null)(`the update of a live ${FROM} kitchen to ${TO}${wh
             expect([ref, table!.rows.length]).toEqual([ref, 0]);
           }
         }, 120_000);
+
+        it("leaves every order one to collect, owing what it owed: no way, no fee, no address, and nothing is brought until a manager switches it on", async () => {
+          for (const order of await rows("orders")) {
+            expect([order["way"], Number(order["delivery_fee"] ?? 0), Number(order["fee_tax"] ?? 0), order["address_line1"], order["deliver_at"], order["door_amount"], order["door_as"]], String(order["number"])).toEqual(["pickup", 0, 0, null, null, null, null]);
+            expect([Number(order["food_tax"]), order["way_ok"] === null ? null : Number(order["way_ok"])], String(order["number"])).toEqual([Number(order["tax"]), 1]);
+          }
+          const [settings] = await rows("settings");
+          expect([settings!["delivery_on"], settings!["door_cash"], settings!["door_card"], settings!["tax_on_fee"]].map(Boolean)).toEqual([false, true, false, true]);
+        }, 60_000);
 
         it("writes nothing in the consent log for a diner who was there: no yes was ever given", async () => {
           const diners = await rows("customers");

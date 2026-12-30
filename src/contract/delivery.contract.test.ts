@@ -24,7 +24,7 @@ import { DEMO_START } from "../demo/world.ts";
 import type { Caller } from "../testing/contract-harness.ts";
 import { ENGINES, missing, missingAddOn, ok, PORTS_PER_ENGINE, until, type Engine } from "../testing/contract-harness.ts";
 import { at, cents, key, refusal } from "../testing/contract-people.ts";
-import { standUp, type Stand } from "../testing/contract-stand.ts";
+import { ADMIN, standUp, type Stand } from "../testing/contract-stand.ts";
 import { ADDRESS_OF, vans } from "../testing/contract-vans.ts";
 
 const why = missing() ?? missingAddOn("deliveries") ?? missingAddOn("offers");
@@ -51,7 +51,7 @@ describe.skipIf(why !== null)(`orders brought to the door${why === null ? "" : `
       const kinds = async (order: Row) => (await stand.messagesOf(order.id)).filter((one) => one["status"] !== "skipped").map((one) => String(one["kind"])).sort();
       /** Cooked, its stop there and heard of. */
       const cooked = async (order: Row): Promise<Row> => {
-        await v.walk(cook.door, order.id);
+        await v.walk(cook.door, order.id, true);
         await v.heard(order, "that its stop waits", v.stage(1));
         return (await v.stopsOf(order)).at(-1)!;
       };
@@ -137,10 +137,10 @@ describe.skipIf(why !== null)(`orders brought to the door${why === null ? "" : `
         expect(lines.map((one) => [one["name"], Number(one["quantity"])])).toEqual([["Margherita", 2]]);
         await cook.door.putAddress(order.id, { address_line1: "50 Cedar Street", door_note: null });
         await until(async () => ((await v.stopsOf(order))[0]!["line1"] === "50 Cedar Street" ? true : undefined), "the corrected address on the stop");
-        await cook.door.move(order.id, "ready", "preparing");
+        await cook.door.move(order.id, "ready", "preparing", true);
         expect((await v.stopsOf(order)).map((one) => one["state"])).toEqual(["withdrawn"]);
         await v.heard(order, "that it was taken back", v.stage(0));
-        await cook.door.move(order.id, "preparing", "ready");
+        await cook.door.move(order.id, "preparing", "ready", true);
         await v.heard(order, "the second stop", v.stage(1));
         expect((await v.stopsOf(order)).map((one) => one["state"])).toEqual(["withdrawn", "waiting"]);
         // The kitchen gives it to somebody without a round: on its way, and never over the counter.
@@ -261,6 +261,25 @@ describe.skipIf(why !== null)(`orders brought to the door${why === null ? "" : `
         expect(["address_line1", "address_line2", "postcode", "town", "door_note"].map((column) => kept[column] ?? null)).toEqual([null, null, null, null, null]);
       }, 240_000);
 
+      it("a diner who deletes their details takes every address with them, from the order and its stop too; the sale stays", async () => {
+        const mail = `fern.vans.${engine}@juniper-diners.dev`;
+        const fern = await v.signIn(mail);
+        const order = await v.placeDelivery(fern, mail, "19:30");
+        await fern.saveAddress(ADDRESS_OF);
+        const stop = await cooked(order);
+        await cook.door.delivered(order.id, "ready", "cash");
+        const was = await v.orderRow(order.id);
+        expect([was["address_line1"], stop["line1"]]).toEqual(["48 Cedar Street", "48 Cedar Street"]);
+        await fern.forget();
+        const now = await v.orderRow(order.id);
+        expect(["address_line1", "address_line2", "postcode", "town", "door_note"].map((column) => now[column] ?? null)).toEqual([null, null, null, null, null]);
+        for (const column of ["number", "status", "total", "delivery_fee", "tax", "area_name"]) expect([column, now[column]]).toEqual([column, was[column]]);
+        const theirs = (await stand.rows("customer_addresses")).filter((row) => String(row["customer_id"]) === String(was["customer_id"]));
+        expect(theirs.map((row) => row["address_line1"] ?? null)).toEqual([null]);
+        const after = (await v.stopsOf(order))[0]!;
+        expect(["name", "line1", "phone", "email"].map((column) => after[column] ?? null)).toEqual([null, null, null, null]);
+      }, 240_000);
+
       it("the driver of Deliveries reads no order, and the office no more of one than its stop", async () => {
         for (const who of [driver.caller, planner]) expect((await who.get(`${stand.data("orders")}?limit=1`)).status).toBeGreaterThanOrEqual(400);
       }, 60_000);
@@ -278,12 +297,27 @@ describe.skipIf(why !== null)(`orders brought to the door${why === null ? "" : `
 
         const before = (await stand.rows("orders")).filter((row) => row["way"] === "delivery");
         expect(before.filter((row) => row["address_line1"] !== null).length).toBeGreaterThan(5);
-        await stand.server.setClock(DEMO_START + 33 * DAY);
         const over = ["delivered", "cancelled", "not_collected"];
-        const after = await until(async () => {
-          const rows = (await stand.rows("orders")).filter((row) => row["way"] === "delivery");
-          return rows.every((row) => !over.includes(String(row["status"])) || (row["address_line1"] ?? "") === "") ? rows : undefined;
-        }, "the addresses to be let go", 240_000);
+        /** Adminium's own night: it lets go of what an app keeps for a time soon after three (UTC). */
+        const night = async (days: number) => {
+          const at = Date.parse(`${new Date(DEMO_START + days * DAY).toISOString().slice(0, 10)}T03:05:00Z`);
+          await stand.server.setClock(at);
+          await stand.staff.signIn(ADMIN.email, ADMIN.password);
+          await until(async () => {
+            const { data } = ok(await stand.staff.get<{ data: { at: number | null; classes: Record<string, { failed: boolean }> } }>("/api/v1/privacy/records/sweep"));
+            if ((data.at ?? 0) < at - 5_000) return undefined;
+            expect(Object.entries(data.classes).filter(([, one]) => one.failed)).toEqual([]);
+            return true;
+          }, `the night of day ${String(days)}`, 120_000);
+        };
+        // Not before its days are over.
+        await night(20);
+        expect((await v.orderRow(late.id))["address_line1"]).toBe("48 Cedar Street");
+        // A period new to this Adminium is said a week ahead, then kept to.
+        await night(33);
+        await night(41);
+        const after = (await stand.rows("orders")).filter((row) => row["way"] === "delivery");
+        expect(after.filter((row) => !over.includes(String(row["status"])) && row["address_line1"] === null)).toEqual([]);
         for (const row of after.filter((one) => over.includes(String(one["status"])))) {
           expect([row["number"], ...["address_line1", "address_line2", "postcode", "town", "door_note"].map((column) => row[column] ?? null)]).toEqual([row["number"], null, null, null, null, null]);
           const was = before.find((one) => one.id === row.id);
