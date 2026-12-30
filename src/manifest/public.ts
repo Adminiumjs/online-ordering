@@ -310,7 +310,8 @@ export const PUBLIC_ACCESS = [
     claim: { verify: "email-link", email: "email" },
     humanCheck: true,
     // "Delete my details" also stops every link the diner's orders were emailed with, and takes back the newsletter (Adminium records the withdrawal first).
-    forget: { columns: ["email", "name", "phone", "opt_in"], stamp: "forgotten_at", links: true },
+    // With the addresses they saved, the ones on their orders and on the stops made of them (`people.ts`); an order's name and money stay, as the law keeps a sale.
+    forget: { columns: ["email", "name", "phone", "opt_in"], stamp: "forgotten_at", links: true, copies: true },
   },
   // Their own orders, newest first on the page; and the cancel while the kitchen has not taken it.
   { table: "orders", methods: ["GET", "PATCH"], level: "verified", claimedBy: { table: "customers", column: "customer_id" }, select: ORDER_SELECT, ...OWN_MOVES },

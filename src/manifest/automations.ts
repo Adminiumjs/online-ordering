@@ -13,7 +13,7 @@
  * And, each night, the address of an order that has been over for as many
  * days as the settings say is let go. The sale stays.
  */
-import { ADDRESS, STAGE } from "./delivery.ts";
+import { STAGE } from "./delivery.ts";
 import { l } from "./labels.ts";
 
 const node = (id: string, kind: string, title: string, more: Record<string, unknown> = {}) => ({ id, kind, title: l(title), ...more });
@@ -41,35 +41,6 @@ const delivered = (as: number, key: string, name: string, paid: Record<string, s
   },
 });
 
-/** An order over in one of these states for so many days has no more use for its address. */
-const letGo = (state: string, since: string, name: string) => ({
-  key: `address-${state.replace("_", "-")}`,
-  name: l(name),
-  description: l("Each night, the address of an order that is over is deleted once it was kept as long as the settings say. The order itself stays."),
-  enabled: true,
-  trigger: {
-    kind: "schedule",
-    schedule: { kind: "daily", time: "03:30" },
-    forEach: {
-      table: "orders",
-      where: [
-        { left: { field: "status" }, op: "is", right: state },
-        { left: { field: "address_line1" }, op: "not_empty" },
-        { left: { field: since }, op: "more_than_ago", right: { amount: 30, unit: "days", setting: { table: "settings", column: "address_days" } } },
-      ],
-      once: false,
-    },
-  },
-  graph: {
-    version: 1,
-    nodes: [
-      node("t", "trigger", "Each order that is over and still has its address"),
-      node("open", "action", "Say that its address is let go", { action: { kind: "record.update", values: { address_let_go: "true" } } }),
-      node("empty", "action", "Delete the address", { action: { kind: "record.update", values: Object.fromEntries(ADDRESS.map((column) => [column, ""])) } }),
-    ],
-  },
-});
-
 export const AUTOMATIONS = [
   {
     key: "set-off",
@@ -88,7 +59,4 @@ export const AUTOMATIONS = [
   delivered(4, "rest-card", "An order was handed over, the rest paid by card: it is delivered", { paid_method: "mixed", rest_paid_by: "card" }),
   delivered(5, "cash", "An order was handed over and paid in cash: it is delivered", { paid_method: "cash" }),
   delivered(6, "card", "An order was handed over and paid by card: it is delivered", { paid_method: "card" }),
-  letGo("delivered", "picked_up_at", "The address of a delivered order is deleted"),
-  letGo("cancelled", "cancelled_at", "The address of a cancelled order is deleted"),
-  letGo("not_collected", "not_collected_at", "The address of an order not delivered is deleted"),
 ];

@@ -301,9 +301,26 @@ export class AdminiumKitchen implements KitchenPort {
     });
   }
 
-  move(id: Id, from: string, to: string): Promise<Row> {
+  /** Whether this Deliveries puts an order on the next round when it is asked: found out by asking, once. */
+  private putsOnRounds = true;
+
+  move(id: Id, from: string, to: string, brought = false): Promise<Row> {
     // A hand-over taken back is unpaid again: the move empties how it was paid.
-    return this.run(() => this.change("orders", id, { status: to }, from));
+    // Not ready after all: it asks again when it is.
+    if (brought && from === "ready" && to === "preparing") return this.run(() => this.change("orders", id, { status: to, next_round: false }, from));
+    if (!brought || from !== "preparing" || to !== "ready") return this.run(() => this.change("orders", id, { status: to }, from));
+    return this.run(async () => {
+      if (!this.putsOnRounds) return this.change("orders", id, { status: to }, from);
+      try {
+        return await this.change("orders", id, { status: to, next_round: true }, from);
+      } catch (error) {
+        // A Deliveries from before it could be asked: the order is ready all the same, and its stop waits for the office.
+        if (!isApiError(error) || error.code !== "POSTING_REFUSED" || error.params["reason"] !== "add-on-unavailable") throw error;
+        const order = await this.change("orders", id, { status: to }, from);
+        this.putsOnRounds = false;
+        return order;
+      }
+    });
   }
 
   cancel(id: Id, from: string, code: string, dish: string | null, note: string | null): Promise<Row> {

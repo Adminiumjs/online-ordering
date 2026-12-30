@@ -22,7 +22,7 @@
  * The kitchen's screens show or hide a button by the role, but the grant and
  * the limits below are what refuse the write — a hidden button is not a lock.
  */
-import { ADDRESS, HEARD } from "./delivery.ts";
+import { ADDRESS, HEARD, NEXT_ROUND } from "./delivery.ts";
 import { PAGE_REFS } from "./pages.ts";
 import { KITCHEN_CANCEL_CODES, MENU_TABLES, TABLE_REFS, TABLES } from "./tables.ts";
 
@@ -109,7 +109,7 @@ const DECIDED_ON_ORDERS: ReadonlySet<string> = new Set([
   "way_minutes",
   "fee_taxed",
   "door_way",
-  "address_let_go",
+  "over_on",
   ...HEARD,
 ]);
 
@@ -170,8 +170,8 @@ export const ROLES = [
     ],
     limits: {
       orders: {
-        // An address is put right while the food is not there yet (the column's own rule says until when).
-        writable: ["status", "cancel_code", "cancel_dish", "cancel_note", "paid_method", "rest_paid_by", ...ADDRESS],
+        // An address is put right while the food is not there yet (the column's own rule says until when), and the board asks for the next round as the food is ready.
+        writable: ["status", "cancel_code", "cancel_dish", "cancel_note", "paid_method", "rest_paid_by", NEXT_ROUND, ...ADDRESS],
         writableValues: {
           // Forward, and back one step (the Undo) — never back from a hand-over.
           status: ["placed", "confirmed", "preparing", "ready", "on_way", "picked_up", "delivered", "cancelled", "not_collected"],

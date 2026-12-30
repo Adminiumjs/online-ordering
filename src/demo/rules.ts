@@ -59,6 +59,18 @@ export const MANIFEST_RULES = {
       }
     },
     "orders": {
+      "over_on": {
+        "set": "today",
+        "on": {
+          "column": "status",
+          "values": [
+            "picked_up",
+            "delivered",
+            "cancelled",
+            "not_collected"
+          ]
+        }
+      },
       "deliver_on": {
         "set": "today",
         "on": {
@@ -537,10 +549,6 @@ export const MANIFEST_RULES = {
       },
       "review_link": {
         "format": "url"
-      },
-      "address_days": {
-        "min": 1,
-        "max": 365
       }
     },
     "menu_items": {
@@ -1077,7 +1085,6 @@ export const MANIFEST_RULES = {
         ],
         "except": [
           "link_stopped",
-          "address_let_go",
           "address_line1",
           "address_line2",
           "postcode",
@@ -1260,7 +1267,8 @@ export const MANIFEST_RULES = {
           "opt_in"
         ],
         "stamp": "forgotten_at",
-        "links": true
+        "links": true,
+        "copies": true
       }
     },
     {
@@ -3062,6 +3070,7 @@ export const MANIFEST_RULES = {
             "cancel_note",
             "paid_method",
             "rest_paid_by",
+            "next_round",
             "address_line1",
             "address_line2",
             "postcode",
@@ -3183,6 +3192,7 @@ export const MANIFEST_RULES = {
             "town",
             "country",
             "door_note",
+            "next_round",
             "name",
             "phone",
             "email",
@@ -3211,6 +3221,7 @@ export const MANIFEST_RULES = {
             "town",
             "country",
             "door_note",
+            "next_round",
             "name",
             "phone",
             "email",

@@ -26,7 +26,7 @@ export const YES_NO: Readonly<Record<string, readonly string[]>> = {
   closures: ["active"],
   slot_pauses: ["active"],
   customers: ["opt_in"],
-  orders: ["area_on", "address_let_go", "customer_proved", "link_stopped", "opt_in", "texts_ok", "legal_assumed", "told_reviews", "no_review_request"],
+  orders: ["area_on", "next_round", "customer_proved", "link_stopped", "opt_in", "texts_ok", "legal_assumed", "told_reviews", "no_review_request"],
   delivery_areas: ["active"],
   customer_addresses: ["kept"],
   payment_refunds: ["automatic"],

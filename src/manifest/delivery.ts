@@ -55,6 +55,9 @@ export { STAGE };
 /** Who and where: a person's, so each is personal, may be put right until the food is there, and is emptied some weeks later. */
 export const ADDRESS = ["address_line1", "address_line2", "postcode", "town", "door_note"] as const;
 
+/** On an order: the board asked that it goes on the next round by itself. */
+export const NEXT_ROUND = "next_round";
+
 const into = (action: string) => ({ addOn: DELIVERIES, ledger: "stops", action });
 /** A stop is made when the food is ready; given back when it is not ready after all, cancelled, or closed as not delivered. */
 const handedOver = { post: { on: { to: ["ready"] } }, reverse: { on: { to: ["preparing", "cancelled", "not_collected"], from: ["ready", "on_way"] } } };
@@ -71,6 +74,20 @@ export const VAN_ON_ORDERS = [
     ...handedOver,
     onChange: "repost",
     map: { name: "name", line1: "address_line1", line2: "address_line2", postcode: "postcode", town: "town", country: "country", phone: "phone", email: "email", note: "door_note", amount_open: "door_amount", wanted_day: "deliver_on" },
+  },
+  /**
+   * "Put it on the next round": asked in the same save that makes the food ready, by the board, and only of a Deliveries
+   * that can. It fires on its own column and never on `ready`: a rule that names an action the add-on does not have yet
+   * refuses the save it fires in, so an older Deliveries must never be asked by it.
+   */
+  {
+    id: "van-next",
+    needs: VAN_FEATURE,
+    into: { addOn: DELIVERIES, ledger: "yard", action: "next" },
+    ...byVan,
+    post: { on: { column: NEXT_ROUND, in: [true] } },
+    reverse: { on: { column: NEXT_ROUND, in: [false] } },
+    map: { day: "deliver_on", by: "deliver_at", minutes: "way_minutes" },
   },
 ];
 /** What an order's line posts: what to hand over. A line of an order that has no stop writes nothing. */

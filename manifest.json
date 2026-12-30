@@ -2400,28 +2400,6 @@
               }
             },
             "hidden": true
-          },
-          {
-            "ref": "address_days",
-            "type": "int",
-            "label": {
-              "en-US": "Days an address is kept",
-              "de-DE": "Tage, die eine Adresse bleibt",
-              "fr-FR": "Jours de conservation d'une adresse",
-              "da-DK": "Dage en adresse gemmes",
-              "cs-CZ": "Kolik dní se adresa uchovává",
-              "ar-EG": "عدد أيام حفظ العنوان",
-              "zh-CN": "地址保留天数",
-              "zh-TW": "地址保留天數"
-            },
-            "default": 30,
-            "rules": {
-              "personal": false,
-              "validation": {
-                "min": 1,
-                "max": 365
-              }
-            }
           }
         ]
       },
@@ -4719,6 +4697,40 @@
               "amount_open": "door_amount",
               "wanted_day": "deliver_on"
             }
+          },
+          {
+            "id": "van-next",
+            "needs": "own-van",
+            "into": {
+              "addOn": "deliveries",
+              "ledger": "yard",
+              "action": "next"
+            },
+            "only": {
+              "column": "way",
+              "eq": "delivery"
+            },
+            "post": {
+              "on": {
+                "column": "next_round",
+                "in": [
+                  true
+                ]
+              }
+            },
+            "reverse": {
+              "on": {
+                "column": "next_round",
+                "in": [
+                  false
+                ]
+              }
+            },
+            "map": {
+              "day": "deliver_on",
+              "by": "deliver_at",
+              "minutes": "way_minutes"
+            }
           }
         ],
         "states": {
@@ -5041,7 +5053,6 @@
             ],
             "except": [
               "link_stopped",
-              "address_let_go",
               "address_line1",
               "address_line2",
               "postcode",
@@ -5963,12 +5974,6 @@
                     "or": [
                       {
                         "eq": [
-                          "address_let_go",
-                          true
-                        ]
-                      },
-                      {
-                        "eq": [
                           "status",
                           "paying"
                         ]
@@ -6013,20 +6018,54 @@
             "hidden": true
           },
           {
-            "ref": "address_let_go",
+            "ref": "over_on",
+            "type": "date",
+            "label": {
+              "en-US": "Over since",
+              "de-DE": "Abgeschlossen seit",
+              "fr-FR": "Terminée depuis",
+              "da-DK": "Afsluttet siden",
+              "cs-CZ": "Skončeno od",
+              "ar-EG": "منتهٍ منذ",
+              "zh-CN": "结束于",
+              "zh-TW": "結束於"
+            },
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "personal": false,
+              "stamp": {
+                "set": "today",
+                "on": {
+                  "column": "status",
+                  "values": [
+                    "picked_up",
+                    "delivered",
+                    "cancelled",
+                    "not_collected"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "ref": "next_round",
             "type": "bool",
             "default": false,
             "label": {
-              "en-US": "Address deleted",
-              "de-DE": "Adresse gelöscht",
-              "fr-FR": "Adresse supprimée",
-              "da-DK": "Adresse slettet",
-              "cs-CZ": "Adresa smazána",
-              "ar-EG": "حُذف العنوان",
-              "zh-CN": "地址已删除",
-              "zh-TW": "地址已刪除"
+              "en-US": "Goes on the next round by itself",
+              "de-DE": "Kommt von selbst auf die nächste Tour",
+              "fr-FR": "Va d’elle-même sur la prochaine tournée",
+              "da-DK": "Kommer selv på den næste rute",
+              "cs-CZ": "Zařadí se samo na další trasu",
+              "ar-EG": "يوضع تلقائيًا في الجولة التالية",
+              "zh-CN": "自动排进下一个车次",
+              "zh-TW": "自動排進下一個車次"
             },
-            "hidden": true
+            "hidden": true,
+            "rules": {
+              "personal": false
+            }
           },
           {
             "ref": "deliver_on",
@@ -15873,10 +15912,6 @@
                 {
                   "column": "tax_on_fee",
                   "control": "toggle-row"
-                },
-                {
-                  "column": "address_days",
-                  "control": "stepper"
                 }
               ]
             }
@@ -15928,6 +15963,7 @@
             "cancel_note",
             "paid_method",
             "rest_paid_by",
+            "next_round",
             "address_line1",
             "address_line2",
             "postcode",
@@ -16306,6 +16342,7 @@
             "town",
             "country",
             "door_note",
+            "next_round",
             "name",
             "phone",
             "email",
@@ -16334,6 +16371,7 @@
             "town",
             "country",
             "door_note",
+            "next_round",
             "name",
             "phone",
             "email",
@@ -16633,7 +16671,8 @@
           "opt_in"
         ],
         "stamp": "forgotten_at",
-        "links": true
+        "links": true,
+        "copies": true
       }
     },
     {
@@ -20024,387 +20063,6 @@
               "values": {
                 "status": "delivered",
                 "paid_method": "card"
-              }
-            }
-          }
-        ]
-      }
-    },
-    {
-      "key": "address-delivered",
-      "name": {
-        "en-US": "The address of a delivered order is deleted",
-        "de-DE": "Die Adresse einer zugestellten Bestellung wird gelöscht",
-        "fr-FR": "L'adresse d'une commande livrée est supprimée",
-        "da-DK": "Adressen på en leveret bestilling slettes",
-        "cs-CZ": "Adresa doručené objednávky se smaže",
-        "ar-EG": "يُحذف عنوان الطلب الذي تم توصيله",
-        "zh-CN": "已送达订单的地址会被删除",
-        "zh-TW": "已送達訂單的地址會被刪除"
-      },
-      "description": {
-        "en-US": "Each night, the address of an order that is over is deleted once it was kept as long as the settings say. The order itself stays.",
-        "de-DE": "Jede Nacht wird die Adresse einer abgeschlossenen Bestellung gelöscht, sobald sie so lange aufbewahrt wurde, wie es die Einstellungen sagen. Die Bestellung selbst bleibt.",
-        "fr-FR": "Chaque nuit, l'adresse d'une commande terminée est supprimée une fois passée la durée fixée dans les réglages. La commande elle-même reste.",
-        "da-DK": "Hver nat slettes adressen på en afsluttet bestilling, når den er gemt så længe, som indstillingerne siger. Selve bestillingen bliver.",
-        "cs-CZ": "Každou noc se smaže adresa uzavřené objednávky, jakmile uplyne doba z nastavení. Samotná objednávka zůstává.",
-        "ar-EG": "كل ليلة يُحذف عنوان الطلب المنتهي بعد انقضاء المدة المحددة في الإعدادات. ويبقى الطلب نفسه.",
-        "zh-CN": "每晚，已结束订单的地址在保留满设置的天数后会被删除。订单本身会保留。",
-        "zh-TW": "每晚，已結束訂單的地址在保留滿設定的天數後會被刪除。訂單本身會保留。"
-      },
-      "enabled": true,
-      "trigger": {
-        "kind": "schedule",
-        "schedule": {
-          "kind": "daily",
-          "time": "03:30"
-        },
-        "forEach": {
-          "table": "orders",
-          "where": [
-            {
-              "left": {
-                "field": "status"
-              },
-              "op": "is",
-              "right": "delivered"
-            },
-            {
-              "left": {
-                "field": "address_line1"
-              },
-              "op": "not_empty"
-            },
-            {
-              "left": {
-                "field": "picked_up_at"
-              },
-              "op": "more_than_ago",
-              "right": {
-                "amount": 30,
-                "unit": "days",
-                "setting": {
-                  "table": "settings",
-                  "column": "address_days"
-                }
-              }
-            }
-          ],
-          "once": false
-        }
-      },
-      "graph": {
-        "version": 1,
-        "nodes": [
-          {
-            "id": "t",
-            "kind": "trigger",
-            "title": {
-              "en-US": "Each order that is over and still has its address",
-              "de-DE": "Jede abgeschlossene Bestellung, die noch ihre Adresse hat",
-              "fr-FR": "Chaque commande terminée qui a encore son adresse",
-              "da-DK": "Hver afsluttet bestilling, der stadig har sin adresse",
-              "cs-CZ": "Každá uzavřená objednávka, která má ještě adresu",
-              "ar-EG": "كل طلب منتهٍ ما زال يحمل عنوانه",
-              "zh-CN": "每个已结束且仍有地址的订单",
-              "zh-TW": "每個已結束且仍有地址的訂單"
-            }
-          },
-          {
-            "id": "open",
-            "kind": "action",
-            "title": {
-              "en-US": "Say that its address is let go",
-              "de-DE": "Vermerken, dass die Adresse gelöscht wird",
-              "fr-FR": "Noter que l'adresse est supprimée",
-              "da-DK": "Notér, at adressen slettes",
-              "cs-CZ": "Zapsat, že se adresa maže",
-              "ar-EG": "تسجيل أن العنوان يُحذف",
-              "zh-CN": "注明地址将被删除",
-              "zh-TW": "註明地址將被刪除"
-            },
-            "action": {
-              "kind": "record.update",
-              "values": {
-                "address_let_go": "true"
-              }
-            }
-          },
-          {
-            "id": "empty",
-            "kind": "action",
-            "title": {
-              "en-US": "Delete the address",
-              "de-DE": "Die Adresse löschen",
-              "fr-FR": "Supprimer l'adresse",
-              "da-DK": "Slet adressen",
-              "cs-CZ": "Smazat adresu",
-              "ar-EG": "حذف العنوان",
-              "zh-CN": "删除地址",
-              "zh-TW": "刪除地址"
-            },
-            "action": {
-              "kind": "record.update",
-              "values": {
-                "address_line1": "",
-                "address_line2": "",
-                "postcode": "",
-                "town": "",
-                "door_note": ""
-              }
-            }
-          }
-        ]
-      }
-    },
-    {
-      "key": "address-cancelled",
-      "name": {
-        "en-US": "The address of a cancelled order is deleted",
-        "de-DE": "Die Adresse einer stornierten Bestellung wird gelöscht",
-        "fr-FR": "L'adresse d'une commande annulée est supprimée",
-        "da-DK": "Adressen på en annulleret bestilling slettes",
-        "cs-CZ": "Adresa zrušené objednávky se smaže",
-        "ar-EG": "يُحذف عنوان الطلب الملغى",
-        "zh-CN": "已取消订单的地址会被删除",
-        "zh-TW": "已取消訂單的地址會被刪除"
-      },
-      "description": {
-        "en-US": "Each night, the address of an order that is over is deleted once it was kept as long as the settings say. The order itself stays.",
-        "de-DE": "Jede Nacht wird die Adresse einer abgeschlossenen Bestellung gelöscht, sobald sie so lange aufbewahrt wurde, wie es die Einstellungen sagen. Die Bestellung selbst bleibt.",
-        "fr-FR": "Chaque nuit, l'adresse d'une commande terminée est supprimée une fois passée la durée fixée dans les réglages. La commande elle-même reste.",
-        "da-DK": "Hver nat slettes adressen på en afsluttet bestilling, når den er gemt så længe, som indstillingerne siger. Selve bestillingen bliver.",
-        "cs-CZ": "Každou noc se smaže adresa uzavřené objednávky, jakmile uplyne doba z nastavení. Samotná objednávka zůstává.",
-        "ar-EG": "كل ليلة يُحذف عنوان الطلب المنتهي بعد انقضاء المدة المحددة في الإعدادات. ويبقى الطلب نفسه.",
-        "zh-CN": "每晚，已结束订单的地址在保留满设置的天数后会被删除。订单本身会保留。",
-        "zh-TW": "每晚，已結束訂單的地址在保留滿設定的天數後會被刪除。訂單本身會保留。"
-      },
-      "enabled": true,
-      "trigger": {
-        "kind": "schedule",
-        "schedule": {
-          "kind": "daily",
-          "time": "03:30"
-        },
-        "forEach": {
-          "table": "orders",
-          "where": [
-            {
-              "left": {
-                "field": "status"
-              },
-              "op": "is",
-              "right": "cancelled"
-            },
-            {
-              "left": {
-                "field": "address_line1"
-              },
-              "op": "not_empty"
-            },
-            {
-              "left": {
-                "field": "cancelled_at"
-              },
-              "op": "more_than_ago",
-              "right": {
-                "amount": 30,
-                "unit": "days",
-                "setting": {
-                  "table": "settings",
-                  "column": "address_days"
-                }
-              }
-            }
-          ],
-          "once": false
-        }
-      },
-      "graph": {
-        "version": 1,
-        "nodes": [
-          {
-            "id": "t",
-            "kind": "trigger",
-            "title": {
-              "en-US": "Each order that is over and still has its address",
-              "de-DE": "Jede abgeschlossene Bestellung, die noch ihre Adresse hat",
-              "fr-FR": "Chaque commande terminée qui a encore son adresse",
-              "da-DK": "Hver afsluttet bestilling, der stadig har sin adresse",
-              "cs-CZ": "Každá uzavřená objednávka, která má ještě adresu",
-              "ar-EG": "كل طلب منتهٍ ما زال يحمل عنوانه",
-              "zh-CN": "每个已结束且仍有地址的订单",
-              "zh-TW": "每個已結束且仍有地址的訂單"
-            }
-          },
-          {
-            "id": "open",
-            "kind": "action",
-            "title": {
-              "en-US": "Say that its address is let go",
-              "de-DE": "Vermerken, dass die Adresse gelöscht wird",
-              "fr-FR": "Noter que l'adresse est supprimée",
-              "da-DK": "Notér, at adressen slettes",
-              "cs-CZ": "Zapsat, že se adresa maže",
-              "ar-EG": "تسجيل أن العنوان يُحذف",
-              "zh-CN": "注明地址将被删除",
-              "zh-TW": "註明地址將被刪除"
-            },
-            "action": {
-              "kind": "record.update",
-              "values": {
-                "address_let_go": "true"
-              }
-            }
-          },
-          {
-            "id": "empty",
-            "kind": "action",
-            "title": {
-              "en-US": "Delete the address",
-              "de-DE": "Die Adresse löschen",
-              "fr-FR": "Supprimer l'adresse",
-              "da-DK": "Slet adressen",
-              "cs-CZ": "Smazat adresu",
-              "ar-EG": "حذف العنوان",
-              "zh-CN": "删除地址",
-              "zh-TW": "刪除地址"
-            },
-            "action": {
-              "kind": "record.update",
-              "values": {
-                "address_line1": "",
-                "address_line2": "",
-                "postcode": "",
-                "town": "",
-                "door_note": ""
-              }
-            }
-          }
-        ]
-      }
-    },
-    {
-      "key": "address-not-collected",
-      "name": {
-        "en-US": "The address of an order not delivered is deleted",
-        "de-DE": "Die Adresse einer nicht zugestellten Bestellung wird gelöscht",
-        "fr-FR": "L'adresse d'une commande non livrée est supprimée",
-        "da-DK": "Adressen på en ikke leveret bestilling slettes",
-        "cs-CZ": "Adresa nedoručené objednávky se smaže",
-        "ar-EG": "يُحذف عنوان الطلب الذي لم يُسلَّم",
-        "zh-CN": "未送达订单的地址会被删除",
-        "zh-TW": "未送達訂單的地址會被刪除"
-      },
-      "description": {
-        "en-US": "Each night, the address of an order that is over is deleted once it was kept as long as the settings say. The order itself stays.",
-        "de-DE": "Jede Nacht wird die Adresse einer abgeschlossenen Bestellung gelöscht, sobald sie so lange aufbewahrt wurde, wie es die Einstellungen sagen. Die Bestellung selbst bleibt.",
-        "fr-FR": "Chaque nuit, l'adresse d'une commande terminée est supprimée une fois passée la durée fixée dans les réglages. La commande elle-même reste.",
-        "da-DK": "Hver nat slettes adressen på en afsluttet bestilling, når den er gemt så længe, som indstillingerne siger. Selve bestillingen bliver.",
-        "cs-CZ": "Každou noc se smaže adresa uzavřené objednávky, jakmile uplyne doba z nastavení. Samotná objednávka zůstává.",
-        "ar-EG": "كل ليلة يُحذف عنوان الطلب المنتهي بعد انقضاء المدة المحددة في الإعدادات. ويبقى الطلب نفسه.",
-        "zh-CN": "每晚，已结束订单的地址在保留满设置的天数后会被删除。订单本身会保留。",
-        "zh-TW": "每晚，已結束訂單的地址在保留滿設定的天數後會被刪除。訂單本身會保留。"
-      },
-      "enabled": true,
-      "trigger": {
-        "kind": "schedule",
-        "schedule": {
-          "kind": "daily",
-          "time": "03:30"
-        },
-        "forEach": {
-          "table": "orders",
-          "where": [
-            {
-              "left": {
-                "field": "status"
-              },
-              "op": "is",
-              "right": "not_collected"
-            },
-            {
-              "left": {
-                "field": "address_line1"
-              },
-              "op": "not_empty"
-            },
-            {
-              "left": {
-                "field": "not_collected_at"
-              },
-              "op": "more_than_ago",
-              "right": {
-                "amount": 30,
-                "unit": "days",
-                "setting": {
-                  "table": "settings",
-                  "column": "address_days"
-                }
-              }
-            }
-          ],
-          "once": false
-        }
-      },
-      "graph": {
-        "version": 1,
-        "nodes": [
-          {
-            "id": "t",
-            "kind": "trigger",
-            "title": {
-              "en-US": "Each order that is over and still has its address",
-              "de-DE": "Jede abgeschlossene Bestellung, die noch ihre Adresse hat",
-              "fr-FR": "Chaque commande terminée qui a encore son adresse",
-              "da-DK": "Hver afsluttet bestilling, der stadig har sin adresse",
-              "cs-CZ": "Každá uzavřená objednávka, která má ještě adresu",
-              "ar-EG": "كل طلب منتهٍ ما زال يحمل عنوانه",
-              "zh-CN": "每个已结束且仍有地址的订单",
-              "zh-TW": "每個已結束且仍有地址的訂單"
-            }
-          },
-          {
-            "id": "open",
-            "kind": "action",
-            "title": {
-              "en-US": "Say that its address is let go",
-              "de-DE": "Vermerken, dass die Adresse gelöscht wird",
-              "fr-FR": "Noter que l'adresse est supprimée",
-              "da-DK": "Notér, at adressen slettes",
-              "cs-CZ": "Zapsat, že se adresa maže",
-              "ar-EG": "تسجيل أن العنوان يُحذف",
-              "zh-CN": "注明地址将被删除",
-              "zh-TW": "註明地址將被刪除"
-            },
-            "action": {
-              "kind": "record.update",
-              "values": {
-                "address_let_go": "true"
-              }
-            }
-          },
-          {
-            "id": "empty",
-            "kind": "action",
-            "title": {
-              "en-US": "Delete the address",
-              "de-DE": "Die Adresse löschen",
-              "fr-FR": "Supprimer l'adresse",
-              "da-DK": "Slet adressen",
-              "cs-CZ": "Smazat adresu",
-              "ar-EG": "حذف العنوان",
-              "zh-CN": "删除地址",
-              "zh-TW": "刪除地址"
-            },
-            "action": {
-              "kind": "record.update",
-              "values": {
-                "address_line1": "",
-                "address_line2": "",
-                "postcode": "",
-                "town": "",
-                "door_note": ""
               }
             }
           }
@@ -40283,7 +39941,6 @@
         "rev": 1,
         "ask": "lawyer",
         "where": [
-          "setting:settings.address_days",
           "legal:privacy"
         ],
         "title": {
@@ -40297,14 +39954,14 @@
           "zh-TW": "外送地址保留多久"
         },
         "does": {
-          "en-US": "The address on an order is deleted some days after the order is over, 30 unless you set another number. The sale itself stays.",
-          "de-DE": "Die Adresse einer Bestellung wird einige Tage nach ihrem Abschluss gelöscht, nach 30, wenn du nichts anderes einstellst. Der Verkauf selbst bleibt.",
-          "fr-FR": "L'adresse d'une commande est supprimée quelques jours après sa fin, 30 sauf autre réglage. La vente elle-même reste.",
-          "da-DK": "Adressen på en bestilling slettes nogle dage efter, at den er afsluttet, 30 medmindre du vælger et andet tal. Selve salget bliver.",
-          "cs-CZ": "Adresa objednávky se smaže několik dní po jejím uzavření, za 30, pokud nenastavíte jinak. Samotný prodej zůstává.",
-          "ar-EG": "يُحذف عنوان الطلب بعد انتهائه بأيام، 30 يومًا ما لم تحدد عددًا آخر. ويبقى البيع نفسه.",
-          "zh-CN": "订单结束若干天后会删除其地址，默认 30 天，可另行设置。销售记录本身会保留。",
-          "zh-TW": "訂單結束若干天後會刪除其地址，預設 30 天，可另行設定。銷售紀錄本身會保留。"
+          "en-US": "The address on an order is emptied 30 days after the order is over. You set another number in Adminium, under Record keeping. The sale itself stays. Deliveries keeps its own note of the stop, with the address, for 400 days.",
+          "de-DE": "Die Adresse einer Bestellung wird 30 Tage nach ihrem Abschluss geleert. Eine andere Zahl stellst du in Adminium unter „Aufbewahrung“ ein. Der Verkauf selbst bleibt. Deliveries behält seinen eigenen Eintrag des Stopps samt Adresse 400 Tage.",
+          "fr-FR": "L’adresse d’une commande est vidée 30 jours après la fin de la commande. Vous réglez un autre nombre dans Adminium, sous « Conservation des données ». La vente elle-même reste. Deliveries garde sa propre note de l’arrêt, avec l’adresse, pendant 400 jours.",
+          "da-DK": "Adressen på en bestilling tømmes 30 dage efter, at bestillingen er afsluttet. Du sætter et andet tal i Adminium under ”Registrering”. Selve salget bliver. Deliveries beholder sin egen note om stoppet, med adressen, i 400 dage.",
+          "cs-CZ": "Adresa u objednávky se vymaže 30 dní po jejím skončení. Jiný počet nastavíte v Adminiu v části „Vedení záznamů“. Samotný prodej zůstává. Deliveries si vlastní záznam o zastávce i s adresou nechává 400 dní.",
+          "ar-EG": "يُفرَّغ عنوان الطلب بعد 30 يومًا من انتهاء الطلب. ويمكن تحديد عدد آخر في Adminium، ضمن «حفظ السجلات». أما البيع نفسه فيبقى. ويحتفظ Deliveries بسجلّه الخاص عن المحطة، ومعه العنوان، مدة 400 يوم.",
+          "zh-CN": "订单结束 30 天后，订单上的地址会被清空。你可以在 Adminium 的“记录保管”中设置其他天数。销售记录本身会保留。Deliveries 会把它自己的站点记录连同地址保留 400 天。",
+          "zh-TW": "訂單結束 30 天後，訂單上的地址會被清空。你可以在 Adminium 的「紀錄保管」中設定其他天數。銷售紀錄本身會保留。Deliveries 會把它自己的站點紀錄連同地址保留 400 天。"
         },
         "why": {
           "en-US": "Privacy law wants an address gone once nobody needs it. A dispute about a delivery may need it for a while.",
@@ -40377,6 +40034,52 @@
       }
     ]
   },
+  "recordClasses": [
+    {
+      "key": "delivery-addresses",
+      "label": {
+        "en-US": "Addresses of deliveries",
+        "de-DE": "Adressen von Lieferungen",
+        "fr-FR": "Adresses de livraison",
+        "da-DK": "Adresser på leveringer",
+        "cs-CZ": "Adresy rozvozů",
+        "ar-EG": "عناوين التوصيل",
+        "zh-CN": "配送地址",
+        "zh-TW": "外送地址"
+      },
+      "what": {
+        "en-US": "Emptied so many days after the order is over. The order itself stays.",
+        "de-DE": "So viele Tage nach dem Ende der Bestellung geleert. Die Bestellung selbst bleibt.",
+        "fr-FR": "Vidées autant de jours après la fin de la commande. La commande elle-même reste.",
+        "da-DK": "Tømmes så mange dage efter, at bestillingen er afsluttet. Selve bestillingen bliver.",
+        "cs-CZ": "Vymaže se tolik dní po skončení objednávky. Samotná objednávka zůstává.",
+        "ar-EG": "تُفرَّغ بعد هذا العدد من الأيام من انتهاء الطلب. أما الطلب نفسه فيبقى.",
+        "zh-CN": "订单结束若干天后清空。订单本身保留。",
+        "zh-TW": "訂單結束若干天後清空。訂單本身保留。"
+      },
+      "tables": [
+        "orders"
+      ],
+      "person": {
+        "orders": "customer_id"
+      },
+      "keep": {
+        "n": 30,
+        "unit": "days",
+        "from": [
+          "over_on"
+        ]
+      },
+      "then": "empty",
+      "empties": [
+        "address_line1",
+        "address_line2",
+        "postcode",
+        "town",
+        "door_note"
+      ]
+    }
+  ],
   "sampleData": {
     "file": "seeds/ordering.sample.json",
     "skipWhenShared": {

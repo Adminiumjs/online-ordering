@@ -305,7 +305,7 @@ const SPECS: PageSpec[] = [
       // asking diners for a review after a pickup, and showing the reviews on the order page.
       [f("email", { control: "email" }), f("review_link"), toggle("reviews_on"), toggle("reviews_public"), f("reviews_publish", { control: "select" }), f("reviews_public_since", { control: "datetime" })],
       // bringing orders to the door: only while Deliveries is there.
-      [toggle("delivery_on"), toggle("door_cash"), toggle("door_card"), toggle("tax_on_fee"), f("address_days", { control: "stepper" })],
+      [toggle("delivery_on"), toggle("door_cash"), toggle("door_card"), toggle("tax_on_fee")],
     ),
   },
 ];

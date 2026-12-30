@@ -473,7 +473,8 @@ function refused(error: unknown, id: Id): MoveResult {
 /** Moves an order on, from the state this screen showed. */
 export async function moveOrder(id: Id, from: string, to: string): Promise<MoveResult> {
   try {
-    const order = await port().move(id, from, to);
+    const brought = get().orders.find((one) => one.order.id === id)?.order["way"] === "delivery";
+    const order = await port().move(id, from, to, brought);
     return { ok: true, order };
   } catch (error) {
     return refused(error, id);

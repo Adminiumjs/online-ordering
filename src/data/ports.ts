@@ -249,7 +249,8 @@ export interface KitchenPort {
   orderNumbered(number: string): Promise<OrderWithLines | null>;
 
   /** A move of an order's state; `from` is the state the screen showed. */
-  move(id: Id, from: string, to: string): Promise<Row>;
+  /** `brought`: an order that goes to the door; ready, it asks for a place on the next round. */
+  move(id: Id, from: string, to: string, brought?: boolean): Promise<Row>;
   cancel(id: Id, from: string, code: string, dish: string | null, note: string | null): Promise<Row>;
   /** `rest`: with a gift card paying part (`mixed`), how the rest was paid. */
   handOff(id: Id, paid: PaidBy, rest?: "cash" | "card"): Promise<Row>;

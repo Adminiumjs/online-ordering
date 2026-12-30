@@ -37,7 +37,7 @@
  */
 import POS_MENU from "./vendored/pos-menu-0.2.2.json" with { type: "json" };
 import { euOnFormula } from "../legal/texts.ts";
-import { ADDRESS, DELIVERY_STATES, HEARD, VAN_ON_LINES, VAN_ON_ORDERS, VAN_RECEIPT } from "./delivery.ts";
+import { ADDRESS, DELIVERY_STATES, HEARD, NEXT_ROUND, VAN_ON_LINES, VAN_ON_ORDERS, VAN_RECEIPT } from "./delivery.ts";
 import { l, type Labels } from "./labels.ts";
 
 type Tone = "pos" | "warn" | "danger" | "info" | "neutral" | "accent";
@@ -554,8 +554,6 @@ export const TABLES: Table[] = [
       // Where tax is added on top: whether the delivery fee is taxed as the food is. (Where VAT is inside the prices it always is.)
       bool("tax_on_fee", "Tax on the delivery fee", true),
       { ...flag("fee_taxed", "Delivery fee is taxed", { if: [{ eq: ["tax_on_fee", false] }, 0, 1] }), hidden: true },
-      // How long an order's address is kept once it is over; the sale itself stays.
-      int("address_days", "Days an address is kept", { default: 30, rules: { personal: false, validation: { min: 1, max: 365 } } }),
     ],
   },
   {
@@ -815,7 +813,7 @@ export const TABLES: Table[] = [
       create: { requires: { where: [{ column: "way_ok", eq: 1 }] } },
       // A finished order is never re-priced: its lines are locked with it. A
       // hand-over taken back empties how it was paid (`clears`), and nothing else opens it.
-      lock: { when: [...HANDED_OVER, "cancelled", "not_collected"], except: ["link_stopped", "address_let_go", ...ADDRESS, ...HEARD] },
+      lock: { when: [...HANDED_OVER, "cancelled", "not_collected"], except: ["link_stopped", ...ADDRESS, ...HEARD] },
       children: {
         order_items: { via: "order_id", lock: true },
         // A code is typed when the order is placed, and at no other time.
@@ -876,10 +874,13 @@ export const TABLES: Table[] = [
       text("town", 80, "Town", { ...opt, rules: addressRules }),
       text("country", 2, "Country", { ...opt, rules: { personal: false, default: { from: setting("home_country") } } }),
       text("door_note", 140, "Note for the driver", { ...opt, rules: addressRules }),
-      // 1 while the address may be put right: until the food is there. And once more when it is let go.
-      { ...flag("address_open", "Address may be corrected", { if: [{ or: [{ eq: ["address_let_go", true] }, ...OPEN_STATES.map((state) => ({ eq: ["status", state] }))] }, 1, 0] }), hidden: true },
-      { ...bool("address_let_go", "Address deleted", false), hidden: true },
+      // 1 while the address may be put right: until the food is there.
+      { ...flag("address_open", "Address may be corrected", { if: [{ or: OPEN_STATES.map((state) => ({ eq: ["status", state] })) }, 1, 0] }), hidden: true },
+      // The day it was over, however it ended: its address is let go so many days later (`record-classes.ts`).
+      date("over_on", "Over since", { ...opt, hidden: true, rules: { personal: false, ...stamp("today", onStatus(...HANDED_OVER, "cancelled", "not_collected")) } }),
       // The day it is brought: the day it was ready.
+      // Asked by the board as the food is ready, taken back when it is not ready after all.
+      { ...bool(NEXT_ROUND, "Goes on the next round by itself", false), hidden: true, rules: { personal: false } },
       date("deliver_on", "Delivery day", { ...opt, rules: { personal: false, ...stamp("today", onStatus("ready")) } }),
       // What Deliveries says of its stop, and the receipt of the posting that made it: Adminium's to write.
       int(VAN_RECEIPT, "Handed to Deliveries", { ...opt, rules: { personal: false } }),

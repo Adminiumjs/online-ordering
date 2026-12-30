@@ -187,6 +187,35 @@ describe("the kitchen's writes", () => {
     ]);
   });
 
+  it("asks a place on the next round for an order that is brought, and goes without where Deliveries cannot be asked", async () => {
+    const t = fakeTransport(() => ({ data: { id: 7, status: "ready" } }));
+    const k = new AdminiumKitchen(t, config());
+    await k.move(7, "preparing", "ready", true);
+    await k.move(7, "ready", "preparing", true);
+    await k.move(7, "on_way", "ready", true);
+    expect(t.calls.map((c) => c.body)).toEqual([
+      { values: { status: "ready", next_round: true }, from: "preparing" },
+      // Not ready after all: it asks again the next time.
+      { values: { status: "preparing", next_round: false }, from: "ready" },
+      { values: { status: "ready" }, from: "on_way" },
+    ]);
+
+    const older = fakeTransport((call) => {
+      if ((call.body as { values: Record<string, unknown> }).values["next_round"] === true) return new ApiError(409, "POSTING_REFUSED", "no", { reason: "add-on-unavailable", posting: "van-next" });
+      return { data: { id: 7, status: "ready" } };
+    });
+    const beside = new AdminiumKitchen(older, config());
+    expect((await beside.move(7, "preparing", "ready", true))["status"]).toBe("ready");
+    await beside.move(8, "preparing", "ready", true);
+    // Asked once, then not again.
+    expect(older.calls.map((c) => (c.body as { values: Record<string, unknown> }).values)).toEqual([{ status: "ready", next_round: true }, { status: "ready" }, { status: "ready" }]);
+
+    // Refused for another reason, it is refused: nothing is saved behind it.
+    const refusing = fakeTransport(() => new ApiError(409, "STATE_MOVE_REFUSED", "no", {}));
+    await expect(new AdminiumKitchen(refusing, config()).move(7, "preparing", "ready", true)).rejects.toMatchObject({ code: "STATE_MOVE_REFUSED" });
+    expect(refusing.calls).toHaveLength(1);
+  });
+
   it("switches an old pause back on rather than making a second one", async () => {
     const at = "2026-07-28T20:00:00.000Z";
     const t = fakeTransport((call) => (call.method === "GET" ? { data: [{ id: 3, slot_at: at, active: false }] } : { data: { id: 3, active: true } }));

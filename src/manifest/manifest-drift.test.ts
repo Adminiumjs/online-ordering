@@ -190,7 +190,7 @@ describe("the diner's writes are the few the page needs", () => {
 describe("the order's life is Adminium's", () => {
   it("moves one step at a time, refuses a second screen's repeat, and locks a finished order with its lines", () => {
     expect(states()["strict"]).toBe(true);
-    expect(states()["lock"]).toEqual({ when: ["picked_up", "delivered", "cancelled", "not_collected"], except: ["link_stopped", "address_let_go", ...ADDRESS, ...HEARD] });
+    expect(states()["lock"]).toEqual({ when: ["picked_up", "delivered", "cancelled", "not_collected"], except: ["link_stopped", ...ADDRESS, ...HEARD] });
     // A typed code is locked with the order; a gift card may pay until the hand-over, and never after.
     expect(states()["children"]).toEqual({
       order_items: { via: "order_id", lock: true },
@@ -245,7 +245,7 @@ describe("the order's life is Adminium's", () => {
     expect(back("picked_up", "ready")).toEqual({ to: "ready", roles: ["manager"], undo: true, clears: ["paid_method", "rest_paid_by"], requires: { where: [{ column: "back_ok", eq: 1 }] } });
     expect(back("delivered", "on_way")).toEqual({ ...back("picked_up", "ready"), to: "on_way" });
     // Nothing else of a finished order opens but its address, and what Deliveries still says of it: how it was paid only by that move.
-    expect(states().lock).toEqual({ when: ["picked_up", "delivered", "cancelled", "not_collected"], except: ["link_stopped", "address_let_go", ...ADDRESS, ...HEARD] });
+    expect(states().lock).toEqual({ when: ["picked_up", "delivered", "cancelled", "not_collected"], except: ["link_stopped", ...ADDRESS, ...HEARD] });
     for (const column of ["confirmed_at", "confirmed_by", "preparing_at", "ready_at", "ready_by", "on_way_at", "picked_up_at", "picked_up_by"]) {
       expect((rules("orders", column)["stamp"] as Json)["clearOnBack"], column).toBe(true);
     }
@@ -307,7 +307,7 @@ describe("the kitchen writes only what running the day needs", () => {
     expect(role("kitchen").limits!["orders"]).toEqual({
       // …and, with a gift card paying part, how the rest was paid.
       // …and the address of an order still to be brought, put right (`address_open`).
-      writable: ["status", "cancel_code", "cancel_dish", "cancel_note", "paid_method", "rest_paid_by", ...ADDRESS],
+      writable: ["status", "cancel_code", "cancel_dish", "cancel_note", "paid_method", "rest_paid_by", "next_round", ...ADDRESS],
       writableValues: { status: ["placed", "confirmed", "preparing", "ready", "on_way", "picked_up", "delivered", "cancelled", "not_collected"], cancel_code: KITCHEN_CANCEL_CODES },
       // A phone order, and only one: never a customer, a link's code or how it was paid.
       creatable: ["name", "phone", "email", "note", "pickup_at", "way", "area_id", "deliver_at", ...ADDRESS],

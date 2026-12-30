@@ -19,6 +19,7 @@ import { NAV_GROUPS, pages } from "./pages.ts";
 import { PAYMENTS } from "./payments.ts";
 import { PEOPLE } from "./people.ts";
 import { POINTS } from "./points.ts";
+import { RECORD_CLASSES } from "./record-classes.ts";
 import { PUBLIC_ACCESS, PUBLIC_KEYS } from "./public.ts";
 import { ROLES } from "./roles.ts";
 import { TABLES } from "./tables.ts";
@@ -223,6 +224,7 @@ export function buildManifest(): Record<string, unknown> {
     // page, the version a diner was shown kept with their order, and printed in its confirmation.
     legal: LEGAL,
     points: POINTS,
+    recordClasses: RECORD_CLASSES,
     // Over a menu shared with Point of Sale that already holds real dishes,
     // the sample's menu and every order of it are left out.
     sampleData: {
