@@ -10,12 +10,14 @@
  * disagree (`npm run manifest` re-writes it).
  */
 import { ADD_ONS } from "./add-ons.ts";
+import { BOOKS } from "./books.ts";
 import { DOCUMENTS } from "./documents.ts";
 import { emailTemplates } from "./emails.ts";
 import { KINDS, OUTBOX, TEXT_KINDS } from "./outbox.ts";
 import { NAV_GROUPS, pages } from "./pages.ts";
 import { PAYMENTS } from "./payments.ts";
 import { PEOPLE } from "./people.ts";
+import { POINTS } from "./points.ts";
 import { PUBLIC_ACCESS, PUBLIC_KEYS } from "./public.ts";
 import { ROLES } from "./roles.ts";
 import { TABLES } from "./tables.ts";
@@ -40,9 +42,11 @@ import { textTemplates } from "./texts.ts";
  * found under a review that waits, and a review deleted for good with a reason (0.3.11); and the first version
  * licensed under MIT, built on Adminium's MIT packages 0.4.4 (0.3.12); and points: a picked-up order brings them, a
  * refund takes its part back, and a signed-in diner sees them, swaps them for a reward, joins and leaves, all kept by
- * Offers & gift cards for every app on the server (0.3.13); and money given back at the counter (0.3.14).
+ * Offers & gift cards for every app on the server (0.3.13); and money given back at the counter (0.3.14);
+ * and never more given back than was paid, the kitchen's days for the books, the order named on a stock movement, and
+ * the points a kitchen should have checked in its own country (0.3.15).
  */
-export const VERSION = "0.3.14";
+export const VERSION = "0.3.15";
 
 /**
  * The Adminium release that first reads everything below: an add-on asked
@@ -94,9 +98,14 @@ export const VERSION = "0.3.14";
  * And 0.4.17: an add-on's own doors for a signed-in diner (Offers & gift cards' points, their rewards and what the
  * diner does with them), rows an add-on is handed for its points, and an add-on switched off for the app that lets an
  * order with nothing of it through (`add-on-off`).
+ * And 0.4.25: a limit on what goes back of a payment that never stops Adminium's own record of money already sent back
+ * (an older one refuses to write down a refund made at the payment service once the kitchen gave the same money back by
+ * hand), and Inventory's movements that name their order. Below it lie the kitchen's days for the books (`books`, read
+ * from 0.4.22; the day a refund was sent from 0.4.23; money back before the pickup, `beforeSale`, from 0.4.24) and the
+ * points to check (0.4.14).
  * Written from the version that first reads each word, never guessed.
  */
-export const MIN_ADMINIUM = "0.4.17";
+export const MIN_ADMINIUM = "0.4.25";
 
 /**
  * The skin contract the order page speaks (`public/skin-contract.json`, served
@@ -205,9 +214,12 @@ export function buildManifest(): Record<string, unknown> {
     // Texts page. The owner can switch it off.
     textReplies: "on",
     payments: PAYMENTS,
+    // The day's sales and money for the business's books, where the owner connects them.
+    books: BOOKS,
     // The kitchen's legal texts, kept by Adminium per install (0.3.86+): written in Studio, numbered, shown on the order
     // page, the version a diner was shown kept with their order, and printed in its confirmation.
     legal: LEGAL,
+    points: POINTS,
     // Over a menu shared with Point of Sale that already holds real dishes,
     // the sample's menu and every order of it are left out.
     sampleData: {

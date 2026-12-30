@@ -300,6 +300,7 @@
   "kpay.refundedToast": "{amount} refunderet.",
   "kpay.err.notAllowed": "Du må ikke refundere betalinger. Spørg en, der må.",
   "kpay.err.failed": "Refunderingen blev ikke foretaget. Prøv igen.",
+  "kpay.err.tooMuch": "Det er mere, end der er tilbage at give tilbage. Luk vinduet og se på bestillingen igen.",
   "kpay.refunded": "Refunderet",
   "kpay.pending": "Refundering på vej",
   "kpay.notSent": "Refundering ikke sendt",

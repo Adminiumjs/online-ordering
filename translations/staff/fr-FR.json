@@ -300,6 +300,7 @@
   "kpay.refundedToast": "{amount} remboursé.",
   "kpay.err.notAllowed": "Vous ne pouvez pas rembourser de paiements. Demandez à quelqu’un qui le peut.",
   "kpay.err.failed": "Le remboursement n’a pas été fait. Réessayez.",
+  "kpay.err.tooMuch": "C’est plus que ce qui peut encore être rendu. Fermez et revérifiez la commande.",
   "kpay.refunded": "Remboursé",
   "kpay.pending": "Remboursement en cours",
   "kpay.notSent": "Remboursement non envoyé",

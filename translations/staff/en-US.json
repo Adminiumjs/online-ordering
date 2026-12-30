@@ -300,6 +300,7 @@
   "kpay.refundedToast": "Refunded {amount}.",
   "kpay.err.notAllowed": "You may not refund payments. Ask someone who may.",
   "kpay.err.failed": "The refund wasn’t made. Try again.",
+  "kpay.err.tooMuch": "That is more than is left to give back. Close this and look at the order again.",
   "kpay.refunded": "Refunded",
   "kpay.pending": "Refund on its way",
   "kpay.notSent": "Refund not sent",

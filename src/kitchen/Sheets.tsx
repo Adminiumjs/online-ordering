@@ -452,7 +452,7 @@ function RefundSheet({ order, back }: { order: OrderWithLines; back: readonly Re
             <p style={{ margin: 0, fontSize: 13, color: "var(--fg-muted)" }}>{t(counter ? "kpay.counter.note" : "kpay.cantUndo")}</p>
             {r.error?.refused !== undefined && (
               <p role="alert" style={{ margin: 0, fontSize: 12.5, fontWeight: 700, color: "var(--danger)" }}>
-                {counter ? t("kpay.counter.failed") : r.error.refused === "PAYMENT_REFUND_NOT_ALLOWED" ? t("kpay.err.notAllowed") : t("kpay.err.failed")}
+                {r.error.refused === "BALANCE_EXCEEDED" ? t("kpay.err.tooMuch") : counter ? t("kpay.counter.failed") : r.error.refused === "PAYMENT_REFUND_NOT_ALLOWED" ? t("kpay.err.notAllowed") : t("kpay.err.failed")}
               </p>
             )}
           </div>

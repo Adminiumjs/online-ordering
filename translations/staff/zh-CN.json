@@ -300,6 +300,7 @@
   "kpay.refundedToast": "已退款 {amount}。",
   "kpay.err.notAllowed": "你无权退款，请找有权限的人。",
   "kpay.err.failed": "退款未完成，请重试。",
+  "kpay.err.tooMuch": "超出了还可退还的金额。请关闭窗口，重新查看订单。",
   "kpay.refunded": "已退款",
   "kpay.pending": "退款处理中",
   "kpay.notSent": "退款未发送",

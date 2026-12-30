@@ -617,7 +617,7 @@ export class Engine {
     const payment = this.world.get("payments", paymentId);
     if (payment === undefined || payment["method"] !== "online") throw new ApiError(404, "NOT_FOUND", "No such payment.");
     const kept = Number(payment["kept"] ?? payment["amount"] ?? 0);
-    if (amount <= 0 || amount > kept + 0.0001) throw new ApiError(422, "VALIDATION_FAILED", "More than is left.", { fields: { amount: { code: "too-large" } } });
+    if (amount <= 0 || amount > kept + 0.0001) throw new ApiError(409, "BALANCE_EXCEEDED", "More than is left.", { column: "may_return" });
     const at = iso(this.now);
     const row = this.world.insert("payment_refunds", {
       payment_id: paymentId,

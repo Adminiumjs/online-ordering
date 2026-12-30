@@ -22,12 +22,12 @@ import { l } from "./labels.ts";
 export const ADD_ONS_RANGE = ">=1.0.6";
 
 /**
- * Offers & gift cards and Inventory, from the release that first works with
- * this app: codes and gift cards at checkout and at the counter, and dishes
- * that run out with their ingredients. Neither is needed and neither is
- * ticked: with both away the app takes orders as it always has.
+ * Inventory, from the release whose movements name the order they were for:
+ * an older one refuses a posting that says so (`paper`), and the order with
+ * it. Not needed and not ticked, as Offers & gift cards: with both away the
+ * app takes orders as it always has.
  */
-export const LEDGER_ADD_ONS_RANGE = ">=1.0.10";
+export const INVENTORY_RANGE = ">=1.0.65";
 
 /** Offers & gift cards from the release that keeps points, their rewards and what a guest does with them on the order page. */
 export const OFFERS_RANGE = ">=1.0.58";
@@ -55,7 +55,7 @@ export const ADD_ONS = {
     },
     {
       key: "inventory",
-      range: LEDGER_ADD_ONS_RANGE,
+      range: INVENTORY_RANGE,
       reason: l("Count ingredients, so a dish runs out when what it is made of does."),
     },
     {

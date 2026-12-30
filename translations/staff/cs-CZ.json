@@ -300,6 +300,7 @@
   "kpay.refundedToast": "Vráceno {amount}.",
   "kpay.err.notAllowed": "Nemáte oprávnění vracet platby. Požádejte někoho, kdo ho má.",
   "kpay.err.failed": "Vrácení neproběhlo. Zkuste to znovu.",
+  "kpay.err.tooMuch": "To je víc, než kolik lze ještě vrátit. Zavřete okno a podívejte se na objednávku znovu.",
   "kpay.refunded": "Vráceno",
   "kpay.pending": "Vrácení na cestě",
   "kpay.notSent": "Vrácení neodesláno",

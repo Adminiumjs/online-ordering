@@ -3,7 +3,7 @@
   "manifestVersion": 1,
   "key": "ordering",
   "name": "Online Ordering",
-  "version": "0.3.14",
+  "version": "0.3.15",
   "publisher": {
     "id": "adminium",
     "name": "Adminium",
@@ -18,7 +18,7 @@
     "hospitality"
   ],
   "compatibility": {
-    "minAdminiumVersion": "0.4.17",
+    "minAdminiumVersion": "0.4.25",
     "engines": [
       "sqlite",
       "postgres",
@@ -136,7 +136,7 @@
       },
       {
         "key": "inventory",
-        "range": ">=1.0.10",
+        "range": ">=1.0.65",
         "reason": {
           "en-US": "Count ingredients, so a dish runs out when what it is made of does.",
           "de-DE": "Zutaten zählen, damit ein Gericht ausverkauft ist, wenn seine Zutaten ausgehen.",
@@ -8075,7 +8075,10 @@
             },
             "map": {
               "what": "menu_item_id",
-              "quantity": "qty"
+              "quantity": "qty",
+              "paper": {
+                "value": true
+              }
             }
           }
         ]
@@ -8589,9 +8592,34 @@
               "rollup": {
                 "from": "payment_refunds",
                 "via": "payment_id",
-                "sum": "counted"
+                "sum": "counted",
+                "balance": {
+                  "column": "may_return",
+                  "of": "amount",
+                  "minus": [
+                    "refunded_elsewhere"
+                  ]
+                },
+                "cap": true
               }
             }
+          },
+          {
+            "ref": "may_return",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "label": {
+              "en-US": "Can still be given back",
+              "de-DE": "Kann noch erstattet werden",
+              "fr-FR": "Peut encore être remboursé",
+              "da-DK": "Kan stadig refunderes",
+              "cs-CZ": "Lze ještě vrátit",
+              "ar-EG": "ما زال يمكن رده",
+              "zh-CN": "还可退还",
+              "zh-TW": "還可退還"
+            },
+            "hidden": true
           },
           {
             "ref": "refunded_elsewhere",
@@ -8711,10 +8739,16 @@
             },
             "nullable": true,
             "rules": {
-              "copy": {
-                "via": "order_id",
-                "from": "placed_at",
-                "mode": "default"
+              "stamp": {
+                "set": {
+                  "addMinutes": {
+                    "minutes": 0
+                  }
+                },
+                "on": {
+                  "column": "card_code",
+                  "filled": true
+                }
               }
             }
           },
@@ -13068,6 +13102,7 @@
             "amount",
             "card_balance_after",
             "returned",
+            "may_return",
             "refunded_elsewhere",
             "kept",
             "made_at",
@@ -13426,6 +13461,7 @@
             "amount",
             "card_balance_after",
             "returned",
+            "may_return",
             "refunded_elsewhere",
             "kept",
             "made_at",
@@ -28997,6 +29033,78 @@
       }
     ]
   },
+  "books": {
+    "takings": [
+      {
+        "id": "orders",
+        "table": "orders",
+        "number": "number",
+        "sold": {
+          "when": {
+            "column": "status",
+            "in": [
+              "picked_up"
+            ]
+          },
+          "at": "picked_up_at"
+        },
+        "kept": [
+          "cancelled",
+          "not_collected"
+        ],
+        "none": [
+          "paying",
+          "placed",
+          "confirmed",
+          "preparing",
+          "ready"
+        ],
+        "total": "total",
+        "parts": [
+          {
+            "as": "sales",
+            "net": "books_net",
+            "tax": "tax",
+            "rate": "tax_rate"
+          }
+        ],
+        "money": {
+          "less": [
+            "refunded_elsewhere"
+          ],
+          "undone": {
+            "method": [
+              "gift_card"
+            ],
+            "when": {
+              "column": "status",
+              "in": [
+                "cancelled"
+              ]
+            }
+          }
+        },
+        "paid": {
+          "column": "books_paid",
+          "refunds": "taken-off"
+        },
+        "rest": {
+          "amount": "rest_taken",
+          "way": [
+            "rest_paid_by",
+            "paid_method"
+          ],
+          "at": "picked_up_at"
+        },
+        "refunds": {
+          "at": "made_at",
+          "way": "method",
+          "done": "refund_done_at",
+          "beforeSale": "money"
+        }
+      }
+    ]
+  },
   "legal": {
     "kinds": [
       "legal_notice",
@@ -29019,6 +29127,511 @@
       "phone": "phone",
       "email": "email"
     }
+  },
+  "points": {
+    "repository": "https://github.com/Adminiumjs/online-ordering",
+    "country": {
+      "table": "settings",
+      "column": "home_country"
+    },
+    "list": [
+      {
+        "key": "no-withdrawal",
+        "rev": 1,
+        "ask": "lawyer",
+        "countries": [
+          "EU"
+        ],
+        "where": [
+          "legal:terms",
+          "email:ordering-order-confirmation"
+        ],
+        "title": {
+          "en-US": "No right of withdrawal for food",
+          "de-DE": "Kein Widerrufsrecht für Speisen",
+          "fr-FR": "Pas de droit de rétractation pour les plats",
+          "da-DK": "Ingen fortrydelsesret for mad",
+          "cs-CZ": "U jídla není právo odstoupit od smlouvy",
+          "ar-EG": "لا حق في العدول عن شراء الطعام",
+          "zh-CN": "餐食不适用撤回权",
+          "zh-TW": "餐食不適用撤回權"
+        },
+        "does": {
+          "en-US": "The order page and the confirmation say that food made for a set time has no 14-day right of withdrawal.",
+          "de-DE": "Bestellseite und Bestätigung sagen, dass es für Speisen, die zu einer festen Zeit zubereitet werden, kein 14-tägiges Widerrufsrecht gibt.",
+          "fr-FR": "La page de commande et la confirmation disent qu’un plat préparé pour une heure fixe n’ouvre pas droit au délai de rétractation de 14 jours.",
+          "da-DK": "Bestillingssiden og bekræftelsen siger, at mad, der laves til et bestemt tidspunkt, ikke har 14 dages fortrydelsesret.",
+          "cs-CZ": "Objednávková stránka i potvrzení uvádějí, že u jídla připraveného na určitý čas není právo odstoupit do 14 dnů.",
+          "ar-EG": "تقول صفحة الطلب ورسالة التأكيد إن الطعام المُعدّ لوقت محدد لا يشمله حق العدول خلال 14 يومًا.",
+          "zh-CN": "点餐页面和确认邮件说明：按约定时间制作的餐食不适用 14 天撤回权。",
+          "zh-TW": "點餐頁面和確認郵件說明：按約定時間製作的餐食不適用 14 天撤回權。"
+        },
+        "why": {
+          "en-US": "The exception is EU law, but its wording differs by country, and packed goods that keep may not fall under it.",
+          "de-DE": "Die Ausnahme ist EU-Recht, aber ihr Wortlaut ist je nach Land anders, und haltbare verpackte Ware fällt vielleicht nicht darunter.",
+          "fr-FR": "L’exception relève du droit européen, mais sa formulation varie selon le pays, et les produits emballés qui se conservent n’en relèvent peut-être pas.",
+          "da-DK": "Undtagelsen er EU-ret, men ordlyden er forskellig fra land til land, og pakkede varer, der kan holde sig, er måske ikke omfattet.",
+          "cs-CZ": "Výjimka je právo EU, ale její znění se v jednotlivých zemích liší a trvanlivé balené zboží pod ni nemusí spadat.",
+          "ar-EG": "هذا الاستثناء من قانون الاتحاد الأوروبي، لكن صياغته تختلف من بلد إلى آخر، وقد لا يشمل السلع المعبأة التي تدوم.",
+          "zh-CN": "这一例外属于欧盟法律，但各国措辞不同，可久存的包装商品可能不在其内。",
+          "zh-TW": "這一例外屬於歐盟法律，但各國措辭不同，可久存的包裝商品可能不在其內。"
+        },
+        "choice": {
+          "en-US": "The sentence stands above the button on every order.",
+          "de-DE": "Der Satz steht bei jeder Bestellung über dem Knopf.",
+          "fr-FR": "La phrase figure au-dessus du bouton à chaque commande.",
+          "da-DK": "Sætningen står over knappen ved hver bestilling.",
+          "cs-CZ": "Věta je nad tlačítkem u každé objednávky.",
+          "ar-EG": "تظهر الجملة فوق الزر في كل طلب.",
+          "zh-CN": "每次下单时，这句话都显示在按钮上方。",
+          "zh-TW": "每次下單時，這句話都顯示在按鈕上方。"
+        }
+      },
+      {
+        "key": "legal-guarantee",
+        "rev": 1,
+        "ask": "lawyer",
+        "countries": [
+          "EU"
+        ],
+        "where": [
+          "legal:terms"
+        ],
+        "title": {
+          "en-US": "The box about the legal guarantee",
+          "de-DE": "Der Kasten zur gesetzlichen Gewährleistung",
+          "fr-FR": "L’encadré sur la garantie légale",
+          "da-DK": "Boksen om reklamationsretten",
+          "cs-CZ": "Rámeček o zákonné záruce",
+          "ar-EG": "مربع الضمان القانوني",
+          "zh-CN": "法定保证的提示框",
+          "zh-TW": "法定保證的提示框"
+        },
+        "does": {
+          "en-US": "Above the order button stands a short box about the legal guarantee, in our own words.",
+          "de-DE": "Über dem Bestellknopf steht ein kurzer Kasten zur gesetzlichen Gewährleistung, in unseren eigenen Worten.",
+          "fr-FR": "Au-dessus du bouton de commande figure un court encadré sur la garantie légale, avec nos propres mots.",
+          "da-DK": "Over bestillingsknappen står en kort boks om reklamationsretten med vores egne ord.",
+          "cs-CZ": "Nad tlačítkem objednávky je krátký rámeček o zákonné záruce, našimi vlastními slovy.",
+          "ar-EG": "فوق زر الطلب مربع قصير عن الضمان القانوني بصياغتنا نحن.",
+          "zh-CN": "下单按钮上方有一个关于法定保证的简短提示框，措辞由我们拟定。",
+          "zh-TW": "下單按鈕上方有一個關於法定保證的簡短提示框，措辭由我們擬定。"
+        },
+        "why": {
+          "en-US": "Since September 2026 the EU has a fixed notice for shops that sell goods. Whether a takeaway meal needs it is not clear.",
+          "de-DE": "Seit September 2026 gibt es in der EU einen festen Hinweis für Läden, die Waren verkaufen. Ob Essen zum Mitnehmen ihn braucht, ist nicht klar.",
+          "fr-FR": "Depuis septembre 2026, l’UE impose une mention fixe aux commerces qui vendent des biens. Il n’est pas certain qu’un plat à emporter l’exige.",
+          "da-DK": "Siden september 2026 har EU en fast meddelelse for butikker, der sælger varer. Om takeaway kræver den, er ikke klart.",
+          "cs-CZ": "Od září 2026 má EU pevně dané oznámení pro obchody, které prodávají zboží. Zda je potřeba u jídla s sebou, není jasné.",
+          "ar-EG": "منذ سبتمبر 2026 لدى الاتحاد الأوروبي إشعار ثابت للمتاجر التي تبيع السلع. وليس واضحًا هل تحتاج إليه الوجبات الجاهزة.",
+          "zh-CN": "自 2026 年 9 月起，欧盟对销售商品的商家规定了统一的告知图。外带餐食是否需要，尚不明确。",
+          "zh-TW": "自 2026 年 9 月起，歐盟對銷售商品的商家規定了統一的告知圖。外帶餐食是否需要，尚不明確。"
+        },
+        "choice": {
+          "en-US": "The box is shown to be safe. The official picture is not used.",
+          "de-DE": "Der Kasten steht zur Sicherheit da. Das amtliche Bild wird nicht verwendet.",
+          "fr-FR": "L’encadré est affiché par prudence. L’image officielle n’est pas utilisée.",
+          "da-DK": "Boksen vises for en sikkerheds skyld. Det officielle billede bruges ikke.",
+          "cs-CZ": "Rámeček se zobrazuje pro jistotu. Úřední obrázek se nepoužívá.",
+          "ar-EG": "يظهر المربع من باب الاحتياط. ولا تُستخدم الصورة الرسمية.",
+          "zh-CN": "为稳妥起见显示该提示框，未使用官方图片。",
+          "zh-TW": "為穩妥起見顯示該提示框，未使用官方圖片。"
+        }
+      },
+      {
+        "key": "one-tax-rate",
+        "rev": 1,
+        "ask": "tax",
+        "where": [
+          "setting:settings.tax_rate",
+          "setting:settings.tax_mode"
+        ],
+        "title": {
+          "en-US": "One tax rate for every dish",
+          "de-DE": "Ein Steuersatz für alle Gerichte",
+          "fr-FR": "Un seul taux de taxe pour tous les plats",
+          "da-DK": "Én momssats for alle retter",
+          "cs-CZ": "Jedna sazba daně pro všechna jídla",
+          "ar-EG": "نسبة ضريبة واحدة لكل الأطباق",
+          "zh-CN": "所有菜品同一税率",
+          "zh-TW": "所有菜品同一稅率"
+        },
+        "does": {
+          "en-US": "Every dish on an order carries the one rate from the settings, on the receipt and in the books too.",
+          "de-DE": "Jedes Gericht einer Bestellung trägt den einen Satz aus den Einstellungen, auch auf dem Beleg und in der Buchhaltung.",
+          "fr-FR": "Chaque plat d’une commande porte le taux unique des réglages, sur le reçu et en comptabilité aussi.",
+          "da-DK": "Hver ret på en bestilling har den ene sats fra indstillingerne, også på kvitteringen og i bogholderiet.",
+          "cs-CZ": "Každé jídlo v objednávce má jednu sazbu z nastavení, i na účtence a v účetnictví.",
+          "ar-EG": "كل طبق في الطلب يحمل النسبة الواحدة من الإعدادات، في الإيصال وفي الدفاتر أيضًا.",
+          "zh-CN": "订单中的每道菜都使用设置中的同一税率，收据和账目也是如此。",
+          "zh-TW": "訂單中的每道菜都使用設定中的同一稅率，收據和帳目也是如此。"
+        },
+        "why": {
+          "en-US": "In many countries food and drinks, or eating in and taking away, have different rates.",
+          "de-DE": "In vielen Ländern gelten für Speisen und Getränke, oder für Essen vor Ort und zum Mitnehmen, verschiedene Sätze.",
+          "fr-FR": "Dans beaucoup de pays, plats et boissons, ou sur place et à emporter, n’ont pas le même taux.",
+          "da-DK": "I mange lande har mad og drikke, eller spisning på stedet og takeaway, forskellige satser.",
+          "cs-CZ": "V mnoha zemích mají jídlo a nápoje, nebo konzumace na místě a s sebou, různé sazby.",
+          "ar-EG": "في بلدان كثيرة تختلف النسبة بين الطعام والمشروبات، أو بين الأكل في المكان والطلب الخارجي.",
+          "zh-CN": "在许多国家，食物与饮料、堂食与外带的税率不同。",
+          "zh-TW": "在許多國家，食物與飲料、內用與外帶的稅率不同。"
+        },
+        "choice": {
+          "en-US": "One rate for the whole menu. Dishes with another rate don't belong on this order page.",
+          "de-DE": "Ein Satz für die ganze Karte. Gerichte mit einem anderen Satz gehören nicht auf diese Bestellseite.",
+          "fr-FR": "Un seul taux pour toute la carte. Un plat à un autre taux n’a pas sa place sur cette page de commande.",
+          "da-DK": "Én sats for hele menuen. Retter med en anden sats hører ikke til på denne bestillingsside.",
+          "cs-CZ": "Jedna sazba pro celé menu. Jídla s jinou sazbou na tuto objednávkovou stránku nepatří.",
+          "ar-EG": "نسبة واحدة للقائمة كلها. الأطباق ذات النسبة المختلفة لا مكان لها في صفحة الطلب هذه.",
+          "zh-CN": "整份菜单一个税率。税率不同的菜品不应放在此点餐页面上。",
+          "zh-TW": "整份菜單一個稅率。稅率不同的菜品不應放在此點餐頁面上。"
+        }
+      },
+      {
+        "key": "counter-money",
+        "rev": 1,
+        "ask": "tax",
+        "where": [
+          "email:ordering-order-receipt"
+        ],
+        "title": {
+          "en-US": "Money taken at the counter",
+          "de-DE": "Geld, das am Tresen kassiert wird",
+          "fr-FR": "L’argent encaissé au comptoir",
+          "da-DK": "Penge, der tages imod ved disken",
+          "cs-CZ": "Peníze přijaté u pultu",
+          "ar-EG": "المال المحصّل عند الكاونتر",
+          "zh-CN": "柜台收取的款项",
+          "zh-TW": "櫃台收取的款項"
+        },
+        "does": {
+          "en-US": "The kitchen notes what was paid in cash or by card at the counter. The app is no certified till and signs nothing.",
+          "de-DE": "Die Küche hält fest, was am Tresen bar oder mit Karte bezahlt wurde. Die App ist keine zertifizierte Kasse und signiert nichts.",
+          "fr-FR": "La cuisine note ce qui a été payé en espèces ou par carte au comptoir. L’application n’est pas une caisse certifiée et ne signe rien.",
+          "da-DK": "Køkkenet noterer, hvad der er betalt kontant eller med kort ved disken. Appen er ikke et godkendt kasseapparat og signerer intet.",
+          "cs-CZ": "Kuchyně zapisuje, co se u pultu zaplatilo hotově nebo kartou. Aplikace není certifikovaná pokladna a nic nepodepisuje.",
+          "ar-EG": "يسجّل المطبخ ما دُفع نقدًا أو بالبطاقة عند الكاونتر. التطبيق ليس صندوقًا معتمدًا ولا يوقّع شيئًا.",
+          "zh-CN": "厨房记录柜台收到的现金或刷卡金额。本应用不是经认证的收银机，也不做任何签名。",
+          "zh-TW": "廚房記錄櫃台收到的現金或刷卡金額。本應用不是經認證的收銀機，也不做任何簽章。"
+        },
+        "why": {
+          "en-US": "Some countries ask for a certified till or a signed receipt for every sale.",
+          "de-DE": "Manche Länder verlangen für jeden Verkauf eine zertifizierte Kasse oder einen signierten Beleg.",
+          "fr-FR": "Certains pays exigent une caisse certifiée ou un reçu signé pour chaque vente.",
+          "da-DK": "Nogle lande kræver et godkendt kasseapparat eller en signeret kvittering for hvert salg.",
+          "cs-CZ": "Některé země vyžadují pro každý prodej certifikovanou pokladnu nebo podepsanou účtenku.",
+          "ar-EG": "تطلب بعض البلدان صندوقًا معتمدًا أو إيصالًا موقّعًا لكل عملية بيع.",
+          "zh-CN": "有些国家要求每笔销售都使用认证收银机或带签名的收据。",
+          "zh-TW": "有些國家要求每筆銷售都使用認證收銀機或帶簽章的收據。"
+        },
+        "choice": {
+          "en-US": "Where yours does, ring the sale up in your own till as well.",
+          "de-DE": "Verlangt deines das, buche den Verkauf auch in deiner eigenen Kasse.",
+          "fr-FR": "Si le vôtre le fait, enregistrez aussi la vente dans votre propre caisse.",
+          "da-DK": "Gør dit land det, så slå også salget ind på dit eget kasseapparat.",
+          "cs-CZ": "Pokud to vaše země žádá, zapište prodej i do vlastní pokladny.",
+          "ar-EG": "إن كان بلدك يطلب ذلك، فسجّل البيع في صندوقك أيضًا.",
+          "zh-CN": "如果你所在的国家有此要求，请同时在自己的收银机上入账。",
+          "zh-TW": "如果你所在的國家有此要求，請同時在自己的收銀機上入帳。"
+        }
+      },
+      {
+        "key": "not-collected",
+        "rev": 1,
+        "ask": "lawyer",
+        "where": [
+          "email:ordering-card-money-kept"
+        ],
+        "title": {
+          "en-US": "Orders nobody collected",
+          "de-DE": "Bestellungen, die niemand abgeholt hat",
+          "fr-FR": "Les commandes que personne n’a retirées",
+          "da-DK": "Bestillinger, ingen har hentet",
+          "cs-CZ": "Objednávky, které si nikdo nevyzvedl",
+          "ar-EG": "طلبات لم يستلمها أحد",
+          "zh-CN": "无人取走的订单",
+          "zh-TW": "無人取走的訂單"
+        },
+        "does": {
+          "en-US": "What was paid online or by gift card stays with you until a person gives it back.",
+          "de-DE": "Was online oder mit Geschenkkarte bezahlt wurde, bleibt bei dir, bis es jemand zurückgibt.",
+          "fr-FR": "Ce qui a été payé en ligne ou par carte cadeau reste chez vous jusqu’à ce que quelqu’un le rende.",
+          "da-DK": "Det, der er betalt online eller med gavekort, bliver hos dig, til nogen giver det tilbage.",
+          "cs-CZ": "Co se zaplatilo online nebo dárkovou kartou, zůstává vám, dokud to někdo nevrátí.",
+          "ar-EG": "ما دُفع عبر الإنترنت أو ببطاقة هدية يبقى لديك إلى أن يعيده شخص.",
+          "zh-CN": "在线或用礼品卡支付的款项会留在你这里，直到有人退还。",
+          "zh-TW": "線上或用禮品卡支付的款項會留在你這裡，直到有人退還。"
+        },
+        "why": {
+          "en-US": "Whether you may keep all of it depends on your terms and your country.",
+          "de-DE": "Ob du alles behalten darfst, hängt von deinen Bedingungen und deinem Land ab.",
+          "fr-FR": "Savoir si vous pouvez tout garder dépend de vos conditions et de votre pays.",
+          "da-DK": "Om du må beholde det hele, afhænger af dine betingelser og dit land.",
+          "cs-CZ": "Zda si smíte nechat vše, záleží na vašich podmínkách a na vaší zemi.",
+          "ar-EG": "هل يحق لك الاحتفاظ به كله؟ يتوقف ذلك على شروطك وعلى بلدك.",
+          "zh-CN": "是否可以全部留下，取决于你的条款和所在国家。",
+          "zh-TW": "是否可以全部留下，取決於你的條款和所在國家。"
+        },
+        "choice": {
+          "en-US": "Nothing goes back by itself, because the food was made.",
+          "de-DE": "Von selbst geht nichts zurück, weil das Essen gekocht wurde.",
+          "fr-FR": "Rien n’est rendu tout seul, car le plat a été préparé.",
+          "da-DK": "Intet går tilbage af sig selv, for maden blev lavet.",
+          "cs-CZ": "Samo se nic nevrací, protože jídlo se uvařilo.",
+          "ar-EG": "لا يعود شيء من تلقاء نفسه، لأن الطعام أُعدّ.",
+          "zh-CN": "不会自动退款，因为餐食已经做好。",
+          "zh-TW": "不會自動退款，因為餐食已經做好。"
+        }
+      },
+      {
+        "key": "kept-money",
+        "rev": 1,
+        "ask": "tax",
+        "where": [
+          "email:ordering-card-money-kept"
+        ],
+        "title": {
+          "en-US": "Tax on money you keep",
+          "de-DE": "Steuer auf Geld, das du behältst",
+          "fr-FR": "La taxe sur l’argent que vous gardez",
+          "da-DK": "Moms af penge, du beholder",
+          "cs-CZ": "Daň z peněz, které si necháte",
+          "ar-EG": "الضريبة على المال الذي تحتفظ به",
+          "zh-CN": "留下款项的税",
+          "zh-TW": "留下款項的稅"
+        },
+        "does": {
+          "en-US": "In the books, money kept from an order nobody collected counts as a sale with its tax.",
+          "de-DE": "In der Buchhaltung zählt einbehaltenes Geld einer nicht abgeholten Bestellung als Verkauf mit seiner Steuer.",
+          "fr-FR": "En comptabilité, l’argent gardé d’une commande non retirée compte comme une vente, avec sa taxe.",
+          "da-DK": "I bogholderiet tæller penge, der er beholdt fra en bestilling, ingen hentede, som et salg med moms.",
+          "cs-CZ": "V účetnictví se peníze ponechané z nevyzvednuté objednávky počítají jako prodej se svou daní.",
+          "ar-EG": "في الدفاتر يُحسب المال المحتفظ به من طلب لم يُستلم بيعًا بضريبته.",
+          "zh-CN": "在账目中，无人取走的订单所留款项按销售计入，并含税。",
+          "zh-TW": "在帳目中，無人取走的訂單所留款項按銷售計入，並含稅。"
+        },
+        "why": {
+          "en-US": "In some countries such money is damages and carries no tax.",
+          "de-DE": "In manchen Ländern ist solches Geld Schadenersatz und trägt keine Steuer.",
+          "fr-FR": "Dans certains pays, cet argent est une indemnité et ne porte pas de taxe.",
+          "da-DK": "I nogle lande er sådanne penge erstatning uden moms.",
+          "cs-CZ": "V některých zemích jsou takové peníze náhradou škody a dani nepodléhají.",
+          "ar-EG": "في بعض البلدان يُعد هذا المال تعويضًا ولا ضريبة عليه.",
+          "zh-CN": "在有些国家，这类款项属于赔偿，不含税。",
+          "zh-TW": "在有些國家，這類款項屬於賠償，不含稅。"
+        },
+        "choice": {
+          "en-US": "Booked with the tax of the order, so that no tax is missing.",
+          "de-DE": "Mit der Steuer der Bestellung gebucht, damit keine Steuer fehlt.",
+          "fr-FR": "Comptabilisé avec la taxe de la commande, pour qu’aucune taxe ne manque.",
+          "da-DK": "Bogført med bestillingens moms, så der ikke mangler moms.",
+          "cs-CZ": "Účtuje se s daní objednávky, aby žádná daň nechyběla.",
+          "ar-EG": "يُقيّد بضريبة الطلب حتى لا تنقص ضريبة.",
+          "zh-CN": "按订单的税额入账，以免漏税。",
+          "zh-TW": "按訂單的稅額入帳，以免漏稅。"
+        }
+      },
+      {
+        "key": "review-mails",
+        "rev": 1,
+        "ask": "lawyer",
+        "where": [
+          "setting:settings.reviews_on",
+          "words:customer:co.reviews.line",
+          "email:ordering-review-request"
+        ],
+        "title": {
+          "en-US": "Mails that ask for a review",
+          "de-DE": "E-Mails, die um eine Bewertung bitten",
+          "fr-FR": "Les e-mails qui demandent un avis",
+          "da-DK": "Mails, der beder om en anmeldelse",
+          "cs-CZ": "E-maily s prosbou o recenzi",
+          "ar-EG": "رسائل تطلب تقييمًا",
+          "zh-CN": "请求评价的邮件",
+          "zh-TW": "請求評價的郵件"
+        },
+        "does": {
+          "en-US": "Once switched on, a diner gets one mail that asks for a review and one reminder, unless they said no at checkout.",
+          "de-DE": "Einmal eingeschaltet, bekommt ein Gast eine E-Mail mit der Bitte um eine Bewertung und eine Erinnerung, außer er hat an der Kasse Nein gesagt.",
+          "fr-FR": "Une fois activé, un client reçoit un e-mail demandant un avis et un rappel, sauf s’il a dit non au moment de commander.",
+          "da-DK": "Når det er slået til, får en gæst én mail, der beder om en anmeldelse, og én påmindelse, medmindre gæsten sagde nej ved bestillingen.",
+          "cs-CZ": "Po zapnutí dostane host jeden e-mail s prosbou o recenzi a jednu připomínku, pokud to při objednávce neodmítl.",
+          "ar-EG": "بعد التشغيل يصل إلى الضيف بريد واحد يطلب تقييمًا وتذكير واحد، ما لم يرفض ذلك عند الدفع.",
+          "zh-CN": "开启后，顾客会收到一封请求评价的邮件和一次提醒，除非结账时已拒绝。",
+          "zh-TW": "開啟後，顧客會收到一封請求評價的郵件和一次提醒，除非結帳時已拒絕。"
+        },
+        "why": {
+          "en-US": "In some countries such a mail is advertising and needs a yes beforehand.",
+          "de-DE": "In manchen Ländern gilt so eine E-Mail als Werbung und braucht vorher ein Ja.",
+          "fr-FR": "Dans certains pays, un tel e-mail est de la publicité et exige un accord préalable.",
+          "da-DK": "I nogle lande er sådan en mail reklame og kræver et ja på forhånd.",
+          "cs-CZ": "V některých zemích je takový e-mail reklama a vyžaduje předchozí souhlas.",
+          "ar-EG": "في بعض البلدان يُعد هذا البريد إعلانًا ويحتاج إلى موافقة مسبقة.",
+          "zh-CN": "在有些国家，这类邮件属于广告，需事先同意。",
+          "zh-TW": "在有些國家，這類郵件屬於廣告，需事先同意。"
+        },
+        "choice": {
+          "en-US": "Off until you switch it on. The checkout says it and offers a no.",
+          "de-DE": "Aus, bis du es einschaltest. Die Kasse sagt es und bietet ein Nein an.",
+          "fr-FR": "Désactivé jusqu’à ce que vous l’activiez. La page de commande l’annonce et permet de dire non.",
+          "da-DK": "Slået fra, til du slår det til. Bestillingen siger det og giver mulighed for et nej.",
+          "cs-CZ": "Vypnuto, dokud to nezapnete. Objednávka to říká a nabízí odmítnutí.",
+          "ar-EG": "متوقف حتى تشغّله. وتذكره صفحة الدفع وتتيح الرفض.",
+          "zh-CN": "在你开启之前为关闭状态。结账页面会说明并可拒绝。",
+          "zh-TW": "在你開啟之前為關閉狀態。結帳頁面會說明並可拒絕。"
+        }
+      },
+      {
+        "key": "newsletter-tick",
+        "rev": 1,
+        "ask": "lawyer",
+        "countries": [
+          "DE",
+          "AT"
+        ],
+        "where": [
+          "words:customer:co.optIn",
+          "words:customer:co.optIn.note"
+        ],
+        "title": {
+          "en-US": "The tick for news by mail",
+          "de-DE": "Der Haken für Neuigkeiten per E-Mail",
+          "fr-FR": "La case pour les nouvelles par e-mail",
+          "da-DK": "Fluebenet for nyheder på mail",
+          "cs-CZ": "Zaškrtnutí pro novinky e-mailem",
+          "ar-EG": "علامة الموافقة على الأخبار بالبريد",
+          "zh-CN": "订阅邮件资讯的勾选框",
+          "zh-TW": "訂閱郵件資訊的勾選框"
+        },
+        "does": {
+          "en-US": "One tick at checkout is enough. No second mail asks the diner to confirm it.",
+          "de-DE": "Ein Haken an der Kasse genügt. Keine zweite E-Mail bittet den Gast, ihn zu bestätigen.",
+          "fr-FR": "Une case cochée à la commande suffit. Aucun second e-mail ne demande au client de confirmer.",
+          "da-DK": "Ét flueben ved bestillingen er nok. Ingen ekstra mail beder gæsten bekræfte det.",
+          "cs-CZ": "Stačí jedno zaškrtnutí při objednávce. Žádný druhý e-mail hosta nežádá o potvrzení.",
+          "ar-EG": "علامة واحدة عند الدفع تكفي. ولا يُرسل بريد ثانٍ يطلب من الضيف التأكيد.",
+          "zh-CN": "结账时勾选一次即可，不会再发邮件请顾客确认。",
+          "zh-TW": "結帳時勾選一次即可，不會再發郵件請顧客確認。"
+        },
+        "why": {
+          "en-US": "Courts in some countries want proof that the address belongs to the person, which a second mail gives.",
+          "de-DE": "Gerichte in manchen Ländern wollen einen Nachweis, dass die Adresse der Person gehört. Den gibt eine zweite E-Mail.",
+          "fr-FR": "Les tribunaux de certains pays veulent la preuve que l’adresse est bien celle de la personne, ce qu’apporte un second e-mail.",
+          "da-DK": "Domstole i nogle lande vil have bevis for, at adressen tilhører personen, og det giver en ekstra mail.",
+          "cs-CZ": "Soudy v některých zemích chtějí důkaz, že adresa patří dané osobě, a ten dává druhý e-mail.",
+          "ar-EG": "تطلب المحاكم في بعض البلدان دليلًا على أن العنوان يخص الشخص، وهو ما يوفره بريد ثانٍ.",
+          "zh-CN": "有些国家的法院要求证明该地址属于本人，第二封邮件可以提供这一证明。",
+          "zh-TW": "有些國家的法院要求證明該地址屬於本人，第二封郵件可以提供這一證明。"
+        },
+        "choice": {
+          "en-US": "One tick, kept with its wording and the time. Every mail has a link to stop them.",
+          "de-DE": "Ein Haken, mit Wortlaut und Uhrzeit aufbewahrt. Jede E-Mail hat einen Link zum Abbestellen.",
+          "fr-FR": "Une seule case, conservée avec son texte et l’heure. Chaque e-mail contient un lien pour se désinscrire.",
+          "da-DK": "Ét flueben, gemt med ordlyd og tidspunkt. Hver mail har et link til at afmelde.",
+          "cs-CZ": "Jedno zaškrtnutí, uložené se zněním a časem. Každý e-mail má odkaz na odhlášení.",
+          "ar-EG": "علامة واحدة تُحفظ مع نصها ووقتها. وفي كل بريد رابط لإيقافها.",
+          "zh-CN": "只需勾选一次，并保存其文字和时间。每封邮件都有退订链接。",
+          "zh-TW": "只需勾選一次，並保存其文字和時間。每封郵件都有退訂連結。"
+        }
+      },
+      {
+        "key": "allergens",
+        "rev": 1,
+        "ask": "lawyer",
+        "where": [
+          "words:customer:sheet.contains",
+          "words:customer:sheet.noteHint"
+        ],
+        "title": {
+          "en-US": "Allergens on the menu",
+          "de-DE": "Allergene auf der Karte",
+          "fr-FR": "Les allergènes sur la carte",
+          "da-DK": "Allergener på menuen",
+          "cs-CZ": "Alergeny v menu",
+          "ar-EG": "مسببات الحساسية في القائمة",
+          "zh-CN": "菜单上的过敏原",
+          "zh-TW": "菜單上的過敏原"
+        },
+        "does": {
+          "en-US": "A dish shows the allergens you typed. One without any shows nothing, and nobody is warned that it is missing.",
+          "de-DE": "Ein Gericht zeigt die Allergene, die du eingetragen hast. Eines ohne Angabe zeigt nichts, und niemand wird gewarnt, dass sie fehlt.",
+          "fr-FR": "Un plat affiche les allergènes que vous avez saisis. Sans saisie, il n’affiche rien et personne n’est averti de l’oubli.",
+          "da-DK": "En ret viser de allergener, du har skrevet. Uden nogen viser den intet, og ingen advares om, at de mangler.",
+          "cs-CZ": "Jídlo ukazuje alergeny, které jste zadali. Bez zadání neukazuje nic a nikdo není upozorněn, že chybí.",
+          "ar-EG": "يعرض الطبق مسببات الحساسية التي كتبتها. وإن لم تكتب شيئًا فلا يظهر شيء، ولا يُنبَّه أحد إلى نقصها.",
+          "zh-CN": "菜品会显示你填写的过敏原；未填写则什么都不显示，也不会有人收到缺失提醒。",
+          "zh-TW": "菜品會顯示你填寫的過敏原；未填寫則什麼都不顯示，也不會有人收到缺漏提醒。"
+        },
+        "why": {
+          "en-US": "In the EU and other countries a buyer must be able to read the allergens before ordering.",
+          "de-DE": "In der EU und anderen Ländern muss man die Allergene vor dem Bestellen lesen können.",
+          "fr-FR": "Dans l’UE et ailleurs, l’acheteur doit pouvoir lire les allergènes avant de commander.",
+          "da-DK": "I EU og andre lande skal køberen kunne læse allergenerne, før der bestilles.",
+          "cs-CZ": "V EU i jinde musí mít kupující možnost přečíst si alergeny před objednáním.",
+          "ar-EG": "في الاتحاد الأوروبي وبلدان أخرى يجب أن يتمكن المشتري من قراءة مسببات الحساسية قبل الطلب.",
+          "zh-CN": "在欧盟和其他一些国家，买家必须能在下单前看到过敏原。",
+          "zh-TW": "在歐盟和其他一些國家，買家必須能在下單前看到過敏原。"
+        },
+        "choice": {
+          "en-US": "What a dish contains is yours to say. Go through the menu once before you open.",
+          "de-DE": "Was ein Gericht enthält, musst du sagen. Geh die Karte einmal durch, bevor du öffnest.",
+          "fr-FR": "C’est à vous de dire ce que contient un plat. Parcourez la carte une fois avant d’ouvrir.",
+          "da-DK": "Hvad en ret indeholder, er det dig, der skal sige. Gå menuen igennem, før du åbner.",
+          "cs-CZ": "Co jídlo obsahuje, musíte říct vy. Projděte menu jednou, než otevřete.",
+          "ar-EG": "تحديد مكونات الطبق مسؤوليتك. راجع القائمة مرة قبل أن تفتح.",
+          "zh-CN": "菜品含有什么由你说明。开业前请把菜单过一遍。",
+          "zh-TW": "菜品含有什麼由你說明。開業前請把菜單過一遍。"
+        }
+      },
+      {
+        "key": "keeping",
+        "rev": 1,
+        "ask": "lawyer",
+        "where": [
+          "legal:privacy"
+        ],
+        "title": {
+          "en-US": "How long orders are kept",
+          "de-DE": "Wie lange Bestellungen aufbewahrt werden",
+          "fr-FR": "La durée de conservation des commandes",
+          "da-DK": "Hvor længe bestillinger gemmes",
+          "cs-CZ": "Jak dlouho se uchovávají objednávky",
+          "ar-EG": "مدة الاحتفاظ بالطلبات",
+          "zh-CN": "订单保存多久",
+          "zh-TW": "訂單保存多久"
+        },
+        "does": {
+          "en-US": "Orders, payments and refunds stay with the name on them, also when a diner asks to be forgotten. The diner's account is emptied.",
+          "de-DE": "Bestellungen, Zahlungen und Erstattungen bleiben mit dem Namen darauf, auch wenn ein Gast gelöscht werden will. Das Konto des Gasts wird geleert.",
+          "fr-FR": "Commandes, paiements et remboursements restent avec le nom qu’ils portent, même si un client demande l’oubli. Son compte est vidé.",
+          "da-DK": "Bestillinger, betalinger og refunderinger bliver med navnet på, også når en gæst beder om at blive glemt. Gæstens konto tømmes.",
+          "cs-CZ": "Objednávky, platby a vrácení zůstávají se jménem, i když host požádá o zapomenutí. Účet hosta se vyprázdní.",
+          "ar-EG": "تبقى الطلبات والمدفوعات والمبالغ المستردة بالاسم الذي عليها، حتى إذا طلب الضيف أن يُنسى. ويُفرَّغ حساب الضيف.",
+          "zh-CN": "订单、付款和退款会连同姓名保留，即使顾客要求被遗忘。顾客的账户会被清空。",
+          "zh-TW": "訂單、付款和退款會連同姓名保留，即使顧客要求被遺忘。顧客的帳戶會被清空。"
+        },
+        "why": {
+          "en-US": "Tax law wants sales kept for years, and privacy law wants personal data gone as soon as possible. The periods differ by country.",
+          "de-DE": "Das Steuerrecht will Verkäufe jahrelang aufbewahrt sehen, der Datenschutz persönliche Daten so früh wie möglich gelöscht. Die Fristen sind je nach Land verschieden.",
+          "fr-FR": "Le droit fiscal veut que les ventes soient gardées des années, la protection des données que les données personnelles partent au plus tôt. Les délais varient selon le pays.",
+          "da-DK": "Skattereglerne vil have salg gemt i årevis, og databeskyttelsen vil have persondata slettet hurtigst muligt. Fristerne er forskellige fra land til land.",
+          "cs-CZ": "Daňové právo chce prodeje uchovávat roky, ochrana údajů chce osobní údaje smazat co nejdřív. Lhůty se v jednotlivých zemích liší.",
+          "ar-EG": "يريد قانون الضرائب حفظ المبيعات سنوات، ويريد قانون الخصوصية حذف البيانات الشخصية في أقرب وقت. وتختلف المدد من بلد إلى آخر.",
+          "zh-CN": "税法要求销售记录保存多年，隐私法则要求尽快删除个人数据。各国期限不同。",
+          "zh-TW": "稅法要求銷售紀錄保存多年，隱私法則要求儘快刪除個人資料。各國期限不同。"
+        },
+        "choice": {
+          "en-US": "Kept, because they are records of a sale. Say in your privacy notice how long.",
+          "de-DE": "Sie bleiben, weil sie Belege eines Verkaufs sind. Sag in deinen Datenschutzhinweisen, wie lange.",
+          "fr-FR": "Conservées, car ce sont des traces d’une vente. Dites dans votre notice de confidentialité pendant combien de temps.",
+          "da-DK": "De gemmes, fordi de er dokumentation for et salg. Skriv i din privatlivspolitik hvor længe.",
+          "cs-CZ": "Uchovávají se, protože jsou dokladem o prodeji. V informacích o soukromí uveďte, jak dlouho.",
+          "ar-EG": "تُحفظ لأنها سجلات بيع. اذكر في إشعار الخصوصية مدة ذلك.",
+          "zh-CN": "予以保留，因为它们是销售记录。请在隐私声明中写明保存多久。",
+          "zh-TW": "予以保留，因為它們是銷售紀錄。請在隱私聲明中寫明保存多久。"
+        }
+      }
+    ]
   },
   "sampleData": {
     "file": "seeds/ordering.sample.json",

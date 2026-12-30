@@ -300,6 +300,7 @@
   "kpay.refundedToast": "{amount} erstattet.",
   "kpay.err.notAllowed": "Du darfst keine Zahlungen erstatten. Frag jemanden, der es darf.",
   "kpay.err.failed": "Die Erstattung wurde nicht ausgeführt. Versuch es noch einmal.",
+  "kpay.err.tooMuch": "Das ist mehr, als noch zurückgegeben werden kann. Schließ das Fenster und sieh dir die Bestellung noch einmal an.",
   "kpay.refunded": "Erstattet",
   "kpay.pending": "Erstattung unterwegs",
   "kpay.notSent": "Erstattung nicht gesendet",
