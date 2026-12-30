@@ -3071,6 +3071,7 @@ export const MANIFEST_RULES = {
       ],
       "writableValues": {
         "kept": [
+          true,
           false
         ]
       },

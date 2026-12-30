@@ -399,7 +399,9 @@ export const PUBLIC_ACCESS = [
     claimedBy: { table: "customers", column: "customer_id" },
     select: ["id", ...ADDRESS, "created_at"],
     writable: [...ADDRESS, "kept"],
-    writableValues: { kept: [false] },
+    // Kept is what a new one is: Adminium 0.4.29 refuses a row whose left-out column takes a value not named here.
+    // One removed can't be brought back: only a kept one is written at all.
+    writableValues: { kept: [true, false] },
     writableWhen: { kept: [true] },
     filters: [{ column: "kept", op: "eq", value: true }],
   },

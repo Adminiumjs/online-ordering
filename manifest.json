@@ -19373,6 +19373,7 @@
       ],
       "writableValues": {
         "kept": [
+          true,
           false
         ]
       },

@@ -357,7 +357,9 @@ describe.skipIf(why !== null)(`orders brought to the door${why === null ? "" : `
         await night(33);
         await night(41);
         const after = (await stand.rows("orders")).filter((row) => row["way"] === "delivery");
-        expect(after.filter((row) => !over.includes(String(row["status"])) && row["address_line1"] === null)).toEqual([]);
+        // One nobody closed loses its address too, its days counted from when its food was ready; one never cooked keeps it.
+        const open = after.filter((row) => !over.includes(String(row["status"])));
+        expect(open.map((row) => [row["number"], row["address_line1"] === null])).toEqual(open.map((row) => [row["number"], ["ready", "on_way"].includes(String(row["status"]))]));
         for (const row of after.filter((one) => over.includes(String(one["status"])))) {
           expect([row["number"], ...["address_line1", "address_line2", "postcode", "town", "door_note"].map((column) => row[column] ?? null)]).toEqual([row["number"], null, null, null, null, null]);
           const was = before.find((one) => one.id === row.id);
