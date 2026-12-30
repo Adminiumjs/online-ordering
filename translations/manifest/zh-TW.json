@@ -537,5 +537,9 @@
   "Paid as its delivery asks": "已依外送要求付款",
   "Money goes back by itself": "款項自動退回",
   "Delivery fee with its tax, as ordered": "下單時含稅的外送費",
-  "Delivery fee with its tax, in the end": "最終含稅的外送費"
+  "Delivery fee with its tax, in the end": "最終含稅的外送費",
+  "Counts against points": "計入點數扣減",
+  "Of it, asked for again before": "其中先前再次收取",
+  "Refunded at the service before pickup": "取餐前在付款服務處退款",
+  "Refunded at the service after pickup": "取餐後在付款服務處退款"
 }

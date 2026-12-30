@@ -26,6 +26,26 @@ function order(places: number, vatInside: boolean, feeTaxed: boolean, back: (tot
   return row;
 }
 
+describe("money given back on the payment service's own page", () => {
+  const after = (row: Record<string, unknown>) => {
+    for (const column of ["elsewhere_after", "given_before", "charged", "collected"]) row[column] = workOut(formula(column) as never, row, 2);
+    return ["given_before", "charged", "collected"].map((column) => Number(row[column]));
+  };
+  const paid = { status: "ready", total: "32.40", paid_in: "32.40", paid: "27.40", elsewhere: "5.00", asked_then: null, elsewhere_then: null };
+
+  it("before the hand-over it lowers what the order costs; since then it comes off what was collected", () => {
+    expect(after({ ...paid })).toEqual([5, 27.4, 0]);
+    const handed = { ...paid, status: "picked_up", asked_then: "0.00", elsewhere_then: "5.00" };
+    expect(after({ ...handed })).toEqual([5, 27.4, 27.4]);
+    expect(after({ ...handed, elsewhere: "8.00", paid: "24.40" })).toEqual([5, 27.4, 24.4]);
+  });
+
+  it("an order handed over before that was kept has the figures it had", () => {
+    expect(after({ ...paid, status: "picked_up", asked_then: "0.00" })).toEqual([0, 32.4, 27.4]);
+    expect(after({ ...paid, status: "picked_up" })).toEqual([0, 32.4, 27.4]);
+  });
+});
+
 describe("an order's money after a part went back before the hand-over", () => {
   for (const places of [0, 2, 3])
     for (const vatInside of [false, true])
@@ -47,8 +67,12 @@ describe("an order's money after a part went back before the hand-over", () => {
             const parts = ["food_net", "food_tax", "fee_net", "fee_tax"].map((column) => n(row, column));
             expect(parts.every((part) => part >= 0), JSON.stringify([gone, parts])).toBe(true);
             expect([gone, parts.reduce((sum, part) => sum + part, 0), n(row, "charged_tax")]).toEqual([gone, total - gone, parts[1]! + parts[3]!]);
-            // The receipt: the food before tax, the way before tax, the tax, and what it cost.
-            if (gone > 0) expect(n(row, "receipt_net") + n(row, "fee_net") + n(row, "charged_tax")).toBe(total - gone);
+            // The receipt: its dishes add up to the line under them (before tax), and what lies between that and what it cost
+            // is what the food came to less, never more: Invoices & Receipts prints it as a reduction.
+            expect(n(row, "receipt_net") + (vatInside ? n(row, "food_tax") : 0)).toBe(2700);
+            const off = n(row, "receipt_net") + n(row, "fee_net") + n(row, "charged_tax") - n(row, "charged");
+            expect([gone, off]).toEqual([gone, n(row, "receipt_net") - n(row, "food_net")]);
+            expect(off).toBeGreaterThanOrEqual(0);
             // The way keeps its price as long as the food covers what went back.
             if (gone <= 500) expect(n(row, "fee_charged")).toBe(n(row, "fee_said"));
             if (gone === 0) expect([n(row, "food_tax"), n(row, "fee_tax"), n(row, "charged_tax")]).toEqual([n(row, "food_said_tax"), n(row, "fee_said_tax"), n(row, "tax")]);

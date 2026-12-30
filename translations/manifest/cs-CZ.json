@@ -537,5 +537,9 @@
   "Paid as its delivery asks": "Zaplaceno, jak doručení vyžaduje",
   "Money goes back by itself": "Peníze se vracejí samy",
   "Delivery fee with its tax, as ordered": "Poplatek za doručení s daní podle objednávky",
-  "Delivery fee with its tax, in the end": "Poplatek za doručení s daní na konci"
+  "Delivery fee with its tax, in the end": "Poplatek za doručení s daní na konci",
+  "Counts against points": "Počítá se proti bodům",
+  "Of it, asked for again before": "Z toho dříve znovu žádáno",
+  "Refunded at the service before pickup": "Vráceno u platební služby před vyzvednutím",
+  "Refunded at the service after pickup": "Vráceno u platební služby po vyzvednutí"
 }

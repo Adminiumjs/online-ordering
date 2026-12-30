@@ -7729,6 +7729,99 @@
             "hidden": true
           },
           {
+            "ref": "elsewhere_then",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "label": {
+              "en-US": "Refunded at the service before pickup",
+              "de-DE": "Vor der Abholung beim Zahlungsdienst erstattet",
+              "fr-FR": "Remboursé chez le prestataire avant le retrait",
+              "da-DK": "Refunderet hos betalingstjenesten før afhentning",
+              "cs-CZ": "Vráceno u platební služby před vyzvednutím",
+              "ar-EG": "المُعاد لدى خدمة الدفع قبل الاستلام",
+              "zh-CN": "取餐前在支付服务处退款",
+              "zh-TW": "取餐前在付款服務處退款"
+            },
+            "rules": {
+              "stamp": {
+                "set": {
+                  "copy": "elsewhere"
+                },
+                "on": {
+                  "column": "status",
+                  "values": [
+                    "picked_up",
+                    "delivered"
+                  ]
+                },
+                "clearOnBack": true
+              }
+            },
+            "hidden": true
+          },
+          {
+            "ref": "elsewhere_after",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "label": {
+              "en-US": "Refunded at the service after pickup",
+              "de-DE": "Nach der Abholung beim Zahlungsdienst erstattet",
+              "fr-FR": "Remboursé chez le prestataire après le retrait",
+              "da-DK": "Refunderet hos betalingstjenesten efter afhentning",
+              "cs-CZ": "Vráceno u platební služby po vyzvednutí",
+              "ar-EG": "المُعاد لدى خدمة الدفع بعد الاستلام",
+              "zh-CN": "取餐后在支付服务处退款",
+              "zh-TW": "取餐後在付款服務處退款"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "or": [
+                      {
+                        "eq": [
+                          "status",
+                          "picked_up"
+                        ]
+                      },
+                      {
+                        "eq": [
+                          "status",
+                          "delivered"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "max": [
+                      0,
+                      {
+                        "sub": [
+                          {
+                            "coalesce": [
+                              "elsewhere",
+                              0
+                            ]
+                          },
+                          {
+                            "coalesce": [
+                              "elsewhere_then",
+                              0
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  0
+                ]
+              }
+            },
+            "hidden": true
+          },
+          {
             "ref": "asked_then",
             "type": "decimal",
             "scale": "currency",
@@ -7907,7 +8000,7 @@
                                   },
                                   {
                                     "coalesce": [
-                                      "elsewhere",
+                                      "elsewhere_after",
                                       0
                                     ]
                                   },
@@ -8405,7 +8498,28 @@
                       0
                     ]
                   },
-                  "food_net",
+                  {
+                    "if": [
+                      {
+                        "eq": [
+                          "vat_in_prices",
+                          1
+                        ]
+                      },
+                      {
+                        "sub": [
+                          "subtotal",
+                          {
+                            "coalesce": [
+                              "food_tax",
+                              0
+                            ]
+                          }
+                        ]
+                      },
+                      "subtotal"
+                    ]
+                  },
                   "net_subtotal"
                 ]
               }
@@ -8474,7 +8588,7 @@
                                       },
                                       {
                                         "coalesce": [
-                                          "elsewhere",
+                                          "elsewhere_after",
                                           0
                                         ]
                                       },
@@ -8643,7 +8757,7 @@
                           },
                           {
                             "coalesce": [
-                              "elsewhere",
+                              "elsewhere_after",
                               0
                             ]
                           },
@@ -12479,7 +12593,7 @@
             },
             "map": {
               "order": "order_id",
-              "amount": "amount",
+              "amount": "points_amount",
               "order_base": {
                 "parent": "net"
               },
@@ -12955,6 +13069,73 @@
                     ]
                   },
                   0
+                ]
+              }
+            },
+            "hidden": true
+          },
+          {
+            "ref": "again_then",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "label": {
+              "en-US": "Of it, asked for again before",
+              "de-DE": "Davon schon einmal erneut verlangt",
+              "fr-FR": "Dont déjà redemandé avant",
+              "da-DK": "Heraf krævet igen før",
+              "cs-CZ": "Z toho dříve znovu žádáno",
+              "ar-EG": "منه ما طُلب مرة أخرى من قبل",
+              "zh-CN": "其中此前再次收取",
+              "zh-TW": "其中先前再次收取"
+            },
+            "rules": {
+              "copy": {
+                "via": "order_id",
+                "from": "asked_again",
+                "mode": "always"
+              }
+            },
+            "hidden": true
+          },
+          {
+            "ref": "points_amount",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "label": {
+              "en-US": "Counts against points",
+              "de-DE": "Zählt gegen Punkte",
+              "fr-FR": "Compte contre les points",
+              "da-DK": "Tæller mod point",
+              "cs-CZ": "Počítá se proti bodům",
+              "ar-EG": "يُحتسب من النقاط",
+              "zh-CN": "计入积分扣减",
+              "zh-TW": "計入點數扣減"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "isNull": "payment_id"
+                  },
+                  {
+                    "max": [
+                      0,
+                      {
+                        "sub": [
+                          "amount",
+                          {
+                            "coalesce": [
+                              "again_then",
+                              0
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "amount"
                 ]
               }
             },
@@ -14282,7 +14463,7 @@
                   "aggregations": [
                     {
                       "fn": "sum",
-                      "column": "total",
+                      "column": "to_pay",
                       "alias": "to_collect"
                     }
                   ],
@@ -14342,7 +14523,7 @@
                   "aggregations": [
                     {
                       "fn": "avg",
-                      "column": "total",
+                      "column": "charged",
                       "alias": "average"
                     }
                   ],
@@ -14524,7 +14705,7 @@
                   "aggregations": [
                     {
                       "fn": "avg",
-                      "column": "total",
+                      "column": "charged",
                       "alias": "average"
                     }
                   ],

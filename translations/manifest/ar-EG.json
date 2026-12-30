@@ -537,5 +537,9 @@
   "Paid as its delivery asks": "مدفوع كما يتطلب التوصيل",
   "Money goes back by itself": "يُعاد المبلغ تلقائيًا",
   "Delivery fee with its tax, as ordered": "رسوم التوصيل مع ضريبتها وقت الطلب",
-  "Delivery fee with its tax, in the end": "رسوم التوصيل مع ضريبتها في النهاية"
+  "Delivery fee with its tax, in the end": "رسوم التوصيل مع ضريبتها في النهاية",
+  "Counts against points": "يُحتسب من النقاط",
+  "Of it, asked for again before": "منه ما طُلب مرة أخرى من قبل",
+  "Refunded at the service before pickup": "المُعاد لدى خدمة الدفع قبل الاستلام",
+  "Refunded at the service after pickup": "المُعاد لدى خدمة الدفع بعد الاستلام"
 }

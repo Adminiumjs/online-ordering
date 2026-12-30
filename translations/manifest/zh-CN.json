@@ -537,5 +537,9 @@
   "Paid as its delivery asks": "已按配送要求付款",
   "Money goes back by itself": "款项自动退回",
   "Delivery fee with its tax, as ordered": "下单时含税的配送费",
-  "Delivery fee with its tax, in the end": "最终含税的配送费"
+  "Delivery fee with its tax, in the end": "最终含税的配送费",
+  "Counts against points": "计入积分扣减",
+  "Of it, asked for again before": "其中此前再次收取",
+  "Refunded at the service before pickup": "取餐前在支付服务处退款",
+  "Refunded at the service after pickup": "取餐后在支付服务处退款"
 }

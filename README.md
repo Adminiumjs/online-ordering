@@ -371,6 +371,10 @@ it was.
   on the Hours tab.
 - **The update asks you to allow** what the order page and the kitchen's roles do more: the areas, a diner's saved
   addresses and an order to the door. Leave "Allow this public access" ticked.
+- **Money given back on the payment service's own page** before the hand-over lowers what an order costs too, as money
+  given back in the kitchen's screens does since 0.3.15. Orders already handed over keep their figures.
+- **"Still to collect today"** on the overview is what is really left to collect: orders paid in advance no longer
+  count in it. "Average order" goes by what orders cost in the end.
 - **A skin package of your own** goes on working as it is.
 
 ### Updating to 0.3.15
@@ -401,10 +405,8 @@ a few minutes.
   was given back before the pickup and then asked for again: the ticket shows that refund, or, for a gift card, the order on
   Adminium's Orders page. The window proposes everything the counter took, so change the sum there. Use the same way
   (cash or card) as it was noted. The order then leaves the list.
-  If the guest collects points, this takes the points for that sum a second time: they were gone with the first refund.
-  Put them back by hand in Offers & gift cards: open the member, "Give or take points".
-- **Give money back in the kitchen's screens,** not on the payment service's own page, as long as an order isn't picked
-  up. Given back on the service's page, it doesn't lower what the order costs, and your books keep that sum open.
+  The guest's points stay as they are: the ones for that sum were gone with the first refund. (With 0.3.15 itself the
+  correction took them a second time: put those back by hand in Offers & gift cards, the member, "Give or take points".)
 - **The business's books**, where you connect them in Adminium, take this app's days: orders on the day they were
   picked up, money kept from orders cancelled or not collected, and each refund on its own day.
   Coming from 0.3.13 or older, the gift card payments already there get their order's day at the update, so that the

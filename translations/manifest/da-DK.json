@@ -537,5 +537,9 @@
   "Paid as its delivery asks": "Betalt, som leveringen kræver",
   "Money goes back by itself": "Pengene går tilbage af sig selv",
   "Delivery fee with its tax, as ordered": "Leveringsgebyr med skat, som bestilt",
-  "Delivery fee with its tax, in the end": "Leveringsgebyr med skat, til sidst"
+  "Delivery fee with its tax, in the end": "Leveringsgebyr med skat, til sidst",
+  "Counts against points": "Tæller mod point",
+  "Of it, asked for again before": "Heraf krævet igen før",
+  "Refunded at the service before pickup": "Refunderet hos betalingstjenesten før afhentning",
+  "Refunded at the service after pickup": "Refunderet hos betalingstjenesten efter afhentning"
 }

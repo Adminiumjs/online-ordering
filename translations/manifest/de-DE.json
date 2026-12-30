@@ -537,5 +537,9 @@
   "Paid as its delivery asks": "Bezahlt, wie die Lieferung es verlangt",
   "Money goes back by itself": "Geld geht von selbst zurück",
   "Delivery fee with its tax, as ordered": "Liefergebühr mit Steuer, wie bestellt",
-  "Delivery fee with its tax, in the end": "Liefergebühr mit Steuer, am Ende"
+  "Delivery fee with its tax, in the end": "Liefergebühr mit Steuer, am Ende",
+  "Counts against points": "Zählt gegen Punkte",
+  "Of it, asked for again before": "Davon schon einmal erneut verlangt",
+  "Refunded at the service before pickup": "Vor der Abholung beim Zahlungsdienst erstattet",
+  "Refunded at the service after pickup": "Nach der Abholung beim Zahlungsdienst erstattet"
 }

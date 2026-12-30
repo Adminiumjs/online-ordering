@@ -537,5 +537,9 @@
   "Paid as its delivery asks": "Paid as its delivery asks",
   "Money goes back by itself": "Money goes back by itself",
   "Delivery fee with its tax, as ordered": "Delivery fee with its tax, as ordered",
-  "Delivery fee with its tax, in the end": "Delivery fee with its tax, in the end"
+  "Delivery fee with its tax, in the end": "Delivery fee with its tax, in the end",
+  "Counts against points": "Counts against points",
+  "Of it, asked for again before": "Of it, asked for again before",
+  "Refunded at the service before pickup": "Refunded at the service before pickup",
+  "Refunded at the service after pickup": "Refunded at the service after pickup"
 }

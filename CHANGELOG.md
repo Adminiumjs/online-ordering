@@ -21,6 +21,12 @@ row.
 - **Money given back while it cooks is not taken at the door.** It lowers what the order costs, for the driver, the
   board, the diner's page and your books, as it does at the counter since 0.3.15.
 - **Pay first, if you like.** Allow neither cash nor card at the door, and no order reaches the kitchen before it is paid.
+- **The receipt says what came off.** With money given back before the hand-over, a line "Reduction" stands between the
+  dishes and the total.
+- **Given back on the payment service's own page** before the hand-over: that lowers what the order costs too.
+- **A correction takes no points twice.** An order from before 0.3.15 whose money was asked for again is put right at the
+  counter, and its guest's points stay as they are.
+- **"Still to collect today"** no longer counts what was paid in advance.
 - **Without Deliveries nothing changes**: a kitchen to collect from, as before.
 
 ## 0.3.15 (December 2026)

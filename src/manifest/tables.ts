@@ -176,8 +176,10 @@ const CARDS = { sub: [PAID, ONLINE] };
  */
 const EVER = { coalesce: ["paid_in", 0] };
 const EVER_ONLINE = { coalesce: ["online_taken", 0] };
-/** What the kitchen gave back of its payments before it was picked up. */
-const BEFORE_PICKUP = { sub: [EVER, { add: [PAID, ELSEWHERE, AFTER] }] };
+/** Of what went back at the payment service, the part since the hand-over; the rest went before it. */
+const ELSEWHERE_AFTER = { coalesce: ["elsewhere_after", 0] };
+/** What was given back of its payments before it was handed over: by the kitchen, or on the service's own page. */
+const BEFORE_PICKUP = { sub: [EVER, { add: [PAID, ELSEWHERE_AFTER, AFTER] }] };
 const PICKED_UP = { eq: ["status", "picked_up"] };
 /** Picked up before 0.3.15, when the counter asked for such money again: nothing of it is worked out anew. */
 const PICKED_UP_THEN = { and: [PICKED_UP, { isNull: "asked_then" }] };
@@ -978,6 +980,10 @@ export const TABLES: Table[] = [
       choice("rest_paid_by", "The rest paid by", { cash: "Cash", card: "Card" }, opt),
       { ...money("refunded_after", "Refunded after pickup", { rollup: { from: "payment_refunds", via: "order_id", sum: "after_pickup" } }), hidden: true },
       { ...money("elsewhere", "Refunded at the service", { rollup: { from: "payments", via: "order_id", sum: "refunded_elsewhere" } }), hidden: true },
+      // How much of it had gone back there as the order was handed over, and what since: only that much comes off afterwards.
+      // (An order handed over before this was kept has all of it after, as its figures always said.)
+      { ...money("elsewhere_then", "Refunded at the service before pickup", undone({ stamp: { set: { copy: "elsewhere" }, on: onStatus(...HANDED_OVER) } })), hidden: true },
+      { ...money("elsewhere_after", "Refunded at the service after pickup", { formula: { if: [HANDED, { max: [0, { sub: [ELSEWHERE, { coalesce: ["elsewhere_then", 0] }] }] }, 0] } }), hidden: true },
       // What was taken at the counter as it was handed over, which is no payment row: what was still to pay then
       // (`asked_then`), whatever happens to its payments later. An order picked up before this was kept: its total less what
       // was held of its payments, for the counter then asked again for money given back before.
@@ -998,7 +1004,7 @@ export const TABLES: Table[] = [
       { ...money("food_tax", "Tax on the food", { formula: inTheEnd("food_said_tax", { sub: [{ coalesce: ["total", 0] }, FEE_SAID] }, { sub: [{ coalesce: ["charged", 0] }, FEE_CHARGED] }) }), hidden: true },
       { ...money("food_net", "Food without tax", { formula: { sub: [{ sub: [{ coalesce: ["charged", 0] }, FEE_CHARGED] }, { coalesce: ["food_tax", 0] }] } }), hidden: true },
       { ...money("charged_tax", "Tax in the end", { formula: { add: [{ coalesce: ["food_tax", 0] }, { coalesce: ["fee_tax", 0] }] } }), hidden: true },
-      { ...money("receipt_net", "Before tax on the receipt", { formula: { if: [{ gt: ["given_before", 0] }, "food_net", "net_subtotal"] } }), hidden: true },
+      { ...money("receipt_net", "Before tax on the receipt", { formula: { if: [{ gt: ["given_before", 0] }, { if: [VAT_INSIDE, { sub: ["subtotal", { coalesce: ["food_tax", 0] }] }, "subtotal"] }, "net_subtotal"] } }), hidden: true },
       // An order from before that the counter asked again for money given back: what was written down as taken for it, till
       // somebody looked and gave it back. Nothing for every other order.
       { ...money("asked_again", "To check: asked for again at pickup", { formula: { if: [PICKED_UP_THEN, { max: [0, { sub: [{ min: [{ coalesce: ["rest_taken", 0] }, BEFORE_PICKUP] }, { coalesce: ["rest_back", 0] }] }] }, 0] } }), hidden: true },
@@ -1008,7 +1014,7 @@ export const TABLES: Table[] = [
       // Whether a hand-over may still be taken back: 0 once money was given back after it.
       { ...flag("back_ok", "Hand-over may be taken back", { if: [{ gt: [{ add: [AFTER, { coalesce: ["rest_back", 0] }] }, 0] }, 0, 1] }), hidden: true },
       // What the order brought in once it was picked up: what it costs less all that was given back since.
-      money("collected", "Collected", { formula: { if: [HANDED, { sub: ["charged", { add: [AFTER, ELSEWHERE, { coalesce: ["rest_back", 0] }] }] }, 0] } }),
+      money("collected", "Collected", { formula: { if: [HANDED, { sub: ["charged", { add: [AFTER, ELSEWHERE_AFTER, { coalesce: ["rest_back", 0] }] }] }, 0] } }),
       // For a day's sums: what it costs without its tax, whichever way the prices were read; and the payments less every refund row.
       { ...money("books_net", "Cost without tax", { formula: { sub: ["charged", { coalesce: ["charged_tax", 0] }] } }), hidden: true },
       { ...money("books_paid", "Paid less refunds", { formula: { sub: [PAID, { coalesce: ["rest_back", 0] }] } }), hidden: true },
@@ -1293,7 +1299,7 @@ export const TABLES: Table[] = [
         via: "order_id",
         post: { on: { column: "points_on", set: true, own: true } },
         reverse: { on: { column: "refund_state", in: ["not-sent"], own: true } },
-        map: { order: "order_id", amount: "amount", order_base: { parent: "net" }, order_total: { parent: "total" }, app: { value: "ordering" } },
+        map: { order: "order_id", amount: "points_amount", order_base: { parent: "net" }, order_total: { parent: "total" }, app: { value: "ordering" } },
       },
     ],
     columns: [
@@ -1324,6 +1330,10 @@ export const TABLES: Table[] = [
       { ...money("after_pickup", "After pickup", { formula: { if: [{ or: [{ isNull: "payment_id" }, { lt: [{ coalesce: [{ hoursBetween: ["picked_at", "made_at"] }, -1] }, 0] }] }, 0, { coalesce: ["counted", 0] }] } }), hidden: true },
       // …or what it gave back of the money the counter took.
       { ...money("at_counter", "At the counter", { formula: { if: [{ isNull: "payment_id" }, { coalesce: ["counted", 0] }, 0] } }), hidden: true },
+      // Money the counter had asked for again (an order from before 0.3.15) took its points as it was first given back: put right
+      // at the counter, it takes none a second time.
+      { ...money("again_then", "Of it, asked for again before", { copy: { via: "order_id", from: "asked_again", mode: "always" } }), hidden: true },
+      { ...money("points_amount", "Counts against points", { formula: { if: [{ isNull: "payment_id" }, { max: [0, { sub: ["amount", { coalesce: ["again_then", 0] }] }] }, "amount"] } }), hidden: true },
       // Whether the order was one points are kept for: only then is Offers told of what went back.
       int("points_on", "Counts for points", { ...opt, hidden: true, rules: { personal: false, copy: { via: "order_id", from: "points_on", mode: "always" } } }),
     ],

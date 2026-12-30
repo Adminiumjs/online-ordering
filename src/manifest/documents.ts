@@ -53,8 +53,8 @@ export const DOCUMENTS = [
           },
         ],
       },
-      // Less what was given back before the pickup: the receipt says what the order cost in the end.
-      // Before tax, whether the order's prices include VAT or not (from 0.3.4): the tax and the total under it add up.
+      // Before tax, whether the order's prices include VAT or not (from 0.3.4). Less what was given back before the pickup, the
+      // total is what the order cost in the end; Invoices & Receipts prints what lies between them as a reduction.
       subtotal: { column: "receipt_net" },
       // What the way cost, before tax as the line above it.
       delivery: { column: "fee_net" },

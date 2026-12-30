@@ -37,6 +37,8 @@ if (why !== null && process.env["ADMINIUM_REQUIRE_CONTRACT"] === "1") throw new 
 const PORT_BASE = Number(process.env["CONTRACT_GIVEN_BACK_PORT_BASE"] ?? Number(process.env["CONTRACT_PORT_BASE"] ?? 4870) + 420);
 /** Two Margheritas with their tax at 20 %, in cents. */
 const TOTAL = 3240;
+/** …and without it: what the receipt says under its dishes, whatever went back. */
+const DISHES = 2700;
 const n = (value: unknown) => Math.round(Number(value ?? 0) * 100);
 /** The tax inside a sum at 20 % on top, in cents. */
 const taxIn = (sum: number) => Math.round(sum / 6);
@@ -96,7 +98,7 @@ describe.skipIf(why !== null)(`money given back before the pickup${why === null 
         // Said to have been paid otherwise, it is refused.
         for (const wrong of (["cash", "gift_card", "online"] as const).filter((one) => one !== way)) expect([name, wrong, (await refusal(cook.door.handOff(o[name]!.id, wrong))).status]).toEqual([name, wrong, 409]);
         await cook.door.handOff(o[name]!.id, way, rest);
-        expect([name, ...(await read(name, "to_pay", "rest_taken", "charged", "collected", "books_net", "charged_tax", "receipt_net", "asked_again"))]).toEqual([name, asks, asks, costs, costs, costs - taxIn(costs), taxIn(costs), costs - taxIn(costs), 0]);
+        expect([name, ...(await read(name, "to_pay", "rest_taken", "charged", "collected", "books_net", "charged_tax", "receipt_net", "asked_again"))]).toEqual([name, asks, asks, costs, costs, costs - taxIn(costs), taxIn(costs), DISHES, 0]);
         sold(costs);
         await later();
       };
@@ -105,7 +107,10 @@ describe.skipIf(why !== null)(`money given back before the pickup${why === null 
         stand = await standUp(engine as Engine, port, database, { app: releasedBundle(), addOns: ["offers", "invoices"] });
         await stand.server.setClock(DEMO_START - 30_000);
         ok(await h.change("settings", (await h.rows("settings"))[0]!.id, { tax_rate: "20" }));
+        await h.program({ points_state: "on", points_by: "money", points_each: "1.00", points_from: "0", points_months: 36, points_terms: "You can leave.", points_terms_version: "1" });
+        await (await stand.kitchenAgain()).carryPoints();
         await someone("old");
+        await h.join(page);
       }, 400_000);
       afterAll(async () => {
         await stand?.server.stop();
@@ -182,13 +187,13 @@ describe.skipIf(why !== null)(`money given back before the pickup${why === null 
           await handed(name, "online", 0, TOTAL - gone);
           // The receipt by email says what the order costs now.
           if (name === "part") await until(async () => (await stand.mailsTo(who, mails, 1)).some((mail) => mail.text.includes("27.40") && !mail.text.includes("32.40")) || undefined, "the receipt's sum", 60_000);
-          // …and so does the receipt itself, its tax and the sum before it with it.
+          // …and so does the receipt itself, and it adds up: its dishes, a reduction, the tax, the total.
           if (name === "part") {
             // (Drawn already for the mail: the same paper is answered, or a new one.)
             const drawn = await stand.staff.post<{ printUrl: string }>("/api/v1/apps/ordering/documents/render", { ref: "orders", kind: "receipt", pk: { id: o[name]!.id } });
             expect([200, 201]).toContain(drawn.status);
             const page = String((await stand.staff.get(drawn.body.printUrl)).body).replace(/<style[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
-            for (const [sum, there] of [["$27.40", true], ["$4.57", true], ["$22.83", true], ["$32.40", false], ["$5.40", false]] as const) expect([sum, page.includes(sum)], page.slice(0, 1500)).toEqual([sum, there]);
+            for (const [sum, there] of [["$27.40", true], ["$4.57", true], ["$27.00", true], ["$4.17", true], ["$32.40", false], ["$5.40", false]] as const) expect([sum, page.includes(sum)], page.slice(0, 1500)).toEqual([sum, there]);
           }
           book("online", TOTAL);
           book("cash", -gone);
@@ -276,16 +281,20 @@ describe.skipIf(why !== null)(`money given back before the pickup${why === null 
         await past("payments", paid.id, "refunded_elsewhere = 5, kept = 27.40, may_return = 27.40");
         await past("orders", o["service"]!.id, "elsewhere = 5, paid = 27.40, online_paid = 27.40, due = 5, books_paid = 27.40");
         await ready(cook.door, "service");
-        expect(await read("service", "to_pay", "given_before")).toEqual([0, 0]);
+        expect(await read("service", "to_pay", "given_before", "charged")).toEqual([0, 500, TOTAL - 500]);
         await cook.door.handOff(o["service"]!.id, "online");
-        expect(await read("service", "rest_taken", "collected")).toEqual([0, TOTAL - 500]);
+        expect(await read("service", "rest_taken", "elsewhere_then", "charged", "charged_tax", "collected")).toEqual([0, 500, TOTAL - 500, taxIn(TOTAL - 500), TOTAL - 500]);
         sold(TOTAL - 500);
         book("online", TOTAL - 500);
       }, 400_000);
 
-      it("the one from before is put right at the counter, and is off the list then", async () => {
+      it("the one from before is put right at the counter, and is off the list then; its points went with the first refund", async () => {
+        const points = async () => Number((await stand.rows("offers_points_members")).find((one) => one["email"] === `old.back.${engine}@juniper-diners.dev`)!["balance"]);
+        const had = await points();
+        expect(had).toBeGreaterThan(0);
         await manager.door.giveBack(o["asked"]!.id, "cash", "5.00", "Never taken", key());
         expect(await read("asked", "rest_taken", "rest_back", "collected", "asked_again")).toEqual([500, 500, TOTAL - 500, 0]);
+        expect(await points()).toBe(had);
         sold(-500);
         book("cash", -500);
       }, 120_000);

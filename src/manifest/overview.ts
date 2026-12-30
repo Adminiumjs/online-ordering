@@ -116,13 +116,13 @@ export const OVERVIEW_LAYOUT = {
       ...MONEY,
       iconName: "hand-coins",
       href: ordersPage(...TODAY_LINK, `f.status=in:${BOARD.join(",")}`),
-      binding: metric(sum("total", "to_collect"), { filters: [oneOf("status", BOARD)], window: today("pickup_at") }),
+      binding: metric(sum("to_pay", "to_collect"), { filters: [oneOf("status", BOARD)], window: today("pickup_at") }),
     }),
     card("average-today", "kpi-stat-card", [9, 0, 3, 3], "Average order today", {
       ...MONEY,
       iconName: "activity",
       href: ordersPage(...TODAY_LINK, NOT_CANCELLED),
-      binding: metric(avg("total", "average"), { filters: [ORDERED], window: today("pickup_at") }),
+      binding: metric(avg("charged", "average"), { filters: [ORDERED], window: today("pickup_at") }),
     }),
 
     // ── the last 7 days ──────────────────────────────────────────────────────
@@ -142,7 +142,7 @@ export const OVERVIEW_LAYOUT = {
       ...MONEY,
       iconName: "activity",
       href: ordersPage(...WEEK_LINK, NOT_CANCELLED),
-      binding: metric(avg("total", "average"), { filters: [ORDERED], window: week("pickup_at") }),
+      binding: metric(avg("charged", "average"), { filters: [ORDERED], window: week("pickup_at") }),
     }),
     card("cancelled-week", "kpi-stat-card", [9, 3, 3, 3], "Cancelled, last 7 days", {
       ...COUNT,
