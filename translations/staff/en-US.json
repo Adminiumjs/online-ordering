@@ -540,6 +540,8 @@
   "kitchen.done.number": "Order number",
   "kitchen.done.none": "No order has this number.",
   "kitchen.done.failed": "Couldn’t look it up. Try again.",
+  "kpay.lowers": "The order then costs that much less: it is not asked for again at pickup.",
+  "kpay.given": "{amount} was given back. The order costs {cost}.",
   "kdoor.tag": "Delivery",
   "kdoor.state.on_way": "On its way",
   "kdoor.state.delivered": "Delivered",
@@ -629,5 +631,9 @@
   "kdoor.area.errMinutes": "From 5 to 240 minutes.",
   "kdoor.why.out_of_time": "no time left",
   "kdoor.why.no_access": "no way in",
-  "kdoor.why.called_back": "called back by the office"
+  "kdoor.why.called_back": "called back by the office",
+  "kdoor.warn.noCode": "No postcode. Check that the address is in {area}.",
+  "kdoor.warn.handed": "The driver handed it over at {time}. Check what was paid.",
+  "kdoor.warn.handedSome": "The driver handed it over. Check what was paid.",
+  "kdoor.not.bodyCall": "There is no email for this customer, so call them. What they paid stays with you until somebody gives it back on the order."
 }

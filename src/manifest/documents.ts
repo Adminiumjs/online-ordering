@@ -53,12 +53,13 @@ export const DOCUMENTS = [
           },
         ],
       },
+      // Less what was given back before the pickup: the receipt says what the order cost in the end.
       // Before tax, whether the order's prices include VAT or not (from 0.3.4): the tax and the total under it add up.
-      subtotal: { column: "net_subtotal" },
+      subtotal: { column: "receipt_net" },
       // What the way cost, before tax as the line above it.
       delivery: { column: "fee_net" },
-      tax: { column: "tax" },
-      total: { column: "total" },
+      tax: { column: "charged_tax" },
+      total: { column: "charged" },
       reference: { column: "number" },
       issuedAt: { column: "picked_up_at" },
       paidWith: { column: "paid_method" },

@@ -8,7 +8,7 @@ import { useId, useState } from "react";
 import { Icon } from "../components/Icon.tsx";
 import { useNow } from "../data/sources.ts";
 import { useI18n } from "../i18n/index.tsx";
-import { dayOf, kToday, num, openNumbered, useKitchen, NO_CARD, owed } from "../state/kitchen.ts";
+import { costs, dayOf, kToday, num, openNumbered, useKitchen, NO_CARD, owed } from "../state/kitchen.ts";
 import { useUi } from "../state/ui.ts";
 import { paidOnline, useBoard } from "./Board.tsx";
 import { isDelivery } from "../lib/delivery.ts";
@@ -68,7 +68,7 @@ export function Shelf() {
                   <Icon name="check-circle-2" size={14} />
                   <span style={{ fontSize: 12.5, fontWeight: 700 }}>{t("pay.paid")}</span>
                   <span className="jk-mono" style={{ marginInlineStart: "auto", fontSize: 17, fontWeight: 600 }}>
-                    {fmt.money(o["total"])}
+                    {fmt.money(costs(o))}
                   </span>
                 </div>
               ) : (

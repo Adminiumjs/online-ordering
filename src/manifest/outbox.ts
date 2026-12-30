@@ -53,8 +53,8 @@
  *   delivery-confirmation      an order to be brought: when, where to, what the
  *   delivery-confirmation-phone way costs and what is left for the door,
  *                              however it is paid;
- *   delivery-cancelled         the kitchen cancelled it (one paid online has
- *                              the words of `order-cancelled-paid`);
+ *   delivery-cancelled         the kitchen cancelled it (one whose money goes
+ *                              back has the words of `order-cancelled-paid`);
  *   delivery-not-delivered     closed as not delivered: who to call, about
  *                              money already paid too;
  *   delivery-receipt           handed over at the door: the receipt attached.
@@ -286,10 +286,10 @@ export const OUTBOX = {
     // Why it was cancelled, one email per reason — or, for an order paid online, the one that says its money goes back.
     ...Object.entries(CANCELLED).map(([code, kind]) => ({ kind, link: "order_id", ...onOrder("status", "cancelled", { column: "cancel_code", eq: code }), ...(code === "self" ? unlessPaidOnline() : unlessPaidOnline(NOT_BROUGHT)) })),
     // An order to be brought: one email for every reason. One not paid in time says nothing, as every order.
-    { kind: "delivery-cancelled", link: "order_id", ...onOrder("status", "cancelled", { column: "way", eq: "delivery" }), ...unlessPaidOnline({ column: "cancel_code", in: ["self", "unpaid"], reason: "no-longer-needed" }) },
+    { kind: "delivery-cancelled", link: "order_id", ...onOrder("status", "cancelled", { column: "way", eq: "delivery" }), holdSeconds: 5, dropWhen: [{ column: "back_said", eq: 1, reason: "no-longer-needed" }, { column: "cancel_code", in: ["self", "unpaid"], reason: "no-longer-needed" }] },
     // Closed as not delivered, by a person: Deliveries said that nobody was there, this says that it does not come again.
     { kind: "delivery-not-delivered", link: "order_id", ...onOrder("status", "not_collected", { column: "way", eq: "delivery" }) },
-    { kind: "order-cancelled-paid", link: "order_id", ...onOrder("status", "cancelled", { column: "online_used", eq: 1 }), holdSeconds: 5, dropWhen: [{ column: "cancel_code", eq: "self", reason: "no-longer-needed" }] },
+    { kind: "order-cancelled-paid", link: "order_id", ...onOrder("status", "cancelled", { column: "back_said", eq: 1 }), holdSeconds: 5, dropWhen: [{ column: "cancel_code", eq: "self", reason: "no-longer-needed" }] },
     { kind: "order-cancelled-paid-by-you", link: "order_id", ...onOrder("status", "cancelled", { column: "cancel_code", eq: "self" }), holdSeconds: 5, dropWhen: [{ column: "online_used", eq: 0, reason: "no-longer-needed" }] },
     // A cancelled order a gift card paid: the money went back to the card. One nobody collected: it stayed, and the counter can give it back.
     // An order not paid in time says nothing: the diner saw it go.

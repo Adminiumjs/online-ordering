@@ -383,17 +383,17 @@ export class AdminiumDiner implements DinerPort {
     return answer(async () => void (await this.customer.update<Row>(this.refs.addresses, String(id), { address_line1: null, address_line2: null, postcode: null, town: null, door_note: null, kept: false })));
   }
 
-  quote(body: OrderBody, opts: { deliver?: boolean } = {}): Promise<QuoteReply> {
+  quote(body: OrderBody, opts: { deliver?: boolean; paidFirst?: boolean } = {}): Promise<QuoteReply> {
     // A price the diner was shown goes with the save alone: a dry run carrying one is refused.
     return answer(async () => {
-      const quote = await this.customer.quote(opts.deliver === true ? this.refs.deliver : this.refs.place, { values: body.values, children: body.children });
+      const quote = await this.customer.quote(opts.deliver !== true ? this.refs.place : opts.paidFirst === true ? this.refs.deliverToPay : this.refs.deliver, { values: body.values, children: body.children });
       return { data: quote.data, children: quote.children as QuoteReply["children"], capacity: quote.capacity, exact: quote.exact, applied: quote.applied, told: quote.told, payment: quote.payment, postings: quote.postings };
     });
   }
 
-  place(body: OrderBody, clientKey: string, opts: { payNow?: boolean; deliver?: boolean } = {}): Promise<OrderReply> {
+  place(body: OrderBody, clientKey: string, opts: { payNow?: boolean; deliver?: boolean; paidFirst?: boolean } = {}): Promise<OrderReply> {
     return answer(async () => {
-      const ref = opts.deliver === true ? (opts.payNow === true ? this.refs.deliverToPay : this.refs.deliver) : opts.payNow === true ? this.refs.placeToPay : this.refs.place;
+      const ref = opts.deliver === true ? (opts.payNow === true || opts.paidFirst === true ? this.refs.deliverToPay : this.refs.deliver) : opts.payNow === true ? this.refs.placeToPay : this.refs.place;
       // The version of the legal texts the page showed, only where this install's config names its column for this door.
       const column = body.legalVersion === undefined ? null : await this.legalColumn(ref);
       const made = await this.customer.createTree<Row>(ref, {
@@ -405,6 +405,9 @@ export class AdminiumDiner implements DinerPort {
       if (made.link !== null && this.link !== null && made.link.session !== null && made.link.expiresAt !== null) {
         this.link.adoptSession({ token: made.link.session, expiresAt: made.link.expiresAt, level: "verified" });
       }
+      // It had to wait for its payment, and gift cards paid all of it: nothing is left for a pay page, so it is new now.
+      const waits = made.data["status"] === "paying" && Number(made.payment?.due ?? made.data["to_pay"] ?? 1) <= 0;
+      if (opts.payNow !== true && waits) made.data = { ...made.data, ...(await this.payAtPickup(made.link === null ? "account" : "link", made.data.id)) };
       return {
         data: made.data,
         children: made.children as OrderReply["children"],

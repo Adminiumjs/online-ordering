@@ -64,6 +64,7 @@ export const MANIFEST_RULES = {
         "on": {
           "column": "status",
           "values": [
+            "ready",
             "picked_up",
             "delivered",
             "cancelled",
@@ -103,18 +104,16 @@ export const MANIFEST_RULES = {
         },
         "clearOnBack": true
       },
-      "elsewhere_then": {
+      "door_told": {
         "set": {
-          "copy": "elsewhere"
+          "copy": "door_amount"
         },
         "on": {
-          "column": "status",
-          "values": [
-            "picked_up",
-            "delivered"
+          "columns": [
+            "status",
+            "door_asked"
           ]
-        },
-        "clearOnBack": true
+        }
       },
       "hold_until": {
         "set": {
@@ -807,6 +806,10 @@ export const MANIFEST_RULES = {
                 {
                   "column": "cancel_code",
                   "isNull": true
+                },
+                {
+                  "column": "may_cook",
+                  "eq": 1
                 }
               ],
               "noPaymentInFlight": true
@@ -1097,6 +1100,10 @@ export const MANIFEST_RULES = {
           "where": [
             {
               "column": "way_ok",
+              "eq": 1
+            },
+            {
+              "column": "may_start",
               "eq": 1
             }
           ]
@@ -3094,6 +3101,7 @@ export const MANIFEST_RULES = {
             "paid_method",
             "rest_paid_by",
             "next_round",
+            "door_asked",
             "address_line1",
             "address_line2",
             "postcode",
@@ -3223,6 +3231,7 @@ export const MANIFEST_RULES = {
             "tax_rate",
             "paid_method",
             "rest_paid_by",
+            "door_asked",
             "cancel_code",
             "cancel_dish",
             "cancel_note",
@@ -3252,6 +3261,7 @@ export const MANIFEST_RULES = {
             "tax_rate",
             "paid_method",
             "rest_paid_by",
+            "door_asked",
             "cancel_code",
             "cancel_dish",
             "cancel_note",
@@ -3816,7 +3826,7 @@ export const MANIFEST_RULES = {
       "holdSeconds": 5,
       "dropWhen": [
         {
-          "column": "online_used",
+          "column": "back_said",
           "eq": 1,
           "reason": "no-longer-needed"
         },
@@ -3851,7 +3861,7 @@ export const MANIFEST_RULES = {
         "column": "status",
         "to": "cancelled",
         "where": {
-          "column": "online_used",
+          "column": "back_said",
           "eq": 1
         }
       },

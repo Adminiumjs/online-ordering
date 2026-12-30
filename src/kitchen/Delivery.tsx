@@ -18,8 +18,9 @@ import type { OrderWithLines } from "../data/ports.ts";
 import type { Row } from "../data/wire.ts";
 import { useNow } from "../data/sources.ts";
 import { useI18n, type MessageKey, type TFunction } from "../i18n/index.tsx";
-import { addressLine, areaOfRow, codesOf, covers, isDelivery, stageOf } from "../lib/delivery.ts";
+import { addressLine, areaOfRow, codesOf, covers, isDelivery, STAGE, stageOf } from "../lib/delivery.ts";
 import type { Formatter } from "../lib/format.ts";
+import { mailable } from "../lib/plainText.ts";
 import { vatInside } from "../lib/vat.ts";
 import { addressDraftOf, closeNotDelivered, dayOf, isManager, kToday, NO_CARD, owed, saveAddressDraft, saveArea, saveDelivery, useKitchen, type AreaValues } from "../state/kitchen.ts";
 import { toast } from "../state/ui.ts";
@@ -48,15 +49,24 @@ export function cautions(t: TFunction, fmt: Formatter, o: Row, areaRows: readonl
   const code = String(o["postcode"] ?? "").trim();
   const name = String(o["area_name"] ?? "");
   if (area !== undefined && code !== "" && areaOfRow(area).postcodes !== "" && !covers(areaOfRow(area), code)) out.push(t("kdoor.warn.foreign", { postcode: `\u2068${code}\u2069`, area: name }));
+  if (area !== undefined && code === "" && areaOfRow(area).postcodes !== "" && addressLine(o) !== "") out.push(t("kdoor.warn.noCode", { area: name }));
   if (Number(o["under_least"] ?? 0) === 1) out.push(t("kdoor.warn.least", { area: name, least: fmt.money(o["area_least"]) }));
   return out;
+}
+
+/** The driver handed over what the kitchen had taken back or cancelled meanwhile: nowhere else would it be seen. */
+export function handedAnyway(t: TFunction, fmt: Formatter, o: Row): string | null {
+  if (!isDelivery(o) || stageOf(o) !== STAGE.delivered || ["on_way", "delivered"].includes(String(o["status"]))) return null;
+  const at = o["delivery_ended_at"];
+  return at ? t("kdoor.warn.handed", { time: fmt.time(String(at)) }) : t("kdoor.warn.handedSome");
 }
 
 export function Cautions({ order }: { order: OrderWithLines }) {
   const { t } = useI18n();
   const fmt = useKFmt();
   const areaRows = useKitchen((s) => s.areaRows);
-  const all = cautions(t, fmt, order.order, areaRows);
+  const handed = handedAnyway(t, fmt, order.order);
+  const all = [...(handed === null ? [] : [handed]), ...cautions(t, fmt, order.order, areaRows)];
   if (all.length === 0) return null;
   return (
     <div role="note" style={{ display: "flex", flexDirection: "column", gap: 4, marginBlockEnd: 11, padding: "9px 11px", borderRadius: 10, background: "var(--warn-soft)", color: "var(--warn)", fontSize: 12, fontWeight: 700, lineHeight: 1.45 }}>
@@ -212,7 +222,7 @@ export function NotDeliveredDialog() {
   return (
     <ConfirmDialog
       title={t("kdoor.not.title", { number })}
-      body={t("kdoor.not.body")}
+      body={t(mailable(order.order["email"]) ? "kdoor.not.body" : "kdoor.not.bodyCall")}
       onClose={close}
       buttons={[
         { id: "not", label: t("kdoor.not.yes"), kind: "danger", busy, onClick: () => void go() },

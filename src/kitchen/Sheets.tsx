@@ -20,6 +20,7 @@ import { Modal } from "../components/Modal.tsx";
 import { Switch } from "../components/Switch.tsx";
 import { Bdi } from "../components/Bdi.tsx";
 import type { OrderWithLines } from "../data/ports.ts";
+import type { Row } from "../data/wire.ts";
 import { sources, useNow } from "../data/sources.ts";
 import type { GuestPoints } from "../data/points.ts";
 import { useI18n, type TFunction } from "../i18n/index.tsx";
@@ -41,6 +42,8 @@ import {
   num,
   onlinePayment,
   refundOwed,
+  costs,
+  everPaid,
   startGiveBack,
   startRefund,
   useKitchen,
@@ -90,7 +93,7 @@ function printTicket(t: TFunction, fmt: Formatter, order: OrderWithLines, venue:
     })
     .join("");
   const dir = document.documentElement.dir === "rtl" ? "rtl" : "ltr";
-  const html = `<!doctype html><html lang="${esc(document.documentElement.lang)}" dir="${dir}"><head><meta charset="utf-8"><title>#${esc(o["number"])}</title><style>@page{margin:6mm}body{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12px;margin:0;padding:8px;width:280px;color:#000}h1{font-size:30px;margin:0}td{vertical-align:top;padding:4px 0}.q{width:36px;font-weight:700}.n{font-weight:700}div{margin-top:2px}hr{border:0;border-top:1px dashed #000;margin:10px 0}</style></head><body><div>${esc(venue)}${o["channel"] === "phone" ? ` · ${esc(t("kitchen.phone"))}` : ""}</div><h1>#${esc(o["number"])}</h1><div><b>${esc(o["name"])}</b></div><div>${esc(t(isDelivery(o) ? "kdoor.readyBy" : "kitchen.pickup"))} ${esc(fmt.time(String(o["pickup_at"])))} · ${esc(dayLine(t, fmt, String(o["pickup_at"]), today))}</div><div>${esc(t("kitchen.ticket.placed"))} ${esc(fmt.time(String(o["placed_at"] ?? "")))}</div>${isDelivery(o) ? `<hr><div class="n">${esc(t("kdoor.tag"))} · ${esc(o["area_name"])}</div><div>${esc(addressLine(o))}</div>${o["phone"] ? `<div>${esc(o["phone"])}</div>` : ""}${o["door_note"] ? `<div>${esc(o["door_note"])}</div>` : ""}${o["deliver_at"] ? `<div>${esc(t("kdoor.at"))} ${esc(fmt.time(String(o["deliver_at"])))}</div>` : ""}` : ""}${o["note"] ? `<hr><div class="n">${esc(o["note"])}</div>` : ""}<hr><table>${lines}</table><hr><div><b>${esc(num(o["paid"], 0) > 0 && !paidOnline(o) ? t("kitchen.collect") : t("totals.total"))} ${esc(fmt.money(paidOnline(o) ? o["total"] : owed(o)))}</b> · ${esc(paidOnline(o) ? t("kpay.paidOnline") : num(o["paid"], 0) > 0 && owed(o) <= 0 ? t("kitchen.handoff.paidAll") : t(isDelivery(o) ? "kdoor.payAtDoor" : "kitchen.ticket.payAtPickup"))}</div></body></html>`;
+  const html = `<!doctype html><html lang="${esc(document.documentElement.lang)}" dir="${dir}"><head><meta charset="utf-8"><title>#${esc(o["number"])}</title><style>@page{margin:6mm}body{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12px;margin:0;padding:8px;width:280px;color:#000}h1{font-size:30px;margin:0}td{vertical-align:top;padding:4px 0}.q{width:36px;font-weight:700}.n{font-weight:700}div{margin-top:2px}hr{border:0;border-top:1px dashed #000;margin:10px 0}</style></head><body><div>${esc(venue)}${o["channel"] === "phone" ? ` · ${esc(t("kitchen.phone"))}` : ""}</div><h1>#${esc(o["number"])}</h1><div><b>${esc(o["name"])}</b></div><div>${esc(t(isDelivery(o) ? "kdoor.readyBy" : "kitchen.pickup"))} ${esc(fmt.time(String(o["pickup_at"])))} · ${esc(dayLine(t, fmt, String(o["pickup_at"]), today))}</div><div>${esc(t("kitchen.ticket.placed"))} ${esc(fmt.time(String(o["placed_at"] ?? "")))}</div>${isDelivery(o) ? `<hr><div class="n">${esc(t("kdoor.tag"))} · ${esc(o["area_name"])}</div><div>${esc(addressLine(o))}</div>${o["phone"] ? `<div>${esc(o["phone"])}</div>` : ""}${o["door_note"] ? `<div>${esc(o["door_note"])}</div>` : ""}${o["deliver_at"] ? `<div>${esc(t("kdoor.at"))} ${esc(fmt.time(String(o["deliver_at"])))}</div>` : ""}` : ""}${o["note"] ? `<hr><div class="n">${esc(o["note"])}</div>` : ""}<hr><table>${lines}</table><hr><div><b>${esc(everPaid(o) > 0 && !paidOnline(o) ? t("kitchen.collect") : t("totals.total"))} ${esc(fmt.money(paidOnline(o) ? costs(o) : owed(o)))}</b> · ${esc(paidOnline(o) ? t("kpay.paidOnline") : everPaid(o) > 0 && owed(o) <= 0 ? t("kitchen.handoff.paidAll") : t(isDelivery(o) ? "kdoor.payAtDoor" : "kitchen.ticket.payAtPickup"))}</div></body></html>`;
   const frame = document.createElement("iframe");
   frame.setAttribute("aria-hidden", "true");
   frame.style.cssText = "position:fixed;inset-inline-end:0;bottom:0;width:0;height:0;border:0;";
@@ -270,13 +273,14 @@ export function Ticket() {
           </div>
         ) : (
           <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginBlockStart: 18, paddingBlockStart: 14, borderBlockStart: "1px solid var(--border)" }}>
-            <span style={{ fontSize: 13, fontWeight: 800 }}>{num(o["paid"], 0) > 0 ? t("kitchen.collect") : t("totals.total")}</span>
+            <span style={{ fontSize: 13, fontWeight: 800 }}>{everPaid(o) > 0 ? t("kitchen.collect") : t("totals.total")}</span>
             <span className="jk-mono" style={{ marginInlineStart: "auto", fontSize: 16, fontWeight: 600 }}>
               {fmt.money(owed(o))}
             </span>
-            <span style={{ fontSize: 12.5, color: "var(--fg-muted)" }}>· {num(o["paid"], 0) > 0 && owed(o) <= 0 ? t("kitchen.handoff.paidAll") : t(brought ? "kdoor.payAtDoor" : "kitchen.ticket.payAtPickup")}</span>
+            <span style={{ fontSize: 12.5, color: "var(--fg-muted)" }}>· {everPaid(o) > 0 && owed(o) <= 0 ? t("kitchen.handoff.paidAll") : t(brought ? "kdoor.payAtDoor" : "kitchen.ticket.payAtPickup")}</span>
           </div>
         )}
+        <GivenBefore order={o} />
         {refunds.map((r) => (
           <div key={r.id} style={{ display: "flex", flexDirection: "column", gap: 3, marginBlockStart: 10, padding: "11px 13px", borderRadius: 12, background: "var(--surface-2)", border: "1px solid var(--border)" }}>
             <span style={{ display: "flex", alignItems: "baseline", gap: 8, fontSize: 13, fontWeight: 800 }}>
@@ -337,6 +341,18 @@ export function Ticket() {
       </div>
       <RefundSheet order={order} back={[refundButton, counterButton]} />
     </Modal>
+  );
+}
+
+/** What was given back of an order before its pickup, and what it costs since: nothing of it is asked for again. */
+function GivenBefore({ order }: { order: Row }) {
+  const { t } = useI18n();
+  const fmt = useKFmt();
+  if (num(order["given_before"]) <= 0) return null;
+  return (
+    <p style={{ margin: "10px 0 0", fontSize: 12.5, fontWeight: 700, color: "var(--fg-muted)" }}>
+      {t("kpay.given", { amount: fmt.money(order["given_before"]), cost: fmt.money(costs(order)) })}
+    </p>
   );
 }
 
@@ -472,7 +488,7 @@ function RefundSheet({ order, back }: { order: OrderWithLines; back: readonly Re
             <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.55, fontWeight: 700, textWrap: "pretty" }}>
               {t(!counter ? "kpay.confirm" : r.way === "card" ? "kpay.counter.confirm.card" : "kpay.counter.confirm.cash", { amount: amountText, name: String(order.order["name"] ?? ""), provider, why: r.reason.trim() })}
             </p>
-            <p style={{ margin: 0, fontSize: 13, color: "var(--fg-muted)" }}>{t(counter ? "kpay.counter.note" : "kpay.cantUndo")}</p>
+            <p style={{ margin: 0, fontSize: 13, color: "var(--fg-muted)" }}>{!counter && (BOARD as readonly string[]).includes(String(order.order["status"])) ? `${t("kpay.lowers")} ` : ""}{t(counter ? "kpay.counter.note" : "kpay.cantUndo")}</p>
             {r.error?.refused !== undefined && (
               <p role="alert" style={{ margin: 0, fontSize: 12.5, fontWeight: 700, color: "var(--danger)" }}>
                 {r.error.refused === "BALANCE_EXCEEDED" ? t("kpay.err.tooMuch") : counter ? t("kpay.counter.failed") : r.error.refused === "PAYMENT_REFUND_NOT_ALLOWED" ? t("kpay.err.notAllowed") : t("kpay.err.failed")}
@@ -700,10 +716,10 @@ export function HandOffSheet() {
   if (h === null || order === undefined) return null;
   const o = order.order;
   // What gift cards (and a payment online) paid, and what is left for the counter: Adminium's figures, read with the order.
-  const cardsPaid = num(o["paid"], 0);
+  const cardsPaid = everPaid(o);
   const left = owed(o);
   // Paid online, all of it: no payment step. Some of it by a gift card beside: said as paid so far.
-  const online = num(o["online_paid"]);
+  const online = num(o["online_taken"]);
   const onlineAll = online > 0 && left <= 0;
   const onlineRow = (order.payments ?? []).find((p) => p["method"] === "online") ?? null;
   const brought = isDelivery(o);
@@ -767,7 +783,7 @@ export function HandOffSheet() {
               <Icon name="check-circle-2" size={16} />
               {t(brought ? "kdoor.handoff.paid" : "kpay.handover")}
               <span className="jk-mono" style={{ marginInlineStart: "auto", fontSize: 24, fontWeight: 600 }}>
-                {fmt.money(o["total"])}
+                {fmt.money(costs(o))}
               </span>
             </span>
             <span style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
@@ -783,6 +799,7 @@ export function HandOffSheet() {
           </span>
         </div>
         )}
+        <GivenBefore order={o} />
         {cardsPaid > 0 && !onlineAll && (
           <div role="status" className="jk-notice" style={{ marginBlockStart: 12, background: "var(--pos-soft)", color: "var(--pos)", fontSize: 12.5, fontWeight: 700 }}>
             <Icon name="gift" size={14} style={{ marginBlockStart: 1 }} />

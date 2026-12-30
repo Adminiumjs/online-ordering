@@ -540,6 +540,8 @@
   "kitchen.done.number": "Číslo objednávky",
   "kitchen.done.none": "Objednávka s tímto číslem neexistuje.",
   "kitchen.done.failed": "Vyhledání se nepodařilo. Zkuste to znovu.",
+  "kpay.lowers": "Objednávka pak stojí o tolik méně: při vyzvednutí se tato částka znovu nevybírá.",
+  "kpay.given": "Vráceno {amount}. Objednávka stojí {cost}.",
   "kdoor.tag": "Rozvoz",
   "kdoor.state.on_way": "Na cestě",
   "kdoor.state.delivered": "Doručeno",
@@ -629,5 +631,9 @@
   "kdoor.area.errMinutes": "Od 5 do 240 minut.",
   "kdoor.why.out_of_time": "nezbyl čas",
   "kdoor.why.no_access": "nešlo se dovnitř",
-  "kdoor.why.called_back": "odvolána kanceláří"
+  "kdoor.why.called_back": "odvolána kanceláří",
+  "kdoor.warn.noCode": "Chybí PSČ. Zkontrolujte, že adresa patří do oblasti {area}.",
+  "kdoor.warn.handed": "Řidič ji předal v {time}. Zkontrolujte, co bylo zaplaceno.",
+  "kdoor.warn.handedSome": "Řidič ji předal. Zkontrolujte, co bylo zaplaceno.",
+  "kdoor.not.bodyCall": "Tento zákazník nemá e-mail, proto mu zavolejte. Co zaplatil, zůstává u vás, dokud mu to někdo v objednávce nevrátí."
 }

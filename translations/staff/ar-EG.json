@@ -540,6 +540,8 @@
   "kitchen.done.number": "رقم الطلب",
   "kitchen.done.none": "لا يوجد طلب بهذا الرقم.",
   "kitchen.done.failed": "تعذّر البحث. حاول مرة أخرى.",
+  "kpay.lowers": "ستقل تكلفة الطلب بهذا المبلغ: لن يُطلب مرة أخرى عند الاستلام.",
+  "kpay.given": "أُعيد {amount}. تكلفة الطلب {cost}.",
   "kdoor.tag": "توصيل",
   "kdoor.state.on_way": "في الطريق",
   "kdoor.state.delivered": "تم التوصيل",
@@ -629,5 +631,9 @@
   "kdoor.area.errMinutes": "من 5 إلى 240 دقيقة.",
   "kdoor.why.out_of_time": "لم يتبقَّ وقت",
   "kdoor.why.no_access": "تعذّر الدخول",
-  "kdoor.why.called_back": "استدعاها المكتب"
+  "kdoor.why.called_back": "استدعاها المكتب",
+  "kdoor.warn.noCode": "لا يوجد رمز بريدي. تأكد من أن العنوان ضمن {area}.",
+  "kdoor.warn.handed": "سلّمه السائق في {time}. راجع ما دُفع.",
+  "kdoor.warn.handedSome": "سلّمه السائق. راجع ما دُفع.",
+  "kdoor.not.bodyCall": "لا يوجد بريد إلكتروني لهذا العميل، فاتصل به. يبقى ما دفعه لديكم حتى يعيده أحدكم من صفحة الطلب."
 }

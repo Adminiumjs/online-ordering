@@ -591,6 +591,7 @@
   "points.leave.none.kept": "你沒有點數可失去。",
   "points.leave.open.kept": "未使用的獎勵也會失效。",
   "points.done.leftKept": "你已退出計畫。",
+  "track.givenBack": "已退還",
   "way.title": "你想怎麼拿到餐點？",
   "way.pickup": "自取",
   "way.delivery": "送到我這裡",
@@ -684,5 +685,5 @@
   "orders.addresses.gone": "地址已刪除",
   "orders.addresses.failed": "刪除失敗，請再試一次。",
   "orders.delete.addresses": "已儲存的地址以及送達訂單上的地址也會一併刪除。",
-  "door.step.onWay.failed": "司機未能將訂單交給您。我們會與您聯絡，您也可以致電我們。"
+  "door.step.onWay.failed": "司機未能將訂單交給你。我們會與你聯絡，你也可以致電我們。"
 }

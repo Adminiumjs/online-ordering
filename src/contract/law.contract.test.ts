@@ -343,7 +343,7 @@ describe.skipIf(updateWhy !== null)(updateTitle, () => {
         expect([plan.installable, plan.problems]).toEqual([true, []]);
         // What the two manifests differ in, and no more: a table or a column gone would show as itself.
         const due = planned(JSON.stringify(releasedBundle(LAW_FROM).manifest), readFileSync("manifest.json", "utf8"));
-        for (const [ref, columns] of Object.entries({ settings: ["eu_on", "set_up_at"], orders: ["legal_version", "vat_in_prices", "vat_inside"] })) expect(due[ref]!.added, ref).toEqual(expect.arrayContaining(columns));
+        for (const [ref, columns] of Object.entries({ settings: ["eu_on", "set_up_at"], orders: ["asked_again", "asked_then", "back_ok", "books_net", "books_paid", "charged", "charged_tax", "collected", "elsewhere", "given_before", "legal_assumed", "legal_version", "net_subtotal", "no_review_request", "paid_in", "points_by", "points_due", "points_due_rated", "points_each", "points_from", "points_on", "points_rated", "receipt_net", "refunded_after", "rest_back", "rest_left", "rest_taken", "review_ask", "review_ask_from", "reviewed_at", "terms_accepted_at", "told_reviews", "vat_in_prices", "vat_inside", "venue_id"] })) expect(due[ref]!.added, ref).toEqual(expect.arrayContaining(columns));
         expect(plan.tables.map((t) => t.ref).sort()).toEqual(Object.keys(due).sort());
         for (const t of plan.tables) {
           const { action, added, values, empty } = due[t.ref]!;

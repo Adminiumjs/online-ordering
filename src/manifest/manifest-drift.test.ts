@@ -182,7 +182,7 @@ describe("the diner's writes are the few the page needs", () => {
     }
     // The move to new from waiting for a payment never carries a cancel's reason; new → new is refused (strict).
     // …nor while a payment for it is on its way: that money would land on an order no longer waiting for it.
-    expect(states().moves["paying"]).toContainEqual({ to: "placed", requires: { where: [{ column: "cancel_code", isNull: true }], noPaymentInFlight: true } });
+    expect(states().moves["paying"]).toContainEqual({ to: "placed", requires: { where: [{ column: "cancel_code", isNull: true }, { column: "may_cook", eq: 1 }], noPaymentInFlight: true } });
     expect(states()["strict"]).toBe(true);
   });
 });
@@ -307,7 +307,7 @@ describe("the kitchen writes only what running the day needs", () => {
     expect(role("kitchen").limits!["orders"]).toEqual({
       // …and, with a gift card paying part, how the rest was paid.
       // …and the address of an order still to be brought, put right (`address_open`).
-      writable: ["status", "cancel_code", "cancel_dish", "cancel_note", "paid_method", "rest_paid_by", "next_round", ...ADDRESS],
+      writable: ["status", "cancel_code", "cancel_dish", "cancel_note", "paid_method", "rest_paid_by", "next_round", "door_asked", ...ADDRESS],
       writableValues: { status: ["placed", "confirmed", "preparing", "ready", "on_way", "picked_up", "delivered", "cancelled", "not_collected"], cancel_code: KITCHEN_CANCEL_CODES },
       // A phone order, and only one: never a customer, a link's code or how it was paid.
       creatable: ["name", "phone", "email", "note", "pickup_at", "way", "area_id", "deliver_at", ...ADDRESS],

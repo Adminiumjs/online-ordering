@@ -540,6 +540,8 @@
   "kitchen.done.number": "訂單編號",
   "kitchen.done.none": "沒有這個編號的訂單。",
   "kitchen.done.failed": "查詢失敗，請再試一次。",
+  "kpay.lowers": "訂單金額會相應減少：取餐時不會再次收取這筆錢。",
+  "kpay.given": "已退還 {amount}。訂單金額為 {cost}。",
   "kdoor.tag": "外送",
   "kdoor.state.on_way": "外送中",
   "kdoor.state.delivered": "已送達",
@@ -629,5 +631,9 @@
   "kdoor.area.errMinutes": "5 至 240 分鐘。",
   "kdoor.why.out_of_time": "時間不夠",
   "kdoor.why.no_access": "無法進入",
-  "kdoor.why.called_back": "辦公室召回"
+  "kdoor.why.called_back": "辦公室召回",
+  "kdoor.warn.noCode": "沒有郵遞區號，請確認地址在 {area} 內。",
+  "kdoor.warn.handed": "司機已於 {time} 送達，請核對已付款項。",
+  "kdoor.warn.handedSome": "司機已送達，請核對已付款項。",
+  "kdoor.not.bodyCall": "這位顧客沒有留電子郵件，請打電話告知。已付款項會保留，直到有人在訂單中退款。"
 }

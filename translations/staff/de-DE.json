@@ -540,6 +540,8 @@
   "kitchen.done.number": "Bestellnummer",
   "kitchen.done.none": "Zu dieser Nummer gibt es keine Bestellung.",
   "kitchen.done.failed": "Die Suche hat nicht geklappt. Versuch es noch einmal.",
+  "kpay.lowers": "Die Bestellung kostet dann so viel weniger: Bei der Abholung wird es nicht noch einmal verlangt.",
+  "kpay.given": "{amount} wurden zurückgegeben. Die Bestellung kostet {cost}.",
   "kdoor.tag": "Lieferung",
   "kdoor.state.on_way": "Unterwegs",
   "kdoor.state.delivered": "Geliefert",
@@ -629,5 +631,9 @@
   "kdoor.area.errMinutes": "5 bis 240 Minuten.",
   "kdoor.why.out_of_time": "keine Zeit mehr",
   "kdoor.why.no_access": "kein Zugang",
-  "kdoor.why.called_back": "vom Büro zurückgerufen"
+  "kdoor.why.called_back": "vom Büro zurückgerufen",
+  "kdoor.warn.noCode": "Keine Postleitzahl. Prüfen, ob die Adresse zu {area} gehört.",
+  "kdoor.warn.handed": "Der Fahrer hat sie um {time} übergeben. Prüfen, was bezahlt wurde.",
+  "kdoor.warn.handedSome": "Der Fahrer hat sie übergeben. Prüfen, was bezahlt wurde.",
+  "kdoor.not.bodyCall": "Für diesen Kunden gibt es keine E-Mail-Adresse, also ruft an. Was bezahlt wurde, bleibt bei euch, bis es jemand in der Bestellung zurückgibt."
 }

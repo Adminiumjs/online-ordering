@@ -282,10 +282,10 @@ export class AdminiumKitchen implements KitchenPort {
     return this.run(async () => {
       const start = new Date(instantOf(from, "00:00", this.zone)).toISOString();
       const end = new Date(instantOf(addDays(to, 1), "00:00", this.zone)).toISOString();
-      const orders = await this.list("orders", {
-        where: { and: [{ column: "pickup_at", op: "gte", value: start }, { column: "pickup_at", op: "lt", value: end }] },
-        order: "pickup_at.asc",
-      });
+      const days = { and: [{ column: "pickup_at", op: "gte", value: start }, { column: "pickup_at", op: "lt", value: end }] };
+      // A delivery that is ready or with the driver is on the board until somebody closes it, whatever its day.
+      const open = { and: [{ column: "way", op: "eq", value: "delivery" }, { column: "status", op: "in", value: ["ready", "on_way"] }] };
+      const orders = await this.list("orders", { where: this.keepsAreas ? { or: [days, open] } : days, order: "pickup_at.asc" });
       return this.withLines(orders);
     });
   }
@@ -365,6 +365,10 @@ export class AdminiumKitchen implements KitchenPort {
 
   putAddress(orderId: Id, values: Record<string, string | null>): Promise<Row> {
     return this.run(() => this.change("orders", orderId, values));
+  }
+
+  tellDriver(orderId: Id, turn: number): Promise<Row> {
+    return this.run(() => this.change("orders", orderId, { door_asked: turn }));
   }
 
   async giftCards(): Promise<boolean> {

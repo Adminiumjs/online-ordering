@@ -18,6 +18,7 @@ import type { PageEntry, ServedPage } from "../app/pages.ts";
 import type { DinerPort, Menu, OrderDoor, OrderWithLines } from "../data/ports.ts";
 import { ApiError, type ClaimReply, type DishState, type Id, type LegalTexts, type OnlinePayments, type OrderBody, type PaymentState, type OrderReply, type QuoteReply, type Row, type SlotTime, type StockWord } from "../data/wire.ts";
 import { DemoLegal } from "./legal.ts";
+import { doorOf } from "../lib/delivery.ts";
 import { toMs } from "../lib/venueTime.ts";
 import { Engine, refusedValue, refusedWrite, treeRefused, type Writer } from "./engine.ts";
 import { columnOf, LINE_NOTE_RULE, linkFreeText, ruleOf, type PlainTextColumn } from "../lib/plainText.ts";
@@ -160,7 +161,7 @@ export class DemoDiner implements DinerPort {
       const order = this.world.get("orders", id);
       // What was paid online stays paid until it is refunded.
       const online = Number(order?.["online_paid"] ?? 0);
-      if (order !== undefined) this.world.update("orders", id, { paid: online, due: Number(order["total"] ?? 0) - online, to_pay: Number(order["total"] ?? 0) - online, prepaid: 0, card_paid: 0 });
+      if (order !== undefined) this.world.update("orders", id, { paid: online, paid_in: Number(order["online_taken"] ?? 0), due: Number(order["total"] ?? 0) - online, to_pay: Number(order["total"] ?? 0) - online, prepaid: 0, card_paid: 0 });
     };
   }
 
@@ -285,7 +286,7 @@ export class DemoDiner implements DinerPort {
     return { ...tree, priced };
   }
 
-  async quote(body: OrderBody, opts: { deliver?: boolean } = {}): Promise<QuoteReply> {
+  async quote(body: OrderBody, opts: { deliver?: boolean; paidFirst?: boolean } = {}): Promise<QuoteReply> {
     await this.wait(this.latency.quote);
     const tree = this.judged(body, true, opts.deliver);
     return {
@@ -300,7 +301,7 @@ export class DemoDiner implements DinerPort {
     };
   }
 
-  async place(body: OrderBody, clientKey: string, opts: { payNow?: boolean; deliver?: boolean } = {}): Promise<OrderReply> {
+  async place(body: OrderBody, clientKey: string, opts: { payNow?: boolean; deliver?: boolean; paidFirst?: boolean } = {}): Promise<OrderReply> {
     await this.wait(this.latency.write);
     if (this.fault === "offline") {
       // The request went, the answer did not: the order may be in.
@@ -349,6 +350,8 @@ export class DemoDiner implements DinerPort {
     const token = mintToken();
     // Placed to pay now: made waiting for its payment, as the pay entry's own default makes it.
     const starts = opts.payNow === true ? { status: "paying" } : {};
+    // Brought, and nothing is taken at the door: only an order paid in full is the kitchen's.
+    if (opts.deliver === true && opts.payNow !== true && doorOf(this.world.settings()) === "none" && Number(tree.priced.payment?.due ?? tree.order["total"]) > 0) throw new ApiError(409, "PUBLIC_WRITE_REFUSED", "It has to be paid first.");
     const { order } = this.engine.writeOrder(tree, GUEST, { customer_id: customer.id, email, link_token: token, ...starts });
     this.keys.set(clientKey, order.id);
     this.linkSession = { orderId: order.id };
@@ -451,6 +454,7 @@ export class DemoDiner implements DinerPort {
     const cards = Math.max(0, paid - due);
     this.world.update("orders", id, {
       paid,
+      paid_in: Number(order["paid_in"] ?? 0) + due,
       due: 0,
       to_pay: 0,
       online_taken: due,

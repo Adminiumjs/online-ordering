@@ -345,12 +345,15 @@ export async function readPayments(): Promise<OnlinePayments> {
  */
 export function paysNow(): boolean {
   const s = get();
-  if (s.payments?.online !== true || (s.form.pay !== "now" && !(delivering() && doorOf(s.data?.settings) === "none"))) return false;
+  if (s.payments?.online !== true || (s.form.pay !== "now" && !paidFirst())) return false;
   const quote = freshQuote();
   if (quote === null) return false;
   const due = quote.payment === null || quote.payment === undefined ? Number(quote.data["total"] ?? 0) : Number(quote.payment.due);
   return due > 0;
 }
+
+/** Brought, and the driver takes nothing at the door: the order waits until it is paid in full, by a gift card too. */
+const paidFirst = (): boolean => delivering() && doorOf(get().data?.settings) === "none";
 
 /** How the diner pays: now or at pickup. Kept while a press is unanswered, so a retry lands on the same order. */
 export function setPay(pay: "now" | "pickup"): void {
@@ -617,7 +620,7 @@ function quoteTime(): { day: Day; time: string } | null {
 }
 
 /** Through which door the order goes: to be brought once its area is known (until then it is priced without the way). */
-export const delivers = (): { deliver?: true } => (delivering() && chosenArea() !== null ? { deliver: true } : {});
+export const delivers = (): { deliver?: true; paidFirst?: true } => (delivering() && chosenArea() !== null ? { deliver: true, ...(paidFirst() ? { paidFirst: true as const } : {}) } : {});
 
 /** The order as it would be sent: the diner's values, each line with its options (a quote's at the time it is asked for). */
 export function orderBody(values: Record<string, unknown> = {}, forQuote = false, tried: { code?: string | null; card?: string | null; reward?: string | null } = {}): OrderBody {

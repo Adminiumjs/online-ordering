@@ -540,6 +540,8 @@
   "kitchen.done.number": "订单编号",
   "kitchen.done.none": "没有这个编号的订单。",
   "kitchen.done.failed": "查找失败，请重试。",
+  "kpay.lowers": "订单金额会相应减少：取餐时不会再次收取这笔钱。",
+  "kpay.given": "已退还 {amount}。订单金额为 {cost}。",
   "kdoor.tag": "外送",
   "kdoor.state.on_way": "配送中",
   "kdoor.state.delivered": "已送达",
@@ -629,5 +631,9 @@
   "kdoor.area.errMinutes": "5 至 240 分钟。",
   "kdoor.why.out_of_time": "时间不够",
   "kdoor.why.no_access": "无法进入",
-  "kdoor.why.called_back": "办公室召回"
+  "kdoor.why.called_back": "办公室召回",
+  "kdoor.warn.noCode": "没有邮编，请确认地址在 {area} 内。",
+  "kdoor.warn.handed": "司机已于 {time} 送达，请核对已付款项。",
+  "kdoor.warn.handedSome": "司机已送达，请核对已付款项。",
+  "kdoor.not.bodyCall": "这位顾客没有留邮箱，请打电话告知。已付款项会保留，直到有人在订单中退款。"
 }

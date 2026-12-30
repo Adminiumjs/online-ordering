@@ -169,11 +169,23 @@ const ONLINE = { coalesce: ["online_paid", 0] };
 const AFTER = { coalesce: ["refunded_after", 0] };
 const ELSEWHERE = { coalesce: ["elsewhere", 0] };
 const CARDS = { sub: [PAID, ONLINE] };
-const PAID_IN_FULL = { and: [{ gt: [PAID, 0] }, { gte: [PAID, { coalesce: ["total", 0] }] }] };
-const PAID_IN_PART = { and: [{ gt: [PAID, 0] }, { lt: [PAID, { coalesce: ["total", 0] }] }] };
+/**
+ * What was ever paid of an order before the counter, and online of it. Money given back before the pickup lowers what the
+ * order costs, it is never asked for again: so what is left to pay, and whether an order is paid, go by these and not by
+ * what is still held.
+ */
+const EVER = { coalesce: ["paid_in", 0] };
+const EVER_ONLINE = { coalesce: ["online_taken", 0] };
+/** What the kitchen gave back of its payments before it was picked up. */
+const BEFORE_PICKUP = { sub: [EVER, { add: [PAID, ELSEWHERE, AFTER] }] };
+const PICKED_UP = { eq: ["status", "picked_up"] };
+/** Picked up before 0.3.15, when the counter asked for such money again: nothing of it is worked out anew. */
+const PICKED_UP_THEN = { and: [PICKED_UP, { isNull: "asked_then" }] };
+const PAID_IN_FULL = { and: [{ gt: [EVER, 0] }, { gte: [EVER, { coalesce: ["total", 0] }] }] };
+const PAID_IN_PART = { and: [{ gt: [EVER, 0] }, { lt: [EVER, { coalesce: ["total", 0] }] }] };
 /** Paid in full before the counter, gift cards alone; and paid in full with something of it online. */
-const CARDS_IN_FULL = { and: [PAID_IN_FULL, { lte: [ONLINE, 0] }] };
-const ONLINE_IN_FULL = { and: [PAID_IN_FULL, { gt: [ONLINE, 0] }] };
+const CARDS_IN_FULL = { and: [PAID_IN_FULL, { lte: [EVER_ONLINE, 0] }] };
+const ONLINE_IN_FULL = { and: [PAID_IN_FULL, { gt: [EVER_ONLINE, 0] }] };
 const stamp = (set: unknown, on: unknown) => ({ stamp: { set, on } });
 const onCreate = "create";
 const onStatus = (...values: string[]) => ({ column: "status", values });
@@ -245,6 +257,12 @@ const RATE = { coalesce: ["tax_rate", 0] };
 const TAXED = { coalesce: ["net", "subtotal"] };
 /** Whether the way is taxed as the food is: always where the prices include VAT, elsewhere as the kitchen said when it was ordered. */
 const FEE_TAXED = { or: [VAT_INSIDE, { eq: ["fee_taxed", 1] }] };
+/** The way with its tax as it was ordered, and what of it is left to pay for once money was given back before the hand-over. */
+const FEE_AS_SAID = { if: [VAT_INSIDE, FEE, { add: [FEE, { coalesce: ["fee_said_tax", 0] }] }] };
+/** A part's tax in proportion to what the part comes to in the end. */
+const FEE_SAID = { coalesce: ["fee_said", 0] };
+const FEE_CHARGED = { coalesce: ["fee_charged", 0] };
+const inTheEnd = (tax: string, was: unknown, is: unknown) => ({ if: [{ and: [{ gt: [{ coalesce: ["given_before", 0] }, 0] }, { gt: [was, 0] }] }, { round: { div: [{ mul: [{ coalesce: [tax, 0] }, is] }, was] } }, { coalesce: [tax, 0] }] });
 /** What the order's tax is worked out on: the food, and the way where it is taxed. */
 const TAX_BASE = { add: [TAXED, { if: [FEE_TAXED, FEE, 0] }] };
 /** The tax inside `amount`, or on top of it, at the order's rate. */
@@ -780,7 +798,7 @@ export const TABLES: Table[] = [
         // The payment makes it new; so does the diner choosing to pay at pickup after all (never with a cancel's reason on it,
         // and never while a payment for it is on its way: that money would land on an order no longer waiting for it).
         // Not paid in time, Adminium cancels it.
-        paying: [{ to: "placed", requires: { where: [{ column: "cancel_code", isNull: true }], noPaymentInFlight: true } }, cancel()],
+        paying: [{ to: "placed", requires: { where: [{ column: "cancel_code", isNull: true }, { column: "may_cook", eq: 1 }], noPaymentInFlight: true } }, cancel()],
         // No roles on this cancel: the diner's own link makes it too, and holds none.
         placed: ["confirmed", cancel()],
         confirmed: ["preparing", cancel(), undo("placed", "confirmed_at")],
@@ -810,7 +828,7 @@ export const TABLES: Table[] = [
         delivered: [{ to: "on_way", roles: ["manager"], undo: true, clears: ["paid_method", "rest_paid_by"], requires: { where: [{ column: "back_ok", eq: 1 }] } }],
       },
       // The time at the door is the time the food is ready and its area's way: an order that says another is not made.
-      create: { requires: { where: [{ column: "way_ok", eq: 1 }] } },
+      create: { requires: { where: [{ column: "way_ok", eq: 1 }, { column: "may_start", eq: 1 }] } },
       // A finished order is never re-priced: its lines are locked with it. A
       // hand-over taken back empties how it was paid (`clears`), and nothing else opens it.
       lock: { when: [...HANDED_OVER, "cancelled", "not_collected"], except: ["link_stopped", ...ADDRESS, ...HEARD] },
@@ -877,7 +895,7 @@ export const TABLES: Table[] = [
       // 1 while the address may be put right: until the food is there.
       { ...flag("address_open", "Address may be corrected", { if: [{ or: OPEN_STATES.map((state) => ({ eq: ["status", state] })) }, 1, 0] }), hidden: true },
       // The day it was over, however it ended: its address is let go so many days later (`record-classes.ts`).
-      date("over_on", "Over since", { ...opt, hidden: true, rules: { personal: false, ...stamp("today", onStatus(...HANDED_OVER, "cancelled", "not_collected")) } }),
+      date("over_on", "Over since", { ...opt, hidden: true, rules: { personal: false, ...stamp("today", onStatus("ready", ...HANDED_OVER, "cancelled", "not_collected")) } }),
       // The day it is brought: the day it was ready.
       // Asked by the board as the food is ready, taken back when it is not ready after all.
       { ...bool(NEXT_ROUND, "Goes on the next round by itself", false), hidden: true, rules: { personal: false } },
@@ -925,15 +943,15 @@ export const TABLES: Table[] = [
       { ref: "fee_taxed", type: "int", nullable: true, default: 1, label: l("Tax on the delivery fee"), hidden: true, rules: { personal: false, validation: { min: 0, max: 1 }, default: { from: setting("fee_taxed") } } },
       money("tax", "Tax", { formula: taxOf(TAX_BASE) }),
       money("total", "Total", { formula: { if: [VAT_INSIDE, { add: [TAXED, FEE] }, { add: [TAXED, FEE, { coalesce: ["tax", 0] }] }] } }),
-      // The way's own part of the tax, and the way without it; the food's part is the rest, so the two are the order's tax to the cent.
-      { ...money("fee_tax", "Tax in the delivery fee", { formula: { if: [FEE_TAXED, taxOf(FEE), 0] } }), hidden: true },
-      { ...money("fee_net", "Delivery fee before tax", { formula: { if: [VAT_INSIDE, { sub: [FEE, { coalesce: ["fee_tax", 0] }] }, FEE] } }), hidden: true },
-      { ...money("food_tax", "Tax on the food", { formula: { sub: [{ coalesce: ["tax", 0] }, { coalesce: ["fee_tax", 0] }] } }), hidden: true },
-      { ...money("food_net", "Food without tax", { formula: { if: [VAT_INSIDE, { sub: [TAXED, { coalesce: ["food_tax", 0] }] }, TAXED] } }), hidden: true },
+      // The way's own part of the tax; the food's part is the rest, so the two are the order's tax to the cent.
+      // (As it was ordered; what each comes to in the end, below: `fee_tax`, `food_tax`.)
+      { ...money("fee_said_tax", "Tax in the delivery fee as ordered", { formula: { if: [FEE_TAXED, taxOf(FEE), 0] } }), hidden: true },
+      { ...money("food_said_tax", "Tax on the food as ordered", { formula: { sub: [{ coalesce: ["tax", 0] }, { coalesce: ["fee_said_tax", 0] }] } }), hidden: true },
+      { ref: "fee_rate", type: "decimal", scale: 3, nullable: true, label: l("Tax rate of the delivery fee"), hidden: true, rules: { personal: false, formula: { if: [FEE_TAXED, RATE, 0] } } },
       // What a receipt prints above its tax: the amount before tax, whether the prices include VAT or not, so the tax
       // and the total under it add up.
       // (Worked out at every move too: an order from before 0.3.4 has it once it is handed over, when its receipt is drawn.)
-      money("net_subtotal", "Before tax", { formula: atEachMove({ if: [VAT_INSIDE, { sub: ["subtotal", { coalesce: ["food_tax", { coalesce: ["tax", 0] }] }] }, "subtotal"] }) }),
+      money("net_subtotal", "Before tax", { formula: atEachMove({ if: [VAT_INSIDE, { sub: ["subtotal", { coalesce: ["food_said_tax", { coalesce: ["tax", 0] }] }] }, "subtotal"] }) }),
       // The e-mails' mark: 1 while its prices include VAT, empty while tax is added on top. It reads `eq` only, so an
       // empty `vat_in_prices` reads as tax on top, as the tax does, and one money table always prints.
       // Not personal, said out loud: Adminium guesses any column named `vat_…` is a VAT ID, and hides it from e-mails.
@@ -941,6 +959,8 @@ export const TABLES: Table[] = [
       // What gift cards and online payments have paid and still hold, and what is left to collect at the counter.
       money("paid", "Paid", { rollup: { from: "payments", via: "order_id", sum: "kept", balance: { column: "due", of: "total" }, cap: true } }),
       amount("due", "Left to pay"),
+      // …and what was ever paid of it, whatever went back since.
+      { ...money("paid_in", "Ever paid", { rollup: { from: "payments", via: "order_id", sum: "amount" } }), hidden: true },
       // Of that, what was paid online: ever taken, still held, and given back. A payment made online names no gift card's code
       // (a gift card's always does), and that is how these tell one from the other: the payment's way to pay may be empty
       // on a row from before online payments, and a total must never lose a row to that.
@@ -949,30 +969,48 @@ export const TABLES: Table[] = [
       money("online_refunded", "Refunded online", { rollup: { from: "payments", via: "order_id", sum: "returned", unlessSet: "card_code" } }),
       // And what gift cards paid and still hold: the rest of it.
       money("card_paid", "Paid by gift card", { formula: atEachMove({ max: [0, CARDS] }) }),
-      // What to collect, whatever the order's age: an order from before gift cards has nothing paid by one, and owes its total.
-      // (Worked out from the total and what cards paid, as `due` is: a formula is not worked out again when a balance settles.)
-      money("to_pay", "To pay at the counter", { formula: atEachMove({ max: [0, { sub: ["total", { coalesce: ["paid", 0] }] }] }) }),
+      // What to collect, whatever the order's age: its total less what was ever paid of it. Money given back before the pickup
+      // (a dish ran out while it was cooked) is not asked for again. (Worked out from the total and what was paid, never from
+      // `due`: a formula is not worked out again when a balance settles.)
+      money("to_pay", "To pay at the counter", { formula: atEachMove({ max: [0, { sub: ["total", EVER] }] }) }),
       choice("paid_method", "Paid by", { cash: "Cash", card: "Card", gift_card: "Gift card", mixed: "Gift card and more", online: "Online" }, opt),
       // With a gift card paying part: how the rest was paid.
       choice("rest_paid_by", "The rest paid by", { cash: "Cash", card: "Card" }, opt),
-      // What was taken at the counter as it was handed over, which is no payment row: the total less what was paid before.
-      // What was given back of those payments since does not make it more. Worked out at every move, for an order of any age.
       { ...money("refunded_after", "Refunded after pickup", { rollup: { from: "payment_refunds", via: "order_id", sum: "after_pickup" } }), hidden: true },
       { ...money("elsewhere", "Refunded at the service", { rollup: { from: "payments", via: "order_id", sum: "refunded_elsewhere" } }), hidden: true },
+      // What was taken at the counter as it was handed over, which is no payment row: what was still to pay then
+      // (`asked_then`), whatever happens to its payments later. An order picked up before this was kept: its total less what
+      // was held of its payments, for the counter then asked again for money given back before.
+      { ...money("asked_then", "To pay at the hand-over", undone({ stamp: { set: { copy: "to_pay" }, on: onStatus(...HANDED_OVER) } })), hidden: true },
       money("rest_taken", "Taken at the counter", { formula: { if: [HANDED, { coalesce: ["asked_then", { max: [0, { sub: ["total", { add: [PAID, AFTER, ELSEWHERE] }] }] }] }, 0] } }),
-      // (…and since this is kept: `asked_then` and `elsewhere_then`, what was still to pay and what had gone back at the service
-      // as it was handed over. Whatever happens to its payments later, the counter took what it took.)
-      { ...money("asked_then", "To pay at the hand-over", { stamp: { set: { copy: "to_pay" }, on: { column: "status", values: HANDED_OVER }, clearOnBack: true } }), hidden: true },
-      { ...money("elsewhere_then", "Refunded at the service before", { stamp: { set: { copy: "elsewhere" }, on: { column: "status", values: HANDED_OVER }, clearOnBack: true } }), hidden: true },
+      // What was given back of its payments before the pickup: the order costs that much less. (Not where more was paid than
+      // it costs, a line taken off it: that much only goes back.)
+      money("given_before", "Given back before pickup", {
+        formula: { if: [{ or: [PICKED_UP_THEN, { eq: ["status", "cancelled"] }, { eq: ["status", "not_collected"] }] }, 0, { max: [0, { sub: [BEFORE_PICKUP, { max: [0, { sub: [EVER, { coalesce: ["total", 0] }] }] }] }] }] },
+      }),
+      // What the order costs in the end, and the tax in it: what the hand-over, the receipt and the books say.
+      money("charged", "Total in the end", { formula: { sub: [{ coalesce: ["total", 0] }, { coalesce: ["given_before", 0] }] } }),
+      // Money given back is the food's first: the way costs what it did, unless more than the food went back. Each has its tax in proportion.
+      { ...money("fee_said", "Delivery fee with its tax, as ordered", { formula: FEE_AS_SAID }), hidden: true },
+      { ...money("fee_charged", "Delivery fee with its tax, in the end", { formula: { min: [{ coalesce: ["fee_said", 0] }, { coalesce: ["charged", 0] }] } }), hidden: true },
+      { ...money("fee_tax", "Tax in the delivery fee", { formula: inTheEnd("fee_said_tax", FEE_SAID, FEE_CHARGED) }), hidden: true },
+      { ...money("fee_net", "Delivery fee before tax", { formula: { sub: [FEE_CHARGED, { coalesce: ["fee_tax", 0] }] } }), hidden: true },
+      { ...money("food_tax", "Tax on the food", { formula: inTheEnd("food_said_tax", { sub: [{ coalesce: ["total", 0] }, FEE_SAID] }, { sub: [{ coalesce: ["charged", 0] }, FEE_CHARGED] }) }), hidden: true },
+      { ...money("food_net", "Food without tax", { formula: { sub: [{ sub: [{ coalesce: ["charged", 0] }, FEE_CHARGED] }, { coalesce: ["food_tax", 0] }] } }), hidden: true },
+      { ...money("charged_tax", "Tax in the end", { formula: { add: [{ coalesce: ["food_tax", 0] }, { coalesce: ["fee_tax", 0] }] } }), hidden: true },
+      { ...money("receipt_net", "Before tax on the receipt", { formula: { if: [{ gt: ["given_before", 0] }, "food_net", "net_subtotal"] } }), hidden: true },
+      // An order from before that the counter asked again for money given back: what was written down as taken for it, till
+      // somebody looked and gave it back. Nothing for every other order.
+      { ...money("asked_again", "To check: asked for again at pickup", { formula: { if: [PICKED_UP_THEN, { max: [0, { sub: [{ min: [{ coalesce: ["rest_taken", 0] }, BEFORE_PICKUP] }, { coalesce: ["rest_back", 0] }] }] }, 0] } }), hidden: true },
       // What was handed back of that, and what is still there to hand back: never more than was taken.
       money("rest_back", "Given back at the counter", { rollup: { from: "payment_refunds", via: "order_id", sum: "at_counter", balance: { column: "rest_left", of: "rest_taken" }, cap: true } }),
       { ...amount("rest_left", "Left of what the counter took"), hidden: true },
       // Whether a hand-over may still be taken back: 0 once money was given back after it.
       { ...flag("back_ok", "Hand-over may be taken back", { if: [{ gt: [{ add: [AFTER, { coalesce: ["rest_back", 0] }] }, 0] }, 0, 1] }), hidden: true },
-      // What the order brought in once it was picked up: its total less all that was given back since.
-      money("collected", "Collected", { formula: { if: [HANDED, { sub: ["total", { add: [AFTER, { sub: [ELSEWHERE, { coalesce: ["elsewhere_then", 0] }] }, { coalesce: ["rest_back", 0] }] }] }, 0] } }),
-      // For a day's sums: the total without its tax, whichever way the prices were read; and the payments less every refund row.
-      { ...money("books_net", "Total without tax", { formula: { sub: [{ coalesce: ["total", 0] }, { coalesce: ["tax", 0] }] } }), hidden: true },
+      // What the order brought in once it was picked up: what it costs less all that was given back since.
+      money("collected", "Collected", { formula: { if: [HANDED, { sub: ["charged", { add: [AFTER, ELSEWHERE, { coalesce: ["rest_back", 0] }] }] }, 0] } }),
+      // For a day's sums: what it costs without its tax, whichever way the prices were read; and the payments less every refund row.
+      { ...money("books_net", "Cost without tax", { formula: { sub: ["charged", { coalesce: ["charged_tax", 0] }] } }), hidden: true },
       { ...money("books_paid", "Paid less refunds", { formula: { sub: [PAID, { coalesce: ["rest_back", 0] }] } }), hidden: true },
       // Whether "Paid by" agrees with what was paid before the counter: the hand-over is refused when it does not.
       // (These read the total and what was paid, never `due`: a formula is not worked out again when a balance settles.)
@@ -984,7 +1022,7 @@ export const TABLES: Table[] = [
             if: [
               { eq: ["paid_method", "online"] },
               { if: [ONLINE_IN_FULL, 1, 0] },
-              { if: [{ eq: ["paid_method", "mixed"] }, { if: [PAID_IN_PART, 1, 0] }, { if: [{ lte: [PAID, 0] }, 1, 0] }] },
+              { if: [{ eq: ["paid_method", "mixed"] }, { if: [PAID_IN_PART, 1, 0] }, { if: [{ lte: [EVER, 0] }, 1, 0] }] },
             ],
           },
         ],
@@ -993,6 +1031,8 @@ export const TABLES: Table[] = [
       flag("card_used", "A gift card paid", atEachMove({ if: [{ gt: [CARDS, 0] }, 1, 0] })),
       // Whether anything was ever paid online for it: what a cancellation's email says goes back.
       flag("online_used", "Paid online", atEachMove({ if: [{ gt: [{ coalesce: ["online_taken", 0] }, 0] }, 1, 0] })),
+      // …and whether it goes back by itself when the kitchen cancels: not once the driver has set off, that is a person's to decide.
+      { ...flag("back_said", "Money goes back by itself", atEachMove({ if: [{ and: [{ gt: [{ coalesce: ["online_taken", 0] }, 0] }, { isNull: "on_way_at" }] }, 1, 0] })), hidden: true },
       // What was paid before the counter: 0 something is left to pay there, 1 gift cards paid it all, 2 it was paid online, 3 it is brought (nothing is said of a counter).
       flag("paid_as", "Paid before pickup", atEachMove({ if: [DELIVERY, 3, { if: [ONLINE_IN_FULL, 2, { if: [CARDS_IN_FULL, 1, 0] }] }] })),
       // Which confirmation an order gets: 0 a phone order, 1 an online order, 2 an online order a gift card paid in full,
@@ -1004,6 +1044,15 @@ export const TABLES: Table[] = [
       { ref: "door_way", type: "int", nullable: true, label: l("Paid at the door by"), hidden: true, rules: { personal: false, default: { from: setting("door_way") } } },
       // …and how much is still to pay there: nothing once it is all paid.
       { ...money("door_amount", "To pay at the door", { formula: { if: [{ and: [DELIVERY, { gt: [{ coalesce: ["to_pay", 0] }, 0] }] }, "to_pay", EMPTY] } }), hidden: true },
+      // What the driver was told of it. Deliveries is told again when this order is saved with another amount, and a gift card
+      // that pays once the food is ready saves its own row: so the board says "tell them again" (`door_asked`), and this
+      // takes the amount as it is then.
+      { ...money("door_told", "The driver was told", { stamp: { set: { copy: "door_amount" }, on: { columns: ["status", "door_asked"] } } }), hidden: true },
+      { ref: "door_asked", type: "int", nullable: true, label: l("Driver told again"), hidden: true, rules: { personal: false } },
+      // An order from the page that is brought, where the driver takes nothing: it starts waiting for its payment, and is
+      // the kitchen's only once it is paid in full (by a gift card too). Held here, whatever the page says.
+      { ...flag("may_start", "May start unpaid", { if: [{ and: [DELIVERY, { eq: ["channel", "online"] }, { eq: ["door_way", 0] }, { eq: ["status", "placed"] }] }, 0, 1] }), hidden: true },
+      { ...flag("may_cook", "Paid as its delivery asks", { if: [{ and: [DELIVERY, { eq: ["channel", "online"] }, { eq: ["door_way", 0] }, { lt: [EVER, { coalesce: ["total", 0] }] }] }, 0, 1] }), hidden: true },
       // How a delivery's hand-over is written down by itself: 1 paid online, 2 by gift card, 3 the rest in cash, 4 the rest by
       // card, 5 all in cash, 6 all by card; empty while only a person knows (either way is taken at the door).
       { ...flag("door_as", "Written down as", DOOR_AS), hidden: true },
@@ -1176,7 +1225,7 @@ export const TABLES: Table[] = [
         via: "order_id",
         post: { on: { create: true } },
         reverse: { on: { to: ["cancelled"] } },
-        map: { card: "card_id", amount: "amount", due: { parent: "due" }, balance_after: "card_balance_after" },
+        map: { card: "card_id", amount: "amount", due: { parent: "to_pay" }, balance_after: "card_balance_after" },
         // Only a card's payment: one that names a card's code as it is written. A payment made online names none.
         only: { column: "card_code", set: true },
       },

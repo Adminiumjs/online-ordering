@@ -146,7 +146,7 @@ export class DemoKitchen implements KitchenPort {
     return this.world
       .where("orders", (o) => {
         const day = venueDay(String(o["pickup_at"]), this.world.zone);
-        return day >= from && day <= to;
+        return (day >= from && day <= to) || (o["way"] === "delivery" && ["ready", "on_way"].includes(String(o["status"])));
       })
       .map((o) => this.withLines(o));
   }
@@ -316,6 +316,11 @@ export class DemoKitchen implements KitchenPort {
     return { ...this.engine.updateOrder(orderId, values, this.writer) };
   }
 
+  async tellDriver(orderId: Id, turn: number): Promise<Row> {
+    this.held("orders", { door_asked: turn });
+    return { ...this.engine.updateOrder(orderId, { door_asked: turn }, this.writer) };
+  }
+
   async giftCards(): Promise<boolean> {
     return true;
   }
@@ -333,7 +338,7 @@ export class DemoKitchen implements KitchenPort {
   private cardFor(orderId: Id, code: string): { amount: number; due: number } {
     const order = this.world.get("orders", orderId);
     if (order === undefined) throw new ApiError(404, "NOT_FOUND", "No such order.");
-    const owed = Math.max(0, Math.round((Number(order["total"] ?? 0) - Number(order["paid"] ?? 0)) * 100) / 100);
+    const owed = Math.max(0, Math.round((Number(order["total"] ?? 0) - Number(order["paid_in"] ?? 0)) * 100) / 100);
     const balance = this.cards.balance(code);
     if (balance === null) throw new ApiError(409, "POSTING_REFUSED", "This gift card is not valid.", { ledger: "value", reason: "not-valid" });
     if (balance <= 0) throw new ApiError(409, "POSTING_REFUSED", "This gift card is empty.", { ledger: "value", reason: "empty" });
@@ -352,13 +357,14 @@ export class DemoKitchen implements KitchenPort {
     this.signedIn();
     const again = this.world.where("payments", (p) => p["client_key"] === clientKey)[0];
     const order = this.world.get("orders", orderId)!;
-    if (again !== undefined) return { amount: Number(again["amount"]).toFixed(2), due: Number(order["due"] ?? 0).toFixed(2) };
+    if (again !== undefined) return { amount: Number(again["amount"]).toFixed(2), due: Number(order["to_pay"] ?? 0).toFixed(2) };
     const { amount, due } = this.cardFor(orderId, code);
     this.cards.spend(code, amount);
     this.world.insert("payments", { order_id: orderId, card_code: code, card_id: null, card_last4: code.replace(/[^0-9A-Za-z]/g, "").slice(-4).toUpperCase(), amount, card_balance_after: this.cards.balance(code), returned: null, kept: amount, made_at: new Date(this.engine.now).toISOString(), made_by: this.person.name, client_key: clientKey });
     const paid = Math.round((Number(order["paid"] ?? 0) + amount) * 100) / 100;
     const total = Number(order["total"] ?? 0);
-    this.world.update("orders", orderId, { paid, due, to_pay: due, card_used: 1, prepaid: paid >= total ? 1 : 0 });
+    const paidIn = Math.round((Number(order["paid_in"] ?? 0) + amount) * 100) / 100;
+    this.world.update("orders", orderId, { paid, paid_in: paidIn, due: Math.round((total - paid) * 100) / 100, to_pay: due, card_used: 1, prepaid: paidIn >= total ? 1 : 0 });
     return { amount: amount.toFixed(2), due: due.toFixed(2) };
   }
 

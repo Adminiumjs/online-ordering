@@ -365,16 +365,16 @@
           ]
         },
         "subtotal": {
-          "column": "net_subtotal"
+          "column": "receipt_net"
         },
         "delivery": {
           "column": "fee_net"
         },
         "tax": {
-          "column": "tax"
+          "column": "charged_tax"
         },
         "total": {
-          "column": "total"
+          "column": "charged"
         },
         "reference": {
           "column": "number"
@@ -4694,7 +4694,7 @@
               "phone": "phone",
               "email": "email",
               "note": "door_note",
-              "amount_open": "door_amount",
+              "amount_open": "door_told",
               "wanted_day": "deliver_on"
             }
           },
@@ -4757,6 +4757,10 @@
                     {
                       "column": "cancel_code",
                       "isNull": true
+                    },
+                    {
+                      "column": "may_cook",
+                      "eq": 1
                     }
                   ],
                   "noPaymentInFlight": true
@@ -5047,6 +5051,10 @@
               "where": [
                 {
                   "column": "way_ok",
+                  "eq": 1
+                },
+                {
+                  "column": "may_start",
                   "eq": 1
                 }
               ]
@@ -6047,6 +6055,7 @@
                 "on": {
                   "column": "status",
                   "values": [
+                    "ready",
                     "picked_up",
                     "delivered",
                     "cancelled",
@@ -6960,19 +6969,19 @@
             }
           },
           {
-            "ref": "fee_tax",
+            "ref": "fee_said_tax",
             "type": "decimal",
             "scale": "currency",
             "nullable": true,
             "label": {
-              "en-US": "Tax in the delivery fee",
-              "de-DE": "Steuer in der Liefergebühr",
-              "fr-FR": "Taxe sur les frais de livraison (montant)",
-              "da-DK": "Skat i leveringsgebyret",
-              "cs-CZ": "Daň v poplatku za doručení",
-              "ar-EG": "الضريبة ضمن رسوم التوصيل",
-              "zh-CN": "配送费中的税额",
-              "zh-TW": "外送費中的稅額"
+              "en-US": "Tax in the delivery fee as ordered",
+              "de-DE": "Steuer in der Liefergebühr, wie bestellt",
+              "fr-FR": "Taxe comprise dans les frais de livraison à la commande",
+              "da-DK": "Skat i leveringsgebyret, som bestilt",
+              "cs-CZ": "Daň v poplatku za doručení podle objednávky",
+              "ar-EG": "الضريبة ضمن رسوم التوصيل وقت الطلب",
+              "zh-CN": "下单时配送费中的税额",
+              "zh-TW": "下單時外送費中的稅額"
             },
             "rules": {
               "formula": {
@@ -7064,70 +7073,19 @@
             "hidden": true
           },
           {
-            "ref": "fee_net",
+            "ref": "food_said_tax",
             "type": "decimal",
             "scale": "currency",
             "nullable": true,
             "label": {
-              "en-US": "Delivery fee before tax",
-              "de-DE": "Liefergebühr vor Steuer",
-              "fr-FR": "Frais de livraison hors taxe",
-              "da-DK": "Leveringsgebyr før skat",
-              "cs-CZ": "Poplatek za doručení bez daně",
-              "ar-EG": "رسوم التوصيل قبل الضريبة",
-              "zh-CN": "税前配送费",
-              "zh-TW": "稅前外送費"
-            },
-            "rules": {
-              "formula": {
-                "if": [
-                  {
-                    "eq": [
-                      "vat_in_prices",
-                      1
-                    ]
-                  },
-                  {
-                    "sub": [
-                      {
-                        "coalesce": [
-                          "delivery_fee",
-                          0
-                        ]
-                      },
-                      {
-                        "coalesce": [
-                          "fee_tax",
-                          0
-                        ]
-                      }
-                    ]
-                  },
-                  {
-                    "coalesce": [
-                      "delivery_fee",
-                      0
-                    ]
-                  }
-                ]
-              }
-            },
-            "hidden": true
-          },
-          {
-            "ref": "food_tax",
-            "type": "decimal",
-            "scale": "currency",
-            "nullable": true,
-            "label": {
-              "en-US": "Tax on the food",
-              "de-DE": "Steuer auf das Essen",
-              "fr-FR": "Taxe sur les plats",
-              "da-DK": "Skat på maden",
-              "cs-CZ": "Daň z jídla",
-              "ar-EG": "ضريبة الطعام",
-              "zh-CN": "餐品税额",
-              "zh-TW": "餐點稅額"
+              "en-US": "Tax on the food as ordered",
+              "de-DE": "Steuer auf das Essen, wie bestellt",
+              "fr-FR": "Taxe sur les plats à la commande",
+              "da-DK": "Skat på maden, som bestilt",
+              "cs-CZ": "Daň z jídla podle objednávky",
+              "ar-EG": "ضريبة الطعام وقت الطلب",
+              "zh-CN": "下单时的餐品税额",
+              "zh-TW": "下單時的餐點稅額"
             },
             "rules": {
               "formula": {
@@ -7140,7 +7098,7 @@
                   },
                   {
                     "coalesce": [
-                      "fee_tax",
+                      "fee_said_tax",
                       0
                     ]
                   }
@@ -7150,55 +7108,51 @@
             "hidden": true
           },
           {
-            "ref": "food_net",
+            "ref": "fee_rate",
             "type": "decimal",
-            "scale": "currency",
+            "scale": 3,
             "nullable": true,
             "label": {
-              "en-US": "Food without tax",
-              "de-DE": "Essen ohne Steuer",
-              "fr-FR": "Plats hors taxe",
-              "da-DK": "Mad uden skat",
-              "cs-CZ": "Jídlo bez daně",
-              "ar-EG": "الطعام دون ضريبة",
-              "zh-CN": "餐品税前金额",
-              "zh-TW": "餐點稅前金額"
+              "en-US": "Tax rate of the delivery fee",
+              "de-DE": "Steuersatz der Liefergebühr",
+              "fr-FR": "Taux de taxe des frais de livraison",
+              "da-DK": "Skattesats for leveringsgebyret",
+              "cs-CZ": "Sazba daně z poplatku za doručení",
+              "ar-EG": "نسبة الضريبة على رسوم التوصيل",
+              "zh-CN": "配送费税率",
+              "zh-TW": "外送費稅率"
             },
+            "hidden": true,
             "rules": {
+              "personal": false,
               "formula": {
                 "if": [
                   {
-                    "eq": [
-                      "vat_in_prices",
-                      1
-                    ]
-                  },
-                  {
-                    "sub": [
+                    "or": [
                       {
-                        "coalesce": [
-                          "net",
-                          "subtotal"
+                        "eq": [
+                          "vat_in_prices",
+                          1
                         ]
                       },
                       {
-                        "coalesce": [
-                          "food_tax",
-                          0
+                        "eq": [
+                          "fee_taxed",
+                          1
                         ]
                       }
                     ]
                   },
                   {
                     "coalesce": [
-                      "net",
-                      "subtotal"
+                      "tax_rate",
+                      0
                     ]
-                  }
+                  },
+                  0
                 ]
               }
-            },
-            "hidden": true
+            }
           },
           {
             "ref": "net_subtotal",
@@ -7234,7 +7188,7 @@
                           "subtotal",
                           {
                             "coalesce": [
-                              "food_tax",
+                              "food_said_tax",
                               {
                                 "coalesce": [
                                   "tax",
@@ -7261,7 +7215,7 @@
                           "subtotal",
                           {
                             "coalesce": [
-                              "food_tax",
+                              "food_said_tax",
                               {
                                 "coalesce": [
                                   "tax",
@@ -7381,6 +7335,30 @@
               "zh-CN": "待付金额",
               "zh-TW": "待付金額"
             }
+          },
+          {
+            "ref": "paid_in",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "label": {
+              "en-US": "Ever paid",
+              "de-DE": "Je bezahlt",
+              "fr-FR": "Payé en tout",
+              "da-DK": "Betalt i alt",
+              "cs-CZ": "Zaplaceno za celou dobu",
+              "ar-EG": "كل ما دُفع",
+              "zh-CN": "累计已付",
+              "zh-TW": "累計已付"
+            },
+            "rules": {
+              "rollup": {
+                "from": "payments",
+                "via": "order_id",
+                "sum": "amount"
+              }
+            },
+            "hidden": true
           },
           {
             "ref": "online_taken",
@@ -7550,7 +7528,7 @@
                           "total",
                           {
                             "coalesce": [
-                              "paid",
+                              "paid_in",
                               0
                             ]
                           }
@@ -7566,7 +7544,7 @@
                           "total",
                           {
                             "coalesce": [
-                              "paid",
+                              "paid_in",
                               0
                             ]
                           }
@@ -7750,6 +7728,38 @@
             "hidden": true
           },
           {
+            "ref": "asked_then",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "label": {
+              "en-US": "To pay at the hand-over",
+              "de-DE": "Bei der Übergabe zu zahlen",
+              "fr-FR": "À payer à la remise",
+              "da-DK": "At betale ved udlevering",
+              "cs-CZ": "K úhradě při předání",
+              "ar-EG": "المطلوب عند التسليم",
+              "zh-CN": "交付时应付",
+              "zh-TW": "交付時應付"
+            },
+            "rules": {
+              "stamp": {
+                "set": {
+                  "copy": "to_pay"
+                },
+                "on": {
+                  "column": "status",
+                  "values": [
+                    "picked_up",
+                    "delivered"
+                  ]
+                },
+                "clearOnBack": true
+              }
+            },
+            "hidden": true
+          },
+          {
             "ref": "rest_taken",
             "type": "decimal",
             "scale": "currency",
@@ -7826,65 +7836,671 @@
             }
           },
           {
-            "ref": "asked_then",
+            "ref": "given_before",
             "type": "decimal",
             "scale": "currency",
             "nullable": true,
             "label": {
-              "en-US": "To pay at the hand-over",
-              "de-DE": "Bei der Übergabe zu zahlen",
-              "fr-FR": "À payer à la remise",
-              "da-DK": "Betales ved udleveringen",
-              "cs-CZ": "K zaplacení při předání",
-              "ar-EG": "يُدفع عند التسليم",
-              "zh-CN": "交付时应付",
-              "zh-TW": "交付時應付"
+              "en-US": "Given back before pickup",
+              "de-DE": "Vor der Abholung zurückgegeben",
+              "fr-FR": "Rendu avant le retrait",
+              "da-DK": "Givet tilbage før afhentning",
+              "cs-CZ": "Vráceno před vyzvednutím",
+              "ar-EG": "أُعيد قبل الاستلام",
+              "zh-CN": "取餐前已退还",
+              "zh-TW": "取餐前已退還"
             },
             "rules": {
-              "stamp": {
-                "set": {
-                  "copy": "to_pay"
-                },
-                "on": {
-                  "column": "status",
-                  "values": [
-                    "picked_up",
-                    "delivered"
-                  ]
-                },
-                "clearOnBack": true
+              "formula": {
+                "if": [
+                  {
+                    "or": [
+                      {
+                        "and": [
+                          {
+                            "eq": [
+                              "status",
+                              "picked_up"
+                            ]
+                          },
+                          {
+                            "isNull": "asked_then"
+                          }
+                        ]
+                      },
+                      {
+                        "eq": [
+                          "status",
+                          "cancelled"
+                        ]
+                      },
+                      {
+                        "eq": [
+                          "status",
+                          "not_collected"
+                        ]
+                      }
+                    ]
+                  },
+                  0,
+                  {
+                    "max": [
+                      0,
+                      {
+                        "sub": [
+                          {
+                            "sub": [
+                              {
+                                "coalesce": [
+                                  "paid_in",
+                                  0
+                                ]
+                              },
+                              {
+                                "add": [
+                                  {
+                                    "coalesce": [
+                                      "paid",
+                                      0
+                                    ]
+                                  },
+                                  {
+                                    "coalesce": [
+                                      "elsewhere",
+                                      0
+                                    ]
+                                  },
+                                  {
+                                    "coalesce": [
+                                      "refunded_after",
+                                      0
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "max": [
+                              0,
+                              {
+                                "sub": [
+                                  {
+                                    "coalesce": [
+                                      "paid_in",
+                                      0
+                                    ]
+                                  },
+                                  {
+                                    "coalesce": [
+                                      "total",
+                                      0
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "charged",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "label": {
+              "en-US": "Total in the end",
+              "de-DE": "Gesamt am Ende",
+              "fr-FR": "Total final",
+              "da-DK": "Endelig total",
+              "cs-CZ": "Konečná částka",
+              "ar-EG": "الإجمالي النهائي",
+              "zh-CN": "最终总额",
+              "zh-TW": "最終總額"
+            },
+            "rules": {
+              "formula": {
+                "sub": [
+                  {
+                    "coalesce": [
+                      "total",
+                      0
+                    ]
+                  },
+                  {
+                    "coalesce": [
+                      "given_before",
+                      0
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "fee_said",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "label": {
+              "en-US": "Delivery fee with its tax, as ordered",
+              "de-DE": "Liefergebühr mit Steuer, wie bestellt",
+              "fr-FR": "Frais de livraison taxe comprise, à la commande",
+              "da-DK": "Leveringsgebyr med skat, som bestilt",
+              "cs-CZ": "Poplatek za doručení s daní podle objednávky",
+              "ar-EG": "رسوم التوصيل مع ضريبتها وقت الطلب",
+              "zh-CN": "下单时含税的配送费",
+              "zh-TW": "下單時含稅的外送費"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "eq": [
+                      "vat_in_prices",
+                      1
+                    ]
+                  },
+                  {
+                    "coalesce": [
+                      "delivery_fee",
+                      0
+                    ]
+                  },
+                  {
+                    "add": [
+                      {
+                        "coalesce": [
+                          "delivery_fee",
+                          0
+                        ]
+                      },
+                      {
+                        "coalesce": [
+                          "fee_said_tax",
+                          0
+                        ]
+                      }
+                    ]
+                  }
+                ]
               }
             },
             "hidden": true
           },
           {
-            "ref": "elsewhere_then",
+            "ref": "fee_charged",
             "type": "decimal",
             "scale": "currency",
             "nullable": true,
             "label": {
-              "en-US": "Refunded at the service before",
-              "de-DE": "Zuvor beim Zahlungsdienst erstattet",
-              "fr-FR": "Remboursé avant chez le prestataire",
-              "da-DK": "Refunderet hos betalingstjenesten før",
-              "cs-CZ": "Dříve vráceno u platební služby",
-              "ar-EG": "المُعاد من قبل لدى خدمة الدفع",
-              "zh-CN": "此前在支付服务处退款",
-              "zh-TW": "先前在付款服務處退款"
+              "en-US": "Delivery fee with its tax, in the end",
+              "de-DE": "Liefergebühr mit Steuer, am Ende",
+              "fr-FR": "Frais de livraison taxe comprise, à la fin",
+              "da-DK": "Leveringsgebyr med skat, til sidst",
+              "cs-CZ": "Poplatek za doručení s daní na konci",
+              "ar-EG": "رسوم التوصيل مع ضريبتها في النهاية",
+              "zh-CN": "最终含税的配送费",
+              "zh-TW": "最終含稅的外送費"
             },
             "rules": {
-              "stamp": {
-                "set": {
-                  "copy": "elsewhere"
-                },
-                "on": {
-                  "column": "status",
-                  "values": [
-                    "picked_up",
-                    "delivered"
-                  ]
-                },
-                "clearOnBack": true
+              "formula": {
+                "min": [
+                  {
+                    "coalesce": [
+                      "fee_said",
+                      0
+                    ]
+                  },
+                  {
+                    "coalesce": [
+                      "charged",
+                      0
+                    ]
+                  }
+                ]
+              }
+            },
+            "hidden": true
+          },
+          {
+            "ref": "fee_tax",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "label": {
+              "en-US": "Tax in the delivery fee",
+              "de-DE": "Steuer in der Liefergebühr",
+              "fr-FR": "Taxe sur les frais de livraison (montant)",
+              "da-DK": "Skat i leveringsgebyret",
+              "cs-CZ": "Daň v poplatku za doručení",
+              "ar-EG": "الضريبة ضمن رسوم التوصيل",
+              "zh-CN": "配送费中的税额",
+              "zh-TW": "外送費中的稅額"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "and": [
+                      {
+                        "gt": [
+                          {
+                            "coalesce": [
+                              "given_before",
+                              0
+                            ]
+                          },
+                          0
+                        ]
+                      },
+                      {
+                        "gt": [
+                          {
+                            "coalesce": [
+                              "fee_said",
+                              0
+                            ]
+                          },
+                          0
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "round": {
+                      "div": [
+                        {
+                          "mul": [
+                            {
+                              "coalesce": [
+                                "fee_said_tax",
+                                0
+                              ]
+                            },
+                            {
+                              "coalesce": [
+                                "fee_charged",
+                                0
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "coalesce": [
+                            "fee_said",
+                            0
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "coalesce": [
+                      "fee_said_tax",
+                      0
+                    ]
+                  }
+                ]
+              }
+            },
+            "hidden": true
+          },
+          {
+            "ref": "fee_net",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "label": {
+              "en-US": "Delivery fee before tax",
+              "de-DE": "Liefergebühr vor Steuer",
+              "fr-FR": "Frais de livraison hors taxe",
+              "da-DK": "Leveringsgebyr før skat",
+              "cs-CZ": "Poplatek za doručení bez daně",
+              "ar-EG": "رسوم التوصيل قبل الضريبة",
+              "zh-CN": "税前配送费",
+              "zh-TW": "稅前外送費"
+            },
+            "rules": {
+              "formula": {
+                "sub": [
+                  {
+                    "coalesce": [
+                      "fee_charged",
+                      0
+                    ]
+                  },
+                  {
+                    "coalesce": [
+                      "fee_tax",
+                      0
+                    ]
+                  }
+                ]
+              }
+            },
+            "hidden": true
+          },
+          {
+            "ref": "food_tax",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "label": {
+              "en-US": "Tax on the food",
+              "de-DE": "Steuer auf das Essen",
+              "fr-FR": "Taxe sur les plats",
+              "da-DK": "Skat på maden",
+              "cs-CZ": "Daň z jídla",
+              "ar-EG": "ضريبة الطعام",
+              "zh-CN": "餐品税额",
+              "zh-TW": "餐點稅額"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "and": [
+                      {
+                        "gt": [
+                          {
+                            "coalesce": [
+                              "given_before",
+                              0
+                            ]
+                          },
+                          0
+                        ]
+                      },
+                      {
+                        "gt": [
+                          {
+                            "sub": [
+                              {
+                                "coalesce": [
+                                  "total",
+                                  0
+                                ]
+                              },
+                              {
+                                "coalesce": [
+                                  "fee_said",
+                                  0
+                                ]
+                              }
+                            ]
+                          },
+                          0
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "round": {
+                      "div": [
+                        {
+                          "mul": [
+                            {
+                              "coalesce": [
+                                "food_said_tax",
+                                0
+                              ]
+                            },
+                            {
+                              "sub": [
+                                {
+                                  "coalesce": [
+                                    "charged",
+                                    0
+                                  ]
+                                },
+                                {
+                                  "coalesce": [
+                                    "fee_charged",
+                                    0
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "sub": [
+                            {
+                              "coalesce": [
+                                "total",
+                                0
+                              ]
+                            },
+                            {
+                              "coalesce": [
+                                "fee_said",
+                                0
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "coalesce": [
+                      "food_said_tax",
+                      0
+                    ]
+                  }
+                ]
+              }
+            },
+            "hidden": true
+          },
+          {
+            "ref": "food_net",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "label": {
+              "en-US": "Food without tax",
+              "de-DE": "Essen ohne Steuer",
+              "fr-FR": "Plats hors taxe",
+              "da-DK": "Mad uden skat",
+              "cs-CZ": "Jídlo bez daně",
+              "ar-EG": "الطعام دون ضريبة",
+              "zh-CN": "餐品税前金额",
+              "zh-TW": "餐點稅前金額"
+            },
+            "rules": {
+              "formula": {
+                "sub": [
+                  {
+                    "sub": [
+                      {
+                        "coalesce": [
+                          "charged",
+                          0
+                        ]
+                      },
+                      {
+                        "coalesce": [
+                          "fee_charged",
+                          0
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "coalesce": [
+                      "food_tax",
+                      0
+                    ]
+                  }
+                ]
+              }
+            },
+            "hidden": true
+          },
+          {
+            "ref": "charged_tax",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "label": {
+              "en-US": "Tax in the end",
+              "de-DE": "Steuer am Ende",
+              "fr-FR": "Taxe finale",
+              "da-DK": "Endelig skat",
+              "cs-CZ": "Konečná daň",
+              "ar-EG": "الضريبة النهائية",
+              "zh-CN": "最终税额",
+              "zh-TW": "最終稅額"
+            },
+            "rules": {
+              "formula": {
+                "add": [
+                  {
+                    "coalesce": [
+                      "food_tax",
+                      0
+                    ]
+                  },
+                  {
+                    "coalesce": [
+                      "fee_tax",
+                      0
+                    ]
+                  }
+                ]
+              }
+            },
+            "hidden": true
+          },
+          {
+            "ref": "receipt_net",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "label": {
+              "en-US": "Before tax on the receipt",
+              "de-DE": "Vor Steuer auf dem Beleg",
+              "fr-FR": "Hors taxe sur le reçu",
+              "da-DK": "Før skat på kvitteringen",
+              "cs-CZ": "Před daní na účtence",
+              "ar-EG": "قبل الضريبة على الإيصال",
+              "zh-CN": "收据上的税前金额",
+              "zh-TW": "收據上的稅前金額"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "gt": [
+                      "given_before",
+                      0
+                    ]
+                  },
+                  "food_net",
+                  "net_subtotal"
+                ]
+              }
+            },
+            "hidden": true
+          },
+          {
+            "ref": "asked_again",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "label": {
+              "en-US": "To check: asked for again at pickup",
+              "de-DE": "Zu prüfen: bei der Abholung noch einmal verlangt",
+              "fr-FR": "À vérifier : redemandé au retrait",
+              "da-DK": "Skal tjekkes: opkrævet igen ved afhentning",
+              "cs-CZ": "Ke kontrole: znovu vybíráno při vyzvednutí",
+              "ar-EG": "للمراجعة: طُلب مرة أخرى عند الاستلام",
+              "zh-CN": "待核对：取餐时再次收取",
+              "zh-TW": "待核對：取餐時再次收取"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "and": [
+                      {
+                        "eq": [
+                          "status",
+                          "picked_up"
+                        ]
+                      },
+                      {
+                        "isNull": "asked_then"
+                      }
+                    ]
+                  },
+                  {
+                    "max": [
+                      0,
+                      {
+                        "sub": [
+                          {
+                            "min": [
+                              {
+                                "coalesce": [
+                                  "rest_taken",
+                                  0
+                                ]
+                              },
+                              {
+                                "sub": [
+                                  {
+                                    "coalesce": [
+                                      "paid_in",
+                                      0
+                                    ]
+                                  },
+                                  {
+                                    "add": [
+                                      {
+                                        "coalesce": [
+                                          "paid",
+                                          0
+                                        ]
+                                      },
+                                      {
+                                        "coalesce": [
+                                          "elsewhere",
+                                          0
+                                        ]
+                                      },
+                                      {
+                                        "coalesce": [
+                                          "refunded_after",
+                                          0
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "coalesce": [
+                              "rest_back",
+                              0
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  0
+                ]
               }
             },
             "hidden": true
@@ -8015,7 +8631,7 @@
                   },
                   {
                     "sub": [
-                      "total",
+                      "charged",
                       {
                         "add": [
                           {
@@ -8025,19 +8641,9 @@
                             ]
                           },
                           {
-                            "sub": [
-                              {
-                                "coalesce": [
-                                  "elsewhere",
-                                  0
-                                ]
-                              },
-                              {
-                                "coalesce": [
-                                  "elsewhere_then",
-                                  0
-                                ]
-                              }
+                            "coalesce": [
+                              "elsewhere",
+                              0
                             ]
                           },
                           {
@@ -8061,27 +8667,22 @@
             "scale": "currency",
             "nullable": true,
             "label": {
-              "en-US": "Total without tax",
-              "de-DE": "Summe ohne Steuer",
-              "fr-FR": "Total hors taxe",
-              "da-DK": "Total uden moms",
-              "cs-CZ": "Celkem bez daně",
-              "ar-EG": "الإجمالي بدون الضريبة",
-              "zh-CN": "不含税总额",
-              "zh-TW": "未稅總額"
+              "en-US": "Cost without tax",
+              "de-DE": "Betrag ohne Steuer",
+              "fr-FR": "Montant hors taxe",
+              "da-DK": "Beløb uden skat",
+              "cs-CZ": "Částka bez daně",
+              "ar-EG": "المبلغ دون ضريبة",
+              "zh-CN": "不含税金额",
+              "zh-TW": "不含稅金額"
             },
             "rules": {
               "formula": {
                 "sub": [
+                  "charged",
                   {
                     "coalesce": [
-                      "total",
-                      0
-                    ]
-                  },
-                  {
-                    "coalesce": [
-                      "tax",
+                      "charged_tax",
                       0
                     ]
                   }
@@ -8158,7 +8759,7 @@
                                 "gt": [
                                   {
                                     "coalesce": [
-                                      "paid",
+                                      "paid_in",
                                       0
                                     ]
                                   },
@@ -8169,7 +8770,7 @@
                                 "gte": [
                                   {
                                     "coalesce": [
-                                      "paid",
+                                      "paid_in",
                                       0
                                     ]
                                   },
@@ -8187,7 +8788,7 @@
                             "lte": [
                               {
                                 "coalesce": [
-                                  "online_paid",
+                                  "online_taken",
                                   0
                                 ]
                               },
@@ -8218,7 +8819,7 @@
                                     "gt": [
                                       {
                                         "coalesce": [
-                                          "paid",
+                                          "paid_in",
                                           0
                                         ]
                                       },
@@ -8229,7 +8830,7 @@
                                     "gte": [
                                       {
                                         "coalesce": [
-                                          "paid",
+                                          "paid_in",
                                           0
                                         ]
                                       },
@@ -8247,7 +8848,7 @@
                                 "gt": [
                                   {
                                     "coalesce": [
-                                      "online_paid",
+                                      "online_taken",
                                       0
                                     ]
                                   },
@@ -8276,7 +8877,7 @@
                                     "gt": [
                                       {
                                         "coalesce": [
-                                          "paid",
+                                          "paid_in",
                                           0
                                         ]
                                       },
@@ -8287,7 +8888,7 @@
                                     "lt": [
                                       {
                                         "coalesce": [
-                                          "paid",
+                                          "paid_in",
                                           0
                                         ]
                                       },
@@ -8311,7 +8912,7 @@
                                 "lte": [
                                   {
                                     "coalesce": [
-                                      "paid",
+                                      "paid_in",
                                       0
                                     ]
                                   },
@@ -8360,7 +8961,7 @@
                                 "gt": [
                                   {
                                     "coalesce": [
-                                      "paid",
+                                      "paid_in",
                                       0
                                     ]
                                   },
@@ -8371,7 +8972,7 @@
                                 "gte": [
                                   {
                                     "coalesce": [
-                                      "paid",
+                                      "paid_in",
                                       0
                                     ]
                                   },
@@ -8389,7 +8990,7 @@
                             "lte": [
                               {
                                 "coalesce": [
-                                  "online_paid",
+                                  "online_taken",
                                   0
                                 ]
                               },
@@ -8412,7 +9013,7 @@
                                 "gt": [
                                   {
                                     "coalesce": [
-                                      "paid",
+                                      "paid_in",
                                       0
                                     ]
                                   },
@@ -8423,7 +9024,7 @@
                                 "gte": [
                                   {
                                     "coalesce": [
-                                      "paid",
+                                      "paid_in",
                                       0
                                     ]
                                   },
@@ -8441,7 +9042,7 @@
                             "lte": [
                               {
                                 "coalesce": [
-                                  "online_paid",
+                                  "online_taken",
                                   0
                                 ]
                               },
@@ -8595,6 +9196,79 @@
             }
           },
           {
+            "ref": "back_said",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "Money goes back by itself",
+              "de-DE": "Geld geht von selbst zurück",
+              "fr-FR": "L’argent est rendu automatiquement",
+              "da-DK": "Pengene går tilbage af sig selv",
+              "cs-CZ": "Peníze se vracejí samy",
+              "ar-EG": "يُعاد المبلغ تلقائيًا",
+              "zh-CN": "款项自动退回",
+              "zh-TW": "款項自動退回"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "isNull": "status"
+                  },
+                  {
+                    "if": [
+                      {
+                        "and": [
+                          {
+                            "gt": [
+                              {
+                                "coalesce": [
+                                  "online_taken",
+                                  0
+                                ]
+                              },
+                              0
+                            ]
+                          },
+                          {
+                            "isNull": "on_way_at"
+                          }
+                        ]
+                      },
+                      1,
+                      0
+                    ]
+                  },
+                  {
+                    "if": [
+                      {
+                        "and": [
+                          {
+                            "gt": [
+                              {
+                                "coalesce": [
+                                  "online_taken",
+                                  0
+                                ]
+                              },
+                              0
+                            ]
+                          },
+                          {
+                            "isNull": "on_way_at"
+                          }
+                        ]
+                      },
+                      1,
+                      0
+                    ]
+                  }
+                ]
+              }
+            },
+            "hidden": true
+          },
+          {
             "ref": "paid_as",
             "type": "int",
             "nullable": true,
@@ -8633,7 +9307,7 @@
                                     "gt": [
                                       {
                                         "coalesce": [
-                                          "paid",
+                                          "paid_in",
                                           0
                                         ]
                                       },
@@ -8644,7 +9318,7 @@
                                     "gte": [
                                       {
                                         "coalesce": [
-                                          "paid",
+                                          "paid_in",
                                           0
                                         ]
                                       },
@@ -8662,7 +9336,7 @@
                                 "gt": [
                                   {
                                     "coalesce": [
-                                      "online_paid",
+                                      "online_taken",
                                       0
                                     ]
                                   },
@@ -8682,7 +9356,7 @@
                                         "gt": [
                                           {
                                             "coalesce": [
-                                              "paid",
+                                              "paid_in",
                                               0
                                             ]
                                           },
@@ -8693,7 +9367,7 @@
                                         "gte": [
                                           {
                                             "coalesce": [
-                                              "paid",
+                                              "paid_in",
                                               0
                                             ]
                                           },
@@ -8711,7 +9385,7 @@
                                     "lte": [
                                       {
                                         "coalesce": [
-                                          "online_paid",
+                                          "online_taken",
                                           0
                                         ]
                                       },
@@ -8747,7 +9421,7 @@
                                     "gt": [
                                       {
                                         "coalesce": [
-                                          "paid",
+                                          "paid_in",
                                           0
                                         ]
                                       },
@@ -8758,7 +9432,7 @@
                                     "gte": [
                                       {
                                         "coalesce": [
-                                          "paid",
+                                          "paid_in",
                                           0
                                         ]
                                       },
@@ -8776,7 +9450,7 @@
                                 "gt": [
                                   {
                                     "coalesce": [
-                                      "online_paid",
+                                      "online_taken",
                                       0
                                     ]
                                   },
@@ -8796,7 +9470,7 @@
                                         "gt": [
                                           {
                                             "coalesce": [
-                                              "paid",
+                                              "paid_in",
                                               0
                                             ]
                                           },
@@ -8807,7 +9481,7 @@
                                         "gte": [
                                           {
                                             "coalesce": [
-                                              "paid",
+                                              "paid_in",
                                               0
                                             ]
                                           },
@@ -8825,7 +9499,7 @@
                                     "lte": [
                                       {
                                         "coalesce": [
-                                          "online_paid",
+                                          "online_taken",
                                           0
                                         ]
                                       },
@@ -8900,7 +9574,7 @@
                                     "gt": [
                                       {
                                         "coalesce": [
-                                          "paid",
+                                          "paid_in",
                                           0
                                         ]
                                       },
@@ -8911,7 +9585,7 @@
                                     "gte": [
                                       {
                                         "coalesce": [
-                                          "paid",
+                                          "paid_in",
                                           0
                                         ]
                                       },
@@ -8929,7 +9603,7 @@
                                 "gt": [
                                   {
                                     "coalesce": [
-                                      "online_paid",
+                                      "online_taken",
                                       0
                                     ]
                                   },
@@ -8949,7 +9623,7 @@
                                         "gt": [
                                           {
                                             "coalesce": [
-                                              "paid",
+                                              "paid_in",
                                               0
                                             ]
                                           },
@@ -8960,7 +9634,7 @@
                                         "gte": [
                                           {
                                             "coalesce": [
-                                              "paid",
+                                              "paid_in",
                                               0
                                             ]
                                           },
@@ -8978,7 +9652,7 @@
                                     "lte": [
                                       {
                                         "coalesce": [
-                                          "online_paid",
+                                          "online_taken",
                                           0
                                         ]
                                       },
@@ -9091,6 +9765,169 @@
             "hidden": true
           },
           {
+            "ref": "door_told",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "label": {
+              "en-US": "The driver was told",
+              "de-DE": "Dem Fahrer genannt",
+              "fr-FR": "Annoncé au livreur",
+              "da-DK": "Oplyst til chaufføren",
+              "cs-CZ": "Řidiči sděleno",
+              "ar-EG": "ما أُبلغ به السائق",
+              "zh-CN": "已告知司机的金额",
+              "zh-TW": "已告知司機的金額"
+            },
+            "rules": {
+              "stamp": {
+                "set": {
+                  "copy": "door_amount"
+                },
+                "on": {
+                  "columns": [
+                    "status",
+                    "door_asked"
+                  ]
+                }
+              }
+            },
+            "hidden": true
+          },
+          {
+            "ref": "door_asked",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "Driver told again",
+              "de-DE": "Fahrer erneut informiert",
+              "fr-FR": "Livreur prévenu à nouveau",
+              "da-DK": "Chauffør informeret igen",
+              "cs-CZ": "Řidič znovu informován",
+              "ar-EG": "أُبلغ السائق مجددًا",
+              "zh-CN": "已再次告知司机",
+              "zh-TW": "已再次告知司機"
+            },
+            "hidden": true,
+            "rules": {
+              "personal": false
+            }
+          },
+          {
+            "ref": "may_start",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "May start unpaid",
+              "de-DE": "Darf unbezahlt beginnen",
+              "fr-FR": "Peut commencer sans paiement",
+              "da-DK": "Må begynde ubetalt",
+              "cs-CZ": "Smí začít bez platby",
+              "ar-EG": "يجوز أن يبدأ بلا دفع",
+              "zh-CN": "可未付款开始",
+              "zh-TW": "可未付款開始"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "and": [
+                      {
+                        "eq": [
+                          "way",
+                          "delivery"
+                        ]
+                      },
+                      {
+                        "eq": [
+                          "channel",
+                          "online"
+                        ]
+                      },
+                      {
+                        "eq": [
+                          "door_way",
+                          0
+                        ]
+                      },
+                      {
+                        "eq": [
+                          "status",
+                          "placed"
+                        ]
+                      }
+                    ]
+                  },
+                  0,
+                  1
+                ]
+              }
+            },
+            "hidden": true
+          },
+          {
+            "ref": "may_cook",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "Paid as its delivery asks",
+              "de-DE": "Bezahlt, wie die Lieferung es verlangt",
+              "fr-FR": "Payée comme la livraison le demande",
+              "da-DK": "Betalt, som leveringen kræver",
+              "cs-CZ": "Zaplaceno, jak doručení vyžaduje",
+              "ar-EG": "مدفوع كما يتطلب التوصيل",
+              "zh-CN": "已按配送要求付款",
+              "zh-TW": "已依外送要求付款"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "and": [
+                      {
+                        "eq": [
+                          "way",
+                          "delivery"
+                        ]
+                      },
+                      {
+                        "eq": [
+                          "channel",
+                          "online"
+                        ]
+                      },
+                      {
+                        "eq": [
+                          "door_way",
+                          0
+                        ]
+                      },
+                      {
+                        "lt": [
+                          {
+                            "coalesce": [
+                              "paid_in",
+                              0
+                            ]
+                          },
+                          {
+                            "coalesce": [
+                              "total",
+                              0
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  0,
+                  1
+                ]
+              }
+            },
+            "hidden": true
+          },
+          {
             "ref": "door_as",
             "type": "int",
             "nullable": true,
@@ -9123,7 +9960,7 @@
                                 "gt": [
                                   {
                                     "coalesce": [
-                                      "paid",
+                                      "paid_in",
                                       0
                                     ]
                                   },
@@ -9134,7 +9971,7 @@
                                 "gte": [
                                   {
                                     "coalesce": [
-                                      "paid",
+                                      "paid_in",
                                       0
                                     ]
                                   },
@@ -9152,7 +9989,7 @@
                             "gt": [
                               {
                                 "coalesce": [
-                                  "online_paid",
+                                  "online_taken",
                                   0
                                 ]
                               },
@@ -9172,7 +10009,7 @@
                                     "gt": [
                                       {
                                         "coalesce": [
-                                          "paid",
+                                          "paid_in",
                                           0
                                         ]
                                       },
@@ -9183,7 +10020,7 @@
                                     "gte": [
                                       {
                                         "coalesce": [
-                                          "paid",
+                                          "paid_in",
                                           0
                                         ]
                                       },
@@ -9201,7 +10038,7 @@
                                 "lte": [
                                   {
                                     "coalesce": [
-                                      "online_paid",
+                                      "online_taken",
                                       0
                                     ]
                                   },
@@ -9219,7 +10056,7 @@
                                     "gt": [
                                       {
                                         "coalesce": [
-                                          "paid",
+                                          "paid_in",
                                           0
                                         ]
                                       },
@@ -9230,7 +10067,7 @@
                                     "lt": [
                                       {
                                         "coalesce": [
-                                          "paid",
+                                          "paid_in",
                                           0
                                         ]
                                       },
@@ -11151,7 +11988,7 @@
               "card": "card_id",
               "amount": "amount",
               "due": {
-                "parent": "due"
+                "parent": "to_pay"
               },
               "balance_after": "card_balance_after"
             },
@@ -14879,6 +15716,10 @@
                   "control": "segmented"
                 },
                 {
+                  "column": "given_before",
+                  "control": "currency"
+                },
+                {
                   "column": "rest_back",
                   "control": "currency"
                 }
@@ -16051,6 +16892,7 @@
             "paid_method",
             "rest_paid_by",
             "next_round",
+            "door_asked",
             "address_line1",
             "address_line2",
             "postcode",
@@ -16437,6 +17279,7 @@
             "tax_rate",
             "paid_method",
             "rest_paid_by",
+            "door_asked",
             "cancel_code",
             "cancel_dish",
             "cancel_note",
@@ -16466,6 +17309,7 @@
             "tax_rate",
             "paid_method",
             "rest_paid_by",
+            "door_asked",
             "cancel_code",
             "cancel_dish",
             "cancel_note",
@@ -19157,7 +20001,7 @@
         "holdSeconds": 5,
         "dropWhen": [
           {
-            "column": "online_used",
+            "column": "back_said",
             "eq": 1,
             "reason": "no-longer-needed"
           },
@@ -19192,7 +20036,7 @@
           "column": "status",
           "to": "cancelled",
           "where": {
-            "column": "online_used",
+            "column": "back_said",
             "eq": 1
           }
         },
@@ -26058,9 +26902,9 @@
         "zh-TW": "收據"
       },
       "vars": [
+        "order.charged.money",
         "order.number",
-        "order.paid_method.label",
-        "order.total"
+        "order.paid_method.label"
       ],
       "attach": {
         "kind": "receipt",
@@ -26069,7 +26913,7 @@
       "locales": {
         "en-US": {
           "subject": "Your receipt from {{appName}}",
-          "preheader": "#{{order.number}} · {{order.total}}",
+          "preheader": "#{{order.number}} · {{order.charged.money}}",
           "blocks": [
             {
               "block": "email.heading",
@@ -26083,7 +26927,7 @@
               "id": "body",
               "data": {
                 "paras": [
-                  "Your receipt is attached: {{order.total}}.",
+                  "Your receipt is attached: {{order.charged.money}}.",
                   "Paid by: {{order.paid_method.label}}"
                 ]
               }
@@ -26093,7 +26937,7 @@
         },
         "de-DE": {
           "subject": "Dein Beleg von {{appName}}",
-          "preheader": "#{{order.number}} · {{order.total}}",
+          "preheader": "#{{order.number}} · {{order.charged.money}}",
           "blocks": [
             {
               "block": "email.heading",
@@ -26107,7 +26951,7 @@
               "id": "body",
               "data": {
                 "paras": [
-                  "Dein Beleg ist angehängt: {{order.total}}.",
+                  "Dein Beleg ist angehängt: {{order.charged.money}}.",
                   "Bezahlt mit: {{order.paid_method.label}}"
                 ]
               }
@@ -26117,7 +26961,7 @@
         },
         "fr-FR": {
           "subject": "Votre reçu de {{appName}}",
-          "preheader": "#{{order.number}} · {{order.total}}",
+          "preheader": "#{{order.number}} · {{order.charged.money}}",
           "blocks": [
             {
               "block": "email.heading",
@@ -26131,7 +26975,7 @@
               "id": "body",
               "data": {
                 "paras": [
-                  "Votre reçu est en pièce jointe : {{order.total}}.",
+                  "Votre reçu est en pièce jointe : {{order.charged.money}}.",
                   "Mode de paiement : {{order.paid_method.label}}"
                 ]
               }
@@ -26141,7 +26985,7 @@
         },
         "da-DK": {
           "subject": "Din kvittering fra {{appName}}",
-          "preheader": "#{{order.number}} · {{order.total}}",
+          "preheader": "#{{order.number}} · {{order.charged.money}}",
           "blocks": [
             {
               "block": "email.heading",
@@ -26155,7 +26999,7 @@
               "id": "body",
               "data": {
                 "paras": [
-                  "Din kvittering er vedhæftet: {{order.total}}.",
+                  "Din kvittering er vedhæftet: {{order.charged.money}}.",
                   "Betalt med: {{order.paid_method.label}}"
                 ]
               }
@@ -26165,7 +27009,7 @@
         },
         "cs-CZ": {
           "subject": "Vaše účtenka od {{appName}}",
-          "preheader": "#{{order.number}} · {{order.total}}",
+          "preheader": "#{{order.number}} · {{order.charged.money}}",
           "blocks": [
             {
               "block": "email.heading",
@@ -26179,7 +27023,7 @@
               "id": "body",
               "data": {
                 "paras": [
-                  "Účtenku najdete v příloze: {{order.total}}.",
+                  "Účtenku najdete v příloze: {{order.charged.money}}.",
                   "Způsob platby: {{order.paid_method.label}}"
                 ]
               }
@@ -26189,7 +27033,7 @@
         },
         "ar-EG": {
           "subject": "إيصالك من {{appName}}",
-          "preheader": "#{{order.number}} · {{order.total}}",
+          "preheader": "#{{order.number}} · {{order.charged.money}}",
           "blocks": [
             {
               "block": "email.heading",
@@ -26203,7 +27047,7 @@
               "id": "body",
               "data": {
                 "paras": [
-                  "إيصالك مرفق: {{order.total}}.",
+                  "إيصالك مرفق: {{order.charged.money}}.",
                   "طريقة الدفع: {{order.paid_method.label}}"
                 ]
               }
@@ -26213,7 +27057,7 @@
         },
         "zh-CN": {
           "subject": "来自 {{appName}} 的收据",
-          "preheader": "#{{order.number}} · {{order.total}}",
+          "preheader": "#{{order.number}} · {{order.charged.money}}",
           "blocks": [
             {
               "block": "email.heading",
@@ -26227,7 +27071,7 @@
               "id": "body",
               "data": {
                 "paras": [
-                  "收据见附件：{{order.total}}。",
+                  "收据见附件：{{order.charged.money}}。",
                   "付款方式：{{order.paid_method.label}}"
                 ]
               }
@@ -26237,7 +27081,7 @@
         },
         "zh-TW": {
           "subject": "來自 {{appName}} 的收據",
-          "preheader": "#{{order.number}} · {{order.total}}",
+          "preheader": "#{{order.number}} · {{order.charged.money}}",
           "blocks": [
             {
               "block": "email.heading",
@@ -26251,7 +27095,7 @@
               "id": "body",
               "data": {
                 "paras": [
-                  "收據見附件：{{order.total}}。",
+                  "收據見附件：{{order.charged.money}}。",
                   "付款方式：{{order.paid_method.label}}"
                 ]
               }
@@ -38765,7 +39609,7 @@
       "locales": {
         "en-US": {
           "subject": "We had to cancel #{{order.number}}",
-          "preheader": "Nothing was charged",
+          "preheader": "{{order.cancel_code.label}}",
           "blocks": [
             {
               "block": "email.heading",
@@ -38793,13 +39637,23 @@
                 ],
                 "onlyWith": "order.cancel_note"
               }
+            },
+            {
+              "block": "email.text",
+              "id": "money",
+              "data": {
+                "paras": [
+                  "If you've already paid for it, call us on {{practice.phone}} and we'll sort that out with you."
+                ],
+                "onlyWith": "order.on_way_at"
+              }
             }
           ],
           "footer": "{{appName}} · {{legal.business.address|}} · {{legal.business.phone|}}. You're getting this because you ordered from us."
         },
         "de-DE": {
           "subject": "Wir mussten #{{order.number}} stornieren",
-          "preheader": "Es wurde nichts berechnet",
+          "preheader": "{{order.cancel_code.label}}",
           "blocks": [
             {
               "block": "email.heading",
@@ -38827,13 +39681,23 @@
                 ],
                 "onlyWith": "order.cancel_note"
               }
+            },
+            {
+              "block": "email.text",
+              "id": "money",
+              "data": {
+                "paras": [
+                  "Wenn du sie schon bezahlt hast, ruf uns unter {{practice.phone}} an, dann klären wir das mit dir."
+                ],
+                "onlyWith": "order.on_way_at"
+              }
             }
           ],
           "footer": "{{appName}} · {{legal.business.address|}} · {{legal.business.phone|}}. Du bekommst diese E-Mail, weil du bei uns bestellt hast."
         },
         "fr-FR": {
           "subject": "Nous avons dû annuler la commande #{{order.number}}",
-          "preheader": "Rien n’a été facturé",
+          "preheader": "{{order.cancel_code.label}}",
           "blocks": [
             {
               "block": "email.heading",
@@ -38861,13 +39725,23 @@
                 ],
                 "onlyWith": "order.cancel_note"
               }
+            },
+            {
+              "block": "email.text",
+              "id": "money",
+              "data": {
+                "paras": [
+                  "Si vous l’avez déjà payée, appelez-nous au {{practice.phone}} et nous réglerons cela avec vous."
+                ],
+                "onlyWith": "order.on_way_at"
+              }
             }
           ],
           "footer": "{{appName}} · {{legal.business.address|}} · {{legal.business.phone|}}. Vous recevez cet e-mail parce que vous avez commandé chez nous."
         },
         "da-DK": {
           "subject": "Vi måtte annullere #{{order.number}}",
-          "preheader": "Der er ikke opkrævet noget",
+          "preheader": "{{order.cancel_code.label}}",
           "blocks": [
             {
               "block": "email.heading",
@@ -38895,13 +39769,23 @@
                 ],
                 "onlyWith": "order.cancel_note"
               }
+            },
+            {
+              "block": "email.text",
+              "id": "money",
+              "data": {
+                "paras": [
+                  "Har du allerede betalt for den, så ring til os på {{practice.phone}}, så finder vi en løsning."
+                ],
+                "onlyWith": "order.on_way_at"
+              }
             }
           ],
           "footer": "{{appName}} · {{legal.business.address|}} · {{legal.business.phone|}}. Du får denne mail, fordi du har bestilt hos os."
         },
         "cs-CZ": {
           "subject": "Objednávku #{{order.number}} jsme museli zrušit",
-          "preheader": "Nic jsme neúčtovali",
+          "preheader": "{{order.cancel_code.label}}",
           "blocks": [
             {
               "block": "email.heading",
@@ -38929,13 +39813,23 @@
                 ],
                 "onlyWith": "order.cancel_note"
               }
+            },
+            {
+              "block": "email.text",
+              "id": "money",
+              "data": {
+                "paras": [
+                  "Pokud jste ji už zaplatili, zavolejte nám na {{practice.phone}} a vyřešíme to s vámi."
+                ],
+                "onlyWith": "order.on_way_at"
+              }
             }
           ],
           "footer": "{{appName}} · {{legal.business.address|}} · {{legal.business.phone|}}. Tento e-mail dostáváte, protože jste si u nás objednali."
         },
         "ar-EG": {
           "subject": "اضطررنا إلى إلغاء الطلب #{{order.number}}",
-          "preheader": "لم نحصّل أي مبلغ",
+          "preheader": "{{order.cancel_code.label}}",
           "blocks": [
             {
               "block": "email.heading",
@@ -38963,13 +39857,23 @@
                 ],
                 "onlyWith": "order.cancel_note"
               }
+            },
+            {
+              "block": "email.text",
+              "id": "money",
+              "data": {
+                "paras": [
+                  "إن كنت قد دفعت ثمنه، فاتصل بنا على {{practice.phone}} وسنسوّي الأمر معك."
+                ],
+                "onlyWith": "order.on_way_at"
+              }
             }
           ],
           "footer": "{{appName}} · {{legal.business.address|}} · {{legal.business.phone|}}. تصلك هذه الرسالة لأنك طلبت منا."
         },
         "zh-CN": {
           "subject": "我们不得不取消订单 #{{order.number}}",
-          "preheader": "没有任何扣费",
+          "preheader": "{{order.cancel_code.label}}",
           "blocks": [
             {
               "block": "email.heading",
@@ -38997,13 +39901,23 @@
                 ],
                 "onlyWith": "order.cancel_note"
               }
+            },
+            {
+              "block": "email.text",
+              "id": "money",
+              "data": {
+                "paras": [
+                  "如果你已经付款，请致电 {{practice.phone}}，我们会和你一起处理。"
+                ],
+                "onlyWith": "order.on_way_at"
+              }
             }
           ],
           "footer": "{{appName}} · {{legal.business.address|}} · {{legal.business.phone|}}。你收到这封邮件，是因为你在我们这里下了单。"
         },
         "zh-TW": {
           "subject": "我們不得不取消訂單 #{{order.number}}",
-          "preheader": "沒有任何扣款",
+          "preheader": "{{order.cancel_code.label}}",
           "blocks": [
             {
               "block": "email.heading",
@@ -39030,6 +39944,16 @@
                   "{{order.cancel_note}}"
                 ],
                 "onlyWith": "order.cancel_note"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "money",
+              "data": {
+                "paras": [
+                  "如果你已經付款，請致電 {{practice.phone}}，我們會和你一起處理。"
+                ],
+                "onlyWith": "order.on_way_at"
               }
             }
           ],
@@ -39205,9 +40129,9 @@
         "zh-TW": "收據（外送）"
       },
       "vars": [
+        "order.charged.money",
         "order.number",
-        "order.paid_method.label",
-        "order.total"
+        "order.paid_method.label"
       ],
       "attach": {
         "kind": "receipt",
@@ -39216,7 +40140,7 @@
       "locales": {
         "en-US": {
           "subject": "Your receipt from {{appName}}",
-          "preheader": "#{{order.number}} · {{order.total}}",
+          "preheader": "#{{order.number}} · {{order.charged.money}}",
           "blocks": [
             {
               "block": "email.heading",
@@ -39230,7 +40154,7 @@
               "id": "body",
               "data": {
                 "paras": [
-                  "Your receipt is attached: {{order.total}}.",
+                  "Your receipt is attached: {{order.charged.money}}.",
                   "Paid by: {{order.paid_method.label}}"
                 ]
               }
@@ -39240,7 +40164,7 @@
         },
         "de-DE": {
           "subject": "Dein Beleg von {{appName}}",
-          "preheader": "#{{order.number}} · {{order.total}}",
+          "preheader": "#{{order.number}} · {{order.charged.money}}",
           "blocks": [
             {
               "block": "email.heading",
@@ -39254,7 +40178,7 @@
               "id": "body",
               "data": {
                 "paras": [
-                  "Dein Beleg ist angehängt: {{order.total}}.",
+                  "Dein Beleg ist angehängt: {{order.charged.money}}.",
                   "Bezahlt mit: {{order.paid_method.label}}"
                 ]
               }
@@ -39264,7 +40188,7 @@
         },
         "fr-FR": {
           "subject": "Votre reçu de {{appName}}",
-          "preheader": "#{{order.number}} · {{order.total}}",
+          "preheader": "#{{order.number}} · {{order.charged.money}}",
           "blocks": [
             {
               "block": "email.heading",
@@ -39278,7 +40202,7 @@
               "id": "body",
               "data": {
                 "paras": [
-                  "Votre reçu est en pièce jointe : {{order.total}}.",
+                  "Votre reçu est en pièce jointe : {{order.charged.money}}.",
                   "Mode de paiement : {{order.paid_method.label}}"
                 ]
               }
@@ -39288,7 +40212,7 @@
         },
         "da-DK": {
           "subject": "Din kvittering fra {{appName}}",
-          "preheader": "#{{order.number}} · {{order.total}}",
+          "preheader": "#{{order.number}} · {{order.charged.money}}",
           "blocks": [
             {
               "block": "email.heading",
@@ -39302,7 +40226,7 @@
               "id": "body",
               "data": {
                 "paras": [
-                  "Din kvittering er vedhæftet: {{order.total}}.",
+                  "Din kvittering er vedhæftet: {{order.charged.money}}.",
                   "Betalt med: {{order.paid_method.label}}"
                 ]
               }
@@ -39312,7 +40236,7 @@
         },
         "cs-CZ": {
           "subject": "Vaše účtenka od {{appName}}",
-          "preheader": "#{{order.number}} · {{order.total}}",
+          "preheader": "#{{order.number}} · {{order.charged.money}}",
           "blocks": [
             {
               "block": "email.heading",
@@ -39326,7 +40250,7 @@
               "id": "body",
               "data": {
                 "paras": [
-                  "Účtenku najdete v příloze: {{order.total}}.",
+                  "Účtenku najdete v příloze: {{order.charged.money}}.",
                   "Způsob platby: {{order.paid_method.label}}"
                 ]
               }
@@ -39336,7 +40260,7 @@
         },
         "ar-EG": {
           "subject": "إيصالك من {{appName}}",
-          "preheader": "#{{order.number}} · {{order.total}}",
+          "preheader": "#{{order.number}} · {{order.charged.money}}",
           "blocks": [
             {
               "block": "email.heading",
@@ -39350,7 +40274,7 @@
               "id": "body",
               "data": {
                 "paras": [
-                  "إيصالك مرفق: {{order.total}}.",
+                  "إيصالك مرفق: {{order.charged.money}}.",
                   "طريقة الدفع: {{order.paid_method.label}}"
                 ]
               }
@@ -39360,7 +40284,7 @@
         },
         "zh-CN": {
           "subject": "来自 {{appName}} 的收据",
-          "preheader": "#{{order.number}} · {{order.total}}",
+          "preheader": "#{{order.number}} · {{order.charged.money}}",
           "blocks": [
             {
               "block": "email.heading",
@@ -39374,7 +40298,7 @@
               "id": "body",
               "data": {
                 "paras": [
-                  "收据见附件：{{order.total}}。",
+                  "收据见附件：{{order.charged.money}}。",
                   "付款方式：{{order.paid_method.label}}"
                 ]
               }
@@ -39384,7 +40308,7 @@
         },
         "zh-TW": {
           "subject": "來自 {{appName}} 的收據",
-          "preheader": "#{{order.number}} · {{order.total}}",
+          "preheader": "#{{order.number}} · {{order.charged.money}}",
           "blocks": [
             {
               "block": "email.heading",
@@ -39398,7 +40322,7 @@
               "id": "body",
               "data": {
                 "paras": [
-                  "收據見附件：{{order.total}}。",
+                  "收據見附件：{{order.charged.money}}。",
                   "付款方式：{{order.paid_method.label}}"
                 ]
               }
@@ -39572,7 +40496,7 @@
           "ready",
           "on_way"
         ],
-        "total": "total",
+        "total": "charged",
         "parts": [
           {
             "as": "sales",
@@ -39584,7 +40508,7 @@
             "as": "delivery",
             "net": "fee_net",
             "tax": "fee_tax",
-            "rate": "tax_rate"
+            "rate": "fee_rate"
           }
         ],
         "money": {
@@ -40216,14 +41140,14 @@
           "zh-TW": "外送地址保留多久"
         },
         "does": {
-          "en-US": "The address on an order is emptied 30 days after the order is over. You set another number in Adminium, under Record keeping. The sale itself stays. Deliveries lets the address on its own note of the stop go after 30 days too, a number of its own in its set-up; a version from before it could keeps it for 400 days.",
-          "de-DE": "Die Adresse einer Bestellung wird 30 Tage nach ihrem Abschluss geleert. Eine andere Zahl stellst du in Adminium unter „Aufbewahrung“ ein. Der Verkauf selbst bleibt. Deliveries löscht die Adresse aus seinem eigenen Eintrag des Stopps ebenfalls nach 30 Tagen, eine eigene Zahl in seiner Einrichtung; eine Version, die das noch nicht konnte, behält sie 400 Tage.",
-          "fr-FR": "L’adresse d’une commande est vidée 30 jours après la fin de la commande. Vous réglez un autre nombre dans Adminium, sous « Conservation des données ». La vente elle-même reste. Deliveries retire aussi l’adresse de sa propre note de l’arrêt après 30 jours, un nombre réglé à part dans sa configuration ; une version qui ne savait pas encore le faire la garde 400 jours.",
-          "da-DK": "Adressen på en bestilling tømmes 30 dage efter, at bestillingen er afsluttet. Du sætter et andet tal i Adminium under ”Registrering”. Selve salget bliver. Deliveries fjerner også adressen fra sin egen note om stoppet efter 30 dage, et tal for sig i dens opsætning; en version, der ikke kunne det endnu, beholder den i 400 dage.",
-          "cs-CZ": "Adresa u objednávky se vymaže 30 dní po jejím skončení. Jiný počet nastavíte v Adminiu v části „Vedení záznamů“. Samotný prodej zůstává. Deliveries odstraní adresu z vlastního záznamu o zastávce také po 30 dnech, což je samostatné číslo v jeho nastavení; verze, která to ještě neuměla, si ji nechává 400 dní.",
-          "ar-EG": "يُفرَّغ عنوان الطلب بعد 30 يومًا من انتهاء الطلب. ويمكن تحديد عدد آخر في Adminium، ضمن «حفظ السجلات». أما البيع نفسه فيبقى. ويحذف Deliveries العنوان من سجلّه الخاص عن المحطة بعد 30 يومًا أيضًا، وهو عدد مستقل في إعداده؛ أما الإصدار الذي لم يكن يستطيع ذلك فيحتفظ به 400 يوم.",
-          "zh-CN": "订单结束 30 天后，订单上的地址会被清空。你可以在 Adminium 的“记录保管”中设置其他天数。销售记录本身会保留。Deliveries 也会在 30 天后从自己的站点记录中删除地址，这个天数在它的设置中单独设定；还不支持此功能的旧版本会保留 400 天。",
-          "zh-TW": "訂單結束 30 天後，訂單上的地址會被清空。你可以在 Adminium 的「紀錄保管」中設定其他天數。銷售紀錄本身會保留。Deliveries 也會在 30 天後從自己的站點紀錄中刪除地址，這個天數在它的設定中單獨設定；還不支援此功能的舊版本會保留 400 天。"
+          "en-US": "The address on an order is emptied 30 days after the order is over. You set another number in Adminium, under Record keeping. The sale itself stays. Deliveries lets the address on its own note of the stop go after 30 days too, a number of its own in its set-up; a version from before it could keeps it for 400 days. It keeps it for 400 days as well for an order made ready on Adminium's own Orders page. Addresses a signed-in customer saves stay until they remove them.",
+          "de-DE": "Die Adresse einer Bestellung wird 30 Tage nach ihrem Abschluss geleert. Eine andere Zahl stellst du in Adminium unter „Aufbewahrung“ ein. Der Verkauf selbst bleibt. Deliveries löscht die Adresse aus seinem eigenen Eintrag des Stopps ebenfalls nach 30 Tagen, eine eigene Zahl in seiner Einrichtung; eine Version, die das noch nicht konnte, behält sie 400 Tage. Auch bei einer Bestellung, die auf Adminiums eigener Seite „Bestellungen“ fertig gemeldet wurde, bleibt sie dort 400 Tage. Adressen, die ein angemeldeter Kunde speichert, bleiben, bis er sie entfernt.",
+          "fr-FR": "L’adresse d’une commande est vidée 30 jours après la fin de la commande. Vous réglez un autre nombre dans Adminium, sous « Conservation des données ». La vente elle-même reste. Deliveries retire aussi l’adresse de sa propre note de l’arrêt après 30 jours, un nombre réglé à part dans sa configuration ; une version qui ne savait pas encore le faire la garde 400 jours. Il la garde aussi 400 jours pour une commande marquée prête sur la page Commandes d’Adminium. Les adresses qu’un client connecté enregistre restent jusqu’à ce qu’il les supprime.",
+          "da-DK": "Adressen på en bestilling tømmes 30 dage efter, at bestillingen er afsluttet. Du sætter et andet tal i Adminium under ”Registrering”. Selve salget bliver. Deliveries fjerner også adressen fra sin egen note om stoppet efter 30 dage, et tal for sig i dens opsætning; en version, der ikke kunne det endnu, beholder den i 400 dage. Den beholder den også i 400 dage for en bestilling, der er meldt klar på Adminiums egen side Bestillinger. Adresser, som en kunde gemmer, mens vedkommende er logget ind, bliver, til kunden fjerner dem.",
+          "cs-CZ": "Adresa u objednávky se vymaže 30 dní po jejím skončení. Jiný počet nastavíte v Adminiu v části „Vedení záznamů“. Samotný prodej zůstává. Deliveries odstraní adresu z vlastního záznamu o zastávce také po 30 dnech, což je samostatné číslo v jeho nastavení; verze, která to ještě neuměla, si ji nechává 400 dní. Na 400 dní si ji nechá i u objednávky označené jako hotová na vlastní stránce Objednávky v Adminiu. Adresy, které si přihlášený zákazník uloží, zůstávají, dokud je neodstraní.",
+          "ar-EG": "يُفرَّغ عنوان الطلب بعد 30 يومًا من انتهاء الطلب. ويمكن تحديد عدد آخر في Adminium، ضمن «حفظ السجلات». أما البيع نفسه فيبقى. ويحذف Deliveries العنوان من سجلّه الخاص عن المحطة بعد 30 يومًا أيضًا، وهو عدد مستقل في إعداده؛ أما الإصدار الذي لم يكن يستطيع ذلك فيحتفظ به 400 يوم. ويحتفظ به 400 يوم أيضًا لطلب أُعلن جاهزًا من صفحة الطلبات في Adminium نفسه. وتبقى العناوين التي يحفظها العميل بعد تسجيل الدخول حتى يزيلها.",
+          "zh-CN": "订单结束 30 天后，订单上的地址会被清空。你可以在 Adminium 的“记录保管”中设置其他天数。销售记录本身会保留。Deliveries 也会在 30 天后从自己的站点记录中删除地址，这个天数在它的设置中单独设定；还不支持此功能的旧版本会保留 400 天。在 Adminium 自己的“订单”页面上标记为已备好的订单，也会保留 400 天。已登录顾客保存的地址会一直保留，直到顾客自己删除。",
+          "zh-TW": "訂單結束 30 天後，訂單上的地址會被清空。你可以在 Adminium 的「紀錄保管」中設定其他天數。銷售紀錄本身會保留。Deliveries 也會在 30 天後從自己的站點紀錄中刪除地址，這個天數在它的設定中單獨設定；還不支援此功能的舊版本會保留 400 天。在 Adminium 自己的「訂單」頁面上標記為已備妥的訂單，也會保留 400 天。已登入顧客儲存的地址會一直保留，直到顧客自己刪除。"
         },
         "why": {
           "en-US": "Privacy law wants an address gone once nobody needs it. A dispute about a delivery may need it for a while.",

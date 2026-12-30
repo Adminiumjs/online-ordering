@@ -265,7 +265,7 @@ async function readOrders(first = false): Promise<void> {
   const today = kToday();
   const asked = ++ordersAsked;
   // An order waiting for its diner's payment is not the kitchen's yet: it reaches the board when the payment makes it new.
-  // One day back too: an order that is still with the driver after midnight stays on the board until it is closed.
+  // One day back too, and every delivery that is ready or with the driver: it stays on the board until it is closed.
   const orders = (await port().orders(addDays(today, -1), addDays(today, 6))).filter((o) => o.order["status"] !== "paying");
   // An older read that answers last is never shown over a newer one.
   if (asked < ordersShown) return;
@@ -273,6 +273,7 @@ async function readOrders(first = false): Promise<void> {
   const fresh = orders.filter((o) => !arrived.has(o.order.id));
   arrived = new Set(orders.map((o) => o.order.id));
   set({ orders });
+  void tellDrivers(orders);
   if (first) return;
   for (const order of fresh) {
     if (order.order["status"] !== "placed" || dayOf(order) !== today || ownPhone.has(order.order.id)) continue;
@@ -280,6 +281,25 @@ async function readOrders(first = false): Promise<void> {
     if (order.order["channel"] === "phone" && sources().clock.now() - Date.parse(String(order.order["placed_at"] ?? 0)) < 10_000) continue;
     set({ pulse: [...get().pulse.filter((id) => id !== order.order.id), order.order.id] });
     onArrival?.(order);
+  }
+}
+
+/** The amounts already sent for an order: a kitchen that may not, or a Deliveries that takes none, is not asked again and again. */
+const driverTold = new Map<Id, string>();
+/**
+ * What is to pay at the door can change once the food is ready: a gift card
+ * pays a part, a manager gives money back. That is written beside the order,
+ * so the driver's stop still says the old sum — until the order itself is
+ * saved. The board does it, for every order it finds so.
+ */
+async function tellDrivers(orders: readonly OrderWithLines[]): Promise<void> {
+  for (const { order } of orders) {
+    if (order["way"] !== "delivery" || !["ready", "on_way"].includes(String(order["status"])) || order["door_told"] === undefined) continue;
+    const [asks, told] = [Number(order["door_amount"] ?? 0), Number(order["door_told"] ?? 0)];
+    const mark = `${String(told)}>${String(asks)}`;
+    if (asks === told || driverTold.get(order.id) === mark) continue;
+    driverTold.set(order.id, mark);
+    await port().tellDriver(order.id, Number(order["door_asked"] ?? 0) + 1).catch(() => undefined);
   }
 }
 
@@ -494,14 +514,14 @@ export async function handOff(): Promise<{ ok: true; order: OrderWithLines; paid
   const h = get().handoff;
   const order = get().orders.find((o) => o.order.id === h?.id);
   if (h === null || order === undefined) return { ok: false, result: { ok: false, kind: "failed" } };
-  // What gift cards paid decides the word, never the sheet: all of it, part of it (the rest as chosen), or none.
-  const cards = Number(order.order["paid"] ?? 0);
+  // What was paid before decides the word, never the sheet: all of it, part of it (the rest as chosen), or none.
+  const cards = everPaid(order.order);
   const left = owed(order.order);
   const rest = h.paid === "cash" || h.paid === "card" ? h.paid : null;
   // How it was paid is said by a person unless gift cards paid all of it: also for an order that comes to nothing.
   if ((left > 0 || cards <= 0) && rest === null) return { ok: false, result: { ok: false, kind: "failed" } };
   // Paid in full before the counter with something of it online: "paid online", whatever a gift card paid beside it.
-  const online = Number(order.order["online_paid"] ?? 0);
+  const online = Number(order.order["online_taken"] ?? 0);
   const paid: PaidBy = cards > 0 ? (left > 0 ? "mixed" : online > 0 ? "online" : "gift_card") : (rest ?? "cash");
   set({ handoff: { ...h, busy: true } });
   try {
@@ -577,6 +597,17 @@ export async function saveAddressDraft(): Promise<boolean> {
 export const closeNotDelivered = (id: Id): Promise<MoveResult> => moveOrder(id, "on_way", "not_collected");
 
 /** What is still to collect of an order: its total, less what gift cards paid. An order from before gift cards owes its total. */
+/** What was ever paid of an order before the counter, whatever of it was given back since: money given back is not asked for again. */
+export function everPaid(order: Row): number {
+  return num(order["paid_in"] ?? order["paid"]);
+}
+
+/** What an order costs in the end: its total less what was given back before its pickup. */
+export function costs(order: Row): number {
+  return num(order["charged"] ?? order["total"]);
+}
+
+/** What is still to collect of an order: its total, less what was ever paid of it. An order from before gift cards owes its total. */
 export function owed(order: Row): number {
   const left = order["to_pay"] ?? order["due"];
   return left === null || left === undefined ? Number(order["total"] ?? 0) : Number(left);

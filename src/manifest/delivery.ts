@@ -57,6 +57,8 @@ export const ADDRESS = ["address_line1", "address_line2", "postcode", "town", "d
 
 /** On an order: the board asked that it goes on the next round by itself. */
 export const NEXT_ROUND = "next_round";
+/** On an order: the board says that what is to pay at the door has changed since the driver was told. */
+export const DOOR_ASKED = "door_asked";
 
 const into = (action: string) => ({ addOn: DELIVERIES, ledger: "stops", action });
 /** A stop is made when the food is ready; given back when it is not ready after all, cancelled, or closed as not delivered. */
@@ -73,7 +75,7 @@ export const VAN_ON_ORDERS = [
     ...byVan,
     ...handedOver,
     onChange: "repost",
-    map: { name: "name", line1: "address_line1", line2: "address_line2", postcode: "postcode", town: "town", country: "country", phone: "phone", email: "email", note: "door_note", amount_open: "door_amount", wanted_day: "deliver_on" },
+    map: { name: "name", line1: "address_line1", line2: "address_line2", postcode: "postcode", town: "town", country: "country", phone: "phone", email: "email", note: "door_note", amount_open: "door_told", wanted_day: "deliver_on" },
   },
   /**
    * "Put it on the next round": asked in the same save that makes the food ready, by the board, and only of a Deliveries

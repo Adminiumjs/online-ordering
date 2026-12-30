@@ -183,9 +183,9 @@ export const EMAIL_EN: EmailWords = {
   "order-receipt": {
     name: "Receipt",
     subject: "Your receipt from {{appName}}",
-    preheader: "#{{order.number}} · {{order.total}}",
+    preheader: "#{{order.number}} · {{order.charged.money}}",
     heading: "Thanks for picking up #{{order.number}}.",
-    paras: ["Your receipt is attached: {{order.total}}.", "Paid by: {{order.paid_method.label}}"],
+    paras: ["Your receipt is attached: {{order.charged.money}}.", "Paid by: {{order.paid_method.label}}"],
   },
   "order-confirmation-prepaid": {
     name: "Order confirmation (paid by gift card)",
@@ -460,6 +460,8 @@ function layout(kind: Kind, all: EveryMail, tag: Tag) {
   if (WITH_LINES.has(kind)) blocks.push(legalEmailIntro(ORDER_TEXTS, tag, { noWithdrawal: "foodForSetTime" }) as Block);
   blocks.push(para("body", ...w.paras));
   if (kind === "delivery-cancelled") blocks.push({ block: "email.text", id: "note", data: { paras: ["{{order.cancel_note}}"], onlyWith: "order.cancel_note" } });
+  // Already with the driver: nothing goes back by itself, so it says who to call about money.
+  if (kind === "delivery-cancelled") blocks.push({ block: "email.text", id: "money", data: { paras: [DELIVERY_WORDS[tag].notMoney], onlyWith: "order.on_way_at" } });
   if (WITH_LINES.has(kind)) {
     blocks.push(LINES);
     blocks.push(REDUCTIONS);
@@ -513,7 +515,7 @@ function everyMail(all: EmailWords, tag: Tag): EveryMail {
     "delivery-confirmation": { ...confirmation, name: d.confirmName, preheader: d.confirmPreheader, paras: [d.confirmBody] },
     "delivery-confirmation-phone": { name: d.confirmPhoneName, subject: confirmation.subject, preheader: d.confirmPreheader, ...(confirmation.heading === undefined ? {} : { heading: confirmation.heading }), paras: [d.phoneBody, all["order-confirmation-phone"].paras[1]!] },
     // One for every reason: the reason's own words, and what the kitchen wrote beside it.
-    "delivery-cancelled": { ...all["order-cancelled-paid"], name: d.cancelledName, preheader: all["order-cancelled-by-you"].preheader, paras: [why!, callAgain] },
+    "delivery-cancelled": { ...all["order-cancelled-paid"], name: d.cancelledName, preheader: "{{order.cancel_code.label}}", paras: [why!, callAgain] },
     "delivery-not-delivered": { name: d.notName, subject: d.notSubject, preheader: d.notPreheader, paras: [d.notBody, d.notMoney] },
     "delivery-receipt": { ...all["order-receipt"], name: d.receiptName, heading: d.receiptHeading },
   };

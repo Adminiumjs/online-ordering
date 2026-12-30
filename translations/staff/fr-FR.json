@@ -540,6 +540,8 @@
   "kitchen.done.number": "Numéro de commande",
   "kitchen.done.none": "Aucune commande ne porte ce numéro.",
   "kitchen.done.failed": "La recherche a échoué. Réessayez.",
+  "kpay.lowers": "La commande coûte alors d’autant moins : ce montant n’est pas redemandé au retrait.",
+  "kpay.given": "{amount} ont été rendus. La commande coûte {cost}.",
   "kdoor.tag": "Livraison",
   "kdoor.state.on_way": "En route",
   "kdoor.state.delivered": "Livrée",
@@ -629,5 +631,9 @@
   "kdoor.area.errMinutes": "De 5 à 240 minutes.",
   "kdoor.why.out_of_time": "plus le temps",
   "kdoor.why.no_access": "pas d’accès",
-  "kdoor.why.called_back": "rappelée par le bureau"
+  "kdoor.why.called_back": "rappelée par le bureau",
+  "kdoor.warn.noCode": "Pas de code postal. Vérifiez que l’adresse est dans {area}.",
+  "kdoor.warn.handed": "Le livreur l’a remise à {time}. Vérifiez ce qui a été payé.",
+  "kdoor.warn.handedSome": "Le livreur l’a remise. Vérifiez ce qui a été payé.",
+  "kdoor.not.bodyCall": "Ce client n’a pas d’e-mail : appelez-le. Ce qu’il a payé reste chez vous jusqu’à ce que quelqu’un le rembourse depuis la commande."
 }

@@ -580,6 +580,20 @@ describe("paying online, as the demo plays it", () => {
     expect(Number(demo.world.get("orders", owed)!["online_paid"])).toBeGreaterThan(0);
   });
 
+  it("asks for nothing again at the hand-over when part of a paid order went back while it cooked", async () => {
+    const id = await placedToPay("ran-out");
+    demo.diner.demoPay!(id);
+    const total = Number(demo.world.get("orders", id)!["total"]);
+    const payment = demo.world.where("payments", (p) => p["order_id"] === id)[0]!;
+    for (const [from, to] of [["placed", "confirmed"], ["confirmed", "preparing"]] as const) await demo.kitchen.move(id, from, to);
+    await demo.kitchen.refund({ id: payment.id, orderId: id }, "2.00", "The drink ran out", "ran-out-key-0123456789abcdef");
+    await demo.kitchen.move(id, "preparing", "ready");
+    const cents = (column: string) => Math.round(Number(demo.world.get("orders", id)![column]) * 100);
+    expect([cents("to_pay"), cents("charged")]).toEqual([0, Math.round(total * 100) - 200]);
+    await demo.kitchen.handOff(id, "online");
+    expect([cents("rest_taken"), cents("given_before"), cents("charged"), cents("collected")]).toEqual([0, 200, Math.round(total * 100) - 200, Math.round(total * 100) - 200]);
+  });
+
   it("lets someone who may refund give money back from the ticket, once for a retried press", async () => {
     const id = await placedToPay("refund");
     demo.diner.demoPay!(id);

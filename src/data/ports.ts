@@ -126,13 +126,13 @@ export interface DinerPort {
   dropAddress(id: Id): Promise<void>;
 
   /** The order priced by Adminium, written nowhere. `deliver`: brought to the door (its area and its time there in the body). */
-  quote(body: OrderBody, opts?: { deliver?: boolean }): Promise<QuoteReply>;
+  quote(body: OrderBody, opts?: { deliver?: boolean; paidFirst?: boolean }): Promise<QuoteReply>;
   /**
    * The order placed. `clientKey` makes a retry land on the same order.
    * `payNow`: placed to be paid online now — made waiting for its payment,
    * the reply carrying the link to pay it.
    */
-  place(body: OrderBody, clientKey: string, opts?: { payNow?: boolean; deliver?: boolean }): Promise<OrderReply>;
+  place(body: OrderBody, clientKey: string, opts?: { payNow?: boolean; deliver?: boolean; paidFirst?: boolean }): Promise<OrderReply>;
 
   /** Whether the kitchen takes payments online right now. Never throws: no answer is "not now". */
   payments(): Promise<OnlinePayments>;
@@ -266,6 +266,8 @@ export interface KitchenPort {
   /** A manager's: an area changed, or a new one (`null`). */
   saveArea(id: Id | null, values: Record<string, unknown>): Promise<Row>;
   /** An order's address put right, while the food is not there yet. */
+  /** What is to pay at the door has changed since the driver was told: Deliveries is told again (`turn` is a number not used before). */
+  tellDriver(orderId: Id, turn: number): Promise<Row>;
   putAddress(orderId: Id, values: Record<string, string | null>): Promise<Row>;
   /** Whether gift cards are taken here: Offers & gift cards is in use for the app. */
   giftCards(): Promise<boolean>;
