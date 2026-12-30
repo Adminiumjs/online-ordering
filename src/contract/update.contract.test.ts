@@ -70,12 +70,18 @@ const PREFIX = "ordering_";
  * books are read from columns that were there.) The update's plan must be exactly this.
  */
 const NEW_TABLES: string[] = [];
-const NEW_COLUMNS: Record<string, string[]> = { payments: ["may_return"] };
+const NEW_COLUMNS: Record<string, string[]> = {
+  orders: ["asked_again", "asked_then", "charged", "charged_tax", "given_before", "paid_in", "receipt_net"],
+  payments: ["may_return"],
+};
 const NEW_ENUM_VALUES: Record<string, Record<string, string[]>> = {};
 /** The columns that need no value any more: none this time. */
 const NULLABLE: Record<string, string[]> = {};
 /** The new columns the update fills on the rows already there; what they say is `counter.contract.test.ts`'s to prove. */
-const FILLED: Record<string, string[]> = { payments: ["may_return"] };
+const FILLED: Record<string, string[]> = {
+  orders: ["asked_again", "charged", "charged_tax", "given_before", "paid_in", "receipt_net"],
+  payments: ["may_return"],
+};
 /** A no as each engine spells a yes/no column's value read straight from the database. */
 const NO = ["0", "false", "f"];
 /** The new yes/no columns a row that was there holds a no in: none this time. */
