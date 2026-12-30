@@ -76,7 +76,7 @@ env:
   # The Adminium release this version asks for, the add-ons release it was built against, and the release it updates.
   ADMINIUM_REF: v0.4.25
   ADD_ONS_REF: v1.0.66
-  # The add-ons release before points: an update beside an Offers that keeps none.
+  # The add-ons release before points: an update beside an Offers that keeps none, and beside an Inventory too old for this build.
   OLD_ADD_ONS_REF: v1.0.57
   FROM_VERSION: 0.3.14
   FROM_REF: v0.4.17
@@ -216,7 +216,7 @@ jobs:
           npm run build
           cd ../.add-ons-old
           npm ci
-          npm run build -w packages/offers
+          npm run build -w packages/offers -w packages/inventory
 
       # The skins and two-install contracts pack the built order page (it carries the skin contract and the kit) and
       # draw it in Chromium.
