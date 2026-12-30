@@ -189,8 +189,8 @@ describe.skipIf(why !== null)(`0.3.10 updated to how reviews go out${why === nul
           if (before === undefined) return [`${String(o.id)}: added`];
           return [...new Set([...Object.keys(o), ...Object.keys(before)])]
             // The columns this build adds hold nothing of points on an order that was there, nor what was to pay at a
-            // hand-over it did not see; its sums are filled.
-            .filter((k) => (k.startsWith("points_") || (k === "asked_then" && !(k in before)) ? o[k] !== null : !(k in before) && SUMS.includes(k) ? o[k] === null : JSON.stringify(o[k]) !== JSON.stringify(before[k])))
+            // hand-over it did not see; its sums are filled. What each other new column holds: `update.contract.test.ts`.
+            .filter((k) => (k.startsWith("points_") || (k === "asked_then" && !(k in before)) ? o[k] !== null : !(k in before) && SUMS.includes(k) ? o[k] === null : (k in before) && JSON.stringify(o[k]) !== JSON.stringify(before[k])))
             .map((k) => `${String(o.id)}.${k}: ${JSON.stringify(before[k])} -> ${JSON.stringify(o[k])}`);
         });
         expect(moved).toEqual([]);
