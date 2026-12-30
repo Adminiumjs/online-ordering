@@ -103,8 +103,9 @@ export function DoorLine({ order }: { order: OrderWithLines }) {
 /** What Deliveries says of a stop that has not left yet; null while it said nothing. */
 export function stopWord(t: TFunction, fmt: Formatter, o: Row): string | null {
   const stage = stageOf(o);
-  if (stage === 1) return t("kdoor.stop.waiting");
-  if (stage !== 2) return null;
+  // On a round the office has not let out yet, it is on a round all the same.
+  if (stage === 1 && o["delivery_state"] !== "planned") return t("kdoor.stop.waiting");
+  if (stage !== 1 && stage !== 2) return null;
   return o["window_from"] && o["window_to"] ? t("kdoor.stop.window", { from: fmt.time(String(o["window_from"])), to: fmt.time(String(o["window_to"])) }) : t("kdoor.stop.planned");
 }
 

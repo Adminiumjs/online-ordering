@@ -267,7 +267,7 @@ order page and the kitchen read exactly as they always have.
 
 Install **Deliveries** beside the app and set it up: a van, a driver. Then, as a
 manager on the kitchen's Hours tab, add the areas you drive to and switch on
-"We deliver".
+"Deliver orders".
 
 - **An area** has its postcodes, a fee, the least order, the minutes the way
   takes and, if you like, a sum from which it is free. What a diner agreed to
@@ -293,11 +293,13 @@ manager on the kitchen's Hours tab, add the areas you drive to and switch on
 - **The address** is seen by the kitchen, by whoever plans the rounds, and by the
   driver while the round runs. It is emptied from the order 30 days after the
   order is over; set another period in Adminium, under *Record keeping*. Deliveries
-  keeps its own note of the stop, with the address, for 400 days. A diner who asks
+  lets the address on its note of the stop go after 30 days too; that number is set
+  apart, under *Days and areas* in its set-up. A Deliveries from before it could keeps
+  the address for 400 days. A diner who asks
   to be forgotten takes the addresses they saved with them.
 
-Remove Deliveries, or switch "We deliver" off, and the page offers pickup alone. An
-order that was already under way is finished on the board by hand.
+Switch "Deliver orders" off, or switch Deliveries off for this app, and the page offers
+pickup alone. An order that was already under way is finished on the board by hand.
 
 ## Guests' points
 

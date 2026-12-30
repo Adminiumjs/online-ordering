@@ -201,7 +201,7 @@ describe("the kitchen's writes", () => {
     ]);
 
     const older = fakeTransport((call) => {
-      if ((call.body as { values: Record<string, unknown> }).values["next_round"] === true) return new ApiError(409, "POSTING_REFUSED", "no", { reason: "add-on-unavailable", posting: "van-next" });
+      if ((call.body as { values: Record<string, unknown> }).values["next_round"] === true) return new SessionPortError("no", 409, "POSTING_REFUSED", { reason: "add-on-unavailable", posting: "van-next" });
       return { data: { id: 7, status: "ready" } };
     });
     const beside = new AdminiumKitchen(older, config());
@@ -211,7 +211,7 @@ describe("the kitchen's writes", () => {
     expect(older.calls.map((c) => (c.body as { values: Record<string, unknown> }).values)).toEqual([{ status: "ready", next_round: true }, { status: "ready" }, { status: "ready" }]);
 
     // Refused for another reason, it is refused: nothing is saved behind it.
-    const refusing = fakeTransport(() => new ApiError(409, "STATE_MOVE_REFUSED", "no", {}));
+    const refusing = fakeTransport(() => new SessionPortError("no", 409, "STATE_MOVE_REFUSED", {}));
     await expect(new AdminiumKitchen(refusing, config()).move(7, "preparing", "ready", true)).rejects.toMatchObject({ code: "STATE_MOVE_REFUSED" });
     expect(refusing.calls).toHaveLength(1);
   });

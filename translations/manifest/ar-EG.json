@@ -493,6 +493,10 @@
   "Tax on the delivery fee": "ضريبة على رسوم التوصيل",
   "Tax on the food": "ضريبة الطعام",
   "The driver set off with a ready order": "انطلق السائق بطلب جاهز",
+  "Handed over, and nobody said the driver set off: the kitchen says how it was paid": "سُلّم الطلب دون الإبلاغ عن الانطلاق: يحدد المطبخ كيف دُفع",
+  "Not handed over, and nobody said the driver set off: the kitchen decides": "لم يُسلَّم الطلب ودون الإبلاغ عن الانطلاق: يقرر المطبخ",
+  "Moves an order out of Ready when the driver was at the door and had not said that they set off.": "يُخرج الطلب من «جاهز» عندما يكون السائق قد وصل إلى الباب دون أن يبلغ عن انطلاقه.",
+  "The driver was at the door": "كان السائق عند الباب",
   "The driver set off with an order: it is on its way": "انطلق السائق بطلب: صار في الطريق",
   "To pay at the door": "المطلوب دفعه عند الباب",
   "Town": "المدينة",
@@ -515,5 +519,5 @@
   "Emptied so many days after the order is over. The order itself stays.": "تُفرَّغ بعد هذا العدد من الأيام من انتهاء الطلب. أما الطلب نفسه فيبقى.",
   "Over since": "منتهٍ منذ",
   "Goes on the next round by itself": "يوضع تلقائيًا في الجولة التالية",
-  "The address on an order is emptied 30 days after the order is over. You set another number in Adminium, under Record keeping. The sale itself stays. Deliveries keeps its own note of the stop, with the address, for 400 days.": "يُفرَّغ عنوان الطلب بعد 30 يومًا من انتهاء الطلب. ويمكن تحديد عدد آخر في Adminium، ضمن «حفظ السجلات». أما البيع نفسه فيبقى. ويحتفظ Deliveries بسجلّه الخاص عن المحطة، ومعه العنوان، مدة 400 يوم."
+  "The address on an order is emptied 30 days after the order is over. You set another number in Adminium, under Record keeping. The sale itself stays. Deliveries lets the address on its own note of the stop go after 30 days too, a number of its own in its set-up; a version from before it could keeps it for 400 days.": "يُفرَّغ عنوان الطلب بعد 30 يومًا من انتهاء الطلب. ويمكن تحديد عدد آخر في Adminium، ضمن «حفظ السجلات». أما البيع نفسه فيبقى. ويحذف Deliveries العنوان من سجلّه الخاص عن المحطة بعد 30 يومًا أيضًا، وهو عدد مستقل في إعداده؛ أما الإصدار الذي لم يكن يستطيع ذلك فيحتفظ به 400 يوم."
 }

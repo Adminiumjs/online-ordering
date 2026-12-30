@@ -493,6 +493,10 @@
   "Tax on the delivery fee": "外送費計稅",
   "Tax on the food": "餐點稅額",
   "The driver set off with a ready order": "司機已帶著備妥的訂單出發",
+  "Handed over, and nobody said the driver set off: the kitchen says how it was paid": "已交付但未回報出發：由廚房說明付款方式",
+  "Not handed over, and nobody said the driver set off: the kitchen decides": "未能交付且未回報出發：由廚房決定",
+  "Moves an order out of Ready when the driver was at the door and had not said that they set off.": "司機已到門口但未回報出發時，把訂單移出「已備好」。",
+  "The driver was at the door": "司機已到門口",
   "The driver set off with an order: it is on its way": "司機已帶著訂單出發：標為外送中",
   "To pay at the door": "送達時付款",
   "Town": "城市",
@@ -515,5 +519,5 @@
   "Emptied so many days after the order is over. The order itself stays.": "訂單結束若干天後清空。訂單本身保留。",
   "Over since": "結束於",
   "Goes on the next round by itself": "自動排進下一個車次",
-  "The address on an order is emptied 30 days after the order is over. You set another number in Adminium, under Record keeping. The sale itself stays. Deliveries keeps its own note of the stop, with the address, for 400 days.": "訂單結束 30 天後，訂單上的地址會被清空。你可以在 Adminium 的「紀錄保管」中設定其他天數。銷售紀錄本身會保留。Deliveries 會把它自己的站點紀錄連同地址保留 400 天。"
+  "The address on an order is emptied 30 days after the order is over. You set another number in Adminium, under Record keeping. The sale itself stays. Deliveries lets the address on its own note of the stop go after 30 days too, a number of its own in its set-up; a version from before it could keeps it for 400 days.": "訂單結束 30 天後，訂單上的地址會被清空。你可以在 Adminium 的「紀錄保管」中設定其他天數。銷售紀錄本身會保留。Deliveries 也會在 30 天後從自己的站點紀錄中刪除地址，這個天數在它的設定中單獨設定；還不支援此功能的舊版本會保留 400 天。"
 }

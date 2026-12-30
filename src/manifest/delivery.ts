@@ -86,8 +86,10 @@ export const VAN_ON_ORDERS = [
     into: { addOn: DELIVERIES, ledger: "yard", action: "next" },
     ...byVan,
     post: { on: { column: NEXT_ROUND, in: [true] } },
-    reverse: { on: { column: NEXT_ROUND, in: [false] } },
-    map: { day: "deliver_on", by: "deliver_at", minutes: "way_minutes" },
+    // Given back where the stop is, never at the column's "no": a new order says that too.
+    reverse: handedOver.reverse,
+    // `forget`: the order's address goes some weeks after it (`recordClasses`), so the stop's does too.
+    map: { day: "deliver_on", by: "deliver_at", minutes: "way_minutes", forget: { value: true } },
   },
 ];
 /** What an order's line posts: what to hand over. A line of an order that has no stop writes nothing. */

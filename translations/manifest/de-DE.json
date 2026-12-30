@@ -493,6 +493,10 @@
   "Tax on the delivery fee": "Steuer auf die Liefergebühr",
   "Tax on the food": "Steuer auf das Essen",
   "The driver set off with a ready order": "Der Fahrer ist mit einer fertigen Bestellung losgefahren",
+  "Handed over, and nobody said the driver set off: the kitchen says how it was paid": "Übergeben, ohne dass die Abfahrt gemeldet wurde: Die Küche sagt, wie bezahlt wurde",
+  "Not handed over, and nobody said the driver set off: the kitchen decides": "Nicht übergeben, ohne dass die Abfahrt gemeldet wurde: Die Küche entscheidet",
+  "Moves an order out of Ready when the driver was at the door and had not said that they set off.": "Nimmt eine Bestellung aus Fertig, wenn der Fahrer an der Tür war und seine Abfahrt nicht gemeldet hatte.",
+  "The driver was at the door": "Der Fahrer war an der Tür",
   "The driver set off with an order: it is on its way": "Der Fahrer ist mit einer Bestellung losgefahren: Sie ist unterwegs",
   "To pay at the door": "An der Tür zu zahlen",
   "Town": "Ort",
@@ -515,5 +519,5 @@
   "Emptied so many days after the order is over. The order itself stays.": "So viele Tage nach dem Ende der Bestellung geleert. Die Bestellung selbst bleibt.",
   "Over since": "Abgeschlossen seit",
   "Goes on the next round by itself": "Kommt von selbst auf die nächste Tour",
-  "The address on an order is emptied 30 days after the order is over. You set another number in Adminium, under Record keeping. The sale itself stays. Deliveries keeps its own note of the stop, with the address, for 400 days.": "Die Adresse einer Bestellung wird 30 Tage nach ihrem Abschluss geleert. Eine andere Zahl stellst du in Adminium unter „Aufbewahrung“ ein. Der Verkauf selbst bleibt. Deliveries behält seinen eigenen Eintrag des Stopps samt Adresse 400 Tage."
+  "The address on an order is emptied 30 days after the order is over. You set another number in Adminium, under Record keeping. The sale itself stays. Deliveries lets the address on its own note of the stop go after 30 days too, a number of its own in its set-up; a version from before it could keeps it for 400 days.": "Die Adresse einer Bestellung wird 30 Tage nach ihrem Abschluss geleert. Eine andere Zahl stellst du in Adminium unter „Aufbewahrung“ ein. Der Verkauf selbst bleibt. Deliveries löscht die Adresse aus seinem eigenen Eintrag des Stopps ebenfalls nach 30 Tagen, eine eigene Zahl in seiner Einrichtung; eine Version, die das noch nicht konnte, behält sie 400 Tage."
 }

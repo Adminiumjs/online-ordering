@@ -313,7 +313,8 @@ export class AdminiumKitchen implements KitchenPort {
       if (!this.putsOnRounds) return this.change("orders", id, { status: to }, from);
       try {
         return await this.change("orders", id, { status: to, next_round: true }, from);
-      } catch (error) {
+      } catch (thrown) {
+        const error = asApiError(thrown);
         // A Deliveries from before it could be asked: the order is ready all the same, and its stop waits for the office.
         if (!isApiError(error) || error.code !== "POSTING_REFUSED" || error.params["reason"] !== "add-on-unavailable") throw error;
         const order = await this.change("orders", id, { status: to }, from);

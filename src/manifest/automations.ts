@@ -8,7 +8,10 @@
  *     taken at the door). Where cash and card are both taken, a person says
  *     which when the driver is back;
  *   - it could not be handed over: nothing. The board says so, and a person
- *     decides.
+ *     decides;
+ *   - the driver was at the door and never said that they set off (or both came
+ *     in one breath): the order leaves the "ready" column all the same, so that
+ *     nobody hands it over a second time and the board asks what is left to say.
  *
  * And, each night, the address of an order that has been over for as many
  * days as the settings say is let go. The sale stays.
@@ -41,6 +44,19 @@ const delivered = (as: number, key: string, name: string, paid: Record<string, s
   },
 });
 
+/** Still "ready", and the driver has been at the door. */
+const wasThere = (key: string, name: string, when: unknown[]) => ({
+  key,
+  name: l(name),
+  description: l("Moves an order out of Ready when the driver was at the door and had not said that they set off."),
+  enabled: true,
+  trigger: { kind: "record", event: "updated", table: "orders", changedColumn: "delivery_stage", when: [...when, is("status", "ready")] },
+  graph: {
+    version: 1,
+    nodes: [node("t", "trigger", "The driver was at the door"), node("way", "action", "Mark it on its way", { action: { kind: "record.update", values: { status: "on_way" } } })],
+  },
+});
+
 export const AUTOMATIONS = [
   {
     key: "set-off",
@@ -53,6 +69,9 @@ export const AUTOMATIONS = [
       nodes: [node("t", "trigger", "The driver set off with a ready order"), node("way", "action", "Mark it on its way", { action: { kind: "record.update", values: { status: "on_way" } } })],
     },
   },
+  // Where the order knows how it was paid, the rules below make it delivered at once.
+  wasThere("there-unsaid", "Handed over, and nobody said the driver set off: the kitchen says how it was paid", [is("delivery_stage", STAGE.delivered), { left: { field: "door_as" }, op: "is_empty" }]),
+  wasThere("failed-unsaid", "Not handed over, and nobody said the driver set off: the kitchen decides", [is("delivery_stage", STAGE.failed)]),
   delivered(1, "online", "An order paid online was handed over: it is delivered", { paid_method: "online" }),
   delivered(2, "gift-card", "An order paid by gift card was handed over: it is delivered", { paid_method: "gift_card" }),
   delivered(3, "rest-cash", "An order was handed over, the rest paid in cash: it is delivered", { paid_method: "mixed", rest_paid_by: "cash" }),

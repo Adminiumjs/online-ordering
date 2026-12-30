@@ -493,6 +493,10 @@
   "Tax on the delivery fee": "Taxe sur les frais de livraison",
   "Tax on the food": "Taxe sur les plats",
   "The driver set off with a ready order": "Le livreur est parti avec une commande prête",
+  "Handed over, and nobody said the driver set off: the kitchen says how it was paid": "Remise sans que le départ ait été signalé : la cuisine dit comment elle a été payée",
+  "Not handed over, and nobody said the driver set off: the kitchen decides": "Non remise sans que le départ ait été signalé : la cuisine décide",
+  "Moves an order out of Ready when the driver was at the door and had not said that they set off.": "Sort une commande de Prête quand le livreur était à la porte sans avoir signalé son départ.",
+  "The driver was at the door": "Le livreur était à la porte",
   "The driver set off with an order: it is on its way": "Le livreur est parti avec une commande : elle est en route",
   "To pay at the door": "À payer à la porte",
   "Town": "Ville",
@@ -515,5 +519,5 @@
   "Emptied so many days after the order is over. The order itself stays.": "Vidées autant de jours après la fin de la commande. La commande elle-même reste.",
   "Over since": "Terminée depuis",
   "Goes on the next round by itself": "Va d’elle-même sur la prochaine tournée",
-  "The address on an order is emptied 30 days after the order is over. You set another number in Adminium, under Record keeping. The sale itself stays. Deliveries keeps its own note of the stop, with the address, for 400 days.": "L’adresse d’une commande est vidée 30 jours après la fin de la commande. Vous réglez un autre nombre dans Adminium, sous « Conservation des données ». La vente elle-même reste. Deliveries garde sa propre note de l’arrêt, avec l’adresse, pendant 400 jours."
+  "The address on an order is emptied 30 days after the order is over. You set another number in Adminium, under Record keeping. The sale itself stays. Deliveries lets the address on its own note of the stop go after 30 days too, a number of its own in its set-up; a version from before it could keeps it for 400 days.": "L’adresse d’une commande est vidée 30 jours après la fin de la commande. Vous réglez un autre nombre dans Adminium, sous « Conservation des données ». La vente elle-même reste. Deliveries retire aussi l’adresse de sa propre note de l’arrêt après 30 jours, un nombre réglé à part dans sa configuration ; une version qui ne savait pas encore le faire la garde 400 jours."
 }

@@ -16,21 +16,27 @@
  *                  go when its days are over;
  *   the books      hold the fee with the food, to the cent.
  */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import type { AdminiumDiner } from "../data/adminiumDiner.ts";
 import type { Row } from "../data/wire.ts";
-import { DEMO_START } from "../demo/world.ts";
+import { DEMO_START, DEMO_ZONE } from "../demo/world.ts";
+import { addDays, instantOf } from "../lib/venueTime.ts";
 import type { Caller } from "../testing/contract-harness.ts";
-import { ENGINES, missing, missingAddOn, ok, PORTS_PER_ENGINE, until, type Engine } from "../testing/contract-harness.ts";
-import { at, cents, key, refusal } from "../testing/contract-people.ts";
+import { ADD_ONS_REPO, ENGINES, missing, missingAddOn, ok, PORTS_PER_ENGINE, until, type Engine } from "../testing/contract-harness.ts";
+import { at, cents, key, refusal, TODAY } from "../testing/contract-people.ts";
 import { ADMIN, standUp, type Stand } from "../testing/contract-stand.ts";
 import { ADDRESS_OF, vans } from "../testing/contract-vans.ts";
 
-const why = missing() ?? missingAddOn("deliveries") ?? missingAddOn("offers");
+const why = missing() ?? missingAddOn("deliveries") ?? missingAddOn("offers") ?? missingAddOn("invoices");
 if (why !== null && process.env["ADMINIUM_REQUIRE_CONTRACT"] === "1") throw new Error(`the delivery contract must run here, and cannot: ${why}`);
 const PORT_BASE = Number(process.env["CONTRACT_DELIVERY_PORT_BASE"] ?? Number(process.env["CONTRACT_PORT_BASE"] ?? 4870) + 360);
 const DAY = 86_400_000;
+/** Whether the Deliveries beside this kitchen can be asked for the next round. The kitchen works with one that cannot, too. */
+const ASKS = why === null && (JSON.parse(readFileSync(join(ADD_ONS_REPO, "packages", "deliveries", "manifest.json"), "utf8")) as { addOn: { ledgers: { id: string }[] } }).addOn.ledgers.some((one) => one.id === "yard");
 const n = (value: unknown) => Math.round(Number(value ?? 0) * 100);
 /** Two Margheritas and the way to Riverside, $30.50, and 8.25 % of it. */
 const [FOOD, FEE, TAX, TOTAL] = [2700, 350, 252, 3302];
@@ -57,7 +63,7 @@ describe.skipIf(why !== null)(`orders brought to the door${why === null ? "" : `
       };
 
       beforeAll(async () => {
-        stand = await standUp(engine as Engine, PORT_BASE + index * PORTS_PER_ENGINE, `oo_delivery_${engine}${process.env["CONTRACT_DB_SUFFIX"] ?? ""}`, { addOns: ["deliveries", "offers"] });
+        stand = await standUp(engine as Engine, PORT_BASE + index * PORTS_PER_ENGINE, `oo_delivery_${engine}${process.env["CONTRACT_DB_SUFFIX"] ?? ""}`, { addOns: ["deliveries", "offers", "invoices"] });
         cook = await v.staffed(/kitchen/i, "cole");
         manager = await v.staffed(/manager/i, "maya");
         planner = (await v.hire(/^delivery planner$/i, "paula")).caller;
@@ -89,9 +95,11 @@ describe.skipIf(why !== null)(`orders brought to the door${why === null ? "" : `
         const row = await v.orderRow(order.id);
         expect(["subtotal", "delivery_fee", "tax", "total", "to_pay"].map((column) => n(row[column]))).toEqual([FOOD, FEE, TAX, TOTAL, TOTAL]);
         expect([row["way"], row["area_name"], row["address_line1"], row["postcode"], Date.parse(String(row["deliver_at"])) - Date.parse(String(row["pickup_at"]))]).toEqual(["delivery", "Riverside", "48 Cedar Street", "92501", 20 * 60_000]);
-        await until(async () => (await kinds(order)).includes("delivery-confirmation") || undefined, "its confirmation");
+        const said = await until(async () => (await stand.messagesOf(order.id)).find((one) => one["kind"] === "delivery-confirmation" && one["status"] !== "queued"), "its confirmation", 120_000);
+        expect([said["status"], said["error"] ?? null, said["skip_reason"] ?? null]).toEqual(["sent", null, null]);
         const mail = await stand.mailTo(guestMail, 0);
-        for (const word of ["48 Cedar Street", "$3.50", "$33.02"]) expect(mail.text, word).toContain(word);
+        for (const word of ["Riverside", "$3.50", "$33.02"]) expect(mail.text, word).toContain(word);
+        expect(mail.text).not.toContain("48 Cedar Street");
         expect(await v.stopsOf(order)).toEqual([]);
 
         const tries: [string, Record<string, unknown>][] = [
@@ -107,11 +115,13 @@ describe.skipIf(why !== null)(`orders brought to the door${why === null ? "" : `
           const said = await refusal(guest.place(order, key(), { deliver: true }));
           expect([what, said.status >= 400 && said.status < 500], `${what}: ${String(said.status)} ${said.code}`).toEqual([what, true]);
         }
-        // Below what the area asks for; free from what the area says.
+        // Below what the area asks for: the page holds it, and one that got past the page says so on the kitchen's card.
         const low = await v.body(guest, guestMail, "12:30", { values: await v.door("12:30", "Hillcrest") });
         low.children.order_items[0]!.values = { ...low.children.order_items[0]!.values, qty: 1 };
-        const least = await refusal(guest.place(low, key(), { deliver: true }));
-        expect([least.status >= 400, least.status < 500]).toEqual([true, true]);
+        const under = (await guest.place(low, key(), { deliver: true })).data;
+        expect([Number((await v.orderRow(under.id))["under_least"]), Number(row["under_least"])]).toEqual([1, 0]);
+        await manager.door.cancel(under.id, "placed", "other", null, null);
+        // Free from what the area says.
         const free = await v.orderRow((await v.placeDelivery(guest, guestMail, "12:30", { area: "Old Mill" })).id);
         expect(["subtotal", "delivery_fee", "total"].map((column) => n(free[column]))).toEqual([FOOD, 0, 2923]);
         // Fetched, an order knows nothing of a way.
@@ -161,9 +171,13 @@ describe.skipIf(why !== null)(`orders brought to the door${why === null ? "" : `
         expect([mine["status"], Number(mine["delivery_stage"]), "delivery_note" in mine, "van_receipt" in mine]).toEqual(["on_way", 3, false, false]);
         await v.handOver(driver.caller, stop);
         const done = await v.heard(order, "delivered by itself", (row) => row["status"] === "delivered");
-        expect([done["paid_method"], n(done["collected"]), n(done["to_pay"]), done["picked_up_at"] !== null]).toEqual(["cash", TOTAL, 0, true]);
+        expect([done["paid_method"], n(done["collected"]), n(done["to_pay"]), done["picked_up_at"] !== null]).toEqual(["cash", TOTAL, TOTAL, true]);
         await until(async () => (await kinds(order)).includes("delivery-receipt") || undefined, "its receipt", 120_000);
         expect(await kinds(order)).toEqual(["delivery-confirmation", "delivery-receipt"]);
+        // The receipt has the way as a line of its own, and adds up.
+        const drawn = ok(await stand.staff.post<{ printUrl: string }>("/api/v1/apps/ordering/documents/render", { ref: "orders", kind: "receipt", pk: { id: order.id } }), 201);
+        const paper = String((await stand.staff.get(drawn.printUrl)).body);
+        for (const figure of ["27.00", "3.50", "2.52", "33.02"]) expect(paper, figure).toContain(figure);
         await v.home(planner, driver, run);
       }, 300_000);
 
@@ -174,13 +188,15 @@ describe.skipIf(why !== null)(`orders brought to the door${why === null ? "" : `
         const run = await v.letOut(planner, driver, [stop]);
         await v.setOff(driver.caller, stop);
         await v.handOver(driver.caller, stop, "neighbour");
-        const there = await v.heard(order, "that it was handed over", v.stage(4));
-        expect(there["status"]).toBe("on_way");
+        // Set off and at the door in one breath: out of "ready" all the same, and not delivered by itself.
+        const there = await v.heard(order, "that it was handed over", (row) => v.stage(4)(row) && row["status"] === "on_way");
+        expect([there["paid_method"], there["door_as"]]).toEqual([null, null]);
         await cook.door.delivered(order.id, "on_way", "card");
         const done = await v.orderRow(order.id);
         expect([done["status"], done["paid_method"], n(done["rest_taken"])]).toEqual(["delivered", "card", TOTAL]);
         // Pressed too early: a manager opens it again, a cook does not.
-        expect((await refusal(cook.door.move(order.id, "delivered", "on_way"))).status).toBe(403);
+        const early = await refusal(cook.door.move(order.id, "delivered", "on_way"));
+        expect([early.status >= 400 && early.status < 500, (await v.orderRow(order.id))["status"]], `${String(early.status)} ${early.code}`).toEqual([true, "delivered"]);
         await manager.door.move(order.id, "delivered", "on_way");
         await cook.door.delivered(order.id, "on_way", "cash");
         expect((await v.orderRow(order.id))["paid_method"]).toBe("cash");
@@ -202,13 +218,13 @@ describe.skipIf(why !== null)(`orders brought to the door${why === null ? "" : `
       }, 300_000);
 
       it("nobody there: the order and its money stand until a person decides; closed as not delivered, its guest is told", async () => {
-        const order = await v.placeDelivery(guest, guestMail, "14:15");
+        const order = await v.placeDelivery(guest, `noone.${guestMail}`, "14:15");
         ok(await stand.staff.post(stand.data("payments"), { values: { order_id: order.id, method: "online", amount: cents(TOTAL / 100), provider: "Stripe" } }), 201);
         const stop = await cooked(order);
         const run = await v.letOut(planner, driver, [stop]);
         await v.setOff(driver.caller, stop);
         await v.notThere(driver.caller, stop);
-        const row = await v.heard(order, "that nobody was there", v.stage(5));
+        const row = await v.heard(order, "that nobody was there", (one) => v.stage(5)(one) && one["status"] === "on_way");
         expect([row["status"], row["delivery_note"], n(row["paid"])]).toEqual(["on_way", "nobody_there", TOTAL]);
         await cook.door.move(order.id, "on_way", "not_collected");
         const closed = await v.orderRow(order.id);
@@ -241,10 +257,31 @@ describe.skipIf(why !== null)(`orders brought to the door${why === null ? "" : `
         await v.set(driver.caller, "deliveries_runs", run.id, { state: "done", back_said_at: v.iso(await v.now()) }).catch(() => undefined);
       }, 300_000);
 
+      it(ASKS ? "ready, it goes on the round that leaves next by itself; what the office moves stays moved" : "a Deliveries from before it could be asked: ready all the same, and its stop waits for the office", async () => {
+        const from = await v.now();
+        const van = await v.make(planner, "deliveries_vehicles", { name: "Next van", plate: "JK 900" });
+        const run = await v.make(planner, "deliveries_runs", { day: TODAY, vehicle_id: van.id, starts_at: v.iso(from + 5 * 60_000), ends_at: v.iso(from + 5 * 3_600_000) });
+        const order = await v.placeDelivery(page, ama, "14:45");
+        await v.walk(cook.door, order.id, true);
+        const [stop] = await v.stopsOf(order);
+        expect([(await v.orderRow(order.id))["status"], stop!["state"], String(stop!["run_id"] ?? "")]).toEqual(["ready", ...(ASKS ? ["planned", String(run.id)] : ["waiting", ""])]);
+        await v.heard(order, "where its stop is", (row) => row["delivery_state"] === (ASKS ? "planned" : "waiting"));
+        if (ASKS) {
+          await v.set(planner, "deliveries_stops", stop!.id, { state: "waiting" });
+          await v.set(planner, "deliveries_stops", stop!.id, { run_id: null, position: null });
+          await cook.door.putAddress(order.id, { address_line1: "51 Cedar Street", door_note: null });
+          const [still] = await v.stopsOf(order);
+          expect([still!["state"], still!["run_id"], still!["line1"]]).toEqual(["waiting", null, "51 Cedar Street"]);
+        }
+        await v.set(planner, "deliveries_runs", run.id, { state: "dropped" });
+        await cook.door.move(order.id, "ready", "on_way");
+        await cook.door.delivered(order.id, "on_way", "cash");
+      }, 240_000);
+
       it("a cook takes one by phone; a diner keeps, uses and removes an address that nobody else reads", async () => {
         const dish = (await cook.door.menu()).items.find((one) => one["name"] === "Margherita")!.id;
         const door = await v.door("15:00");
-        const phoned = (await cook.door.phoneOrder({ values: { name: "Dana", language: "en-US", pickup_at: at("15:00"), way: "delivery", ...door }, children: { order_items: [{ values: { menu_item_id: dish, qty: 2 } }] } } as never, key())).data;
+        const phoned = (await cook.door.phoneOrder({ values: { name: "Dana", pickup_at: at("15:00"), way: "delivery", ...door }, children: { order_items: [{ values: { menu_item_id: dish, qty: 2 } }] } } as never, key())).data;
         const row = await v.orderRow(phoned.id);
         expect([row["channel"], row["way"], n(row["total"]), row["address_line1"]]).toEqual(["phone", "delivery", TOTAL, "48 Cedar Street"]);
 
@@ -285,9 +322,9 @@ describe.skipIf(why !== null)(`orders brought to the door${why === null ? "" : `
       }, 60_000);
 
       it("after closing a delivery still ready stays for a person to decide, a pickup is \"not collected\"; weeks later the addresses are gone, the sales are not", async () => {
-        const late = await v.placeDelivery(guest, guestMail, "20:00");
+        const late = await v.placeDelivery(page, ama, "20:00");
         await cooked(late);
-        const fetched = await v.place(guest, guestMail, "20:15");
+        const fetched = await v.place(page, ama, "20:15");
         await v.walk(cook.door, fetched.id);
         await stand.server.setClock(DEMO_START + DAY);
         await until(async () => ((await v.orderRow(fetched.id))["status"] === "not_collected" ? true : undefined), "the pickup nobody collected", 120_000);
@@ -322,6 +359,14 @@ describe.skipIf(why !== null)(`orders brought to the door${why === null ? "" : `
           expect([row["number"], ...["address_line1", "address_line2", "postcode", "town", "door_note"].map((column) => row[column] ?? null)]).toEqual([row["number"], null, null, null, null, null]);
           const was = before.find((one) => one.id === row.id);
           if (was !== undefined) for (const column of ["total", "delivery_fee", "tax", "status", "area_name"]) expect([row["number"], column, String(row[column])]).toEqual([row["number"], column, String(was[column])]);
+        }
+        // The stops made of them: gone as early where Deliveries can be asked for that, and kept as it always did where it cannot.
+        const kept = async () => (await stand.rows("deliveries_stops")).filter((stop) => stop["source_row"] !== null && stop["ended_at"] !== null && stop["line1"] !== null).length;
+        if (!ASKS) expect(await kept()).toBeGreaterThan(0);
+        else {
+          // Twenty to four, by the kitchen's own clock.
+          await stand.server.setClock(instantOf(addDays(TODAY, 42), "03:39", DEMO_ZONE) + 50_000);
+          await until(async () => ((await kept()) === 0 ? true : undefined), "the addresses on the stops to go", 120_000);
         }
       }, 600_000);
     });

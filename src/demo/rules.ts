@@ -3046,9 +3046,6 @@ export const MANIFEST_RULES = {
           true
         ]
       },
-      "requires": [
-        "address_line1"
-      ],
       "filters": [
         {
           "column": "kept",

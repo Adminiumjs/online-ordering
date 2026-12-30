@@ -36,13 +36,14 @@ interface DeliveryWords {
   receiptHeading: string;
 }
 
-const WHERE = "{{order.address_line1}}";
+/** No email prints a personal column, so the street stays out: the order's page shows it to whoever ordered. */
+const AREA = "{{order.area_name}}";
 
 export const DELIVERY_WORDS: Record<Tag, DeliveryWords> = {
   "en-US": {
     fee: "Delivery fee",
     toPay: "To pay at the door",
-    to: `We bring it to: ${WHERE}`,
+    to: `We bring it to the address you gave us (${AREA}).`,
     confirmName: "Order confirmation (delivery)",
     confirmPhoneName: "Order confirmation (delivery, by phone)",
     confirmPreheader: "At your door {{order.deliver_at.relative_day}} at about {{order.deliver_at.time}}",
@@ -60,7 +61,7 @@ export const DELIVERY_WORDS: Record<Tag, DeliveryWords> = {
   "de-DE": {
     fee: "Liefergebühr",
     toPay: "An der Tür zu zahlen",
-    to: `Wir bringen sie zu: ${WHERE}`,
+    to: `Wir bringen sie zu der Adresse, die du uns genannt hast (${AREA}).`,
     confirmName: "Bestellbestätigung (Lieferung)",
     confirmPhoneName: "Bestellbestätigung (Lieferung, Telefon)",
     confirmPreheader: "{{order.deliver_at.relative_day}} gegen {{order.deliver_at.time}} an deiner Tür",
@@ -78,7 +79,7 @@ export const DELIVERY_WORDS: Record<Tag, DeliveryWords> = {
   "fr-FR": {
     fee: "Frais de livraison",
     toPay: "À payer à la porte",
-    to: `Nous l’apportons à : ${WHERE}`,
+    to: `Nous l’apportons à l’adresse que vous nous avez donnée (${AREA}).`,
     confirmName: "Confirmation de commande (livraison)",
     confirmPhoneName: "Confirmation de commande (livraison, téléphone)",
     confirmPreheader: "À votre porte {{order.deliver_at.relative_day}} vers {{order.deliver_at.time}}",
@@ -96,7 +97,7 @@ export const DELIVERY_WORDS: Record<Tag, DeliveryWords> = {
   "da-DK": {
     fee: "Leveringsgebyr",
     toPay: "At betale ved døren",
-    to: `Vi bringer den til: ${WHERE}`,
+    to: `Vi bringer den til den adresse, du har givet os (${AREA}).`,
     confirmName: "Ordrebekræftelse (levering)",
     confirmPhoneName: "Ordrebekræftelse (levering, telefon)",
     confirmPreheader: "Ved din dør {{order.deliver_at.relative_day}} omkring kl. {{order.deliver_at.time}}",
@@ -114,7 +115,7 @@ export const DELIVERY_WORDS: Record<Tag, DeliveryWords> = {
   "cs-CZ": {
     fee: "Poplatek za doručení",
     toPay: "K zaplacení u dveří",
-    to: `Přivezeme na adresu: ${WHERE}`,
+    to: `Přivezeme ji na adresu, kterou jste nám dali (${AREA}).`,
     confirmName: "Potvrzení objednávky (doručení)",
     confirmPhoneName: "Potvrzení objednávky (doručení, telefon)",
     confirmPreheader: "U vašich dveří {{order.deliver_at.relative_day}} kolem {{order.deliver_at.time}}",
@@ -132,7 +133,7 @@ export const DELIVERY_WORDS: Record<Tag, DeliveryWords> = {
   "ar-EG": {
     fee: "رسوم التوصيل",
     toPay: "المطلوب دفعه عند الباب",
-    to: `نوصله إلى: ${WHERE}`,
+    to: `نوصله إلى العنوان الذي أعطيتنا إياه (${AREA}).`,
     confirmName: "تأكيد الطلب (توصيل)",
     confirmPhoneName: "تأكيد الطلب (توصيل، بالهاتف)",
     confirmPreheader: "عند بابك {{order.deliver_at.relative_day}} حوالي الساعة {{order.deliver_at.time}}",
@@ -150,7 +151,7 @@ export const DELIVERY_WORDS: Record<Tag, DeliveryWords> = {
   "zh-CN": {
     fee: "配送费",
     toPay: "送达时支付",
-    to: `送往：${WHERE}`,
+    to: `送到你留下的地址（${AREA}）。`,
     confirmName: "订单确认（配送）",
     confirmPhoneName: "订单确认（配送，电话）",
     confirmPreheader: "{{order.deliver_at.relative_day}} {{order.deliver_at.time}} 左右送到",
@@ -168,7 +169,7 @@ export const DELIVERY_WORDS: Record<Tag, DeliveryWords> = {
   "zh-TW": {
     fee: "外送費",
     toPay: "送達時付款",
-    to: `送往：${WHERE}`,
+    to: `送到你留下的地址（${AREA}）。`,
     confirmName: "訂單確認（外送）",
     confirmPhoneName: "訂單確認（外送，電話）",
     confirmPreheader: "{{order.deliver_at.relative_day}} {{order.deliver_at.time}} 左右送到",

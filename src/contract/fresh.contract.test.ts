@@ -1,6 +1,6 @@
 /**
  * A KITCHEN THAT STARTS WITH NOTHING, and Deliveries that comes later and
- * goes again, on a built Adminium.
+ * is switched off again, on a built Adminium.
  *
  * No sample: the owner types the kitchen, its hours, a dish and an area.
  *
@@ -8,7 +8,7 @@
  *                        no page offers a way to the door;
  *   Deliveries comes     the same kitchen delivers: an order goes to the door
  *                        with its fee, and its stop is made as it is ready;
- *   Deliveries goes      an order that was under way is finished by hand, the
+ *   …and is switched off an order that was under way is finished by hand, the
  *                        page offers pickup alone, and pickup goes on.
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -85,16 +85,18 @@ describe.skipIf(why !== null)(`a kitchen that starts with nothing${why === null 
         expect(await v.rows("deliveries_stops")).toHaveLength(1);
       }, 300_000);
 
-      it("Deliveries goes with an order under way: it is brought and closed by hand, and the page offers pickup alone", async () => {
+      it("Deliveries is switched off with an order under way: it is brought and closed by hand, and the page offers pickup alone", async () => {
         const guest = await stand.dinerOf();
         const early = await v.placeDelivery(guest, mail("dee"), "13:30");
-        ok(await stand.staff.send("DELETE", "/api/v1/add-ons/deliveries", {}));
+        // Adminium takes no add-on away from under a feature that uses it; switched off for this app, it is gone for it.
+        expect((await stand.staff.send("DELETE", "/api/v1/add-ons/deliveries", {})).status).toBe(409);
+        ok(await stand.staff.patch("/api/v1/add-ons/deliveries", { attachedTo: "ordering", enabled: false }));
         cook = await again(cook);
         manager = await again(manager);
         const page = await stand.dinerOf();
         expect([(await page.config()).deliveries, await cook.door.deliveries()]).toEqual([false, false]);
 
-        // The one that was ready, its stop gone with Deliveries.
+        // The one that was ready, its stop out of reach.
         const ready = (await v.rows("orders")).find((row) => row["way"] === "delivery" && row["status"] === "ready")!;
         await cook.door.move(ready.id, "ready", "on_way", true);
         await cook.door.delivered(ready.id, "on_way", "cash");
@@ -104,7 +106,7 @@ describe.skipIf(why !== null)(`a kitchen that starts with nothing${why === null 
         await cook.door.delivered(early.id, "on_way", "cash");
         for (const id of [ready.id, early.id]) {
           const row: Row = await v.orderRow(id);
-          expect([row["status"], n(row["collected"]), n(row["to_pay"])]).toEqual(["delivered", 3300, 0]);
+          expect([row["status"], n(row["collected"]), n(row["rest_taken"])]).toEqual(["delivered", 3300, 3300]);
         }
         // A page left open since this morning still sends its order: it is taken, seen, and called off by hand.
         const late = await v.placeDelivery(guest, mail("eve"), "13:45");

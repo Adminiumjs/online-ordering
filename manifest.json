@@ -4720,16 +4720,24 @@
             },
             "reverse": {
               "on": {
-                "column": "next_round",
-                "in": [
-                  false
+                "to": [
+                  "preparing",
+                  "cancelled",
+                  "not_collected"
+                ],
+                "from": [
+                  "ready",
+                  "on_way"
                 ]
               }
             },
             "map": {
               "day": "deliver_on",
               "by": "deliver_at",
-              "minutes": "way_minutes"
+              "minutes": "way_minutes",
+              "forget": {
+                "value": true
+              }
             }
           }
         ],
@@ -18450,9 +18458,6 @@
           true
         ]
       },
-      "requires": [
-        "address_line1"
-      ],
       "filters": [
         {
           "column": "kept",
@@ -19484,6 +19489,182 @@
               "ar-EG": "انطلق السائق بطلب جاهز",
               "zh-CN": "司机已带着备好的订单出发",
               "zh-TW": "司機已帶著備妥的訂單出發"
+            }
+          },
+          {
+            "id": "way",
+            "kind": "action",
+            "title": {
+              "en-US": "Mark it on its way",
+              "de-DE": "Als unterwegs markieren",
+              "fr-FR": "La marquer en route",
+              "da-DK": "Markér den som på vej",
+              "cs-CZ": "Označit jako na cestě",
+              "ar-EG": "وضع علامة «في الطريق»",
+              "zh-CN": "标为配送中",
+              "zh-TW": "標為外送中"
+            },
+            "action": {
+              "kind": "record.update",
+              "values": {
+                "status": "on_way"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "key": "there-unsaid",
+      "name": {
+        "en-US": "Handed over, and nobody said the driver set off: the kitchen says how it was paid",
+        "de-DE": "Übergeben, ohne dass die Abfahrt gemeldet wurde: Die Küche sagt, wie bezahlt wurde",
+        "fr-FR": "Remise sans que le départ ait été signalé : la cuisine dit comment elle a été payée",
+        "da-DK": "Afleveret, uden at afgangen blev meldt: Køkkenet siger, hvordan der blev betalt",
+        "cs-CZ": "Předáno, aniž by byl ohlášen odjezd: kuchyně řekne, jak se platilo",
+        "ar-EG": "سُلّم الطلب دون الإبلاغ عن الانطلاق: يحدد المطبخ كيف دُفع",
+        "zh-CN": "已交付但未报告出发：由厨房说明付款方式",
+        "zh-TW": "已交付但未回報出發：由廚房說明付款方式"
+      },
+      "description": {
+        "en-US": "Moves an order out of Ready when the driver was at the door and had not said that they set off.",
+        "de-DE": "Nimmt eine Bestellung aus Fertig, wenn der Fahrer an der Tür war und seine Abfahrt nicht gemeldet hatte.",
+        "fr-FR": "Sort une commande de Prête quand le livreur était à la porte sans avoir signalé son départ.",
+        "da-DK": "Tager en bestilling ud af Klar, når chaufføren var ved døren og ikke havde meldt sin afgang.",
+        "cs-CZ": "Vyjme objednávku ze sloupce Hotovo, když byl řidič u dveří a neohlásil odjezd.",
+        "ar-EG": "يُخرج الطلب من «جاهز» عندما يكون السائق قد وصل إلى الباب دون أن يبلغ عن انطلاقه.",
+        "zh-CN": "司机已到门口但未报告出发时，把订单移出“已做好”。",
+        "zh-TW": "司機已到門口但未回報出發時，把訂單移出「已備好」。"
+      },
+      "enabled": true,
+      "trigger": {
+        "kind": "record",
+        "event": "updated",
+        "table": "orders",
+        "changedColumn": "delivery_stage",
+        "when": [
+          {
+            "left": {
+              "field": "delivery_stage"
+            },
+            "op": "is",
+            "right": 4
+          },
+          {
+            "left": {
+              "field": "door_as"
+            },
+            "op": "is_empty"
+          },
+          {
+            "left": {
+              "field": "status"
+            },
+            "op": "is",
+            "right": "ready"
+          }
+        ]
+      },
+      "graph": {
+        "version": 1,
+        "nodes": [
+          {
+            "id": "t",
+            "kind": "trigger",
+            "title": {
+              "en-US": "The driver was at the door",
+              "de-DE": "Der Fahrer war an der Tür",
+              "fr-FR": "Le livreur était à la porte",
+              "da-DK": "Chaufføren var ved døren",
+              "cs-CZ": "Řidič byl u dveří",
+              "ar-EG": "كان السائق عند الباب",
+              "zh-CN": "司机已到门口",
+              "zh-TW": "司機已到門口"
+            }
+          },
+          {
+            "id": "way",
+            "kind": "action",
+            "title": {
+              "en-US": "Mark it on its way",
+              "de-DE": "Als unterwegs markieren",
+              "fr-FR": "La marquer en route",
+              "da-DK": "Markér den som på vej",
+              "cs-CZ": "Označit jako na cestě",
+              "ar-EG": "وضع علامة «في الطريق»",
+              "zh-CN": "标为配送中",
+              "zh-TW": "標為外送中"
+            },
+            "action": {
+              "kind": "record.update",
+              "values": {
+                "status": "on_way"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "key": "failed-unsaid",
+      "name": {
+        "en-US": "Not handed over, and nobody said the driver set off: the kitchen decides",
+        "de-DE": "Nicht übergeben, ohne dass die Abfahrt gemeldet wurde: Die Küche entscheidet",
+        "fr-FR": "Non remise sans que le départ ait été signalé : la cuisine décide",
+        "da-DK": "Ikke afleveret, uden at afgangen blev meldt: Køkkenet beslutter",
+        "cs-CZ": "Nepředáno, aniž by byl ohlášen odjezd: rozhodne kuchyně",
+        "ar-EG": "لم يُسلَّم الطلب ودون الإبلاغ عن الانطلاق: يقرر المطبخ",
+        "zh-CN": "未能交付且未报告出发：由厨房决定",
+        "zh-TW": "未能交付且未回報出發：由廚房決定"
+      },
+      "description": {
+        "en-US": "Moves an order out of Ready when the driver was at the door and had not said that they set off.",
+        "de-DE": "Nimmt eine Bestellung aus Fertig, wenn der Fahrer an der Tür war und seine Abfahrt nicht gemeldet hatte.",
+        "fr-FR": "Sort une commande de Prête quand le livreur était à la porte sans avoir signalé son départ.",
+        "da-DK": "Tager en bestilling ud af Klar, når chaufføren var ved døren og ikke havde meldt sin afgang.",
+        "cs-CZ": "Vyjme objednávku ze sloupce Hotovo, když byl řidič u dveří a neohlásil odjezd.",
+        "ar-EG": "يُخرج الطلب من «جاهز» عندما يكون السائق قد وصل إلى الباب دون أن يبلغ عن انطلاقه.",
+        "zh-CN": "司机已到门口但未报告出发时，把订单移出“已做好”。",
+        "zh-TW": "司機已到門口但未回報出發時，把訂單移出「已備好」。"
+      },
+      "enabled": true,
+      "trigger": {
+        "kind": "record",
+        "event": "updated",
+        "table": "orders",
+        "changedColumn": "delivery_stage",
+        "when": [
+          {
+            "left": {
+              "field": "delivery_stage"
+            },
+            "op": "is",
+            "right": 5
+          },
+          {
+            "left": {
+              "field": "status"
+            },
+            "op": "is",
+            "right": "ready"
+          }
+        ]
+      },
+      "graph": {
+        "version": 1,
+        "nodes": [
+          {
+            "id": "t",
+            "kind": "trigger",
+            "title": {
+              "en-US": "The driver was at the door",
+              "de-DE": "Der Fahrer war an der Tür",
+              "fr-FR": "Le livreur était à la porte",
+              "da-DK": "Chaufføren var ved døren",
+              "cs-CZ": "Řidič byl u dveří",
+              "ar-EG": "كان السائق عند الباب",
+              "zh-CN": "司机已到门口",
+              "zh-TW": "司機已到門口"
             }
           },
           {
@@ -33566,6 +33747,7 @@
       },
       "vars": [
         "manage_url",
+        "order.area_name",
         "order.deliver_at.day_month",
         "order.deliver_at.relative_day",
         "order.deliver_at.time",
@@ -33787,7 +33969,7 @@
               "id": "to",
               "data": {
                 "paras": [
-                  "We bring it to: {{order.address_line1}}"
+                  "We bring it to the address you gave us ({{order.area_name}})."
                 ]
               }
             },
@@ -34093,7 +34275,7 @@
               "id": "to",
               "data": {
                 "paras": [
-                  "Wir bringen sie zu: {{order.address_line1}}"
+                  "Wir bringen sie zu der Adresse, die du uns genannt hast ({{order.area_name}})."
                 ]
               }
             },
@@ -34399,7 +34581,7 @@
               "id": "to",
               "data": {
                 "paras": [
-                  "Nous l’apportons à : {{order.address_line1}}"
+                  "Nous l’apportons à l’adresse que vous nous avez donnée ({{order.area_name}})."
                 ]
               }
             },
@@ -34705,7 +34887,7 @@
               "id": "to",
               "data": {
                 "paras": [
-                  "Vi bringer den til: {{order.address_line1}}"
+                  "Vi bringer den til den adresse, du har givet os ({{order.area_name}})."
                 ]
               }
             },
@@ -35011,7 +35193,7 @@
               "id": "to",
               "data": {
                 "paras": [
-                  "Přivezeme na adresu: {{order.address_line1}}"
+                  "Přivezeme ji na adresu, kterou jste nám dali ({{order.area_name}})."
                 ]
               }
             },
@@ -35317,7 +35499,7 @@
               "id": "to",
               "data": {
                 "paras": [
-                  "نوصله إلى: {{order.address_line1}}"
+                  "نوصله إلى العنوان الذي أعطيتنا إياه ({{order.area_name}})."
                 ]
               }
             },
@@ -35623,7 +35805,7 @@
               "id": "to",
               "data": {
                 "paras": [
-                  "送往：{{order.address_line1}}"
+                  "送到你留下的地址（{{order.area_name}}）。"
                 ]
               }
             },
@@ -35929,7 +36111,7 @@
               "id": "to",
               "data": {
                 "paras": [
-                  "送往：{{order.address_line1}}"
+                  "送到你留下的地址（{{order.area_name}}）。"
                 ]
               }
             },
@@ -36058,6 +36240,7 @@
         "zh-TW": "訂單確認（外送，電話）"
       },
       "vars": [
+        "order.area_name",
         "order.deliver_at.day_month",
         "order.deliver_at.relative_day",
         "order.deliver_at.time",
@@ -36280,7 +36463,7 @@
               "id": "to",
               "data": {
                 "paras": [
-                  "We bring it to: {{order.address_line1}}"
+                  "We bring it to the address you gave us ({{order.area_name}})."
                 ]
               }
             },
@@ -36579,7 +36762,7 @@
               "id": "to",
               "data": {
                 "paras": [
-                  "Wir bringen sie zu: {{order.address_line1}}"
+                  "Wir bringen sie zu der Adresse, die du uns genannt hast ({{order.area_name}})."
                 ]
               }
             },
@@ -36878,7 +37061,7 @@
               "id": "to",
               "data": {
                 "paras": [
-                  "Nous l’apportons à : {{order.address_line1}}"
+                  "Nous l’apportons à l’adresse que vous nous avez donnée ({{order.area_name}})."
                 ]
               }
             },
@@ -37177,7 +37360,7 @@
               "id": "to",
               "data": {
                 "paras": [
-                  "Vi bringer den til: {{order.address_line1}}"
+                  "Vi bringer den til den adresse, du har givet os ({{order.area_name}})."
                 ]
               }
             },
@@ -37476,7 +37659,7 @@
               "id": "to",
               "data": {
                 "paras": [
-                  "Přivezeme na adresu: {{order.address_line1}}"
+                  "Přivezeme ji na adresu, kterou jste nám dali ({{order.area_name}})."
                 ]
               }
             },
@@ -37775,7 +37958,7 @@
               "id": "to",
               "data": {
                 "paras": [
-                  "نوصله إلى: {{order.address_line1}}"
+                  "نوصله إلى العنوان الذي أعطيتنا إياه ({{order.area_name}})."
                 ]
               }
             },
@@ -38074,7 +38257,7 @@
               "id": "to",
               "data": {
                 "paras": [
-                  "送往：{{order.address_line1}}"
+                  "送到你留下的地址（{{order.area_name}}）。"
                 ]
               }
             },
@@ -38373,7 +38556,7 @@
               "id": "to",
               "data": {
                 "paras": [
-                  "送往：{{order.address_line1}}"
+                  "送到你留下的地址（{{order.area_name}}）。"
                 ]
               }
             },
@@ -39954,14 +40137,14 @@
           "zh-TW": "外送地址保留多久"
         },
         "does": {
-          "en-US": "The address on an order is emptied 30 days after the order is over. You set another number in Adminium, under Record keeping. The sale itself stays. Deliveries keeps its own note of the stop, with the address, for 400 days.",
-          "de-DE": "Die Adresse einer Bestellung wird 30 Tage nach ihrem Abschluss geleert. Eine andere Zahl stellst du in Adminium unter „Aufbewahrung“ ein. Der Verkauf selbst bleibt. Deliveries behält seinen eigenen Eintrag des Stopps samt Adresse 400 Tage.",
-          "fr-FR": "L’adresse d’une commande est vidée 30 jours après la fin de la commande. Vous réglez un autre nombre dans Adminium, sous « Conservation des données ». La vente elle-même reste. Deliveries garde sa propre note de l’arrêt, avec l’adresse, pendant 400 jours.",
-          "da-DK": "Adressen på en bestilling tømmes 30 dage efter, at bestillingen er afsluttet. Du sætter et andet tal i Adminium under ”Registrering”. Selve salget bliver. Deliveries beholder sin egen note om stoppet, med adressen, i 400 dage.",
-          "cs-CZ": "Adresa u objednávky se vymaže 30 dní po jejím skončení. Jiný počet nastavíte v Adminiu v části „Vedení záznamů“. Samotný prodej zůstává. Deliveries si vlastní záznam o zastávce i s adresou nechává 400 dní.",
-          "ar-EG": "يُفرَّغ عنوان الطلب بعد 30 يومًا من انتهاء الطلب. ويمكن تحديد عدد آخر في Adminium، ضمن «حفظ السجلات». أما البيع نفسه فيبقى. ويحتفظ Deliveries بسجلّه الخاص عن المحطة، ومعه العنوان، مدة 400 يوم.",
-          "zh-CN": "订单结束 30 天后，订单上的地址会被清空。你可以在 Adminium 的“记录保管”中设置其他天数。销售记录本身会保留。Deliveries 会把它自己的站点记录连同地址保留 400 天。",
-          "zh-TW": "訂單結束 30 天後，訂單上的地址會被清空。你可以在 Adminium 的「紀錄保管」中設定其他天數。銷售紀錄本身會保留。Deliveries 會把它自己的站點紀錄連同地址保留 400 天。"
+          "en-US": "The address on an order is emptied 30 days after the order is over. You set another number in Adminium, under Record keeping. The sale itself stays. Deliveries lets the address on its own note of the stop go after 30 days too, a number of its own in its set-up; a version from before it could keeps it for 400 days.",
+          "de-DE": "Die Adresse einer Bestellung wird 30 Tage nach ihrem Abschluss geleert. Eine andere Zahl stellst du in Adminium unter „Aufbewahrung“ ein. Der Verkauf selbst bleibt. Deliveries löscht die Adresse aus seinem eigenen Eintrag des Stopps ebenfalls nach 30 Tagen, eine eigene Zahl in seiner Einrichtung; eine Version, die das noch nicht konnte, behält sie 400 Tage.",
+          "fr-FR": "L’adresse d’une commande est vidée 30 jours après la fin de la commande. Vous réglez un autre nombre dans Adminium, sous « Conservation des données ». La vente elle-même reste. Deliveries retire aussi l’adresse de sa propre note de l’arrêt après 30 jours, un nombre réglé à part dans sa configuration ; une version qui ne savait pas encore le faire la garde 400 jours.",
+          "da-DK": "Adressen på en bestilling tømmes 30 dage efter, at bestillingen er afsluttet. Du sætter et andet tal i Adminium under ”Registrering”. Selve salget bliver. Deliveries fjerner også adressen fra sin egen note om stoppet efter 30 dage, et tal for sig i dens opsætning; en version, der ikke kunne det endnu, beholder den i 400 dage.",
+          "cs-CZ": "Adresa u objednávky se vymaže 30 dní po jejím skončení. Jiný počet nastavíte v Adminiu v části „Vedení záznamů“. Samotný prodej zůstává. Deliveries odstraní adresu z vlastního záznamu o zastávce také po 30 dnech, což je samostatné číslo v jeho nastavení; verze, která to ještě neuměla, si ji nechává 400 dní.",
+          "ar-EG": "يُفرَّغ عنوان الطلب بعد 30 يومًا من انتهاء الطلب. ويمكن تحديد عدد آخر في Adminium، ضمن «حفظ السجلات». أما البيع نفسه فيبقى. ويحذف Deliveries العنوان من سجلّه الخاص عن المحطة بعد 30 يومًا أيضًا، وهو عدد مستقل في إعداده؛ أما الإصدار الذي لم يكن يستطيع ذلك فيحتفظ به 400 يوم.",
+          "zh-CN": "订单结束 30 天后，订单上的地址会被清空。你可以在 Adminium 的“记录保管”中设置其他天数。销售记录本身会保留。Deliveries 也会在 30 天后从自己的站点记录中删除地址，这个天数在它的设置中单独设定；还不支持此功能的旧版本会保留 400 天。",
+          "zh-TW": "訂單結束 30 天後，訂單上的地址會被清空。你可以在 Adminium 的「紀錄保管」中設定其他天數。銷售紀錄本身會保留。Deliveries 也會在 30 天後從自己的站點紀錄中刪除地址，這個天數在它的設定中單獨設定；還不支援此功能的舊版本會保留 400 天。"
         },
         "why": {
           "en-US": "Privacy law wants an address gone once nobody needs it. A dispute about a delivery may need it for a while.",

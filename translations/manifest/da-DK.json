@@ -493,6 +493,10 @@
   "Tax on the delivery fee": "Skat på leveringsgebyret",
   "Tax on the food": "Skat på maden",
   "The driver set off with a ready order": "Chaufføren er kørt med en klar bestilling",
+  "Handed over, and nobody said the driver set off: the kitchen says how it was paid": "Afleveret, uden at afgangen blev meldt: Køkkenet siger, hvordan der blev betalt",
+  "Not handed over, and nobody said the driver set off: the kitchen decides": "Ikke afleveret, uden at afgangen blev meldt: Køkkenet beslutter",
+  "Moves an order out of Ready when the driver was at the door and had not said that they set off.": "Tager en bestilling ud af Klar, når chaufføren var ved døren og ikke havde meldt sin afgang.",
+  "The driver was at the door": "Chaufføren var ved døren",
   "The driver set off with an order: it is on its way": "Chaufføren er kørt med en bestilling: Den er på vej",
   "To pay at the door": "At betale ved døren",
   "Town": "By",
@@ -515,5 +519,5 @@
   "Emptied so many days after the order is over. The order itself stays.": "Tømmes så mange dage efter, at bestillingen er afsluttet. Selve bestillingen bliver.",
   "Over since": "Afsluttet siden",
   "Goes on the next round by itself": "Kommer selv på den næste rute",
-  "The address on an order is emptied 30 days after the order is over. You set another number in Adminium, under Record keeping. The sale itself stays. Deliveries keeps its own note of the stop, with the address, for 400 days.": "Adressen på en bestilling tømmes 30 dage efter, at bestillingen er afsluttet. Du sætter et andet tal i Adminium under ”Registrering”. Selve salget bliver. Deliveries beholder sin egen note om stoppet, med adressen, i 400 dage."
+  "The address on an order is emptied 30 days after the order is over. You set another number in Adminium, under Record keeping. The sale itself stays. Deliveries lets the address on its own note of the stop go after 30 days too, a number of its own in its set-up; a version from before it could keeps it for 400 days.": "Adressen på en bestilling tømmes 30 dage efter, at bestillingen er afsluttet. Du sætter et andet tal i Adminium under ”Registrering”. Selve salget bliver. Deliveries fjerner også adressen fra sin egen note om stoppet efter 30 dage, et tal for sig i dens opsætning; en version, der ikke kunne det endnu, beholder den i 400 dage."
 }

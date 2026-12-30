@@ -401,7 +401,6 @@ export const PUBLIC_ACCESS = [
     writable: [...ADDRESS, "kept"],
     writableValues: { kept: [false] },
     writableWhen: { kept: [true] },
-    requires: ["address_line1"],
     filters: [{ column: "kept", op: "eq", value: true }],
   },
 ];

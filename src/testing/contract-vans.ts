@@ -89,7 +89,7 @@ export function vans(stand: () => Stand, engine: string) {
     await set(planner, "deliveries_runs", run.id, { state: "closed", driver_id: null });
   };
   const setOff = async (driver: Caller, stop: Row) => set(driver, "deliveries_stops", stop.id, { state: "on_way", on_way_said_at: iso(await now()) });
-  const handOver = async (driver: Caller, stop: Row, kind = "door") => make(driver, "deliveries_handovers", { stop_id: stop.id, said_at: iso(await now()), by_customer: kind === "door", kind });
+  const handOver = async (driver: Caller, stop: Row, kind = "door") => make(driver, "deliveries_handovers", { stop_id: stop.id, said_at: iso(await now()), by_customer: kind === "door", kind, ...(kind === "neighbour" ? { to_name: "Karl next door" } : {}) });
   const notThere = async (driver: Caller, stop: Row, code = "nobody_there") => {
     const reason = (await stand().rows("deliveries_fail_reasons")).find((row) => row["code"] === code)!;
     return make(driver, "deliveries_tries", { stop_id: stop.id, reason_id: reason.id, said_at: iso(await now()) });
