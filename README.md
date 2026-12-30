@@ -322,10 +322,20 @@ a few minutes.
   was given back while it cooked, asked for that part again at the hand-over. From 0.3.15 the order costs that much
   less, also one that is on the board or the shelf during the update.
   Orders handed over before the update are not changed: Adminium can't know whether the money was really taken again. To
-  look at them, open Adminium's Orders page at `/p/ordering-orders?f.asked_again=gt:0`. The list shows every order picked up where the counter noted money that had been given back before. Did the guest really pay it
-  again, all is right. Did nobody take it, open the order by its number on the kitchen's shelf and press "Give money
-  back": the same sum, the same way (cash or card) as it was noted. The day's figures are right then, and the order
-  leaves the list. If the guest collects points, the ones for that sum go too.
+  look at them, open Adminium's Orders page at `/p/ordering-orders?f.asked_again=gt:0`. The list shows every order
+  picked up where the counter noted money that had been given back before. For each of them, ask what happened:
+  - *The guest paid again for something they didn't get* (a dish ran out): you owe them that sum. Give it back.
+  - *Nobody took it, it was only noted:* write it down as given back all the same, so that the day's figures are right.
+  - *The guest only changed how they paid* (the card given back, then cash): all is right. The order stays on the list.
+
+  To give it back, open the order by its number on the kitchen's shelf and press "Give money back". The sum is only what
+  was given back before the pickup and then asked for again: the ticket shows that refund, or, for a gift card, the order on
+  Adminium's Orders page. The window proposes everything the counter took, so change the sum there. Use the same way
+  (cash or card) as it was noted. The order then leaves the list.
+  If the guest collects points, this takes the points for that sum a second time: they were gone with the first refund.
+  Put them back by hand in Offers & gift cards: open the member, "Give or take points".
+- **Give money back in the kitchen's screens,** not on the payment service's own page, as long as an order isn't picked
+  up. Given back on the service's page, it doesn't lower what the order costs, and your books keep that sum open.
 - **The business's books**, where you connect them in Adminium, take this app's days: orders on the day they were
   picked up, money kept from orders cancelled or not collected, and each refund on its own day.
   Coming from 0.3.13 or older, the gift card payments already there get their order's day at the update, so that the

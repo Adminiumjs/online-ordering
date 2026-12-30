@@ -17,7 +17,8 @@ dish runs out by itself. The kitchen's screens say so until it is updated; then 
 - **Money given back before the pickup is not asked for again.** When a dish ran out and you gave back its part of an
   order already paid, the counter was told to collect that sum at the hand-over. Now the order costs that much less: at
   the hand-over, on the order page, on the receipt and in your figures. Orders still open at the update come out right.
-  Orders handed over before it are left as they were noted; the README says how to find and correct them.
+  Orders handed over before it are left as they were noted; the README says how to find and correct them. Before a pickup,
+  give money back in the kitchen's screens, not on the payment service's own page.
 - **Your day in your books.** Where you connect the business's books in Adminium, each day's orders, their tax, the
   money by the way it came and every refund go there, and Adminium compares the two for you. A payment by gift card
   counts on the day its order was placed; coming from 0.3.13 or older, earlier ones get that day at the update.
