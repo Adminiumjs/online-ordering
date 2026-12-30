@@ -42,7 +42,10 @@
 #   the counter    `counter.contract.test.ts`: orders paid every way on the last
 #                  release, refunds, the update in place, money given back at
 #                  the counter by a manager and refused to everybody else, and
-#                  those days added up by the way the money came, to the cent.
+#                  those days added up by the way the money came, to the cent,
+#                  here and by Adminium's own comparison with the books;
+#                  `refund-limit.contract.test.ts`: never more given back than
+#                  was paid, in parts or by three at once.
 #   the browser    the website's demo build, every screen swept by axe.
 #   the builds     both hosted sides and the website's demo (`demo.json`).
 #
@@ -68,11 +71,11 @@ on:
 
 env:
   # The Adminium release this version asks for, the add-ons release it was built against, and the release it updates.
-  ADMINIUM_REF: v0.4.17
-  ADD_ONS_REF: v1.0.62
+  ADMINIUM_REF: v0.4.25
+  ADD_ONS_REF: v1.0.66
   # The add-ons release before points: an update beside an Offers that keeps none.
   OLD_ADD_ONS_REF: v1.0.57
-  FROM_VERSION: 0.3.13
+  FROM_VERSION: 0.3.14
   FROM_REF: v0.4.17
   # The release the law's update proof starts from, on the Adminium this version asks for (`ADMINIUM_REF`).
   LAW_FROM_VERSION: 0.3.3
@@ -201,11 +204,7 @@ jobs:
           npm run build
           cd ../.add-ons-old
           npm ci
-          npm run build -w packages/offers -w packages/invoices
-          # Invoices & Receipts 1.0.61 and later need a newer Adminium than this app does: a kitchen on the
-          # Adminium built here keeps an earlier one, so that is the one the contract installs.
-          rm -rf ../.add-ons/packages/invoices
-          cp -R packages/invoices ../.add-ons/packages/invoices
+          npm run build -w packages/offers
 
       # The skins and two-install contracts pack the built order page (it carries the skin contract and the kit) and
       # draw it in Chromium.

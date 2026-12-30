@@ -19,7 +19,7 @@ Junction Ave serving bowls and pizza, at 11:40 on a Tuesday lunch rush.
 
 ## What it needs
 
-- Adminium **0.4.17** or later, on SQLite, Postgres or MySQL.
+- Adminium **0.4.25** or later, on SQLite, Postgres or MySQL.
 - Nothing else. Four add-ons are offered at install, and the app is whole
   without any of them:
   - **Offers & gift cards** — diners type a code at checkout, automatic offers
@@ -297,6 +297,21 @@ add it later from the app's settings.
 Once installed, the kitchen's screens are served at `/apps/ordering/staff/`
 and the diners' side at `/apps/ordering/customer/`. A kitchen can also give
 the diners' side a domain of its own.
+
+### Updating to 0.3.15
+
+0.3.15 needs **Adminium 0.4.25 or later** (0.3.14 needed 0.4.17): **update Adminium first; then Inventory, where you use
+it, to 1.0.65 or later; then the app**. With an older Inventory orders go on, but no stock is held for them until it is
+updated too. It updates a 0.3.14 install in place and keeps every row. It adds one column to
+payments, what of it may still go back, and fills it for the payments already there.
+
+- **No more goes back than was paid**, whoever asks and however many at once. A payment more was given back of before
+  the update stays as it is; nothing further goes back on it.
+- **The business's books**, where you connect them in Adminium, take this app's days: orders on the day they were
+  picked up, money kept from orders cancelled or not collected, and each refund on its own day.
+  Coming from 0.3.13 or older: a gift card payment made before the update carries no day of its own, so if the books
+  start on an earlier day than the update, it goes in on the day the books first see it.
+- **Points to check** list ten things to look at with a lawyer or a tax adviser. Nothing waits for them.
 
 ### Updating to 0.3.14
 
