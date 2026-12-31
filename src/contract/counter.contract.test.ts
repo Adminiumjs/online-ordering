@@ -1,7 +1,7 @@
 /**
  * MONEY GIVEN BACK AT THE COUNTER, AND A MONTH OF THE KITCHEN'S BOOKS.
  *
- * A kitchen on the last release with Offers & gift cards and its points on
+ * A kitchen on 0.3.14 with Offers & gift cards and its points on
  * takes orders every way there is: cash, card, a gift card whole or in part,
  * online; some of it goes back, one is cancelled and one never collected.
  * Then the update in place to this build, more of the same, and money the
@@ -17,26 +17,26 @@
  *   the books    connected in Adminium, they hold every order and refund of
  *                those days, and its own comparison finds nothing apart.
  *
- * On SQLite, Postgres and MySQL. It needs the released package
- * (`CONTRACT_FROM_TARBALL`) and the add-ons' checkout.
+ * On SQLite, Postgres and MySQL. It needs the published 0.3.14
+ * (`CONTRACT_MONEY_FROM`) and the add-ons' checkout.
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import type { AdminiumDiner } from "../data/adminiumDiner.ts";
 import type { Row } from "../data/wire.ts";
 import { DEMO_START } from "../demo/world.ts";
-import { appBundle, ENGINES, missing, missingAddOn, ok, PORTS_PER_ENGINE, releasedBundle, releasedMissing, until, writePast, type Engine } from "../testing/contract-harness.ts";
+import { appBundle, ENGINES, missing, missingAddOn, MONEY_FROM, moneyFromMissing, ok, PORTS_PER_ENGINE, releasedBundle, until, writePast, type Engine } from "../testing/contract-harness.ts";
 import { cents, helpers, key, refusal } from "../testing/contract-people.ts";
 import { standUp, type Stand } from "../testing/contract-stand.ts";
 
-const why = missing() ?? releasedMissing() ?? missingAddOn("offers");
+const why = missing() ?? moneyFromMissing() ?? missingAddOn("offers");
 if (why !== null && process.env["ADMINIUM_REQUIRE_CONTRACT"] === "1") throw new Error(`the contract must run here, and cannot: ${why}`);
 const PORT_BASE = Number(process.env["CONTRACT_COUNTER_PORT_BASE"] ?? Number(process.env["CONTRACT_PORT_BASE"] ?? 4870) + 330);
 const DAY = 86_400_000;
 const n = (value: unknown) => Math.round(Number(value ?? 0) * 100);
 /** Two Margheritas with their tax at 20 %, in cents. */
 const TOTAL = 3240;
-/** Given back of a payment of 32.40, as the last release let a kitchen do. */
+/** Given back of a payment of 32.40, as 0.3.14 let a kitchen do. */
 const TOO_MUCH = 5000;
 /** Given back to a gift card before its order is picked up, so that the counter takes it again. */
 const BEFORE = 400;
@@ -82,7 +82,7 @@ describe.skipIf(why !== null)(`the counter's refunds${why === null ? "" : ` — 
       };
 
       beforeAll(async () => {
-        stand = await standUp(engine as Engine, PORT_BASE + index * PORTS_PER_ENGINE, database, { app: releasedBundle(), addOns: ["offers"] });
+        stand = await standUp(engine as Engine, PORT_BASE + index * PORTS_PER_ENGINE, database, { app: releasedBundle(MONEY_FROM), addOns: ["offers"] });
         await stand.server.setClock(DEMO_START - 30_000);
         ok(await h.change("settings", (await h.rows("settings"))[0]!.id, { tax_rate: "20" }));
         await h.program({ points_state: "on", points_terms: "You can leave at any time.", points_terms_version: "1" });
@@ -94,7 +94,7 @@ describe.skipIf(why !== null)(`the counter's refunds${why === null ? "" : ` — 
         await stand?.server.stop();
       });
 
-      it("a day on the last release: every way an order is paid, and money given back", async () => {
+      it("a day on 0.3.14: every way an order is paid, and money given back", async () => {
         await placed("cash", "12:15");
         await toShelf("cash");
         await handOver("cash", "cash");

@@ -25,7 +25,7 @@ import type { AdminiumDiner } from "../data/adminiumDiner.ts";
 import { ApiError, type OrderBody, type Row } from "../data/wire.ts";
 import { DEMO_START, DEMO_ZONE } from "../demo/world.ts";
 import { instantOf, venueDay } from "../lib/venueTime.ts";
-import { addOnBundle, appBundle, ENGINES, missing, missingAddOn, ok, OLD_ADD_ONS_REPO, PORTS_PER_ENGINE, releasedBundle, releasedMissing, until, type Engine } from "../testing/contract-harness.ts";
+import { addOnBundle, appBundle, ENGINES, missing, missingAddOn, MONEY_FROM, moneyFromMissing, ok, OLD_ADD_ONS_REPO, PORTS_PER_ENGINE, releasedBundle, until, type Engine } from "../testing/contract-harness.ts";
 import { phoneRefusal } from "../state/kitchen.ts";
 import { standUp, type Stand } from "../testing/contract-stand.ts";
 
@@ -223,7 +223,7 @@ describe.skipIf(why !== null)(`dishes run out with their ingredients${why === nu
   });
 });
 
-const oldWhy = why ?? releasedMissing() ?? (OLD_ADD_ONS_REPO === "" ? "CONTRACT_OLD_ADD_ONS_REPO is not set" : missingAddOn("inventory", OLD_ADD_ONS_REPO));
+const oldWhy = why ?? moneyFromMissing() ?? (OLD_ADD_ONS_REPO === "" ? "CONTRACT_OLD_ADD_ONS_REPO is not set" : missingAddOn("inventory", OLD_ADD_ONS_REPO));
 if (oldWhy !== null && process.env["ADMINIUM_REQUIRE_CONTRACT"] === "1") throw new Error(`the contract must run here, and cannot: ${oldWhy}`);
 
 describe.skipIf(oldWhy !== null)(`the update of a kitchen whose Inventory is older than this build asks for${oldWhy === null ? "" : ` — skipped: ${oldWhy}`}`, () => {
@@ -231,7 +231,7 @@ describe.skipIf(oldWhy !== null)(`the update of a kitchen whose Inventory is old
     describe.skipIf(!available)(`on ${engine}`, () => {
       let stand: Stand;
       beforeAll(async () => {
-        stand = await standUp(engine as Engine, PORT_BASE + 9 + index * PORTS_PER_ENGINE, `oo_stock_old_${engine}${process.env["CONTRACT_DB_SUFFIX"] ?? ""}`, { app: releasedBundle(), addOns: ["inventory"], addOnSamples: ["inventory"], addOnsRepo: OLD_ADD_ONS_REPO });
+        stand = await standUp(engine as Engine, PORT_BASE + 9 + index * PORTS_PER_ENGINE, `oo_stock_old_${engine}${process.env["CONTRACT_DB_SUFFIX"] ?? ""}`, { app: releasedBundle(MONEY_FROM), addOns: ["inventory"], addOnSamples: ["inventory"], addOnsRepo: OLD_ADD_ONS_REPO });
         const app = appBundle();
         expect([200, 201]).toContain((await stand.staff.post(`/api/v1/apps/upload?expectedSha512=${encodeURIComponent(app.integrity)}`, app.buffer)).status);
       }, 400_000);

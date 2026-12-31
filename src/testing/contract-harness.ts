@@ -437,6 +437,13 @@ export function releasedMissing(): string | null {
   return null;
 }
 
+/**
+ * The published 0.3.14 (`CONTRACT_MONEY_FROM`): the last release that counted money given back the old way and took any
+ * Inventory. The proofs of what an update does about either start there, whatever release came last.
+ */
+export const MONEY_FROM = process.env["CONTRACT_MONEY_FROM"] ?? "";
+export const moneyFromMissing = (): string | null => (MONEY_FROM === "" ? "CONTRACT_MONEY_FROM is not set (the published 0.3.14 package)" : existsSync(MONEY_FROM) ? null : `no package at ${MONEY_FROM}`);
+
 export function releasedBundle(path = FROM_TARBALL): Bundle & { key: string; version: string; files: Record<string, Buffer>; manifest: Record<string, unknown> } {
   const buffer = readFileSync(path);
   const integrity = `sha512-${createHash("sha512").update(buffer).digest("base64")}`;

@@ -5,7 +5,7 @@
  * paid for it. Then the order costs that much less: at the hand-over, on the
  * order page, on the receipt and in the business's books alike.
  *
- *   from before  a kitchen on the last release, with orders that carry such a
+ *   from before  a kitchen on 0.3.14, with orders that carry such a
  *                refund: one picked up, where the counter wrote down that it
  *                took the money again, one still cooking, one on the shelf.
  *                The update leaves the first as it is and names it, and the
@@ -19,8 +19,8 @@
  *                written down here by hand, sale, tax and every way of paying,
  *                and its own comparison finds nothing apart.
  *
- * On SQLite, Postgres and MySQL. It needs the released package
- * (`CONTRACT_FROM_TARBALL`) and the add-ons' checkout.
+ * On SQLite, Postgres and MySQL. It needs the published 0.3.14
+ * (`CONTRACT_MONEY_FROM`) and the add-ons' checkout.
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -28,11 +28,11 @@ import type { AdminiumDiner } from "../data/adminiumDiner.ts";
 import type { Row } from "../data/wire.ts";
 import { DEMO_START, DEMO_ZONE } from "../demo/world.ts";
 import { addDays, instantOf } from "../lib/venueTime.ts";
-import { appBundle, ENGINES, missing, missingAddOn, ok, PORTS_PER_ENGINE, releasedBundle, releasedMissing, until, writePast, type Engine } from "../testing/contract-harness.ts";
+import { appBundle, ENGINES, missing, missingAddOn, MONEY_FROM, moneyFromMissing, ok, PORTS_PER_ENGINE, releasedBundle, until, writePast, type Engine } from "../testing/contract-harness.ts";
 import { cents, helpers, key, refusal, TODAY } from "../testing/contract-people.ts";
 import { standUp, type Stand } from "../testing/contract-stand.ts";
 
-const why = missing() ?? releasedMissing() ?? missingAddOn("offers") ?? missingAddOn("invoices");
+const why = missing() ?? moneyFromMissing() ?? missingAddOn("offers") ?? missingAddOn("invoices");
 if (why !== null && process.env["ADMINIUM_REQUIRE_CONTRACT"] === "1") throw new Error(`the contract must run here, and cannot: ${why}`);
 const PORT_BASE = Number(process.env["CONTRACT_GIVEN_BACK_PORT_BASE"] ?? Number(process.env["CONTRACT_PORT_BASE"] ?? 4870) + 420);
 /** Two Margheritas with their tax at 20 %, in cents. */
@@ -104,7 +104,7 @@ describe.skipIf(why !== null)(`money given back before the pickup${why === null 
       };
 
       beforeAll(async () => {
-        stand = await standUp(engine as Engine, port, database, { app: releasedBundle(), addOns: ["offers", "invoices"] });
+        stand = await standUp(engine as Engine, port, database, { app: releasedBundle(MONEY_FROM), addOns: ["offers", "invoices"] });
         await stand.server.setClock(DEMO_START - 30_000);
         ok(await h.change("settings", (await h.rows("settings"))[0]!.id, { tax_rate: "20" }));
         await h.program({ points_state: "on", points_by: "money", points_each: "1.00", points_from: "0", points_months: 36, points_terms: "You can leave.", points_terms_version: "1" });
@@ -116,7 +116,7 @@ describe.skipIf(why !== null)(`money given back before the pickup${why === null 
         await stand?.server.stop();
       });
 
-      it("on the last release: one picked up and paid again, one cooking, one on the shelf, each with money given back", async () => {
+      it("on 0.3.14: one picked up and paid again, one cooking, one on the shelf, each with money given back", async () => {
         const door = await stand.kitchenAgain();
         await placed("asked", "12:15");
         await online("asked");

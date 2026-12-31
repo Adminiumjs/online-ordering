@@ -39,8 +39,8 @@
 #                  rate an order was placed at;
 #                  `points-update.contract.test.ts`: the last release beside an
 #                  Offers from before points, updated in place.
-#   the counter    `counter.contract.test.ts`: orders paid every way on the last
-#                  release, refunds, the update in place, money given back at
+#   the counter    `counter.contract.test.ts`: orders paid every way on 0.3.14,
+#                  refunds, the update in place, money given back at
 #                  the counter by a manager and refused to everybody else, and
 #                  those days added up by the way the money came, to the cent,
 #                  here and by Adminium's own comparison with the books;
@@ -88,6 +88,8 @@ env:
   REVIEW_FROM_VERSION: 0.3.10
   # The last release that goes in beside an Offers & gift cards from before points (OLD_ADD_ONS_REF).
   POINTS_FROM_VERSION: 0.3.12
+  # The last release that counts money given back the old way and takes any Inventory.
+  MONEY_FROM_VERSION: 0.3.14
   # The last release whose gift card payments say no day, updated straight to this one and to the books.
   BOOKS_FROM_VERSION: 0.3.13
   # The release before online payments.
@@ -208,6 +210,7 @@ jobs:
           curl -fsSL "https://downloads.adminium.dev/apps/ordering/ordering-${REVIEW_FROM_VERSION}.tgz" -o "$RUNNER_TEMP/ordering-${REVIEW_FROM_VERSION}.tgz"
           curl -fsSL "https://downloads.adminium.dev/apps/ordering/ordering-${POINTS_FROM_VERSION}.tgz" -o "$RUNNER_TEMP/ordering-${POINTS_FROM_VERSION}.tgz"
           curl -fsSL "https://downloads.adminium.dev/apps/ordering/ordering-${BOOKS_FROM_VERSION}.tgz" -o "$RUNNER_TEMP/ordering-${BOOKS_FROM_VERSION}.tgz"
+          curl -fsSL "https://downloads.adminium.dev/apps/ordering/ordering-${MONEY_FROM_VERSION}.tgz" -o "$RUNNER_TEMP/ordering-${MONEY_FROM_VERSION}.tgz"
 
       - name: Build the add-ons
         run: |
@@ -246,6 +249,7 @@ jobs:
           CONTRACT_REVIEW_FROM: ${{ runner.temp }}/ordering-${{ env.REVIEW_FROM_VERSION }}.tgz
           CONTRACT_POINTS_FROM: ${{ runner.temp }}/ordering-${{ env.POINTS_FROM_VERSION }}.tgz
           CONTRACT_BOOKS_FROM: ${{ runner.temp }}/ordering-${{ env.BOOKS_FROM_VERSION }}.tgz
+          CONTRACT_MONEY_FROM: ${{ runner.temp }}/ordering-${{ env.MONEY_FROM_VERSION }}.tgz
           # Only this job's database: the others' legs are left out, not skipped quietly.
           CONTRACT_ENGINES: ${{ matrix.engine }}
           TEST_POSTGRES_URL: ${{ matrix.postgres }}
