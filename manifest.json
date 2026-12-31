@@ -12484,8 +12484,8 @@
                 "column": "made_at",
                 "when": [
                   {
-                    "column": "method",
-                    "eq": "gift_card"
+                    "column": "card_code",
+                    "isNull": false
                   }
                 ]
               },
@@ -12493,8 +12493,8 @@
                 "column": "made_at",
                 "when": [
                   {
-                    "column": "method",
-                    "eq": "gift_card"
+                    "column": "card_code",
+                    "isNull": false
                   }
                 ]
               }
