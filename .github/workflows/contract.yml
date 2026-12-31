@@ -75,7 +75,7 @@ on:
 env:
   # The Adminium release this version asks for, the add-ons release it was built against, and the release it updates.
   ADMINIUM_REF: v0.4.25
-  ADD_ONS_REF: v1.0.66
+  ADD_ONS_REF: v1.0.68
   # The add-ons release before points: an update beside an Offers that keeps none, and beside an Inventory too old for this build.
   OLD_ADD_ONS_REF: v1.0.57
   FROM_VERSION: 0.3.15

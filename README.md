@@ -298,7 +298,7 @@ manager on the kitchen's Hours tab, add the areas you drive to and switch on
 - **What looks wrong is said on the card**, never stopped: a postcode outside the
   area, none at all where the area goes by postcodes, less than the area's least
   order, or a driver who handed over what you had cancelled or taken back.
-- **The next round by itself**: where your Deliveries can do it, the order goes on
+- **The next round by itself**: with Deliveries 1.0.68 or later, the order goes on
   the first round today that has room and is there in time. If there is none, it
   waits in Deliveries' list. You can switch this off there.
 - **Cancelled**: a paid order gives everything back, the fee too. Cancelled when

@@ -14,7 +14,7 @@ row.
 - **Paid online, by gift card or at the door.** The driver reads what to take, and you choose cash, card or both.
 - **The driver's phone moves the order.** On its way, delivered or nobody there: the board and the diner's page follow
   by themselves. Every step can be pressed in the kitchen too.
-- **On the next round by itself,** where your version of Deliveries can do it.
+- **On the next round by itself,** with Deliveries 1.0.68 or later.
 - **Phone orders** can be deliveries as well, with the addresses the guest had before.
 - **The delivery fee is in the figures**: with its tax, on the receipt and in your books.
 - **Addresses don't stay.** An order's address is emptied 30 days after it is over, or after the period you set.
