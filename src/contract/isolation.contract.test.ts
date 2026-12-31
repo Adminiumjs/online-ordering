@@ -45,7 +45,7 @@ const OWN_REFS: RefName[] = ["account", "myOrders", "myLines", "myOptions", "myP
 /** Read with `availability`, never listed. */
 const AVAILABILITY: RefName[] = ["slots", "portions", "stock"];
 /** Written, never read. */
-const WRITE_ONLY: RefName[] = ["place", "placeToPay", "enquire"];
+const WRITE_ONLY: RefName[] = ["place", "placeToPay", "deliver", "deliverToPay", "enquire"];
 
 /** The refusal a call answered, or "ANSWERED". */
 async function outcome(call: () => Promise<unknown>): Promise<string> {
