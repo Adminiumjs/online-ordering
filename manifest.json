@@ -12479,6 +12479,24 @@
                 "via": "order_id",
                 "from": "placed_at",
                 "mode": "default"
+              },
+              "notBefore": {
+                "column": "made_at",
+                "when": [
+                  {
+                    "column": "method",
+                    "eq": "gift_card"
+                  }
+                ]
+              },
+              "notAfter": {
+                "column": "made_at",
+                "when": [
+                  {
+                    "column": "method",
+                    "eq": "gift_card"
+                  }
+                ]
               }
             }
           },

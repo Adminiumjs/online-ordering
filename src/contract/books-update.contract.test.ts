@@ -185,7 +185,13 @@ describe.skipIf(why !== null)(`the books of a kitchen from 0.3.13${why === null 
           await handed("soon", "gift_card");
           await placed("paid", 2, "13:00");
           await handed("paid", "cash");
-          await (await stand.kitchenAgain()).cardUse(o["counter"]!.id, await h.cardWith("60.00"), key());
+          // The day is Adminium's to say: no other goes in, whoever writes it, and neither does the order's own by leaving it out.
+          const cook = await h.staffed(/kitchen/i, "cole");
+          for (const paid_at of [instantOf(dayAt(1), "12:00", DEMO_ZONE), instantOf(dayAt(3), "12:00", DEMO_ZONE), undefined]) {
+            const tried = await cook.caller.post<unknown>(stand.data("payments"), { values: { order_id: o["counter"]!.id, card_code: await h.cardWith("60.00"), client_key: key(), ...(paid_at === undefined ? {} : { paid_at: new Date(paid_at).toISOString() }) } });
+            expect([paid_at, tried.status, JSON.stringify(tried.body).includes("paid_at")]).toEqual([paid_at, 422, true]);
+          }
+          await cook.door.cardUse(o["counter"]!.id, await h.cardWith("60.00"), key());
           await handed("counter", "gift_card");
           await later();
           const manager = await h.staffed(/manager/i, "maya");

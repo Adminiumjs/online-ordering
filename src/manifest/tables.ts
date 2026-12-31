@@ -1270,7 +1270,15 @@ export const TABLES: Table[] = [
       // the moment it was taken, which the kitchen's door says with it (`cardPayment`); one named as the order was placed, that
       // moment. Only a rule of this kind also gives the payments from before it a day, once, at the update, and the books need
       // one on every payment: one without a day would be new money to them.
-      at("paid_at", "Paid at", { ...opt, rules: { copy: { via: "order_id", from: "placed_at", mode: "default" } } }),
+      // A card's day is never the writer's to choose: Adminium keeps it to the day of `made_at`, its own stamp.
+      at("paid_at", "Paid at", {
+        ...opt,
+        rules: {
+          copy: { via: "order_id", from: "placed_at", mode: "default" },
+          notBefore: { column: "made_at", when: [{ column: "method", eq: "gift_card" }] },
+          notAfter: { column: "made_at", when: [{ column: "method", eq: "gift_card" }] },
+        },
+      }),
       // A payment made online: its reference (written once, by Adminium), and the service it went through.
       text("payment_ref", 64, "Online payment reference", { ...opt, unique: true }),
       text("provider", 40, "Paid through", opt),

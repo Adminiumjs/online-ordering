@@ -400,7 +400,7 @@ export class AdminiumKitchen implements KitchenPort {
       const at = await this.cardPayment(orderId, code, { dryRun: true }).then((tried) => tried.at, () => null);
       const pay = (paidAt?: string) => this.cardPayment(orderId, code, { dryRun: false, clientKey, ...(paidAt === undefined ? {} : { paidAt }) });
       const { amount, due } = await (at === null ? pay() : pay(at).catch((error: unknown) => {
-        // A role somebody changed by hand may not say when: the payment counts on the order's day then, as it did up to 0.3.15.
+        // A role somebody changed by hand may not say when: the order's own moment stands then, and Adminium takes it on that day only.
         if (error instanceof SessionPortError && error.code === "COLUMN_FORBIDDEN") return pay();
         throw error;
       }));
