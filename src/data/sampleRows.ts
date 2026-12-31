@@ -743,6 +743,8 @@ export function resolveSample(bundle: SampleBundleRows, options: ResolveOptions)
         else if (fill === REQUIRED) throw new Error(`A sample row for "${table.ref}" has no "${column}".`);
         else record[column] = fill === NOW ? new Date(options.now).toISOString() : fill;
       }
+      // What the row says of itself is worked out as it is saved: a later row may fall back to it (an order to how the door is paid).
+      for (const formula of formulaOrder(table.ref)) record[formula.column] = workOut(formula.expr, record, placesOf(formula.scale, record, options.currency));
       rows.push(record);
       const label = row["@label"];
       if (typeof label === "string") ctx.labels.set(label, id);
