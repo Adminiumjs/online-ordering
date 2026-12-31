@@ -540,7 +540,7 @@
   "kitchen.done.number": "رقم الطلب",
   "kitchen.done.none": "لا يوجد طلب بهذا الرقم.",
   "kitchen.done.failed": "تعذّر البحث. حاول مرة أخرى.",
-  "kpay.lowers": "ستقل تكلفة الطلب بهذا المبلغ: لن يُطلب مرة أخرى عند الاستلام.",
+  "kpay.lowers": "ستقل تكلفة الطلب بهذا المبلغ: لن يُطلب مرة أخرى.",
   "kpay.given": "أُعيد {amount}. تكلفة الطلب {cost}.",
   "kdoor.tag": "توصيل",
   "kdoor.state.on_way": "في الطريق",

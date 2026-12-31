@@ -1,9 +1,10 @@
 /** An order brought to the door in the demo, as the diner orders it and the kitchen and the driver carry it. */
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { Row } from "../data/wire.ts";
+import { ApiError, type Row } from "../data/wire.ts";
 import { roadOrders, moneyTyped } from "../kitchen/Delivery.tsx";
-import { tellDrivers } from "../state/kitchen.ts";
+import { checkSession, loadKitchen, tellDrivers } from "../state/kitchen.ts";
+import { setSources } from "../data/sources.ts";
 import { DemoAdminium } from "./adminium.ts";
 import { DEMO_CARD } from "./offers.ts";
 import { deliveryBoard, moveOn } from "./shortcuts.ts";
@@ -99,9 +100,40 @@ describe("a delivery whose money changes once the food is ready", () => {
     for (let i = 0; i < 3; i += 1)
       await tellDrivers([order], async () => {
         asked += 1;
-        throw new Error("no");
+        throw new ApiError(403, "FORBIDDEN", "no");
       });
     expect(asked).toBe(1);
+  });
+
+  it("is told again when the message did not get through, until it has", async () => {
+    let asked = 0;
+    const order = { ...(await read(Number(board.way.id))) };
+    order.order = { ...order.order, id: 987_655, door_told: "20.00", door_amount: "5.00" };
+    const tell = async () => {
+      asked += 1;
+      // The wifi is gone, then Adminium is starting again.
+      if (asked === 1) throw new TypeError("Failed to fetch");
+      if (asked === 2) throw new ApiError(503, "UNAVAILABLE", "later");
+    };
+    for (let i = 0; i < 5; i += 1) await tellDrivers([order], tell);
+    expect(asked).toBe(3);
+  });
+
+  it("is told within the minute by a board nothing else happens on", async () => {
+    const id = Number(board.way.id);
+    await demo.kitchen.cardUse(id, DEMO_CARD.code, "door-card-0123456789abcdee");
+    const asked: number[] = [];
+    const tellDriver = demo.kitchen.tellDriver.bind(demo.kitchen);
+    demo.kitchen.tellDriver = async (order, turn) => {
+      asked.push(Number(order));
+      if (asked.length === 1) throw new TypeError("Failed to fetch");
+      return tellDriver(order, turn);
+    };
+    setSources({ diner: demo.diner, kitchen: demo.kitchen, clock: { now: () => demo.now, subscribe: () => () => undefined }, zone: "America/Los_Angeles", currency: "USD" });
+    await loadKitchen();
+    await vi.waitFor(() => expect(asked).toEqual([id]));
+    await checkSession();
+    await vi.waitFor(() => expect([asked, Number(now(board.way)["door_told"])]).toEqual([[id, id], Number(now(board.way)["door_amount"])]));
   });
 
   it("stays on the board for days, until somebody closes it", async () => {

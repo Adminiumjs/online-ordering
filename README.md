@@ -419,7 +419,8 @@ a few minutes.
   (until 0.3.16, which takes the day of the payment). In
   the books that day's money grows then, with an entry of its own if the day has already gone in. One case needs a hand:
   an order placed before the books' first day, whose card is taken after it. The books lack that payment until an
-  administrator sets its "Paid at" to the day the card was taken. The comparison says "Equal" meanwhile; the order
+  administrator sets its "Paid at" to the day the card was taken. The comparison says "Equal" meanwhile
+  (from Adminium 0.4.30 the comparison names it); the order
   stands in its list of those where what was sold and what was paid are not the same yet.
 - **Points to check** list ten things to look at with a lawyer or a tax adviser. Nothing waits for them.
 

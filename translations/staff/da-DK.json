@@ -540,7 +540,7 @@
   "kitchen.done.number": "Bestillingsnummer",
   "kitchen.done.none": "Ingen bestilling har dette nummer.",
   "kitchen.done.failed": "Den kunne ikke slås op. Prøv igen.",
-  "kpay.lowers": "Ordren koster så det mindre: beløbet bliver ikke opkrævet igen ved afhentning.",
+  "kpay.lowers": "Ordren koster så det mindre: beløbet bliver ikke opkrævet igen.",
   "kpay.given": "{amount} er givet tilbage. Ordren koster {cost}.",
   "kdoor.tag": "Levering",
   "kdoor.state.on_way": "På vej",

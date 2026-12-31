@@ -284,13 +284,17 @@ async function readOrders(first = false): Promise<void> {
   }
 }
 
-/** The amounts already sent for an order: a kitchen that may not, or a Deliveries that takes none, is not asked again and again. */
+/** A kitchen that may not say it, or a Deliveries that takes no change: asking again changes nothing. */
+const refusedForGood = (error: unknown): boolean => isApiError(error) && (error.status === 403 || error.status === 409);
+/** The amounts already sent for an order: none is sent twice, and one that was refused is not asked again and again. */
 const driverTold = new Map<Id, string>();
 /**
  * What is to pay at the door can change once the food is ready: a gift card
  * pays a part, a manager gives money back. That is written beside the order,
  * so the driver's stop still says the old sum — until the order itself is
- * saved. The board does it, for every order it finds so.
+ * saved. The board does it, for every order it finds so. A message that did
+ * not get through (the wifi gone for a second) is sent again at the board's
+ * next read, and within the minute (`checkSession`).
  */
 export async function tellDrivers(orders: readonly OrderWithLines[], tell = (id: Id, turn: number): Promise<unknown> => port().tellDriver(id, turn)): Promise<void> {
   for (const { order } of orders) {
@@ -299,7 +303,9 @@ export async function tellDrivers(orders: readonly OrderWithLines[], tell = (id:
     const mark = `${String(told)}>${String(asks)}`;
     if (asks === told || driverTold.get(order.id) === mark) continue;
     driverTold.set(order.id, mark);
-    await tell(order.id, Number(order["door_asked"] ?? 0) + 1).catch(() => undefined);
+    await tell(order.id, Number(order["door_asked"] ?? 0) + 1).catch((error: unknown) => {
+      if (!refusedForGood(error) && driverTold.get(order.id) === mark) driverTold.delete(order.id);
+    });
   }
 }
 
@@ -432,7 +438,10 @@ export async function checkSession(): Promise<void> {
     if (get().signedOut) {
       set({ signedOut: false });
       void refreshAll();
-    } else if (Date.now() - pointsAt > CARRY_EVERY_MS) void carryPoints();
+    } else {
+      void tellDrivers(get().orders);
+      if (Date.now() - pointsAt > CARRY_EVERY_MS) void carryPoints();
+    }
   } catch (error) {
     signedOutBy(error);
   }

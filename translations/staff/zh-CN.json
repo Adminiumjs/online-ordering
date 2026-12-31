@@ -540,7 +540,7 @@
   "kitchen.done.number": "订单编号",
   "kitchen.done.none": "没有这个编号的订单。",
   "kitchen.done.failed": "查找失败，请重试。",
-  "kpay.lowers": "订单金额会相应减少：取餐时不会再次收取这笔钱。",
+  "kpay.lowers": "订单金额会相应减少：这笔钱不会再次收取。",
   "kpay.given": "已退还 {amount}。订单金额为 {cost}。",
   "kdoor.tag": "外送",
   "kdoor.state.on_way": "配送中",

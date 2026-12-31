@@ -540,7 +540,7 @@
   "kitchen.done.number": "Číslo objednávky",
   "kitchen.done.none": "Objednávka s tímto číslem neexistuje.",
   "kitchen.done.failed": "Vyhledání se nepodařilo. Zkuste to znovu.",
-  "kpay.lowers": "Objednávka pak stojí o tolik méně: při vyzvednutí se tato částka znovu nevybírá.",
+  "kpay.lowers": "Objednávka pak stojí o tolik méně: tato částka se znovu nevybírá.",
   "kpay.given": "Vráceno {amount}. Objednávka stojí {cost}.",
   "kdoor.tag": "Rozvoz",
   "kdoor.state.on_way": "Na cestě",
