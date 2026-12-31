@@ -28,7 +28,7 @@ row.
   counter, and its guest's points stay as they are.
 - **A gift card counts on the day you take it.** An order placed yesterday and paid today at the counter with a gift card
   is today's money, in the app's figures and in your books. Up to 0.3.15 it counted on the day the order was placed.
-  Adminium sets that day by its own clock, and nobody can enter another. Payments already there keep their day.
+  Payments already there keep their day.
 - **"Still to collect today"** no longer counts what was paid in advance.
 - **Without Deliveries nothing changes**: a kitchen to collect from, as before.
 

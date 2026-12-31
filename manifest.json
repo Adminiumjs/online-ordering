@@ -12479,24 +12479,6 @@
                 "via": "order_id",
                 "from": "placed_at",
                 "mode": "default"
-              },
-              "notBefore": {
-                "column": "made_at",
-                "when": [
-                  {
-                    "column": "card_code",
-                    "isNull": false
-                  }
-                ]
-              },
-              "notAfter": {
-                "column": "made_at",
-                "when": [
-                  {
-                    "column": "card_code",
-                    "isNull": false
-                  }
-                ]
               }
             }
           },

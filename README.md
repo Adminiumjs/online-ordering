@@ -378,8 +378,7 @@ it was.
   count in it. "Average order" goes by what orders cost in the end.
 - **A gift card taken at the counter** counts on the day it is taken from now on: an order of yesterday, paid by card
   today, is today's money in your books, also when they began today. Up to 0.3.15 it counted on the day the order was
-  placed. Payments already there keep their day, so that nothing is booked twice. Adminium sets the day by its own
-  clock: nobody can enter a card's payment for another day.
+  placed. Payments already there keep their day, so that nothing is booked twice.
 - **A skin package of your own** goes on working as it is.
 
 ### Updating to 0.3.15
