@@ -144,6 +144,12 @@
       "version": "0.3.15",
       "integrity": "sha512-3q+JyiWfll04kSHOGrPDF+ECvf/XhNAEWs/KbDxIfC8Fe+zVdJRVASg6cc3JvRSTVFls3oKKVeb6fWNHYWatzA==",
       "publishedAt": "2026-12-30T22:14:11.000Z"
+    },
+    {
+      "name": "@adminiumjs/app-ordering",
+      "version": "0.3.16",
+      "integrity": "sha512-CtZsMiPMtLG+GvwpKv6WP+7QqrgbQvBhsTvwM39/uiGBHgOjc5Bg82rYv8sn3+cKs1w4HRNgRXlxzEtfp61Xhw==",
+      "publishedAt": "2026-12-31T14:46:51.000Z"
     }
   ]
 }
