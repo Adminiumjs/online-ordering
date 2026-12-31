@@ -26,6 +26,8 @@ row.
 - **Given back on the payment service's own page** before the hand-over: that lowers what the order costs too.
 - **A correction takes no points twice.** An order from before 0.3.15 whose money was asked for again is put right at the
   counter, and its guest's points stay as they are.
+- **A gift card taken at the counter counts on the day it is taken**, in the figures of your books too, no longer on the
+  day its order was placed.
 - **"Still to collect today"** no longer counts what was paid in advance.
 - **Without Deliveries nothing changes**: a kitchen to collect from, as before.
 

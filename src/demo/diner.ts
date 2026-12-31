@@ -362,7 +362,7 @@ export class DemoDiner implements DinerPort {
     const card = tree.priced.card;
     if (card !== null) {
       this.cards.spend(card.code, card.amount);
-      this.world.insert("payments", { order_id: order.id, card_code: card.code, card_id: null, card_last4: card.code.replace(/[^0-9A-Za-z]/g, "").slice(-4).toUpperCase(), amount: card.amount, card_balance_after: this.cards.balance(card.code), returned: null, kept: card.amount, made_at: new Date(this.engine.now).toISOString(), made_by: "customer", client_key: null });
+      this.world.insert("payments", { order_id: order.id, card_code: card.code, card_id: null, card_last4: card.code.replace(/[^0-9A-Za-z]/g, "").slice(-4).toUpperCase(), amount: card.amount, card_balance_after: this.cards.balance(card.code), returned: null, kept: card.amount, made_at: new Date(this.engine.now).toISOString(), paid_at: order["placed_at"], made_by: "customer", client_key: null });
     }
     return {
       ...this.reply(order.id),

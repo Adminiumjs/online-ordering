@@ -376,21 +376,36 @@ export class AdminiumKitchen implements KitchenPort {
   }
 
   /** A gift card's payment of an order, asked or made: what it takes and what is left, never what the card holds. */
-  private async cardPayment(orderId: Id, code: string, more: { dryRun: boolean; clientKey?: string }): Promise<CardPayment> {
+  private async cardPayment(orderId: Id, code: string, more: { dryRun: boolean; clientKey?: string; paidAt?: string }): Promise<CardPayment & { at: string | null }> {
     const reply = await this.t.mutate<{ data: Row; payment?: { amount: string | number; due: string | number } | null }>(await this.path("payments", more.dryRun ? "/dry-run" : ""), "POST", {
-      values: { order_id: orderId, card_code: code, ...(more.clientKey === undefined ? {} : { client_key: more.clientKey }) },
+      values: { order_id: orderId, card_code: code, ...(more.clientKey === undefined ? {} : { client_key: more.clientKey }), ...(more.paidAt === undefined ? {} : { paid_at: more.paidAt }) },
     });
     // What the card took and what is then left, as Adminium said them: never worked out here.
     if (reply.payment === undefined || reply.payment === null) throw new ApiError(409, "POSTING_REFUSED", "The card paid nothing.", { ledger: "value", reason: "not-valid" });
-    return { amount: String(reply.payment.amount), due: String(reply.payment.due) };
+    const at = momentOf(reply.data["made_at"], this.serverZone);
+    return { amount: String(reply.payment.amount), due: String(reply.payment.due), at: typeof at === "string" ? at : null };
   }
 
   cardCheck(orderId: Id, code: string): Promise<CardPayment> {
-    return this.run(() => this.cardPayment(orderId, code, { dryRun: true }));
+    return this.run(async () => {
+      const { amount, due } = await this.cardPayment(orderId, code, { dryRun: true });
+      return { amount, due };
+    });
   }
 
   cardUse(orderId: Id, code: string, clientKey: string): Promise<CardPayment> {
-    return this.run(() => this.cardPayment(orderId, code, { dryRun: false, clientKey }));
+    return this.run(async () => {
+      // The money came in now, not when the order was placed. Adminium's own clock says when, never this tablet's: it is asked
+      // by a try that keeps nothing. Without an answer the payment still goes in, or is refused, by itself.
+      const at = await this.cardPayment(orderId, code, { dryRun: true }).then((tried) => tried.at, () => null);
+      const pay = (paidAt?: string) => this.cardPayment(orderId, code, { dryRun: false, clientKey, ...(paidAt === undefined ? {} : { paidAt }) });
+      const { amount, due } = await (at === null ? pay() : pay(at).catch((error: unknown) => {
+        // A role somebody changed by hand may not say when: the payment counts on the order's day then, as it did up to 0.3.15.
+        if (error instanceof SessionPortError && error.code === "COLUMN_FORBIDDEN") return pay();
+        throw error;
+      }));
+      return { amount, due };
+    });
   }
 
   // ── points ────────────────────────────────────────────────────────────────

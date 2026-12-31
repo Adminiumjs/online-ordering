@@ -273,13 +273,14 @@ describe.skipIf(why !== null)(`the counter's refunds${why === null ? "" : ` — 
         await byHand("both", "cash", TOTAL - 1000);
         const both = await h.orderRow(o["both"]!.id);
         expect(["collected", "rest_left", "rest_taken", "refunded_after"].map((column) => n(both[column]))).toEqual([0, 0, TOTAL - 1000, 1000]);
-        // A gift card given at the counter counts on the day its order was placed.
+        // A gift card given at the counter counts when it was given, not when its order was placed.
         await placed("counter", "13:00:tomorrow");
         await later();
         await cook.door.cardUse(o["counter"]!.id, await h.cardWith("60.00"), key());
         took("cards", TOTAL);
         const used = await paymentOf("counter");
-        expect(Date.parse(String(used["paid_at"]))).toBe(Date.parse(String((await h.orderRow(o["counter"]!.id))["placed_at"])));
+        expect(Math.abs(Date.parse(String(used["paid_at"])) - Date.parse(String(used["made_at"])))).toBeLessThanOrEqual(2_000);
+        expect(Date.parse(String(used["paid_at"]))).toBeGreaterThan(Date.parse(String((await h.orderRow(o["counter"]!.id))["placed_at"])) + 1_500);
         await h.walk(cook.door, o["counter"]!.id);
         await cook.door.handOff(o["counter"]!.id, "gift_card");
         // Paid online, and all of it given back at the payment service before the pickup: nothing is asked for again, and nothing was sold…

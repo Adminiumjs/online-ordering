@@ -3203,7 +3203,8 @@ export const MANIFEST_RULES = {
           "creatable": [
             "order_id",
             "card_code",
-            "client_key"
+            "client_key",
+            "paid_at"
           ]
         },
         "messages": {
@@ -3338,7 +3339,8 @@ export const MANIFEST_RULES = {
           "creatable": [
             "order_id",
             "card_code",
-            "client_key"
+            "client_key",
+            "paid_at"
           ]
         },
         "payment_refunds": {

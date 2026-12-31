@@ -187,8 +187,8 @@ export const ROLES = [
       order_items: { creatable: LINE_TYPED },
       menu_items: { writable: ["available", "stock_today", "stock_on"] },
       modifiers: { writable: ["available"] },
-      // The card's code and the order it pays: what the card gives is never the kitchen's to type.
-      payments: { readable: PAYMENT_READS, creatable: ["order_id", "card_code", "client_key"] },
+      // The card's code and the order it pays, and Adminium's own time of it: what the card gives is never the kitchen's to type.
+      payments: { readable: PAYMENT_READS, creatable: ["order_id", "card_code", "client_key", "paid_at"] },
       messages: { readable: KITCHEN_MESSAGE_READS },
     },
     tables: KITCHEN_ADD_ON_TABLES,
@@ -225,8 +225,8 @@ export const ROLES = [
       },
       order_items: { creatable: LINE_TYPED, writable: LINE_TYPED },
       // A gift card's whole code is typed and never read back, by a manager either.
-      // …and what a card gives is Adminium's to say: a payment is made with the order and the code, nothing else.
-      payments: { readable: PAYMENT_READS, creatable: ["order_id", "card_code", "client_key"] },
+      // …and what a card gives is Adminium's to say: a payment is made with the order, the code and the time, nothing else.
+      payments: { readable: PAYMENT_READS, creatable: ["order_id", "card_code", "client_key", "paid_at"] },
       // A refund says what it gives back, of which payment, how and why: where it stands is Adminium's to write.
       payment_refunds: { creatable: REFUND_WRITTEN, writable: ["reason"] },
     },

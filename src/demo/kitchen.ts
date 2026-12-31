@@ -360,7 +360,7 @@ export class DemoKitchen implements KitchenPort {
     if (again !== undefined) return { amount: Number(again["amount"]).toFixed(2), due: Number(order["to_pay"] ?? 0).toFixed(2) };
     const { amount, due } = this.cardFor(orderId, code);
     this.cards.spend(code, amount);
-    this.world.insert("payments", { order_id: orderId, card_code: code, card_id: null, card_last4: code.replace(/[^0-9A-Za-z]/g, "").slice(-4).toUpperCase(), amount, card_balance_after: this.cards.balance(code), returned: null, kept: amount, made_at: new Date(this.engine.now).toISOString(), made_by: this.person.name, client_key: clientKey });
+    this.world.insert("payments", { order_id: orderId, card_code: code, card_id: null, card_last4: code.replace(/[^0-9A-Za-z]/g, "").slice(-4).toUpperCase(), amount, card_balance_after: this.cards.balance(code), returned: null, kept: amount, made_at: new Date(this.engine.now).toISOString(), paid_at: new Date(this.engine.now).toISOString(), made_by: this.person.name, client_key: clientKey });
     const paid = Math.round((Number(order["paid"] ?? 0) + amount) * 100) / 100;
     const total = Number(order["total"] ?? 0);
     const paidIn = Math.round((Number(order["paid_in"] ?? 0) + amount) * 100) / 100;

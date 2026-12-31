@@ -191,7 +191,8 @@ describe.skipIf(why !== null)(`the books of a kitchen from 0.3.13${why === null 
           const manager = await h.staffed(/manager/i, "maya");
           await manager.door.giveBack(o["paid"]!.id, "cash", (BACK / 100).toFixed(2), "Cold", key());
           const counter = (await stand.rows("payments")).find((one) => String(one["order_id"]) === String(o["counter"]!.id))!;
-          expect(dayOf(counter["paid_at"])).toBe(dayAt(1));
+          // Its order is from the day before; the money came in today, and is today's.
+          expect([dayOf((await h.orderRow(o["counter"]!.id))["placed_at"]), dayOf(counter["paid_at"])]).toEqual([dayAt(1), dayAt(2)]);
           await moved(3);
           await agree("the day with a card taken at the counter");
         }, 600_000);
@@ -206,7 +207,7 @@ describe.skipIf(why !== null)(`the books of a kitchen from 0.3.13${why === null 
           const all = Object.values(await booked()).reduce<Day>((sum, day) => (Object.entries(day).forEach(([what, amount]) => (sum[what] = (sum[what] ?? 0) + amount)), sum), {});
           console.info(`[books ${named}, ${engine}] ${await said()}`);
           expect(Object.fromEntries(Object.entries(all).filter(([, sum]) => sum !== 0))).toEqual(
-            start === 0 ? { cards: 5 * TOTAL, cash: 2 * TOTAL - BACK, sold: 7 * TOTAL - BACK } : { cards: TOTAL, cash: TOTAL - BACK, open: -2 * TOTAL, sold: 4 * TOTAL - BACK },
+            start === 0 ? { cards: 5 * TOTAL, cash: 2 * TOTAL - BACK, sold: 7 * TOTAL - BACK } : { cards: 2 * TOTAL, cash: TOTAL - BACK, open: -TOTAL, sold: 4 * TOTAL - BACK },
           );
         }, 600_000);
       });

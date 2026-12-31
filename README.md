@@ -376,6 +376,9 @@ it was.
   given back in the kitchen's screens does since 0.3.15. Orders already handed over keep their figures.
 - **"Still to collect today"** on the overview is what is really left to collect: orders paid in advance no longer
   count in it. "Average order" goes by what orders cost in the end.
+- **A gift card taken at the counter** counts on the day it is taken from now on: an order of yesterday, paid by card
+  today, is today's money in your books, also when they began today. Up to 0.3.15 it counted on the day the order was
+  placed. Payments already there keep their day, so that nothing is booked twice.
 - **A skin package of your own** goes on working as it is.
 
 ### Updating to 0.3.15
@@ -412,7 +415,8 @@ a few minutes.
   picked up, money kept from orders cancelled or not collected, and each refund on its own day.
   Coming from 0.3.13 or older, the gift card payments already there get their order's day at the update, so that the
   books don't take them for new money.
-- **A payment by gift card counts on the day its order was placed,** also when the counter takes the card days later. In
+- **A payment by gift card counts on the day its order was placed,** also when the counter takes the card days later
+  (until 0.3.16, which takes the day of the payment). In
   the books that day's money grows then, with an entry of its own if the day has already gone in. One case needs a hand:
   an order placed before the books' first day, whose card is taken after it. The books lack that payment until an
   administrator sets its "Paid at" to the day the card was taken. The comparison says "Equal" meanwhile; the order

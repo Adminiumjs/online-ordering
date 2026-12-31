@@ -330,3 +330,36 @@ describe("the reviews' staff verbs", () => {
     await expect(new AdminiumKitchen(refused, withForms).deleteReview(12, "abusive")).rejects.toMatchObject({ status: 403 });
   });
 });
+
+describe("a gift card taken at the counter", () => {
+  const made = { data: { id: 3, made_at: "2026-07-29 21:30:00.250" }, payment: { amount: "32.40", due: "0.00" } };
+  const sent = (t: { calls: Call[] }) => t.calls.filter((c) => c.path.includes("ordering_payments")).map((c) => [c.path.endsWith("/dry-run"), (c.body as { values: Record<string, unknown> }).values]);
+  const typed = { order_id: 9, card_code: "GIFT-1" };
+  const door = (answers: (call: Call) => unknown) => {
+    const t = fakeTransport((call) => (call.path.includes("ordering_payments") ? answers(call) : { data: [] }));
+    return { t, kitchen: new AdminiumKitchen(t, config({ tables: { ...config().tables, payments: "ordering_payments" } })) };
+  };
+
+  it("counts at the time Adminium's own clock says, not on the order's day", async () => {
+    const { t, kitchen } = door(() => made);
+    expect(await kitchen.cardUse(9, "GIFT-1", "key-1")).toEqual({ amount: "32.40", due: "0.00" });
+    // (SQLite spells its moments in the server's zone, here Berlin.)
+    expect(sent(t)).toEqual([[true, typed], [false, { ...typed, client_key: "key-1", paid_at: "2026-07-29T19:30:00.250Z" }]]);
+  });
+
+  it("is still taken, or refused, by the save itself when the try has no answer", async () => {
+    const { t, kitchen } = door((call) => (call.path.endsWith("/dry-run") ? new SessionPortError("Nothing is left to pay.", 409, "POSTING_REFUSED") : made));
+    expect(await kitchen.cardUse(9, "GIFT-1", "key-1")).toEqual({ amount: "32.40", due: "0.00" });
+    expect(sent(t)[1]).toEqual([false, { ...typed, client_key: "key-1" }]);
+  });
+
+  it("is taken without the time by a role that may not say it, and any other refusal is said", async () => {
+    const refused = (code: string) => door((call) => (call.path.endsWith("/dry-run") || (call.body as { values: Record<string, unknown> }).values["paid_at"] === undefined ? made : new SessionPortError("No.", 403, code)));
+    const one = refused("COLUMN_FORBIDDEN");
+    expect(await one.kitchen.cardUse(9, "GIFT-1", "key-1")).toEqual({ amount: "32.40", due: "0.00" });
+    expect(sent(one.t)).toHaveLength(3);
+    const other = refused("POSTING_REFUSED");
+    await expect(other.kitchen.cardUse(9, "GIFT-1", "key-1")).rejects.toMatchObject({ code: "POSTING_REFUSED" });
+    expect(sent(other.t)).toHaveLength(2);
+  });
+});

@@ -324,7 +324,7 @@ describe("the kitchen writes only what running the day needs", () => {
       const reads = (role(key).limits!["payments"] as { readable: string[] }).readable;
       expect([key, reads.includes("card_code"), reads.includes("card_last4"), reads.includes("amount")]).toEqual([key, false, true, true]);
     }
-    expect((role("kitchen").limits!["payments"] as { creatable: string[] }).creatable).toEqual(["order_id", "card_code", "client_key"]);
+    expect((role("kitchen").limits!["payments"] as { creatable: string[] }).creatable).toEqual(["order_id", "card_code", "client_key", "paid_at"]);
     // The kitchen sees what went back of an order, and gives nothing back itself.
     expect(role("kitchen").permissions.filter((p) => p.includes("@payment_refunds:"))).toEqual(["table:@payment_refunds:read"]);
     expect(role("kitchen").permissions).not.toContain("payments:@:refund");
