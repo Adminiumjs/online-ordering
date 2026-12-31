@@ -41,7 +41,7 @@ const KEPT = /(^|_)(?<!^rest_paid_|^points_)by$|^stock_(today|on)$|^client_key$|
 const LINK_REFS: RefName[] = ["linkOrder", "linkLines", "linkOptions", "linkPayments"];
 const CUSTOMER_REFS = (Object.keys(PUBLIC_REFS) as RefName[]).filter((name) => !LINK_REFS.includes(name));
 /** What nobody may read: a diner's own rows. */
-const OWN_REFS: RefName[] = ["account", "myOrders", "myLines", "myOptions", "myPayments", "linkOrder", "linkLines", "linkOptions", "linkPayments"];
+const OWN_REFS: RefName[] = ["account", "myOrders", "myLines", "myOptions", "myPayments", "addresses", "linkOrder", "linkLines", "linkOptions", "linkPayments"];
 /** Read with `availability`, never listed. */
 const AVAILABILITY: RefName[] = ["slots", "portions", "stock"];
 /** Written, never read. */
